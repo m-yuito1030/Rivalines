@@ -23,10 +23,11 @@ export interface SpanPlan {
 const fail = (reason: string, d = 0, tiles: number[] = [], level = 0): SpanPlan => ({ ok: false, reason, d, tiles, level });
 
 /**
- * Consider a bridge/tunnel from (x0,y0) to (x1,y1). Both ends are land of the same height (no buildings or airport);
- * for a bridge the middle must be all lower (water included), for a tunnel all higher, empty tiles.
+ * Consider a bridge/tunnel exactly between (x0,y0) and (x1,y1). Both ends are land of the same height (no buildings or airport);
+ * for a bridge the middle is lower (water included) and for a tunnel higher, with empty tiles. Middle tiles at the same height as the ends
+ * are fine too (a hill with a flat top, a river with a sandbank), as long as the others are all lower or all higher.
  */
-export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
+function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
   const line = lineTiles(x0, y0, x1, y1);
   const d = line[0] ? line[0].d : 0;
   const n = line.length - 1;
@@ -55,10 +56,47 @@ export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: n
     const lv = map.levelAt(line[i].x, line[i].y);
     if (lv < L) lower++;
     else if (lv > L) higher++;
-    else return fail('途中に同じ高さのタイルがあります(通常の敷設を使ってください)', d, tiles, L);
   }
   if (lower && higher) return fail('橋とトンネルが混在しています', d, tiles, L);
+  if (!lower && !higher) return fail('途中が平らです(通常の敷設を使ってください)', d, tiles, L);
   return { ok: true, kind: lower ? 'bridge' : 'tunnel', d, tiles, level: L };
+}
+
+/** The longest line the automatic fit searches (tiles) */
+const FIT_MAX = 48;
+
+/**
+ * Consider a bridge/tunnel for a drag from (x0,y0) to (x1,y1). If the two ends themselves do not work (different heights, a house, a road in
+ * the way...), the best stretch inside the dragged line is chosen: the longest one whose two ends are land of the same height and whose middle
+ * is all lower (bridge) or all higher (tunnel). So dragging roughly across a hill or a river is enough; the plan says which tiles it really uses.
+ */
+export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
+  const first = planExact(map, x0, y0, x1, y1, mode);
+  if (first.ok) return first;
+  const line = lineTiles(x0, y0, x1, y1);
+  const n = line.length - 1;
+  if (n < 2 || n > FIT_MAX || line.some((t) => !map.inBounds(t.x, t.y))) return first;
+  let best: SpanPlan | null = null;
+  let bestScore = -Infinity;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j <= n && j - i <= MAX_SPAN + 1; j++) {
+      const p = planExact(map, line[i].x, line[i].y, line[j].x, line[j].y, mode);
+      if (!p.ok) continue;
+      // Cover as much of the obstacle (the lower / higher tiles) as possible, with the fewest tiles (no needless flat tiles), near the drag
+      const obstacle = p.tiles.slice(1, -1).filter((k) => map.levelAt(k % map.size, Math.floor(k / map.size)) !== p.level).length;
+      const score = obstacle * 1000 - (j - i) * 10 - (i + (n - j));
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+  }
+  if (best) return best;
+  const reason =
+    first.reason === '途中に道路・線路・建物があります' || first.reason === '端点に建物・空港・橋があります'
+      ? first.reason
+      : '橋・トンネルをかけられる所がありません(トンネルは山の両側のふもと、橋は川や海の両岸の、同じ高さの陸地を結びます)';
+  return { ...first, reason };
 }
 
 export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
