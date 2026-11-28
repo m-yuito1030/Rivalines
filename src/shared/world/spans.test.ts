@@ -3,7 +3,7 @@ import { GameMap } from './gameMap';
 import { SEA_LEVEL } from './constants';
 import { bulldoze, connect } from './roads';
 import { connectRail } from './rails';
-import { buildSpan } from './spans';
+import { buildSpan, planSpan } from './spans';
 import { carveRivers } from './terrain';
 import { Transit } from '../sim/network/transit';
 
@@ -87,5 +87,45 @@ describe('川', () => {
     let carved = 0;
     for (let i = 0; i < a.length; i++) if (a[i] <= SEA_LEVEL && base[i] > SEA_LEVEL) carved++;
     expect(carved).toBeGreaterThan(20);
+  });
+});
+
+describe('橋・トンネルの自動選び(ドラッグした線の中から、かけられる区間を選ぶ)', () => {
+  /** x 方向の高さが levels(段)のとおりの世界(y には変わらない) */
+  const strip = (levels: number[]) => {
+    const size = 64;
+    const h = new Uint8Array(size * size).fill(H);
+    for (let y = 0; y < size; y++) for (let x = 0; x < levels.length; x++) h[y * size + 10 + x] = H + (levels[x] - 1) * 16 - (levels[x] === 0 ? 16 : 0);
+    return new GameMap(size, 1, h);
+  };
+  it('ゆるやかな山(ふもとに平らな所がある)でも、山をまたいでドラッグすればトンネルになる。両端は自動でふもとに合う', () => {
+    // 段: 1 1 1 2 3 3 2 1 2(右端が1段高いので、そのままでは不可。ふもと同士に自動で合う)
+    const m = strip([1, 1, 1, 2, 3, 3, 2, 1, 2]); // the right end of the drag is one level higher
+    const p = planSpan(m, 10, 20, 18, 20, 'road');
+    expect(p.ok).toBe(true);
+    expect(p.kind).toBe('tunnel');
+    // 平らな所を含まない最長: x=12..16 ではなく、ふもと(x=12)から反対のふもと(x=17)まで
+    expect(p.tiles.map((k) => k % 64)).toEqual([12, 13, 14, 15, 16, 17]);
+  });
+  it('頂上が平らで、途中に両端と同じ高さのタイルがあっても、トンネルにできる', () => {
+    const m = strip([1, 2, 1, 2, 1]);
+    const p = planSpan(m, 10, 20, 14, 20, 'road');
+    expect(p.ok).toBe(true);
+    expect(p.kind).toBe('tunnel');
+  });
+  it('両端の高さが違っても、同じ高さの組が線の中にあればそこにかかる。無ければ理由を返す', () => {
+    const m = strip([1, 2, 3, 2, 1, 2]);
+    const p = planSpan(m, 10, 20, 15, 20, 'road');
+    expect(p.ok).toBe(true);
+    expect(p.tiles.length).toBeGreaterThanOrEqual(3);
+    const flat = strip([1, 1, 1, 1, 1]);
+    const q = planSpan(flat, 10, 20, 14, 20, 'road');
+    expect(q.ok).toBe(false);
+  });
+  it('川と岸が混ざっていても橋になる(中洲があっても可)', () => {
+    const m = strip([1, 0, 0, 1, 0, 1]);
+    const p = planSpan(m, 10, 20, 15, 20, 'road');
+    expect(p.ok).toBe(true);
+    expect(p.kind).toBe('bridge');
   });
 });

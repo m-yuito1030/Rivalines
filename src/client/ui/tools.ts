@@ -292,14 +292,21 @@ export class ToolController {
     const mode = this.tool === 'roadspan' ? 'road' : 'rail';
     const plan = planSpan(this.map, a.x, a.y, b.x, b.y, mode);
     const color = !this.start ? 0x66bbff : plan.ok ? (plan.kind === 'bridge' ? 0x66ff99 : 0xffcc55) : 0xff4455;
-    const tiles = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
-    for (const t of tiles) {
-      const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
-      const wx = (t.x - t.y) * 32;
-      const wy = (t.x + t.y) * 16 - lvl * LEVEL_PX;
+    const dragged = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
+    const used = plan.ok && this.start ? new Set(plan.tiles) : null;
+    const diamond = (x: number, y: number, c: number, fillAlpha: number, lineAlpha: number) => {
+      const lvl = this.map.inBounds(x, y) ? this.map.levelAt(x, y) : 0;
+      const wx = (x - y) * 32;
+      const wy = (x + y) * 16 - lvl * LEVEL_PX;
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
-        .fill({ color, alpha: 0.25 })
-        .stroke({ width: w, color, alpha: 0.9 });
+        .fill({ color: c, alpha: fillAlpha })
+        .stroke({ width: w, color: c, alpha: lineAlpha });
+    };
+    // The dragged line; when the plan uses only a stretch of it (the automatic fit), that stretch is drawn strongly and the rest dimly
+    for (const t of dragged) {
+      const k = this.map.inBounds(t.x, t.y) ? this.map.idx(t.x, t.y) : -1;
+      if (used && !used.has(k)) diamond(t.x, t.y, 0x99aab8, 0.08, 0.4);
+      else diamond(t.x, t.y, color, 0.25, 0.9);
     }
   }
 
