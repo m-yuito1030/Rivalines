@@ -1,4 +1,5 @@
 import { POP_PER_LEVEL, popMul } from '../../world/town';
+import { popFactorOf } from '../../world/buildings';
 import { FACILITY_SPECS, facilitiesNear, facilityAttract, hourFactor } from '../../world/facilities';
 import { FARE, fareDemand, fareMulOf } from './fares';
 import { facilityDayMul } from '../world/events';
@@ -25,7 +26,7 @@ export class PassengerFlow {
         const b = m.building.get(i);
         if (!b || m.construction.get(i)) continue; // a building under construction is not used by anyone yet
         const tid = m.owner.get(i);
-        const p = POP_PER_LEVEL[b & 3] * popMul(m.towns[tid - 1]);
+        const p = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(m.towns[tid - 1]);
         pop += p;
         const sum = (byTown.get(tid) ?? 0) + p;
         byTown.set(tid, sum);

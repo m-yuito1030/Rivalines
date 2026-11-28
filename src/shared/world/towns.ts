@@ -2,10 +2,13 @@ import { SEA_LEVEL } from './constants';
 import { DX, DY } from './directions';
 import type { GameMap } from './gameMap';
 import { canConnect, connect, hasRoad } from './roads';
-import { SPRITE_VARIANTS, fillerOf, makeBuilding } from './buildings';
+import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
 import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type Town } from './town';
 import { POP_MARKS, demolishMisfit, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
+
+/** The shares of the three sizes of housing-complex block: small (1x1), medium (2x2), large (3x3) */
+const DANCHI_SIZE_SHARE = [0.22, 0.43] as const; // the rest (35%) is large
 
 /** Deterministic random numbers (mulberry32). The state can be saved and restored */
 export interface Rng {
@@ -210,44 +213,59 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
       office = dis.kind === 'office';
       level = dis.kind === 'danchi' ? 3 : dis.kind === 'office' ? (rng() < 0.6 ? 3 : 2) : rng() < 0.8 ? 1 : 2;
       variant = districtVariant(town, dis, (rng() * 1000) | 0);
+      if (dis.kind === 'danchi') {
+        // A housing complex mixes three sizes of block (each with its own sprites): small 1x1, medium 2x2, large 3x3
+        const r2 = rng();
+        if (r2 < DANCHI_SIZE_SHARE[0]) ((level = 2), (variant = DANCHI_S_VARIANT));
+        else if (r2 < DANCHI_SIZE_SHARE[0] + DANCHI_SIZE_SHARE[1]) ((level = 3), (variant = DANCHI_VARIANT));
+        else ((level = 3), (variant = DANCHI_L_VARIANT));
+      }
     }
     let ax = x;
     let ay = y;
-    if (level === 3) {
-      // L needs a 2x2 open site. Try the four placements that include (x,y) at a corner, and fall back to M if none fits
-      const start = (rng() * 4) | 0;
-      let found = false;
-      for (let k = 0; k < 4 && !found; k++) {
-        const o = (start + k) & 3;
-        const bx = x - (o & 1); // top-left of the block
-        const by = y - (o >> 1);
-        if ([0, 1, 2, 3].every((q) => isFree(map, bx + (q & 1), by + (q >> 1)) && map.levelAt(bx + (q & 1), by + (q >> 1)) === map.levelAt(rx, ry))) {
-          ax = bx + 1;
-          ay = by + 1;
-          found = true;
-        }
+    // The side of the block: 3 for a large housing-complex block, 2 for any other level-3 building, otherwise 1
+    let n = variant === DANCHI_L_VARIANT && level === 3 && !office ? 3 : level === 3 ? 2 : 1;
+    const fits = (k: number): { x: number; y: number } | null => {
+      // A k x k open site with (x,y) in it: try the k*k placements, starting from a random one
+      const start = (rng() * k * k) | 0;
+      for (let q = 0; q < k * k; q++) {
+        const o = (start + q) % (k * k);
+        const bx = x - (o % k); // top-left of the block
+        const by = y - Math.floor(o / k);
+        let ok = true;
+        for (let u = 0; u < k && ok; u++) for (let v = 0; v < k && ok; v++) ok = isFree(map, bx + u, by + v) && map.levelAt(bx + u, by + v) === map.levelAt(rx, ry);
+        if (ok) return { x: bx + k - 1, y: by + k - 1 };
       }
-      if (!found) {
-        if (dis?.kind === 'danchi' && opts.level === undefined) continue; // a housing complex is only big blocks: look for another place
-        level = 2;
-      }
+      return null;
+    };
+    if (n === 3) {
+      const site = fits(3);
+      if (site) ((ax = site.x), (ay = site.y));
+      else ((n = 2), (variant = DANCHI_VARIANT)); // no room for a large block: try a medium one
+    }
+    if (n === 2) {
+      const site = fits(2);
+      if (site) ((ax = site.x), (ay = site.y));
+      else if (dis?.kind === 'danchi' && opts.level === undefined)
+        ((n = 1), (level = 2), (variant = DANCHI_S_VARIANT)); // a small block always fits
+      else ((n = 1), (level = 2));
     }
     const i = map.idx(ax, ay);
     map.building.set(i, makeBuilding(level, variant, office));
     map.owner.set(i, town.id);
-    if (level === 3) {
-      for (const [ox, oy] of [
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ]) {
-        const k = map.idx(ax - ox, ay - oy);
-        map.building.set(k, fillerOf(ox, oy));
-        map.owner.set(k, town.id);
-        map.touch(ax - ox, ay - oy);
+    if (n > 1) {
+      // The attached tiles lie behind the anchor (the frontmost tile)
+      for (let oy = 0; oy < n; oy++) {
+        for (let ox = 0; ox < n; ox++) {
+          if (ox === 0 && oy === 0) continue;
+          const k = map.idx(ax - ox, ay - oy);
+          map.building.set(k, n === 3 ? fillerOf3(ox, oy) : fillerOf(ox, oy));
+          map.owner.set(k, town.id);
+          map.touch(ax - ox, ay - oy);
+        }
       }
     }
-    town.pop += POP_PER_LEVEL[level] * popMul(town);
+    town.pop += POP_PER_LEVEL[level] * popFactorOf(map.building.get(i)) * popMul(town);
     town.houses++;
     if (opts.site) {
       map.construction.set(i, 1);

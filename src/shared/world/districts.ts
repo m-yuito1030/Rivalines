@@ -1,6 +1,7 @@
 import { FACILITY_TILE } from './facilities';
 import type { GameMap } from './gameMap';
-import { buildingLevel, isOffice } from './buildings';
+import { DANCHI_VARIANT, buildingLevel, isDanchi, isOffice, popFactorOf } from './buildings';
+import { removeBuilding } from './roads';
 import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type DistrictKind, type Town } from './town';
 
 /** A news item about the towns (shown in the menu's town news). The sentence is made on the screen, from these facts */
@@ -45,8 +46,10 @@ export const districtAt = (town: Town, x: number, y: number): District | undefin
 
 /** The look of the buildings in a district: the same few designs over and over (rows of the same apartment blocks) */
 export function districtVariant(town: Town, d: District, pick: number): number {
+  // A housing-complex block is drawn with one of the housing-complex sprites (chosen at random when drawn)
+  if (d.kind === 'danchi') return DANCHI_VARIANT;
   const base = (town.id * 13 + d.id * 7) % 25;
-  return d.kind === 'danchi' ? base : (base + (pick % (d.kind === 'office' ? 2 : 3)) * 5) % 25;
+  return (base + (pick % (d.kind === 'office' ? 2 : 3)) * 5) % 25;
 }
 
 const want = (town: Town): number => DISTRICTS_WANTED[townTier(town)];
@@ -107,7 +110,7 @@ const misfit = (kind: DistrictKind, building: number): boolean => {
   const lv = buildingLevel(building);
   const off = isOffice(building);
   // A shopping street only gives up offices (tall housing is left alone: pulling it down would shrink the town)
-  return kind === 'danchi' ? lv < 3 || off : kind === 'office' ? !off || lv < 2 : off;
+  return kind === 'danchi' ? !isDanchi(building) : kind === 'office' ? !off || lv < 2 : off;
 };
 
 /**
@@ -123,32 +126,11 @@ export function demolishMisfit(map: GameMap, town: Town, d: District, rng: () =>
       const b = map.building.get(i);
       if (!b || b === FACILITY_TILE || buildingLevel(b) === 0 || map.construction.get(i) || map.owner.get(i) !== town.id) continue;
       // Only a building whose people the new one makes up for: rebuilding must not shrink the town
-      if (misfit(d.kind, b) && POP_PER_LEVEL[buildingLevel(b)] * popMul(town) <= maxPop) cand.push(i);
+      if (misfit(d.kind, b) && POP_PER_LEVEL[buildingLevel(b)] * popFactorOf(b) * popMul(town) <= maxPop) cand.push(i);
     }
   }
   if (!cand.length) return false;
   const i = cand[(rng() * cand.length) | 0];
-  const b = map.building.get(i);
-  const level = buildingLevel(b);
-  const ax = i % map.size;
-  const ay = Math.floor(i / map.size);
-  map.building.set(i, 0);
-  map.owner.set(i, 0);
-  map.touch(ax, ay);
-  if (level === 3) {
-    // The anchor is the frontmost tile of the 2x2: the other three lie behind it
-    for (const [ox, oy] of [
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ]) {
-      const k = map.idx(ax - ox, ay - oy);
-      map.building.set(k, 0);
-      map.owner.set(k, 0);
-      map.touch(ax - ox, ay - oy);
-    }
-  }
-  town.pop = Math.max(0, town.pop - POP_PER_LEVEL[level] * popMul(town));
-  town.houses = Math.max(0, town.houses - 1);
-  return true;
+  // The same demolition as the bulldozer's: the whole block (of any size), the construction mark, and the town's people
+  return removeBuilding(map, i % map.size, Math.floor(i / map.size));
 }
