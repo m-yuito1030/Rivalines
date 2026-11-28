@@ -9,7 +9,7 @@ import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 /** One chunk = CELLS x CELLS cells. As the LOD rises, one cell becomes step x step tiles */
 export const CELLS = 16;
 export const LOD_STEPS = [1, 4, 16] as const;
-const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 128; // top margin for elevation + building height (px)
+const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 176; // top margin for elevation + building height (px): a 3x3 housing-complex block can stand up to ~165 px above its anchor
 const CANVAS_W = CELLS * TILE_W + 128; // left/right margin for 2x2 buildings (128 px wide) that overhang
 const CANVAS_H = CELLS * TILE_H + MARGIN_TOP + MAX_LEVEL * LEVEL_PX; // the bottom allows for cliff walls
 const BUILD_BUDGET_MS = 8;

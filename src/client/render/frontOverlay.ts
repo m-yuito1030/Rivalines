@@ -169,7 +169,7 @@ export class FrontOverlay {
       const lvl = m.levelAt(tx, ty);
       const px = (tx - ty) * 32;
       const py = (tx + ty) * 16 - lvl * LEVEL_PX;
-      const cy = r.level === 3 ? py : py + 16;
+      const cy = py + r.foot;
       const fk = `${r.img.src}|${r.sx}|${r.sy}`;
       let tex = this.frameTex.get(fk);
       if (!tex) {

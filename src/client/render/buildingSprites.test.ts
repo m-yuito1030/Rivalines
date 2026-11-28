@@ -52,7 +52,7 @@ describe('housing-complex blocks', () => {
     const { DANCHI_DESIGNS, DANCHI_VARIANT, isDanchi, makeBuilding } = await import('../../shared/world/buildings');
     expect(isDanchi(makeBuilding(3, DANCHI_VARIANT, false))).toBe(true);
     expect(isDanchi(makeBuilding(3, 24, false))).toBe(false); // an ordinary big building
-    expect(isDanchi(makeBuilding(2, DANCHI_VARIANT, false))).toBe(false); // a small one is never a housing-complex block
+    expect(isDanchi(makeBuilding(2, DANCHI_VARIANT, false))).toBe(false); // a level-2 building with the medium mark is not a block
     expect(isDanchi(makeBuilding(3, DANCHI_VARIANT, true))).toBe(false); // nor an office
     const { danchiDesignOf } = await import('./buildingSprites');
     const seen = new Set<number>();
