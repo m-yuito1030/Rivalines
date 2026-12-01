@@ -43,3 +43,23 @@ describe('SNS に貼ったときのカード(OGP)', () => {
     expect(read('public/privacy.en.html')).toContain('We do not ask for an email address');
   });
 });
+
+describe('公式の X(Twitter)アカウント', () => {
+  const X = 'https://x.com/rivalines_';
+  it('共有カードに @rivalines_ が入り、入口と日本語の紹介ページに公式アカウントへのリンクがある(別のタブで開く・rel に noopener)', () => {
+    for (const page of ['index.html', 'portal/index.html', 'public/ja.html']) expect(meta(read(page), 'twitter:site'), page).toBe('@rivalines_');
+    for (const page of ['portal/index.html', 'public/ja.html']) {
+      const html = read(page);
+      expect(html, page).toMatch(new RegExp(`<a href="${X}"[^>]*target="_blank"[^>]*rel="noopener me"`));
+      // The link has no tracking query (?s=...)
+      expect(html).not.toContain(`${X}?`);
+    }
+  });
+
+  it('構造化データの sameAs に公式アカウントがある(JSON として正しい)', () => {
+    for (const page of ['portal/index.html', 'public/ja.html']) {
+      const json = /<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/.exec(read(page))![1];
+      expect(JSON.parse(json).sameAs).toEqual([X]);
+    }
+  });
+});
