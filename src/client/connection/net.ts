@@ -8,6 +8,8 @@ const SESSION = 'simulator-multi-session';
  * Production (/live/) and the next version (/next/) are served under different paths of the same server name, and each connects to its own world.
  */
 export const BASE = location.pathname.replace(/[^/]*$/, '');
+/** This page is the next-version world (/next/): it takes the next-world token, not the live one */
+export const IS_NEXT = BASE === '/next/';
 
 /**
  * Go back to the login screen. When this page is one world of the entrance (/live/ or /next/), that is the portal one level up (where you log in and choose a world);
@@ -35,10 +37,15 @@ export class Net {
   you = '';
   id = 0;
 
-  /** The saved session (to skip the login) */
+  /**
+   * The saved session (to skip the login). The next-version world has its own token (the live token is not valid there); a session saved
+   * before that was introduced has none, so it counts as logged out and the player logs in again
+   */
   saved(): { token: string; name: string } | null {
     try {
-      return JSON.parse(localStorage.getItem(SESSION) ?? 'null');
+      const s = JSON.parse(localStorage.getItem(SESSION) ?? 'null') as { token?: string; nextToken?: string; name: string } | null;
+      const token = s && (IS_NEXT ? s.nextToken : s.token);
+      return s && token ? { token, name: s.name } : null;
     } catch {
       return null;
     }
@@ -55,9 +62,9 @@ export class Net {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}) }),
     });
-    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; name?: string };
-    if (j.ok) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
-    return j;
+    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
+    if (j.ok) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+    return IS_NEXT && j.ok ? { ...j, token: j.nextToken } : j;
   }
 
   /** Connect and wait for the server's first message (init) */
@@ -169,8 +176,8 @@ export class Net {
   /** Change the password / leave (both are confirmed with the current password) */
   async account(kind: 'password' | 'leave', name: string, password: string, newPassword = ''): Promise<{ ok: boolean; reason?: string }> {
     const r = await fetch(`${BASE}api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, password, newPassword }) });
-    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; name?: string };
-    if (j.ok && kind === 'password') localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
+    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
+    if (j.ok && kind === 'password') localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
     if (j.ok && kind === 'leave') localStorage.removeItem(SESSION);
     return j;
   }

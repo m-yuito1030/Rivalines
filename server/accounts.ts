@@ -19,6 +19,11 @@ export interface Account {
   last?: { x: number; y: number };
   /** Suspension (ban). The reason is shown to the player */
   banned?: { reason: string; at: number };
+  /**
+   * Only on a follower (the next-version world): the key that verifies this account's tokens for the next world. It is derived on the live side
+   * from the signing key with a one-way function, so the next world cannot make (or check) a live token from it.
+   */
+  nk?: string;
 }
 
 const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
@@ -29,10 +34,13 @@ export const validPassword = (p: string) => p.length >= 6 && p.length <= 72;
 /** Account storage settings */
 export interface AccountsOptions {
   /**
-   * Follower mode: use the accounts owned by another server (the live one), read-only. Reads accounts.json and token.secret from that directory.
-   * Registration, bans, and password changes can only be done on the live side. Only the per-world values (company name, profile, color, last place) are kept, in profiles.json in this world's own data directory.
+   * Follower mode: use the accounts owned by another server (the live one), read-only. Reads accounts.public.json from that directory: the names,
+   * colors, suspensions and per-account next-world token keys, but never the password hashes or the live signing key.
+   * Registration, logins, bans, and password changes can only be done on the live side. Only the per-world values (company name, profile, color, last place) are kept, in profiles.json in this world's own data directory.
    */
   followFrom?: string;
+  /** Live side: write the public part of the accounts (accounts.public.json) into this directory every time the accounts are saved. The next world reads it */
+  exportTo?: string;
   /** In follower mode, how often (ms) to check whether the live side's files changed */
   refreshMs?: number;
 }
@@ -54,6 +62,7 @@ export class Accounts {
   /** State of follower mode (using the live side's accounts read-only) */
   private readonly followDir?: string;
   private readonly refreshMs: number;
+  private readonly exportDir?: string;
   private overlay: Record<number, Partial<Overlay>> = {};
   private sharedMtime = 0;
   private checkedAt = 0;
@@ -68,12 +77,12 @@ export class Accounts {
     opts: AccountsOptions = {},
   ) {
     this.followDir = opts.followFrom;
+    this.exportDir = opts.exportTo;
     this.refreshMs = opts.refreshMs ?? 1000;
     this.idFile = `${dirname(file)}/accounts.nextid`;
     if (this.followDir) {
-      const sf = `${this.followDir}/token.secret`;
-      if (!existsSync(sf)) throw new Error(`本稼働側の token.secret が見つかりません: ${sf}`);
-      this.secret = Buffer.from(readFileSync(sf, 'utf8').trim(), 'hex');
+      // The follower has no signing key at all (it can check next-world tokens only, with the per-account keys from the public export)
+      this.secret = Buffer.alloc(0);
       mkdirSync(dirname(file), { recursive: true });
       const of = this.overlayFile();
       if (existsSync(of)) this.overlay = JSON.parse(readFileSync(of, 'utf8')) as Record<number, Partial<Overlay>>;
@@ -91,6 +100,24 @@ export class Accounts {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(sf, this.secret.toString('hex'), { mode: 0o600 });
     }
+    this.exportPublic();
+  }
+
+  /** Live side: the part of the accounts the next world may see (no password hashes, no signing key), with each account's next-world token key */
+  private exportPublic(): void {
+    if (!this.exportDir) return;
+    const out = this.list.map((a) => ({ id: a.id, name: a.name, createdAt: a.createdAt, color: a.color, company: a.company, bio: a.bio, banned: a.banned, nk: this.nextKey(a) }));
+    mkdirSync(this.exportDir, { recursive: true });
+    const f = `${this.exportDir}/accounts.public.json`;
+    writeFileSync(f + '.tmp', JSON.stringify(out));
+    renameSync(f + '.tmp', f);
+  }
+
+  /** The key that checks one account's tokens in the next world. Changing the password changes it (so the earlier next-world tokens stop working) */
+  private nextKey(a: Account): string {
+    return createHmac('sha256', this.secret)
+      .update(`next-token-key|${a.id}|${a.hash.slice(0, 16)}`)
+      .digest('hex');
   }
 
   private overlayFile(): string {
@@ -99,8 +126,11 @@ export class Accounts {
 
   /** Follower mode: re-read the live side's accounts.json and overlay this world's own values */
   private loadShared(): void {
-    const sharedFile = `${this.followDir}/accounts.json`;
-    this.list = existsSync(sharedFile) ? (JSON.parse(readFileSync(sharedFile, 'utf8')) as Account[]) : [];
+    const sharedFile = `${this.followDir}/accounts.public.json`;
+    // The records have no password hash or salt (placeholders keep the shape of Account; verify() refuses to work on a follower)
+    this.list = existsSync(sharedFile)
+      ? (JSON.parse(readFileSync(sharedFile, 'utf8')) as Partial<Account>[]).map((r) => ({ salt: '', hash: '', createdAt: 0, color: 0, ...r }) as Account)
+      : [];
     this.sharedMtime = existsSync(sharedFile) ? statSync(sharedFile).mtimeMs : 0;
     this.byIdMap.clear();
     this.byNameMap.clear();
@@ -121,7 +151,7 @@ export class Accounts {
     const now = Date.now();
     if (now - this.checkedAt < this.refreshMs) return;
     this.checkedAt = now;
-    const sharedFile = `${this.followDir}/accounts.json`;
+    const sharedFile = `${this.followDir}/accounts.public.json`;
     const m = existsSync(sharedFile) ? statSync(sharedFile).mtimeMs : 0;
     if (m !== this.sharedMtime) this.loadShared();
   }
@@ -154,6 +184,7 @@ export class Accounts {
     writeFileSync(this.file + '.tmp', JSON.stringify(this.list));
     renameSync(this.file + '.tmp', this.file);
     writeFileSync(this.idFile, String(this.nextId));
+    this.exportPublic();
   }
 
   /** Set company name, profile, and color. On invalid input, returns the reason */
@@ -230,6 +261,7 @@ export class Accounts {
   }
 
   async verify(name: string, password: string): Promise<Account | null> {
+    if (this.followDir) return null; // the follower has no password hashes: logging in is done on the live side
     this.refresh();
     const a = this.byNameMap.get(name.toLowerCase());
     // Take the same time even for a name that does not exist (defends against username probing)
@@ -242,12 +274,34 @@ export class Accounts {
   /** Login token (account ID, expiry, signature). The server keeps no state, so it stays valid across restarts */
   issueToken(id: number): string {
     const a = this.byId(id);
-    if (!a) return '';
+    if (!a || this.followDir) return '';
     const body = `${id}.${Date.now() + 14 * 24 * 3600 * 1000}`;
     return `${body}.${this.sign(body, a)}`;
   }
 
+  /** Token for the next world (live side only): `n.id.expiry.signature`, signed with the account's own next-world key. The live signing key is not in it */
+  issueNextToken(id: number): string {
+    const a = this.byId(id);
+    if (!a || this.followDir) return '';
+    const body = `n.${id}.${Date.now() + 14 * 24 * 3600 * 1000}`;
+    return `${body}.${createHmac('sha256', Buffer.from(this.nextKey(a), 'hex'))
+      .update(body)
+      .digest('hex')
+      .slice(0, 32)}`;
+  }
+
+  /** The follower checks a next-world token with the account's key from the public export */
+  private fromNextToken(t: string): Account | null {
+    const m = /^n\.(\d{1,9})\.(\d{10,15})\.([0-9a-f]{32})$/.exec(t);
+    if (!m) return null;
+    const a = this.byId(Number(m[1]));
+    if (!a || a.banned || !a.nk) return null;
+    const sig = createHmac('sha256', Buffer.from(a.nk, 'hex')).update(`n.${m[1]}.${m[2]}`).digest('hex').slice(0, 32);
+    return timingSafeEqual(Buffer.from(sig), Buffer.from(m[3])) && Number(m[2]) >= Date.now() ? a : null;
+  }
+
   fromToken(t: string): Account | null {
+    if (this.followDir) return this.fromNextToken(t);
     const m = /^(\d{1,9})\.(\d{10,15})\.([0-9a-f]{32})$/.exec(t);
     if (!m) return null;
     const a = this.byId(Number(m[1]));

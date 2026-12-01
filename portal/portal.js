@@ -398,7 +398,7 @@
         errEl.textContent = j.reason || t('failed');
         return false;
       }
-      localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
+      localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
       $('upw').value = '';
       show();
       return true;
