@@ -1,7 +1,7 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
-import { removeAirport } from '../../src/shared/world/airports';
+import { findTerminal, removeAirport } from '../../src/shared/world/airports';
 import { DRAG_TOOLS, applyBuild } from '../../src/shared/world/buildApply';
 import { disconnectRail, railLineTiles } from '../../src/shared/world/rails';
 import { disconnect, removeBuilding } from '../../src/shared/world/roads';
@@ -17,6 +17,12 @@ export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): C
   if (!DRAG_TOOLS.includes(cmd.tool)) return fail(tr('不正な操作です'));
   if (![cmd.a.x, cmd.a.y, cmd.b.x, cmd.b.y].every(Number.isInteger)) return fail(tr('不正な操作です'));
   if (Math.max(Math.abs(cmd.a.x - cmd.b.x), Math.abs(cmd.a.y - cmd.b.y)) > 512) return fail(tr('一度に敷設できるのは512タイルまでです'));
+  if (cmd.tool === 'bulldoze') {
+    // The older line-shaped demolition runs through the same rules as the area demolition (it must not remove other companies' facilities or airports)
+    const all = { road: true, rail: true, signal: true, stop: true, depot: true, waypoint: true, span: true, building: true, airport: true, subway: true };
+    for (const tl of railLineTiles(cmd.a.x, cmd.a.y, cmd.b.x, cmd.b.y)) bulldoze({ t: 'bulldoze', a: { x: tl.x, y: tl.y }, b: { x: tl.x, y: tl.y }, kinds: all as never }, ctx);
+    return { ok: true };
+  }
   const msgs: string[] = [];
   const changed: [number, number][] = [];
   applyBuild(map, cmd.tool, cmd.a, cmd.b, {
@@ -29,6 +35,13 @@ export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): C
   });
   t.touchNetworkTiles(changed); // paths through the changed tiles are searched again at the next departure / next tile
   return { ok: true, msg: msgs.join(' ') || undefined };
+}
+
+/** Whether the airport that has this tile is the player's (or nobody's: an old airport with no stop). The owner of an airport is the owner of its terminal stop */
+function airportMine(ctx: CommandContext, x: number, y: number): boolean {
+  const term = findTerminal(ctx.map, x, y);
+  const stop = term ? ctx.t.stopAtTile(term.x, term.y, 'air') : undefined;
+  return !stop?.owner || stop.owner === ctx.who;
 }
 
 /** bulldoze */
@@ -92,7 +105,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
       const fac = map.building.get(i) === FACILITY_TILE ? facilityAt(map, x, y) : undefined;
       const others = !!fac && (fac.owner ?? 'player') === 'player' && fac.playerId !== undefined && fac.playerId !== who;
       if (!under && k.building && map.building.get(i) && !others && removeBuilding(map, x, y)) (count.building++, (hit = true));
-      if (!under && k.airport && map.air.get(i)) (removeAirport(map, x, y), count.airport++, (hit = true));
+      if (!under && k.airport && map.air.get(i) && airportMine(ctx, x, y)) (removeAirport(map, x, y), count.airport++, (hit = true));
       if (hit) {
         changed.push([x, y]);
         if (hitInfra && !map.road.get(i) && !map.rail.get(i) && !map.span.get(i)) map.infraOwner.set(i, 0);
