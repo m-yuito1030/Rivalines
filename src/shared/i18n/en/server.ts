@@ -14,6 +14,7 @@ export const EN_SERVER: Catalog = {
   'ja:コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)': 'Signed with the consultant ({fee} paid; the same fee is due every {days} days).',
   'ja:コンサルとは契約していません': 'You have no consulting contract.',
   'ja:コンサルの契約を終えました': 'Ended the consulting contract.',
+  'ja:人かどうかの確認ができませんでした。もう一度お試しください': 'Could not verify that you are human. Please try again.',
   'ja:不正な操作です': 'Invalid action.',
   'ja:一度に敷設できるのは512タイルまでです': 'You can lay at most 512 tiles at once.',
   'ja:範囲が広すぎます(128×128タイルまで)': 'Area too large (up to 128×128 tiles).',

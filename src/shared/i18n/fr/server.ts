@@ -14,6 +14,7 @@ export const FR_SERVER: Catalog = {
   'ja:コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)': 'Contrat de conseil signé ({fee} payés ; les mêmes honoraires sont dus tous les {days} jours).',
   'ja:コンサルとは契約していません': "Vous n'avez pas de contrat de conseil.",
   'ja:コンサルの契約を終えました': 'Contrat de conseil résilié.',
+  'ja:人かどうかの確認ができませんでした。もう一度お試しください': 'La vérification que vous êtes humain a échoué. Veuillez réessayer.',
   'ja:不正な操作です': 'Action invalide.',
   'ja:一度に敷設できるのは512タイルまでです': 'Vous pouvez poser 512 cases au maximum à la fois.',
   'ja:範囲が広すぎます(128×128タイルまで)': 'Zone trop grande (128×128 cases maximum).',

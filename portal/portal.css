@@ -48,3 +48,5 @@ button:disabled { opacity: 0.5; cursor: default; }
 .modal .agree { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
 .modal .agree input { width: auto; margin-top: 4px; }
 .modal .row { justify-content: flex-end; }
+/* The human check (Cloudflare Turnstile) at login and sign-up: shown only when the server has it turned on */
+.cf { margin-top: 10px; min-height: 0; }

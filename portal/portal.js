@@ -64,6 +64,7 @@
       badResponse: 'The server response was not valid',
       failed: 'Failed.',
       noConnect: 'Cannot connect to the server.',
+      captchaWait: 'Please complete the human check first.',
     },
     de: {
       tag: 'Verkehrsnetze bauen. Städte wachsen lassen. Die Rivalen ausstechen.',
@@ -120,6 +121,7 @@
       badResponse: 'Die Antwort des Servers war ungültig',
       failed: 'Fehlgeschlagen.',
       noConnect: 'Verbindung zum Server nicht möglich.',
+      captchaWait: 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
     },
     fr: {
       tag: 'Construisez des réseaux. Faites grandir les villes. Battez vos rivaux.',
@@ -176,6 +178,7 @@
       badResponse: "La réponse du serveur n'est pas valide",
       failed: 'Échec.',
       noConnect: 'Impossible de se connecter au serveur.',
+      captchaWait: "Veuillez d'abord terminer la vérification humaine.",
     },
     ja: {
       tag: '路線を引いて街を育て、ライバル会社と競う',
@@ -232,6 +235,7 @@
       badResponse: 'サーバーの応答が正しくありません',
       failed: '失敗しました',
       noConnect: 'サーバーに接続できません',
+      captchaWait: '先に「人かどうかの確認」を完了してください',
     },
   };
   const NAMES = { en: 'English', ja: '日本語', de: 'Deutsch', fr: 'Français' };
@@ -293,6 +297,7 @@
   function show() {
     const s = saved();
     $('auth').hidden = !!s;
+    if (!s) void captchaMount('cfAuth');
     $('choose').hidden = !s;
     if (s) {
       $('who').textContent = s.name;
@@ -335,6 +340,43 @@
     }
   }
 
+  // The human check (Cloudflare Turnstile). It is on only when the server has the keys (its /api/status tells the public site key)
+  const CAPTCHA = { siteKey: '', loading: null, widgets: {}, tokens: {} };
+  function captchaLoad() {
+    CAPTCHA.loading ??= (async () => {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        const s = r.ok ? await r.json() : null;
+        if (!s || !s.captcha || !s.captcha.siteKey) return false;
+        CAPTCHA.siteKey = s.captcha.siteKey;
+        await new Promise((ok, ng) => {
+          const el = document.createElement('script');
+          el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          el.onload = ok;
+          el.onerror = ng;
+          document.head.appendChild(el);
+        });
+        return true;
+      } catch {
+        return false; // when the check cannot load, the server's answer decides (it asks for the token)
+      }
+    })();
+    return CAPTCHA.loading;
+  }
+  /** Show the check in the container `id` (once; while its window is visible) */
+  async function captchaMount(id) {
+    if (!(await captchaLoad()) || CAPTCHA.widgets[id] !== undefined || !window.turnstile) return;
+    CAPTCHA.widgets[id] = window.turnstile.render('#' + id, {
+      sitekey: CAPTCHA.siteKey,
+      theme: 'dark',
+      language: lang,
+      callback: (tok) => (CAPTCHA.tokens[id] = tok),
+      'expired-callback': () => (CAPTCHA.tokens[id] = ''),
+      'error-callback': () => (CAPTCHA.tokens[id] = ''),
+    });
+  }
+  const captchaId = (kind) => (kind === 'register' ? 'cfReg' : 'cfAuth');
+
   /** Log in or register. Returns true on success. `errEl` is where a failure is shown (the login form, or the sign-up window) */
   async function auth(kind, name, password, errEl) {
     errEl.textContent = '';
@@ -342,6 +384,14 @@
     try {
       // lang: the server returns the reason for a failure in this language
       const body = { name, password, lang };
+      const cid = captchaId(kind);
+      if (CAPTCHA.siteKey) {
+        if (!CAPTCHA.tokens[cid]) {
+          errEl.textContent = t('captchaWait');
+          return false;
+        }
+        body.captcha = CAPTCHA.tokens[cid];
+      }
       const r = await fetch(`/api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ ok: false, reason: t('badResponse') }));
       if (!j.ok) {
@@ -356,6 +406,12 @@
       errEl.textContent = t('noConnect');
       return false;
     } finally {
+      // A token works only once: after every attempt, ask for a new check
+      const rid = captchaId(kind);
+      if (CAPTCHA.widgets[rid] !== undefined && window.turnstile) {
+        CAPTCHA.tokens[rid] = '';
+        window.turnstile.reset(CAPTCHA.widgets[rid]);
+      }
       for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = false;
       $('regGo').disabled = !$('regAgree').checked;
     }
@@ -374,6 +430,7 @@
     $('regAgree').checked = false;
     $('regGo').disabled = true;
     $('regModal').hidden = false;
+    void captchaMount('cfReg');
     ($('regNameIn').value ? $('regPwIn') : $('regNameIn')).focus();
   });
   $('regCancel').addEventListener('click', closeReg);

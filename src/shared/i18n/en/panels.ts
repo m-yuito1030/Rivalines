@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** 各パネル(路線・情報・経営・一覧・ランキングなど)の英訳(キーは `ja:` + 日本語の文) */
 export const EN_PANELS: Catalog = {
+  'ja:先に「人かどうかの確認」を完了してください': 'Please complete the human check first.',
   'ja:完了しました': 'Done.',
   'ja:路線の損益(1日)': 'Route profit (per day)',
   'ja:/ 施設の損益(1日)': '/ Facility profit (per day)',

@@ -54,6 +54,9 @@ services:
       ENV_NAME: live
       ENV_LABEL: 本稼働
       APP_VERSION: "${LIVE_VERSION:-dev}"
+      # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
+      TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
+      TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
     volumes:
       - rivalines-data:/data
     # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only

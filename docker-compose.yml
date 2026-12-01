@@ -32,6 +32,8 @@ services:
       MAX_ONLINE: "100" # max concurrent connections (there is no cap on the number of accounts)
       REGISTER_PER_HOUR: "300" # server-wide cap on new registrations per hour (against bots)
       ADMIN_KEY: "${ADMIN_KEY:-}"
+      TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
+      TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       ENV_NAME: live
       ENV_LABEL: 本稼働
       APP_VERSION: "${LIVE_VERSION:-dev}"
