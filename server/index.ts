@@ -11,11 +11,13 @@ import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serializ
 import { Accounts } from './accounts';
 import { Reports } from './reports';
 import { Chat } from './chat';
+import { AiPlanner } from './ai';
 import { Announcements } from './announcements';
 import { execute } from './commands/index';
 import { Replicator, type Client } from './replicate';
 import type { ClientMsg } from '../src/shared/protocol';
-import { Governor, WindowLimiter, isHeavy, messageLimit } from './limits';
+import { captchaConfig, verifyCaptcha } from './captcha';
+import { Governor, WindowLimiter, isHeavy, messageLimit, originAllowed } from './limits';
 
 const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
@@ -95,11 +97,16 @@ async function saveWorld(): Promise<void> {
 const governor = new Governor();
 const repl = new Replicator(sim, accounts);
 const clients = new Set<Client>();
+/** Computer-run companies (0 = none). They run whenever the world runs, so they count as always online. See server/ai.ts */
+const ai = new AiPlanner(sim, Number(process.env.AI_COMPANIES ?? 0));
+ai.init();
 /** Reflect which companies are online (disconnected companies stop) */
-const syncOnline = () => sim.setOnline([...clients].map((c) => c.id));
+const syncOnline = () => sim.setOnline([...[...clients].map((c) => c.id), ...ai.ids]);
 // A company is created the first time its account connects (so merely registered accounts do not bloat the world data)
 syncOnline();
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
+/** The human check at sign-up and login (null = off) */
+const captcha = captchaConfig();
 
 const json = (res: import('node:http').ServerResponse, code: number, body: unknown) => {
   // Used from the same origin as the page, so CORS is not allowed (other sites cannot call it)
@@ -153,6 +160,12 @@ const server = createServer(async (req, res) => {
       // The reasons are returned in the language the screen sends (lang). Unknown or missing means Japanese
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      if (captcha) {
+        // Checked before anything expensive (the password hash), once per attempt (a token works only once)
+        const c = await verifyCaptcha(captcha, b.captcha);
+        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('人かどうかの確認ができませんでした。もう一度お試しください') });
+        if (c === 'unavailable') console.warn('[captcha] 確認サービスに届きません。確認なしで通しました');
+      }
       const name = String(b.name ?? '');
       const password = String(b.password ?? '');
       if (url === '/api/register') {
@@ -295,7 +308,14 @@ setInterval(
 ).unref();
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+/** Extra sites allowed to open a connection (comma separated hosts, e.g. a second domain). The page's own host is always allowed */
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean);
 server.on('upgrade', (req, socket, head) => {
+  const hdr = (k: string) => (Array.isArray(req.headers[k]) ? req.headers[k]![0] : (req.headers[k] as string | undefined));
+  if (!originAllowed(hdr('origin'), hdr('host'), hdr('x-forwarded-host'), ALLOWED_ORIGINS)) {
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return socket.destroy();
+  }
   const token = new URL(req.url ?? '', 'http://x').searchParams.get('token') ?? '';
   const a = accounts.fromToken(token);
   const langParam = new URL(req.url ?? '', 'http://x').searchParams.get('lang');
@@ -432,6 +452,7 @@ server.on('upgrade', (req, socket, head) => {
 function status() {
   const d = calendarOf(Math.floor((sim.tick + 18000 / 4) / 18000));
   return {
+    captcha: captcha ? { provider: 'turnstile', siteKey: captcha.siteKey } : null,
     env: { name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION, accountsFollowed: accounts.readOnly },
     tick: sim.tick,
     date: `${d.year}/${d.month}/${d.day}`,
@@ -468,6 +489,7 @@ function tickLoop() {
   }
   const tick0 = sim.tick;
   sim.advance((now - last) / 1000, 60);
+  ai.step();
   last = now;
   // When the world did not advance by even one tick, send nothing. Sending the same state makes the client alternate between
   // "stalled" and "jumped" stretches, so vehicles look jerky (with game speed 0.5, every other 100 ms loop does not advance)

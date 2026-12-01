@@ -1,11 +1,16 @@
 import { CONN, OUT, opposite8 } from '../../world/directions';
 import { FARE, fareMulOf } from './fares';
 import { DECEL_TILES, Route, Stop, Vehicle, dirBetween, nearestDiff, todOf } from './types';
+import { flightAt, speedAt } from './flightPath';
 import type { Transit } from './transit';
 
 /** One tick of movement for running vehicles (road, rail, air), plus arrival, alighting, and position computation */
 export class Motion {
   constructor(private readonly t: Transit) {}
+
+  private staffMul(route: Route): number {
+    return this.t.speedMul?.(route.owner) ?? 1;
+  }
 
   stepAir(v: Vehicle, route: Route, tick: number): boolean {
     const f = v.flight;
@@ -13,12 +18,10 @@ export class Motion {
       v.state = 'load';
       return true;
     }
-    f.done += v.speed;
+    f.done += v.speed * this.staffMul(route) * speedAt(f, f.done);
     if (f.done >= f.dist) {
-      const dest = this.t.stops.get(route.orders[v.order].stopId);
-      v.path = Uint32Array.of(dest ? dest.idx : v.path[0]);
-      v.flight = null;
-      this.arrive(v, route, tick);
+      f.done = f.dist;
+      this.t.air.onFlightEnd(v, route, tick);
     }
     return true;
   }
@@ -26,7 +29,7 @@ export class Motion {
   stepRoad(v: Vehicle, route: Route, tick: number): boolean {
     const m = this.t.map;
     const s = m.size;
-    v.t += v.speed;
+    v.t += v.speed * this.staffMul(route);
     while (v.t >= 1 && v.pi < v.path.length - 1) {
       const cur0 = v.path[v.pi];
       const nxt0 = v.path[v.pi + 1];
@@ -96,13 +99,13 @@ export class Motion {
       return true;
     }
     const hop = v.pi < v.path.length - 1 && dirBetween(v.path[v.pi], v.path[v.pi + 1], s) >= 4 ? Math.SQRT2 : 1;
-    v.t += (v.speed * this.railSpeedFactor(v)) / hop;
+    v.t += (v.speed * this.staffMul(route) * this.railSpeedFactor(v)) / hop;
     while (v.t >= 1 && v.pi < v.path.length - 1) {
       v.t -= 1;
       v.pi++;
       const cur = v.path[v.pi];
       if (this.t.onTile) this.t.onTile(v, route, cur);
-      if (m.rail.get(cur) === 0) {
+      if (m.railAt(cur) === 0) {
         v.cap = 0; // the track was removed: remove the train
         return false;
       }
@@ -114,7 +117,7 @@ export class Motion {
       if (v.pi < v.path.length - 1) {
         const nxt = v.path[v.pi + 1];
         const d = dirBetween(cur, nxt, s);
-        if (d < 0 || !(m.rail.get(cur) & CONN(d)) || !(m.rail.get(nxt) & CONN(opposite8(d))) || this.t.dispatch.takeReplan(v, route)) {
+        if (d < 0 || !(m.railAt(cur) & CONN(d)) || !(m.railAt(nxt) & CONN(opposite8(d))) || this.t.dispatch.takeReplan(v, route)) {
           // The track ahead broke / a track on the path changed: release reservations and search again
           for (let i = v.pi + 1; i < v.path.length; i++) if (this.t.reserved.get(v.path[i]) === v.id && !v.trail.includes(v.path[i])) this.t.reserved.delete(v.path[i]);
           v.path = Uint32Array.of(cur);
@@ -236,8 +239,7 @@ export class Motion {
       const i = v.path[0];
       return { x: (i % s) + 0.5, y: Math.floor(i / s) + 0.5, alt: 0, dx: v.hx, dy: v.hy };
     }
-    const k = f.done / f.dist;
-    const alt = Math.max(0, Math.min(1, f.done / 12, (f.dist - f.done) / 12));
-    return { x: f.x0 + (f.x1 - f.x0) * k, y: f.y0 + (f.y1 - f.y0) * k, alt, dx: v.hx, dy: v.hy };
+    const p = flightAt(f, f.done);
+    return { x: p.x, y: p.y, alt: p.z, dx: p.dx, dy: p.dy };
   }
 }

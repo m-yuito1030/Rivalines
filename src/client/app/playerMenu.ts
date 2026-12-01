@@ -2,7 +2,8 @@ import type { PlayerInfo } from '../../shared/protocol';
 import type { Transit } from '../../shared/sim/network/transit';
 import { yen } from '../../shared/sim/economy/economy';
 import { net, toLoginScreen } from '../connection/net';
-import { tr } from '../i18n';
+import { AI_KIND_LABEL, AI_STYLE_LABEL } from '../../shared/sim/economy/aiCompanies';
+import { onCurrencyChange, tr } from '../i18n';
 import { $, esc } from './dom';
 
 interface Deps {
@@ -27,7 +28,7 @@ export class PlayerMenu {
         .then((r) => d.notify(r.msg ?? (r.ok ? tr('保存しました') : tr('失敗しました'))));
     });
     $('menuBtn').addEventListener('click', () => this.open());
-    $('menuClose').addEventListener('click', () => (this.menu.hidden = true));
+    onCurrencyChange(() => !this.menu.hidden && this.renderList());
     $('menuX').addEventListener('click', () => (this.menu.hidden = true));
     window.addEventListener('keydown', (e) => e.key === 'Escape' && !this.menu.hidden && (this.menu.hidden = true));
     this.list.addEventListener('change', (e) => {
@@ -77,16 +78,21 @@ export class PlayerMenu {
 
   open(): void {
     this.d.beforeOpen();
+    this.renderList();
+    this.fillProfile();
+    this.menu.hidden = false;
+  }
+
+  /** The list of players. Redrawn when the display currency changes, because it shows market caps */
+  private renderList(): void {
     const grants = this.d.transit.grants.get(net.id);
     this.list.innerHTML = this.d
       .players()
       .map(
         (p) =>
-          `<div class="im"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#${p.color.toString(16).padStart(6, '0')}"></i> ${p.online ? '🟢' : '⚪'} ${esc(p.company)}<small class="muted"> (${esc(p.name)})</small> ・ ${tr('時価総額')} ${yen(p.marketCap)}${p.bio ? `<div class="muted">${esc(p.bio)}</div>` : ''}${p.id === net.id ? ` ${tr('(あなた)')}` : ` <button data-gift="${p.id}">${tr('送金')}</button> <button data-report="${p.id}" title="${tr('迷惑行為・不適切な名前や文章などを運営に知らせます')}">${tr('通報')}</button> <label class="muted" title="${tr('自社の全停留所をこの会社の路線が使えるようにします')}"><input type="checkbox" data-cgrant="${p.id}" ${grants?.has(p.id) ? 'checked' : ''}> ${tr('全駅を許可')}</label>`}</div>`,
+          `<div class="im"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#${p.color.toString(16).padStart(6, '0')}"></i> ${p.online ? '🟢' : '⚪'} ${esc(p.company)}${p.ai ? '' : `<small class="muted"> (${esc(p.name)})</small>`} ・ ${tr('時価総額')} ${yen(p.marketCap)}${p.bio ? `<div class="muted">${esc(p.bio)}</div>` : ''}${p.id === net.id ? ` ${tr('(あなた)')}` : p.ai ? ` <span class="muted">${tr('(コンピューターが運営)')} ${tr(AI_KIND_LABEL[p.ai.kind])}・${tr(AI_STYLE_LABEL[p.ai.style])}</span>` : ` <button data-gift="${p.id}">${tr('送金')}</button> <button data-report="${p.id}" title="${tr('迷惑行為・不適切な名前や文章などを運営に知らせます')}">${tr('通報')}</button> <label class="muted" title="${tr('自社の全停留所をこの会社の路線が使えるようにします')}"><input type="checkbox" data-cgrant="${p.id}" ${grants?.has(p.id) ? 'checked' : ''}> ${tr('全駅を許可')}</label>`}</div>`,
       )
       .join('');
-    this.fillProfile();
-    this.menu.hidden = false;
   }
 
   private fillProfile(): void {

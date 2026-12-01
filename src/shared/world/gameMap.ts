@@ -28,6 +28,25 @@ export class GameMap {
   readonly air: TileLayer;
   /** Building: 0 = none, bits 0-1 = level (1..3), bits 2-5 = look variant */
   readonly building: TileLayer;
+  /** Subway tiles (see subway.ts): connections, depth, and a present flag. Separate from the surface layers, so it can lie under buildings and roads */
+  readonly subway: TileLayer<Uint16Array>;
+  /** Multiplayer: the company that owns each subway tile (0 = none) */
+  readonly subwayOwner: TileLayer<Uint16Array>;
+  /** Increases whenever any subway tile changes (so the underground view knows to redraw) */
+  subwayVer = 0;
+
+  /**
+   * The rail connections of a tile as the simulation sees them: the surface rail, plus the subway (bits 0-3) where there is one.
+   * Surface rail and subway never share a tile (the build rules forbid it), so the union cannot let a train change layers by mistake.
+   * Cheap when there is no subway yet (subwayVer is still 0).
+   */
+  railAt(i: number): number {
+    const r = this.rail.get(i);
+    if (this.subwayVer === 0) return r;
+    const s = this.subway.get(i);
+    // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
+    return s & 0x80 ? r | (s & 15) | (((s >> 8) & 15) << 4) : r;
+  }
   /** Building under construction: 1 = under construction (the building is placed but not yet usable). Saves are restored from SimState.sites */
   readonly construction: TileLayer;
   /** Server: tiles under construction (index) -> the tick they finish */
@@ -43,6 +62,8 @@ export class GameMap {
   readonly facilities: Facility[] = [];
   /** Increase whenever facilities are added or removed (to decide when to rebuild the drawing index) */
   facilityVer = 0;
+  /** Increase whenever airport tiles change (to decide when to rebuild what an airport is: runways, stands, hangars) */
+  airVer = 0;
   /** Notification when a tile changes (to regenerate drawing) */
   onTouch: ((x: number, y: number) => void) | null = null;
   /** Tiles edited by terraforming (index -> height). Terrain is regenerated from the seed, so only the differences are saved */
@@ -79,6 +100,8 @@ export class GameMap {
     this.span = u8Layer(size);
     this.building = u8Layer(size);
     this.construction = u8Layer(size);
+    this.subway = u16Layer(size);
+    this.subwayOwner = u16Layer(size);
     this.owner = u16Layer(size);
     this.infraOwner = u16Layer(size);
   }

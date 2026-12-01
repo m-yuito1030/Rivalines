@@ -9,7 +9,7 @@ import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 /** One chunk = CELLS x CELLS cells. As the LOD rises, one cell becomes step x step tiles */
 export const CELLS = 16;
 export const LOD_STEPS = [1, 4, 16] as const;
-const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 128; // top margin for elevation + building height (px)
+const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 176; // top margin for elevation + building height (px): a 3x3 housing-complex block can stand up to ~165 px above its anchor
 const CANVAS_W = CELLS * TILE_W + 128; // left/right margin for 2x2 buildings (128 px wide) that overhang
 const CANVAS_H = CELLS * TILE_H + MARGIN_TOP + MAX_LEVEL * LEVEL_PX; // the bottom allows for cliff walls
 const BUILD_BUDGET_MS = 8;
@@ -236,7 +236,10 @@ export class ChunkRenderer {
                 drawTunnelPortal(ctx, px, py, d, (lvl - (sp & 15)) * LEVEL_PX);
             }
           } else {
-            if (map.air.get(k)) drawAirTile(ctx, px, py, map.air.get(k));
+            if (map.air.get(k)) {
+              const at = (x: number, y: number) => (map.inBounds(x, y) ? map.air.get(map.idx(x, y)) : 0);
+              drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
+            }
             if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail);
             if (map.rail.get(k)) drawRail(ctx, px, py, map.rail.get(k));
             // A road/rail connecting to a neighbour one level higher is drawn as a slope
@@ -247,6 +250,16 @@ export class ChunkRenderer {
               if (map.road.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'road');
               if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
             }
+          }
+          if (map.subwayVer !== 0 && !sp) {
+            // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
+            const sw = map.subway.get(k);
+            if (sw & 0x80 && !map.rail.get(k))
+              for (let d = 0; d < 4; d++) {
+                const nx2 = tx + [0, 1, 0, -1][d];
+                const ny2 = ty + [-1, 0, 1, 0][d];
+                if (sw & (1 << d) && map.inBounds(nx2, ny2) && map.rail.get(map.idx(nx2, ny2)) & (1 << ((d + 2) & 3))) drawTunnelPortal(ctx, px, py, d, LEVEL_PX);
+              }
           }
           if (map.building.get(k) === FACILITY_TILE) {
             // Schools, town halls, department stores, and malls are sprites (drawn at the front tile of the site). Stadiums and the like are drawn on another layer

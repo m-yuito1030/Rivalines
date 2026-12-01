@@ -5,7 +5,7 @@ import { removeAirport } from './airports';
 import { disconnectRail } from './rails';
 import { crossingOk } from './tileRules';
 import { removeSpansAround } from './spans';
-import { fillerAnchorOffset } from './buildings';
+import { fillerAnchorOffset, footprintOf, popFactorOf } from './buildings';
 import { FACILITY_TILE, facilityAt, removeFacility } from './facilities';
 
 export const hasRoad = (map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.road.get(map.idx(x, y)) !== 0;
@@ -88,7 +88,7 @@ export function removeBuilding(map: GameMap, x: number, y: number): boolean {
     return !!f;
   }
   if ((b & 3) === 0) {
-    // Attached tile of a 2x2 building: find the anchor and demolish the whole building
+    // Attached tile of a 2x2 or 3x3 building: find the anchor and demolish the whole building
     const [ax, ay] = fillerAnchorOffset(b);
     x += ax;
     y += ay;
@@ -99,7 +99,7 @@ export function removeBuilding(map: GameMap, x: number, y: number): boolean {
   }
   const town = map.towns[map.owner.get(i) - 1];
   if (town) {
-    town.pop -= POP_PER_LEVEL[b & 3] * popMul(town);
+    town.pop -= POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(town);
     town.houses--;
   }
   const clear = (cx: number, cy: number) => {
@@ -111,12 +111,8 @@ export function removeBuilding(map: GameMap, x: number, y: number): boolean {
     map.sites.delete(k);
     map.touch(cx, cy);
   };
-  clear(x, y);
-  if ((b & 3) === 3) {
-    clear(x - 1, y);
-    clear(x, y - 1);
-    clear(x - 1, y - 1);
-  }
+  const n = footprintOf(b); // 1, 2 or 3 tiles on a side: the anchor is the front tile, the rest lie behind it
+  for (let oy = 0; oy < n; oy++) for (let ox = 0; ox < n; ox++) clear(x - ox, y - oy);
   return true;
 }
 

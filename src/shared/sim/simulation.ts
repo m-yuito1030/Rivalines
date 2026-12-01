@@ -1,5 +1,7 @@
 import type { GameMap } from '../world/gameMap';
+import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
+import type { TownNews } from '../world/districts';
 import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
@@ -46,6 +48,9 @@ export interface SimState {
   rivals?: Rival[];
   rivalRng?: number;
   pubRng?: number;
+  /** The recent news about the towns, and the next news number */
+  news?: TownNews[];
+  nextNewsId?: number;
 }
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
@@ -183,13 +188,16 @@ export class Simulation {
       if (r) r.dayRevenue = (r.dayRevenue ?? 0) + amount;
     };
     this.transit.serviceMul = (owner) => (this.multi && owner ? this.playerCompany(owner) : this.company).serviceMul;
+    this.transit.speedMul = (owner) => (this.multi && owner ? this.playerCompany(owner) : this.company).staffMul;
     this.transit.onVisit = (stop, n, tick) => this.company.visits(this.map, stop, n, tick, this.multi ? (f) => (f.playerId ? this.playerCompany(f.playerId) : null) : undefined);
     // Running over another company's infrastructure costs a toll (sharing tracks and roads)
     this.transit.onTile = (_v, route, tile) => {
       if (!this.multi || !route.owner) return;
-      const own = this.map.infraOwner.get(tile);
+      // A subway tile (no surface rail on it) belongs to whoever dug it
+      const own = this.map.subwayVer !== 0 && this.map.subway.get(tile) && !this.map.rail.get(tile) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
       if (!own || own === route.owner) return;
-      const toll = (this.map.rail.get(tile) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
+      const toll = (this.map.railAt(tile) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
+      route.dayToll = (route.dayToll ?? 0) + toll;
       this.playerCompany(route.owner).pay('toll-out', toll);
       this.playerCompany(own).earn('toll-in', toll);
     };
@@ -215,6 +223,8 @@ export class Simulation {
       }
       if (restore.weekly) this.weekly.load(restore.weekly);
       this.gov.load(restore.gov);
+      this.news = restore.news ?? [];
+      this.nextNewsId = restore.nextNewsId ?? 1;
       this.rivals = restore.rivals ?? createRivals(this.rivalRng, this.multi ? 20 : 4);
       if (restore.rivalRng !== undefined) this.rivalRng.setState(restore.rivalRng);
       if (restore.pubRng !== undefined) this.pubRng.setState(restore.pubRng);
@@ -272,6 +282,8 @@ export class Simulation {
       rivals: this.rivals,
       rivalRng: this.rivalRng.getState(),
       pubRng: this.pubRng.getState(),
+      news: this.news,
+      nextNewsId: this.nextNewsId,
     };
   }
 
@@ -307,10 +319,18 @@ export class Simulation {
     this.lastMs = performance.now() - t0;
   }
 
+  /** The recent news about the towns (newest last). Kept short; the clients show the latest */
+  news: TownNews[] = [];
+  private nextNewsId = 1;
+  private readonly pushNews = (e: Omit<TownNews, 'id' | 'tick'>): void => {
+    this.news.push({ ...e, id: this.nextNewsId++, tick: this.tick });
+    if (this.news.length > 60) this.news.splice(0, this.news.length - 60);
+  };
+
   step(): void {
     this.tick++;
     if (this.tick % 100 === 0) this.finishSites();
-    for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY);
+    for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews);
     this.transit.step(this.tick);
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);
     if (this.tick % RATING_EVERY === 0) stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, this.multi ? 0 : -this.company.cash) / 1_000_000));
@@ -330,8 +350,9 @@ export class Simulation {
         (f, amount) => {
           const c = this.multi ? (f.playerId ? this.playerCompany(f.playerId) : null) : this.company;
           if (c && (!this.multi || this.online.has(f.playerId!))) {
-            c.earn('facility', amount);
-            if (this.multi) this.facilityEarn.set(f.id, (this.facilityEarn.get(f.id) ?? 0) + amount);
+            const sold = amount * c.staffMul; // short of staff, a facility sells less
+            c.earn('facility', sold);
+            if (this.multi) this.facilityEarn.set(f.id, (this.facilityEarn.get(f.id) ?? 0) + sold);
           }
         },
         this.multi ? POLICIES[policyOfDay(this.map.seed, ended)].visitorMul : 1,
@@ -385,8 +406,11 @@ export class Simulation {
       for (const r of this.transit.routes.values()) {
         const run = this.transit.vehicles.filter((v) => v.routeId === r.id).reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
         r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
-        r.profit = r.income - run;
+        r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
+        // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
+        r.profit = r.income - run - r.toll;
         r.dayRevenue = 0;
+        r.dayToll = 0;
       }
     }
   }
@@ -395,6 +419,7 @@ export class Simulation {
   private rankedOnline(): { id: number; netWorth: number }[] {
     const out: { id: number; netWorth: number }[] = [];
     for (const id of this.online) {
+      if (isAiId(id)) continue; // the government's size classes are for players only
       const c = this.players.get(id);
       if (c) out.push({ id, netWorth: c.netWorth(assetValue(this.map, this.transit, this.rivals, id)) });
     }

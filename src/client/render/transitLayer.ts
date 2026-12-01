@@ -64,6 +64,15 @@ export class TransitLayer {
   private shownDt = 0;
   private infraVer = -1;
   private infraKey = '';
+  /** Underground view on: only the underground stops, depots and trains are drawn (and none of the surface ones). Off: the underground ones are hidden */
+  underground = false;
+  /** While a rail route is being made, stops and trains of both worlds are drawn (the stations to click may be underground or on the surface) */
+  showAll = false;
+
+  /** A tile whose rail is a subway (no surface rail on it) */
+  private isUnder(idx: number): boolean {
+    return idx >= 0 && this.map.subwayVer !== 0 && (this.map.subway.get(idx) & 0x80) !== 0 && this.map.rail.get(idx) === 0;
+  }
   /** For each stop, the number of people currently drawn (they increase and decrease smoothly to follow the waiting count) */
   private shown = new Map<number, number>();
   private shownAt = 0;
@@ -317,6 +326,30 @@ export class TransitLayer {
   }
 
   /** Waypoint: a small sign beside the track (just a marker for passing through) */
+  /**
+   * The surface entrance of an underground station: a concrete stairwell under a blue canopy, with a signpost beside it.
+   * (The station itself is underground, so on the surface only this is seen.)
+   */
+  private drawEntrance(x: number, y: number, lvl: number, sel: boolean): void {
+    const canopy = sel ? 0xff9a2f : 0x2f7dd1;
+    // The stairwell: a low concrete block with a dark opening on the front
+    this.box(x + 0.5, y + 0.5, lvl, 1, 0, 0.56, 0.4, 9, 0x9aa0a8);
+    this.box(x + 0.5, y + 0.64, lvl, 1, 0, 0.36, 0.14, 6, 0x15181d, 2);
+    // The canopy on four posts
+    for (const [du, dv] of [
+      [0.24, 0.3],
+      [0.76, 0.3],
+      [0.24, 0.7],
+      [0.76, 0.7],
+    ])
+      this.box(x + du, y + dv, lvl, 1, 0, 0.05, 0.05, 20, 0xc4c8ce);
+    this.box(x + 0.5, y + 0.5, lvl, 1, 0, 0.66, 0.5, 3, canopy, 20);
+    // The signpost: a blue plate with a white mark
+    this.box(x + 0.12, y + 0.12, lvl, 1, 0, 0.04, 0.04, 30, 0xdde3ea);
+    this.box(x + 0.12, y + 0.12, lvl, 1, 0, 0.22, 0.06, 11, canopy, 26);
+    this.box(x + 0.12, y + 0.12, lvl, 1, 0, 0.12, 0.07, 5, 0xffffff, 29);
+  }
+
   private drawWaypoint(x: number, y: number, lvl: number, col: number): void {
     this.box(x + 0.84, y + 0.16, lvl, 1, 0, 0.05, 0.05, 14, 0x3a3d44);
     this.box(x + 0.84, y + 0.16, lvl, 1, 0, 0.22, 0.22, 4, col === 0xff9a2f ? col : 0x6f8aa6, 14);
@@ -330,7 +363,7 @@ export class TransitLayer {
     const m = this.map;
     let info = s.station;
     if (!info) {
-      const alongX = !!(m.rail.get(s.idx) & (CONN(1) | CONN(3)));
+      const alongX = !!(m.railAt(s.idx) & (CONN(1) | CONN(3)));
       info = { axis: alongX ? 1 : 0, len: 1, tracks: 1, design: 6, x0: s.x, y0: s.y };
     }
     const { axis, len, tracks, x0, y0 } = info;
@@ -429,7 +462,7 @@ export class TransitLayer {
     }
     // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 0.25 s passes
     const now = performance.now();
-    const key = [...highlight].join(',');
+    const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
     if (!inside || now - this.infraAt > 250 || this.infraVer !== this.transit.version || key !== this.infraKey) {
@@ -458,10 +491,18 @@ export class TransitLayer {
     const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
     this.stations.begin();
     for (const s of this.transit.stops.values()) {
+      const under = this.isUnder(s.idx);
+      // On the surface, an underground station shows only its entrance (the stairs down)
+      const entranceOnly = under && !this.underground && !this.showAll;
+      if (!entranceOnly && !this.showAll && under !== this.underground) continue;
       const wx = this.wx(s.x + 0.5, s.y + 0.5);
       const wy = this.wy(s.x + 0.5, s.y + 0.5, 0);
       if (!inView(wx, wy)) continue;
       const lvl = m.surfaceLevel(s.x, s.y);
+      if (entranceOnly) {
+        this.drawEntrance(s.x, s.y, lvl, highlight.has(s.id));
+        continue;
+      }
       if (s.waiting >= 1) {
         // Waiting-count bar: green -> yellow -> red
         const r = Math.min(1, s.waiting / (WAIT_CAP[s.kind] * 0.5));
@@ -503,12 +544,18 @@ export class TransitLayer {
 
     // Depots: draw a garage beside the road/rail/airport tile
     for (const d of this.transit.depots.values()) {
+      if (!this.showAll && this.isUnder(d.idx) !== this.underground) continue;
       if (!inView(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
       const lvl = m.surfaceLevel(d.x, d.y);
       const sel = highlight.has(-d.id);
       const roof = sel ? 0xff9a2f : d.kind === 'rail' ? 0x5d7a99 : d.kind === 'air' ? 0x8896a6 : 0x6a8a6a;
+      // A depot on an airport's hangar tile: the hangar is already a building on the ground; only mark it when selected
+      if (d.kind === 'air' && m.air.get(d.idx) === 6) {
+        if (sel) this.box(d.x + 0.5, d.y + 0.5, lvl, 1, 0, 0.9, 0.9, 16, roof, 15);
+        continue;
+      }
       // Long axis: the direction of the road/rail (the u direction for east-west, the v direction for north-south)
-      const bits = d.kind === 'road' ? m.road.get(d.idx) : m.rail.get(d.idx);
+      const bits = d.kind === 'road' ? m.road.get(d.idx) : m.railAt(d.idx);
       const alongX = d.kind === 'air' ? true : !!(bits & (CONN(1) | CONN(3))) && !(bits & (CONN(0) | CONN(2)));
       const ax = alongX ? 1 : 0;
       const ay = alongX ? 0 : 1;
@@ -613,6 +660,8 @@ export class TransitLayer {
     for (const v of this.transit.vehicles) {
       const route = this.transit.routes.get(v.routeId);
       if (!route) continue;
+      // Underground view: only trains on subway tiles. Normal view: everything except those
+      if (!this.showAll && this.isUnder(v.mode === 'air' ? -1 : v.path[Math.min(v.pi, v.path.length - 1)]) !== this.underground) continue;
       if (v.mode === 'road') this.drawBus(v, m, inView);
       else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);

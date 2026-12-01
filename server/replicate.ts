@@ -1,6 +1,7 @@
 import type { WebSocket } from 'ws';
+import { aiProfile } from '../src/shared/sim/economy/aiCompanies';
 import type { Simulation } from '../src/shared/sim/simulation';
-import type { MyVeh, PlayerInfo, ServerMsg, TileRec, VehMsg } from '../src/shared/protocol';
+import type { FlightMsg, MyVeh, PlayerInfo, ServerMsg, TileRec, VehMsg } from '../src/shared/protocol';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
 import { assetValue } from '../src/shared/sim/economy/economy';
@@ -26,6 +27,8 @@ export interface Client {
   sent: Set<number>;
   /** Vehicles whose path was sent: id -> path identity */
   paths: Map<number, number>;
+  /** The id of the aircraft path each vehicle's screen already has (so the path is sent once) */
+  flights: Map<number, number>;
   structVer: number;
   facVer: number;
   townCount: number;
@@ -50,7 +53,7 @@ export class Replicator {
   }
 
   newClient(ws: WebSocket, id: number, name: string): Client {
-    return { ws, id, name, view: { x0: 0, y0: 0, x1: 0, y1: 0 }, sent: new Set(), paths: new Map(), structVer: -1, facVer: -1, townCount: -1, lastDiscover: 0 };
+    return { ws, id, name, view: { x0: 0, y0: 0, x1: 0, y1: 0 }, sent: new Set(), paths: new Map(), flights: new Map(), structVer: -1, facVer: -1, townCount: -1, lastDiscover: 0 };
   }
 
   setView(c: Client, x0: number, y0: number, x1: number, y1: number): void {
@@ -77,7 +80,20 @@ export class Replicator {
 
   private tileRec(i: number): TileRec {
     const m = this.sim.map;
-    return [i, m.road.get(i), m.rail.get(i), m.span.get(i), m.air.get(i), m.building.get(i), m.owner.get(i), m.infraOwner.get(i), m.edits.get(i) ?? -1, m.construction.get(i)];
+    return [
+      i,
+      m.road.get(i),
+      m.rail.get(i),
+      m.span.get(i),
+      m.air.get(i),
+      m.building.get(i),
+      m.owner.get(i),
+      m.infraOwner.get(i),
+      m.edits.get(i) ?? -1,
+      m.construction.get(i),
+      m.subway.get(i),
+      m.subwayOwner.get(i),
+    ];
   }
 
   private chunkMsg(cx: number, cy: number): ServerMsg {
@@ -96,8 +112,10 @@ export class Replicator {
           e = m.building.get(i),
           f = m.owner.get(i),
           g = m.infraOwner.get(i),
-          k = m.construction.get(i);
-        if (a | b | c | d | e | f | g) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k]);
+          k = m.construction.get(i),
+          sw = m.subway.get(i),
+          so = m.subwayOwner.get(i);
+        if (a | b | c | d | e | f | g | sw) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so]);
       }
     }
     const edits: [number, number][] = [];
@@ -107,6 +125,18 @@ export class Replicator {
       if (x >> CHUNK_SHIFT === cx && y >> CHUNK_SHIFT === cy) edits.push([i, h]);
     }
     return { type: 'chunk', cx, cy, tiles, edits };
+  }
+
+  /** The aircraft's path: the whole path the first time (and when it changes), then only how far it has gone */
+  private flightMsg(c: Client, v: Vehicle): FlightMsg | null {
+    const f = v.flight;
+    if (!f) {
+      c.flights.delete(v.id);
+      return null;
+    }
+    if (c.flights.get(v.id) === f.id) return { id: f.id, done: f.done };
+    c.flights.set(v.id, f.id);
+    return { id: f.id, done: f.done, dist: f.dist, pts: f.pts, sp: f.sp };
   }
 
   private vehMsg(c: Client, v: Vehicle): VehMsg {
@@ -125,7 +155,7 @@ export class Replicator {
       speed: v.speed,
       trail: v.trail,
       len: v.len,
-      flight: v.flight,
+      flight: this.flightMsg(c, v),
       hx: v.hx,
       hy: v.hy,
       dir: v.dir,
@@ -147,8 +177,19 @@ export class Replicator {
     const m = this.sim.map;
     const { x0, y0, x1, y1 } = c.view;
     if (v.flight) {
-      const f = v.flight as { x0: number; y0: number; x1: number; y1: number };
-      return Math.max(f.x0, f.x1) >= x0 && Math.min(f.x0, f.x1) <= x1 && Math.max(f.y0, f.y1) >= y0 && Math.min(f.y0, f.y1) <= y1;
+      // The box around the aircraft's whole path (it may be anywhere on it)
+      const p = v.flight.pts;
+      let bx0 = Infinity;
+      let by0 = Infinity;
+      let bx1 = -Infinity;
+      let by1 = -Infinity;
+      for (let i = 0; i < p.length; i += 3) {
+        bx0 = Math.min(bx0, p[i]);
+        bx1 = Math.max(bx1, p[i]);
+        by0 = Math.min(by0, p[i + 1]);
+        by1 = Math.max(by1, p[i + 1]);
+      }
+      return bx1 >= x0 && bx0 <= x1 && by1 >= y0 && by0 <= y1;
     }
     const t = v.path[Math.min(v.pi, v.path.length - 1)];
     const x = t % m.size;
@@ -193,7 +234,10 @@ export class Replicator {
       }
       const gone: number[] = [];
       for (const id of c.paths.keys()) if (!present.has(id)) gone.push(id);
-      for (const id of gone) c.paths.delete(id);
+      for (const id of gone) {
+        c.paths.delete(id);
+        c.flights.delete(id);
+      }
       // Amounts earned by the company's own vehicles and facilities (the client draws them above whatever earned them)
       const earn: [number, number][] = [];
       for (const [vid, amt] of sim.vehicleEarn) {
@@ -292,7 +336,7 @@ export class Replicator {
       ]);
     }
     // Route income, profit, and passengers carried change every day, but the structure (struct) is only sent on change, so send them here every time
-    const routeStats: [number, number, number, number][] = [...sim.transit.routes.values()].map((r) => [r.id, r.income ?? 0, r.profit ?? 0, r.carried ?? 0]);
+    const routeStats: [number, number, number, number, number][] = [...sim.transit.routes.values()].map((r) => [r.id, r.income ?? 0, r.profit ?? 0, r.carried ?? 0, r.toll ?? 0]);
     for (const c of clients) {
       this.send(c, {
         type: 'misc',
@@ -311,6 +355,7 @@ export class Replicator {
         auctions: sim.auctions.toJSON(),
         weekly: sim.weekly.toJSON(),
         gov: sim.govInfoFor(c.id),
+        news: sim.news.slice(-20),
       });
     }
   }
@@ -320,16 +365,18 @@ export class Replicator {
     const sim = this.sim;
     const co = sim.players.get(id);
     const a = this.accounts.byId(id);
-    if (!co || !a) return null;
+    const profile = aiProfile(id);
+    if (!co || (!a && !profile)) return null;
     const assets = assetValue(sim.map, sim.transit, sim.rivals, id);
     let passengers = 0;
     for (const r of sim.transit.routes.values()) if (r.owner === id) passengers += r.carried ?? 0;
     return {
       id,
-      name: a.name,
-      company: a.company || a.name,
-      bio: a.bio ?? '',
-      color: a.color,
+      name: a?.name ?? profile!.name,
+      company: a ? a.company || a.name : profile!.name,
+      bio: a?.bio ?? '',
+      color: a?.color ?? profile!.color,
+      ...(profile ? { ai: { kind: profile.kind, style: profile.style } } : {}),
       online: sim.online.has(id),
       marketCap: co.marketCap,
       price: co.stock,

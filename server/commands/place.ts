@@ -3,10 +3,22 @@ import type { CommandContext } from './context';
 import { fail } from './util';
 import { blockingRight } from '../../src/shared/sim/economy/auctions';
 import { placeAirport } from '../../src/shared/world/airports';
+import { AIRPORT_DESIGNS, AIRPORT_NAMES, AIRPORT_SIZES, type AirportSize, airportFootprint } from '../../src/shared/world/airportLayout';
 import { STATIONMALL_RANGE, nearRailStop } from '../../src/shared/world/facilities';
 import { DESIGN_COUNT, FACILITY_SPECS, FACILITY_TYPES, SPRITE_TYPES, facilityCost, facilityDims, placeFacility, planFacility } from '../../src/shared/world/facilities';
 import type { FacilitySize, FacilityType } from '../../src/shared/world/facilities';
-import { PRICES, yen } from '../economyApi';
+import { AIRPORT_PRICES, PRICES, yen } from '../economyApi';
+
+/** Why a stop cannot go on this tile (in plain words, for the message) */
+function stopWhy(ctx: CommandContext, x: number, y: number, kind: 'road' | 'rail' | 'air'): string {
+  const { map, tr } = ctx;
+  if (!map.inBounds(x, y)) return tr('マップの外です');
+  const i = map.idx(x, y);
+  if (map.span.get(i)) return tr('橋・トンネルの上には置けません');
+  if (kind === 'road') return tr('バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください');
+  if (kind === 'rail') return tr('駅は直線の線路の上に置きます');
+  return tr('空港のターミナルの上に置いてください');
+}
 
 /** ensureStop */
 export function ensureStop(cmd: Extract<Cmd, { t: 'ensureStop' }>, ctx: CommandContext): CmdResult {
@@ -23,9 +35,9 @@ export function ensureStop(cmd: Extract<Cmd, { t: 'ensureStop' }>, ctx: CommandC
   const cost = cmd.kind === 'rail' ? PRICES.stationBase + PRICES.stationTile : PRICES.stop;
   if (!co.afford(cost)) return fail(tr('資金が足りません(新しい停留所 {cost})', { cost: yen(cost) }));
   const st = t.addStop(cmd.x, cmd.y, cmd.kind);
-  if (!st) return fail(tr('ここには停留所を置けません'));
+  if (!st) return fail(stopWhy(ctx, cmd.x, cmd.y, cmd.kind));
   co.spend('build', cost);
-  return { ok: true, id: st.id };
+  return { ok: true, id: st.id, msg: tr('{name}を置きました({cost})', { name: st.name, cost: yen(cost) }) };
 }
 
 /** place */
@@ -37,9 +49,36 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const had = !!t.stopAtTile(x, y, 'road');
     if (!had && !co.afford(PRICES.stop)) return fail(tr('資金が足りません(バス停 {PRICES})', { PRICES: yen(PRICES.stop) }));
     const st = t.addStop(x, y, 'road');
-    if (!st) return fail(tr('ここにはバス停を置けません'));
+    if (!st) return fail(stopWhy(ctx, x, y, 'road'));
     if (!had) co.spend('build', PRICES.stop);
-    return { ok: true, id: st.id };
+    return {
+      ok: true,
+      id: st.id,
+      msg: had
+        ? tr('ここには、すでに{name}があります', { name: st.name })
+        : tr('{name}を置きました({cost})。もう1つ置いて、路線でつなぎます', { name: st.name, cost: yen(PRICES.stop) }),
+    };
+  }
+  if (tool === 'substation') {
+    // An underground station: one tile on a straight subway track (there is no surface rail on the tile)
+    if (!map.inBounds(x, y)) return fail(tr('マップの外です'));
+    const i = map.idx(x, y);
+    if (!(map.subway.get(i) & 0x80) || map.rail.get(i)) return fail(tr('地下鉄の駅は、地下鉄の線路の上に置きます。先に「🚇 地下鉄」の「線路を引く」で線路を引いてください'));
+    const r = map.railAt(i);
+    if ((r & 0xf0) !== 0 || ((r & 15) !== 5 && (r & 15) !== 10)) return fail(tr('駅は、まっすぐな線路の上に置きます(曲がり角・分かれ道・斜めの所には置けません)'));
+    const had = !!t.stopAtTile(x, y, 'rail');
+    const cost = PRICES.stationBase + PRICES.stationTile;
+    if (!had && !co.afford(cost)) return fail(tr('資金が足りません(駅 {cost})', { cost: yen(cost) }));
+    const st = t.addStop(x, y, 'rail');
+    if (!st) return fail(tr('停留所を置けません'));
+    if (!had) co.spend('build', cost);
+    return {
+      ok: true,
+      id: st.id,
+      msg: had
+        ? tr('ここには、すでに{name}があります', { name: st.name })
+        : tr('地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます', { name: st.name, cost: yen(cost) }),
+    };
   }
   if (tool === 'station') {
     const o = cmd.opts;
@@ -82,7 +121,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     return { ok: true, msg: tr('{name}を建設しました({cost})。{desc}', { name: f.name, cost: yen(cost), desc: spec.desc }) };
   }
   if (tool === 'depot') {
-    const r = t.addDepot(x, y);
+    const r = t.addDepot(x, y, cmd.kind);
     if (!r.depot) return fail(tr('車両基地を置けません: {reason}', { reason: tr(r.reason ?? '') }));
     const cost = r.depot.kind === 'road' ? PRICES.depotRoad : r.depot.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir;
     if (!co.spend('build', cost)) {
@@ -108,12 +147,19 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     return { ok: true, msg: mk === 0 ? tr('信号を撤去しました') : tr('信号: {d}の列車用(一方向)', { d: names.filter((_, d) => mk & (1 << d)).join(tr('・')) }) };
   }
   if (tool === 'airport') {
-    if (!co.afford(PRICES.airport)) return fail(tr('資金が足りません(空港 {PRICES})', { PRICES: yen(PRICES.airport) }));
-    const a = placeAirport(map, x, y);
-    if (!a) return fail(tr('空港を置けません(3×3の平らな空き地が必要です)'));
-    co.spend('build', PRICES.airport);
+    const size = AIRPORT_SIZES.includes(cmd.air?.size as AirportSize) ? (cmd.air!.size as AirportSize) : 'S';
+    const axis = cmd.air?.axis === 'y' ? 'y' : 'x';
+    const design = Number.isInteger(cmd.air?.design) && cmd.air!.design! >= 0 && cmd.air!.design! < AIRPORT_DESIGNS ? cmd.air!.design! : 0;
+    const price = AIRPORT_PRICES[size];
+    if (!co.afford(price)) return fail(tr('資金が足りません(空港 {PRICES})', { PRICES: yen(price) }));
+    const a = placeAirport(map, x, y, size, axis, design);
+    if (!a) {
+      const { w, h } = airportFootprint(size, axis, design);
+      return fail(tr('空港を置けません({w}×{h}の平らな空き地が必要です)', { w, h }));
+    }
+    co.spend('build', price);
     const st = t.addStop(a.x, a.y, 'air');
-    return { ok: true, id: st?.id, msg: tr('空港を建設しました({PRICES})', { PRICES: yen(PRICES.airport) }) };
+    return { ok: true, id: st?.id, msg: tr('空港({size})を建設しました({PRICES})', { size: tr(AIRPORT_NAMES[size].ja), PRICES: yen(price) }) };
   }
   return fail(tr('不正な操作です'));
 }

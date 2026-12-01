@@ -183,12 +183,13 @@ describe('配信: 路線の経営データ', () => {
     r.income = 1234;
     r.profit = 1000;
     r.carried = 55.7;
+    r.toll = 321;
     repl.misc([c]);
-    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 1234, 1000, 55.7]);
+    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 1234, 1000, 55.7, 321]);
     sent.length = 0;
     r.income = 2000; // 構造のバージョンを上げなくても、次の misc に反映される
     repl.misc([c]);
-    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 2000, 1000, 55.7]);
+    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 2000, 1000, 55.7, 321]);
   });
 });
 
@@ -1112,5 +1113,104 @@ describe('施設のグレードと改装(コマンド)', () => {
     for (let k = 0; k < 60 && !built; k++) built = spawnCityBusiness(sim.map, sim.transit, rng, 1, sim.rivals);
     expect(built).toBeGreaterThan(0);
     for (const f of sim.map.facilities) expect(isForSale(f)).toBe(true);
+  });
+});
+
+describe('操作の結果の知らせ', () => {
+  it('バス停: 道路の外では理由つきで失敗し、道路の上では置いた知らせが返る。同じ場所にはすでにあると返る', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'road', a: { x: 90, y: 100 }, b: { x: 120, y: 100 } });
+    const bad = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 90 });
+    expect(bad.ok).toBe(false);
+    expect(bad.msg).toContain('道路の上');
+    const ok = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100 });
+    expect(ok.ok).toBe(true);
+    expect(ok.msg).toContain('バス停');
+    const again = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100 });
+    expect(again.ok).toBe(true);
+    expect(again.msg).toContain('すでに');
+  });
+
+  it('路線を作ると、次にやること(車両を買う)を知らせる', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'road', a: { x: 90, y: 100 }, b: { x: 120, y: 100 } });
+    const a = execute(sim, 1, { t: 'ensureStop', x: 92, y: 100, kind: 'road' });
+    const b = execute(sim, 1, { t: 'ensureStop', x: 118, y: 100, kind: 'road' });
+    expect(a.msg).toBeTruthy();
+    const r = execute(sim, 1, { t: 'routeCreate', stops: [a.id!, b.id!] });
+    expect(r.ok).toBe(true);
+    expect(r.msg).toContain('＋車両');
+  });
+});
+
+describe('地下鉄の駅と車両基地', () => {
+  it('地下鉄の線路の上に駅を置け、地上や曲がり角・線路のない所では理由つきで断る', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'subway', a: { x: 90, y: 100 }, b: { x: 120, y: 100 }, z: [2, 2] });
+    const ok = execute(sim, 1, { t: 'place', tool: 'substation', x: 100, y: 100 });
+    expect(ok.ok).toBe(true);
+    expect(ok.msg).toContain('地下鉄');
+    // On the end tile (one connection only) and on bare ground there is no station
+    expect(execute(sim, 1, { t: 'place', tool: 'substation', x: 90, y: 100 }).ok).toBe(false);
+    const bare = execute(sim, 1, { t: 'place', tool: 'substation', x: 100, y: 105 });
+    expect(bare.ok).toBe(false);
+    expect(bare.msg).toContain('線路を引く');
+    const again = execute(sim, 1, { t: 'place', tool: 'substation', x: 100, y: 100 });
+    expect(again.msg).toContain('すでに');
+  });
+
+  it('地下鉄の車両基地は、道路の下でも kind: rail で置ける。駅2つ・路線・電車まで進める', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'road', a: { x: 90, y: 100 }, b: { x: 120, y: 100 } }); // a street right above the subway
+    execute(sim, 1, { t: 'build', tool: 'subway', a: { x: 90, y: 100 }, b: { x: 120, y: 100 }, z: [1, 1] });
+    const depot = execute(sim, 1, { t: 'place', tool: 'depot', x: 95, y: 100, kind: 'rail' });
+    expect(depot.ok).toBe(true);
+    expect(sim.transit.depots.get(depot.id!)!.kind).toBe('rail');
+    const a = execute(sim, 1, { t: 'place', tool: 'substation', x: 100, y: 100 });
+    const b = execute(sim, 1, { t: 'place', tool: 'substation', x: 115, y: 100 });
+    const r = execute(sim, 1, { t: 'routeCreate', stops: [a.id!, b.id!] });
+    expect(r.ok).toBe(true);
+    const v = execute(sim, 1, { t: 'buyVehicle', routeId: r.id!, modelId: 'sw11', cars: 4 });
+    expect(v.msg ?? '').not.toContain('購入できません');
+  });
+});
+
+describe('地下鉄の撤去', () => {
+  it('地下専用の撤去は、地下の線路・駅・基地だけを消し、地上の道路やバス停には触らない', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'road', a: { x: 90, y: 100 }, b: { x: 120, y: 100 } });
+    const busStop = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100 });
+    execute(sim, 1, { t: 'build', tool: 'subway', a: { x: 90, y: 100 }, b: { x: 120, y: 100 }, z: [2, 2] });
+    execute(sim, 1, { t: 'place', tool: 'substation', x: 100, y: 100 });
+    execute(sim, 1, { t: 'place', tool: 'depot', x: 105, y: 100, kind: 'rail' });
+    const none = { road: false, rail: false, signal: false, stop: true, depot: true, waypoint: false, span: false, building: false, airport: false, subway: true };
+    const r = execute(sim, 1, { t: 'bulldoze', a: { x: 95, y: 99 }, b: { x: 110, y: 101 }, kinds: none, under: true });
+    expect(r.ok).toBe(true);
+    expect(r.msg).toContain('地下鉄の線路');
+    expect(sim.map.subway.get(sim.map.idx(100, 100))).toBe(0);
+    expect(sim.map.subway.get(sim.map.idx(92, 100))).not.toBe(0); // outside the area
+    expect(sim.transit.stopAtTile(100, 100, 'rail')).toBeUndefined();
+    expect(sim.transit.depotAtTile(105, 100)).toBeUndefined();
+    // The street and the bus stop above are untouched
+    expect(sim.map.road.get(sim.map.idx(100, 100))).not.toBe(0);
+    expect(sim.transit.stops.get(busStop.id!)).toBeTruthy();
+    // The neighbours of the removed tiles no longer point at them
+    expect(sim.map.subway.get(sim.map.idx(94, 100)) & 2).toBe(0);
+  });
+
+  it('ふつうの撤去でも、「地下鉄の線路」を選べば消える。他社の地下鉄は消えない', () => {
+    const sim = world();
+    sim.setOnline([1, 2]);
+    execute(sim, 1, { t: 'build', tool: 'subway', a: { x: 90, y: 100 }, b: { x: 100, y: 100 }, z: [1, 1] });
+    execute(sim, 2, { t: 'build', tool: 'subway', a: { x: 90, y: 110 }, b: { x: 100, y: 110 }, z: [1, 1] });
+    const kinds = { road: false, rail: false, signal: false, stop: false, depot: false, waypoint: false, span: false, building: false, airport: false, subway: true };
+    execute(sim, 1, { t: 'bulldoze', a: { x: 85, y: 95 }, b: { x: 105, y: 115 }, kinds });
+    expect(sim.map.subway.get(sim.map.idx(95, 100))).toBe(0);
+    expect(sim.map.subway.get(sim.map.idx(95, 110))).not.toBe(0);
   });
 });

@@ -2,9 +2,13 @@ import { SEA_LEVEL } from './constants';
 import { DX, DY } from './directions';
 import type { GameMap } from './gameMap';
 import { canConnect, connect, hasRoad } from './roads';
-import { SPRITE_VARIANTS, fillerOf, makeBuilding } from './buildings';
+import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
-import { POP_PER_LEVEL, TIERS, popMul, townTier, type Town } from './town';
+import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type Town } from './town';
+import { POP_MARKS, demolishMisfit, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
+
+/** The shares of the three sizes of housing-complex block: small (1x1), medium (2x2), large (3x3) */
+const DANCHI_SIZE_SHARE = [0.22, 0.43] as const; // the rest (35%) is large
 
 /** Deterministic random numbers (mulberry32). The state can be saved and restored */
 export interface Rng {
@@ -168,10 +172,14 @@ export interface PlaceOpts {
   level?: number;
   /** Place it as under construction (finishes in 2-3 days). now = the current tick, ticksPerDay = ticks in a day */
   site?: { now: number; ticksPerDay: number };
+  /** Build only inside this district, by its rules (redevelopment and the filling of a district) */
+  district?: District;
+  /** Where the news of a district that starts or finishes goes */
+  news?: NewsSink;
 }
 
 export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts: PlaceOpts = {}): boolean {
-  for (let tries = 0; tries < (opts.filter ? 60 : 12) && town.roads.length; tries++) {
+  for (let tries = 0; tries < (opts.filter || opts.district ? 60 : 12) && town.roads.length; tries++) {
     const ri = (rng() * town.roads.length) | 0;
     const idx = town.roads[ri];
     if (map.road.get(idx) === 0) {
@@ -187,6 +195,8 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
     const y = ry + DY[d];
     if (!isFree(map, x, y) || map.levelAt(x, y) !== map.levelAt(rx, ry)) continue;
     if (opts.filter && !opts.filter(x, y)) continue;
+    const dis = districtAt(town, x, y);
+    if (opts.district && dis !== opts.district) continue;
     const dist = Math.abs(x - town.x) + Math.abs(y - town.y);
     // The bigger the city, the wider its high-rise area at the centre
     const rs = TIERS[townTier(town)].radius / 10;
@@ -196,48 +206,73 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
     const r = rng();
     let level = opts.level ?? Math.min(maxLevel, r < T.l1 ? 1 : r < T.l2 ? 2 : 3);
     // More offices toward the centre, houses toward the outside
-    const office = rng() < Math.max(0, T.office - dist / (22 * rs));
-    const variant = (rng() * SPRITE_VARIANTS) | 0;
+    let office = rng() < Math.max(0, T.office - dist / (22 * rs));
+    let variant = (rng() * SPRITE_VARIANTS) | 0;
+    if (dis && opts.level === undefined) {
+      // Inside a district the buildings follow its character: the same big blocks, offices, or small shops
+      office = dis.kind === 'office';
+      level = dis.kind === 'danchi' ? 3 : dis.kind === 'office' ? (rng() < 0.6 ? 3 : 2) : rng() < 0.8 ? 1 : 2;
+      variant = districtVariant(town, dis, (rng() * 1000) | 0);
+      if (dis.kind === 'danchi') {
+        // A housing complex mixes three sizes of block (each with its own sprites): small 1x1, medium 2x2, large 3x3
+        const r2 = rng();
+        if (r2 < DANCHI_SIZE_SHARE[0]) ((level = 2), (variant = DANCHI_S_VARIANT));
+        else if (r2 < DANCHI_SIZE_SHARE[0] + DANCHI_SIZE_SHARE[1]) ((level = 3), (variant = DANCHI_VARIANT));
+        else ((level = 3), (variant = DANCHI_L_VARIANT));
+      }
+    }
     let ax = x;
     let ay = y;
-    if (level === 3) {
-      // L needs a 2x2 open site. Try the four placements that include (x,y) at a corner, and fall back to M if none fits
-      const start = (rng() * 4) | 0;
-      let found = false;
-      for (let k = 0; k < 4 && !found; k++) {
-        const o = (start + k) & 3;
-        const bx = x - (o & 1); // top-left of the block
-        const by = y - (o >> 1);
-        if ([0, 1, 2, 3].every((q) => isFree(map, bx + (q & 1), by + (q >> 1)) && map.levelAt(bx + (q & 1), by + (q >> 1)) === map.levelAt(rx, ry))) {
-          ax = bx + 1;
-          ay = by + 1;
-          found = true;
-        }
+    // The side of the block: 3 for a large housing-complex block, 2 for any other level-3 building, otherwise 1
+    let n = variant === DANCHI_L_VARIANT && level === 3 && !office ? 3 : level === 3 ? 2 : 1;
+    const fits = (k: number): { x: number; y: number } | null => {
+      // A k x k open site with (x,y) in it: try the k*k placements, starting from a random one
+      const start = (rng() * k * k) | 0;
+      for (let q = 0; q < k * k; q++) {
+        const o = (start + q) % (k * k);
+        const bx = x - (o % k); // top-left of the block
+        const by = y - Math.floor(o / k);
+        let ok = true;
+        for (let u = 0; u < k && ok; u++) for (let v = 0; v < k && ok; v++) ok = isFree(map, bx + u, by + v) && map.levelAt(bx + u, by + v) === map.levelAt(rx, ry);
+        if (ok) return { x: bx + k - 1, y: by + k - 1 };
       }
-      if (!found) level = 2;
+      return null;
+    };
+    if (n === 3) {
+      const site = fits(3);
+      if (site) ((ax = site.x), (ay = site.y));
+      else ((n = 2), (variant = DANCHI_VARIANT)); // no room for a large block: try a medium one
+    }
+    if (n === 2) {
+      const site = fits(2);
+      if (site) ((ax = site.x), (ay = site.y));
+      else if (dis?.kind === 'danchi' && opts.level === undefined)
+        ((n = 1), (level = 2), (variant = DANCHI_S_VARIANT)); // a small block always fits
+      else ((n = 1), (level = 2));
     }
     const i = map.idx(ax, ay);
     map.building.set(i, makeBuilding(level, variant, office));
     map.owner.set(i, town.id);
-    if (level === 3) {
-      for (const [ox, oy] of [
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ]) {
-        const k = map.idx(ax - ox, ay - oy);
-        map.building.set(k, fillerOf(ox, oy));
-        map.owner.set(k, town.id);
-        map.touch(ax - ox, ay - oy);
+    if (n > 1) {
+      // The attached tiles lie behind the anchor (the frontmost tile)
+      for (let oy = 0; oy < n; oy++) {
+        for (let ox = 0; ox < n; ox++) {
+          if (ox === 0 && oy === 0) continue;
+          const k = map.idx(ax - ox, ay - oy);
+          map.building.set(k, n === 3 ? fillerOf3(ox, oy) : fillerOf(ox, oy));
+          map.owner.set(k, town.id);
+          map.touch(ax - ox, ay - oy);
+        }
       }
     }
-    town.pop += POP_PER_LEVEL[level] * popMul(town);
+    town.pop += POP_PER_LEVEL[level] * popFactorOf(map.building.get(i)) * popMul(town);
     town.houses++;
     if (opts.site) {
       map.construction.set(i, 1);
       map.sites.set(i, opts.site.now + Math.round(opts.site.ticksPerDay * (BUILD_DAYS_MIN + rng() * (BUILD_DAYS_MAX - BUILD_DAYS_MIN))));
     }
     map.touch(ax, ay);
+    if (dis && dis.state !== 'done') noteBuilt(town, dis, opts.news);
     return true;
   }
   return false;
@@ -252,32 +287,95 @@ function tryExtendRoad(map: GameMap, town: Town, rng: () => number): boolean {
     if (road === 0) continue;
     const d = (rng() * 4) | 0;
     if (road & (1 << d)) continue;
-    let x = idx % map.size;
-    let y = Math.floor(idx / map.size);
     const len = 3 + ((rng() * 5) | 0);
-    // Stop if the end is not open ground (running into another road is allowed: connect and finish)
-    let built = 0;
-    for (let i = 0; i < len; i++) {
-      const nx = x + DX[d];
-      const ny = y + DY[d];
-      if (!canConnect(map, x, y, d)) break;
-      const hit = hasRoad(map, nx, ny);
-      connect(map, x, y, d, false);
-      x = nx;
-      y = ny;
-      built++;
-      if (!hit) addRoadTile(map, town, x, y);
-      else break;
-    }
-    if (built > 0) return true;
+    if (laySegment(map, town, idx % map.size, Math.floor(idx / map.size), d, len) > 0) return true;
   }
   return false;
 }
 
+/**
+ * Lay up to len road tiles from (x,y) in direction d. Stops if the end is not open ground (running into another road is allowed: connect and finish),
+ * or if inside is given and the next tile lies outside it. Returns how many tiles were laid.
+ */
+function laySegment(map: GameMap, town: Town, x: number, y: number, d: number, len: number, inside?: (x: number, y: number) => boolean): number {
+  let built = 0;
+  for (let i = 0; i < len; i++) {
+    const nx = x + DX[d];
+    const ny = y + DY[d];
+    if (inside && !inside(nx, ny)) break;
+    if (!canConnect(map, x, y, d)) break;
+    const hit = hasRoad(map, nx, ny);
+    connect(map, x, y, d, false);
+    x = nx;
+    y = ny;
+    built++;
+    if (!hit) addRoadTile(map, town, x, y);
+    else break;
+  }
+  return built;
+}
+
+/**
+ * The roads of a district take the district's shape: the office district gets a grid (a street every 4 tiles, running across the whole district),
+ * a housing complex gets short dead-end lanes every 6 tiles, and a shopping street gets one long street through the middle. Returns whether a road was laid.
+ */
+export function extendDistrictRoad(map: GameMap, town: Town, d: District, rng: () => number): boolean {
+  if (town.roads.length >= TIERS[townTier(town)].roads) return false;
+  const inside = (x: number, y: number) => x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1;
+  const cy = (d.y0 + d.y1) >> 1;
+  for (let tries = 0; tries < 40 && town.roads.length; tries++) {
+    const idx = town.roads[(rng() * town.roads.length) | 0];
+    const x = idx % map.size;
+    const y = Math.floor(idx / map.size);
+    if (!inside(x, y)) continue;
+    const road = map.road.get(idx);
+    if (road === 0) continue;
+    const dir = (rng() * 4) | 0;
+    if (road & (1 << dir)) continue;
+    const vertical = dir === 0 || dir === 2;
+    let len: number;
+    if (d.kind === 'office') {
+      if ((vertical ? x - d.x0 : y - d.y0) % 4 !== 0) continue;
+      len = 14;
+    } else if (d.kind === 'danchi') {
+      if ((vertical ? x - d.x0 : y - d.y0) % 6 !== 0) continue;
+      len = 3 + ((rng() * 3) | 0);
+    } else {
+      if (vertical || y !== cy) continue;
+      len = 10;
+    }
+    if (laySegment(map, town, x, y, dir, len, inside) > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Districts: now and then the town plans a new one, and the district being redeveloped gets one more step (an old building that does not fit is
+ * pulled down and a new one goes up, under construction). Also reports the population marks the town passes.
+ */
+function developDistricts(map: GameMap, town: Town, rng: () => number, site: PlaceOpts['site'], news?: NewsSink): void {
+  town.districts ??= [];
+  if (rng() < 0.15) planDistrict(map, town, rng, news);
+  const active = town.districts.find((d) => d.state !== 'done');
+  // Rebuilding may push a town a little past its tier's population limit (a big block holds more people than the houses it replaces)
+  if (active && town.pop < TIERS[townTier(town)].max * 1.05 && rng() < 0.6) {
+    // Roads first (a district takes its shape from them), then the rebuilding
+    if (rng() < 0.3) extendDistrictRoad(map, town, active, rng);
+    // Build first, then pull down one old building that the new one makes up for (so rebuilding never shrinks the town)
+    const before = town.pop;
+    if (tryPlaceHouse(map, town, rng, { district: active, site, news })) demolishMisfit(map, town, active, rng, town.pop - before);
+  }
+  if (town.milestone === undefined) town.milestone = POP_MARKS.filter((m) => town.pop >= m).length; // the marks it was born past are not news
+  while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone]) news?.({ kind: 'pop', town: town.name, n: POP_MARKS[town.milestone++] });
+}
+
 /** Grow a town by one step */
-export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0): void {
+export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0, news?: NewsSink): void {
   // Once the tier's limit is reached it does not grow any more (a village stays a village, a city stays a city). If ticksPerDay is passed, buildings start under construction
-  if (town.pop < TIERS[townTier(town)].max && !tryPlaceHouse(map, town, rng, ticksPerDay ? { site: { now, ticksPerDay } } : {})) tryExtendRoad(map, town, rng);
+  const site = ticksPerDay ? { now, ticksPerDay } : undefined;
+  const T = TIERS[townTier(town)];
+  if (town.pop < T.max && !tryPlaceHouse(map, town, rng, { site, news })) tryExtendRoad(map, town, rng);
+  developDistricts(map, town, rng, site, news);
   scheduleNext(town, now, rng, hospitalGrowth(map, town).bonus);
 }
 

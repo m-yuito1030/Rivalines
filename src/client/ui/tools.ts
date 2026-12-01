@@ -7,8 +7,12 @@ import { canConnect, lineTiles } from '../../shared/world/roads';
 import { type DragTool, applyBuild, dragRect } from '../../shared/world/buildApply';
 import { canConnectRail, railLineTiles } from '../../shared/world/rails';
 import { DX8, DY8 } from '../../shared/world/directions';
-import { canPlaceAirport } from '../../shared/world/airports';
+import { airportTileOk, canPlaceAirport } from '../../shared/world/airports';
+import { AIR_COLORS_HEX } from '../render/airColors';
+import { type AirportAxis, type AirportSize, buildLayout } from '../../shared/world/airportLayout';
 import { planSpan } from '../../shared/world/spans';
+import { canDigAt, subwayLine } from '../../shared/world/subway';
+import { DEPTH_COLORS } from '../render/undergroundView';
 import type { StationPlan } from '../../shared/world/stations';
 import { FACILITY_TYPES, NEW_FACILITY_TYPES, type FacilityPlan, type FacilityType, type NewFacilityType } from '../../shared/world/facilities';
 
@@ -30,6 +34,11 @@ export type Tool =
   | 'level'
   | 'roadspan'
   | 'railspan'
+  | 'subway'
+  | 'subwaydel'
+  | 'portal'
+  | 'substation'
+  | 'subdepot'
   | 'signal'
   | 'waypoint'
   | 'depot'
@@ -40,7 +49,7 @@ export type Tool =
   | 'department'
   | 'hotel'
   | NewFacilityType;
-const RECT: Tool[] = ['raise', 'lower', 'level', 'bulldoze'];
+const RECT: Tool[] = ['raise', 'lower', 'level', 'bulldoze', 'subwaydel'];
 /** Tools that involve new development (construction). Unavailable when the company's rating is the worst (demolition, move, and route creation are allowed) */
 const BUILD: Tool[] = [
   'road',
@@ -55,6 +64,10 @@ const BUILD: Tool[] = [
   'level',
   'roadspan',
   'railspan',
+  'subway',
+  'portal',
+  'substation',
+  'subdepot',
   'signal',
   'waypoint',
   'stop',
@@ -67,8 +80,27 @@ const BUILD: Tool[] = [
   'hotel',
   ...NEW_FACILITY_TYPES,
 ];
-const SINGLE: Tool[] = ['stop', 'route', 'station', 'airport', 'signal', 'waypoint', 'depot', 'stadium', 'amusement', 'mall', 'park', 'department', 'hotel', ...NEW_FACILITY_TYPES];
+const SINGLE: Tool[] = [
+  'stop',
+  'route',
+  'substation',
+  'subdepot',
+  'station',
+  'airport',
+  'signal',
+  'waypoint',
+  'depot',
+  'stadium',
+  'amusement',
+  'mall',
+  'park',
+  'department',
+  'hotel',
+  ...NEW_FACILITY_TYPES,
+];
 type Tile = { x: number; y: number };
+/** How far a finger may move (px) and still count as a tap */
+const TAP_SLOP = 10;
 const isFacilityTool = (t: string): t is FacilityType => (FACILITY_TYPES as string[]).includes(t);
 
 /** Construction tool: drag to lay a straight road / one-way / demolition, and show a preview */
@@ -82,10 +114,13 @@ export class ToolController {
   canBuild: () => boolean = () => true;
   /** Checking the placement area of the station tool (set by main) */
   stationPlanner: ((x: number, y: number) => StationPlan) | null = null;
+  /** The chosen airport size and direction, and where its top-left tile is for a click at (x,y) (the airport is centred on the click) */
+  airportSel: { sel: { size: AirportSize; axis: AirportAxis; design: number }; origin: (x: number, y: number) => { x: number; y: number } } | null = null;
   /** Checking the placement area of large facilities (set by main) */
   facilityPlanner: ((x: number, y: number, type: FacilityType) => FacilityPlan) | null = null;
   private start: Tile | null = null;
   private hover: Tile | null = null;
+  private downAt = { x: 0, y: 0 };
 
   constructor(
     private map: GameMap,
@@ -97,11 +132,13 @@ export class ToolController {
     /** A message about an action's result (whether a bridge or tunnel is possible, etc.) */
     public onMessage?: (msg: string) => void,
   ) {
+    this.camera.touchPans = () => SINGLE.includes(this.tool);
     canvas.addEventListener('pointerdown', (e) => {
       if (this.camera.multiTouch) this.start = null;
       if (e.button !== 0 || this.tool === 'pan' || this.camera.multiTouch) return;
       this.start = this.pick(e.clientX, e.clientY);
       this.hover = this.start;
+      this.downAt = { x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener('pointermove', (e) => {
       this.hover = this.pick(e.clientX, e.clientY);
@@ -118,8 +155,13 @@ export class ToolController {
         this.start = null;
         return;
       }
+      // On a touch screen, a swipe with a place-one-thing tool moves the map (the camera pans); only a tap places
+      if (e.pointerType === 'touch' && SINGLE.includes(this.tool) && Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > TAP_SLOP) {
+        this.start = null;
+        return;
+      }
       const end = this.pick(e.clientX, e.clientY) ?? this.start;
-      if (SINGLE.includes(this.tool)) this.onClickTile(this.tool, this.tool === 'airport' ? { x: end.x - 1, y: end.y - 1 } : end);
+      if (SINGLE.includes(this.tool)) this.onClickTile(this.tool, this.tool === 'airport' && this.airportSel ? this.airportSel.origin(end.x, end.y) : end);
       else this.apply(this.start, end);
       this.start = null;
     });
@@ -141,10 +183,12 @@ export class ToolController {
 
   /** In communication (multiplayer): drag actions are sent to the server. Otherwise run locally */
   remoteBuild: ((tool: DragTool, a: Tile, b: Tile) => void) | null = null;
+  /** The subway tool: depth at the start and at the end of the line */
+  subwayZ: [number, number] = [1, 1];
 
   private apply(a: Tile, b: Tile): void {
     if (this.remoteBuild) return this.remoteBuild(this.tool as DragTool, a, b);
-    applyBuild(this.map, this.tool as DragTool, a, b, { afford: (c) => this.afford(c), pay: (c) => this.pay(c), msg: (m) => this.onMessage?.(m) });
+    applyBuild(this.map, this.tool as DragTool, a, b, { z: this.subwayZ, afford: (c) => this.afford(c), pay: (c) => this.pay(c), msg: (m) => this.onMessage?.(m) });
   }
 
   /** Every frame: draw the hover/drag range */
@@ -155,7 +199,7 @@ export class ToolController {
     const w = 2.5 / this.camera.zoom;
     if (RECT.includes(this.tool)) {
       const tl = this.start ? this.rect(this.start, this.hover) : [this.hover];
-      const col = this.tool === 'raise' ? 0xffd24a : this.tool === 'lower' ? 0x9a7cff : this.tool === 'bulldoze' ? 0xff8844 : 0x66ddff;
+      const col = this.tool === 'raise' ? 0xffd24a : this.tool === 'lower' ? 0x9a7cff : this.tool === 'bulldoze' || this.tool === 'subwaydel' ? 0xff8844 : 0x66ddff;
       const draw = tl.length <= 1500;
       for (const t of tl) {
         const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
@@ -169,6 +213,7 @@ export class ToolController {
       return;
     }
     if (this.tool === 'roadspan' || this.tool === 'railspan') return this.drawSpanPreview(g, w);
+    if (this.tool === 'subway' || this.tool === 'subwaydel') return this.drawSubwayPreview(g, w);
     if (isFacilityTool(this.tool) && this.facilityPlanner) {
       const plan = this.facilityPlanner(this.hover.x, this.hover.y, this.tool);
       const color = plan.ok ? 0x66ff99 : 0xff4455;
@@ -219,6 +264,27 @@ export class ToolController {
     }
   }
 
+  /** Preview of a subway line: tiles take the colour of their depth (red if the line cannot be built) */
+  private drawSubwayPreview(g: Graphics, w: number): void {
+    const hover = this.hover;
+    if (!hover) return;
+    const a = this.start ?? hover;
+    const del = this.tool === 'subwaydel';
+    const line = this.start && !del ? subwayLine(a, hover, this.subwayZ[0], this.subwayZ[1]) : null;
+    const tiles = this.start ? railLineTiles(a.x, a.y, hover.x, hover.y) : [{ x: a.x, y: a.y }];
+    tiles.forEach((t, i) => {
+      const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
+      const wx = (t.x - t.y) * 32;
+      const wy = (t.x + t.y) * 16 - lvl * LEVEL_PX;
+      const ok = this.map.inBounds(t.x, t.y) && (del || canDigAt(this.map, t.x, t.y));
+      const depth = line?.[i]?.depth ?? this.subwayZ[0];
+      const color = del ? 0xff8844 : !this.start ? DEPTH_COLORS[depth - 1] : line && ok ? DEPTH_COLORS[depth - 1] : 0xff4455;
+      g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
+        .fill({ color, alpha: 0.3 })
+        .stroke({ width: w, color, alpha: 0.95 });
+    });
+  }
+
   private drawSpanPreview(g: Graphics, w: number): void {
     const a = this.start ?? this.hover;
     const b = this.hover;
@@ -226,35 +292,56 @@ export class ToolController {
     const mode = this.tool === 'roadspan' ? 'road' : 'rail';
     const plan = planSpan(this.map, a.x, a.y, b.x, b.y, mode);
     const color = !this.start ? 0x66bbff : plan.ok ? (plan.kind === 'bridge' ? 0x66ff99 : 0xffcc55) : 0xff4455;
-    const tiles = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
-    for (const t of tiles) {
-      const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
-      const wx = (t.x - t.y) * 32;
-      const wy = (t.x + t.y) * 16 - lvl * LEVEL_PX;
+    const dragged = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
+    const used = plan.ok && this.start ? new Set(plan.tiles) : null;
+    const diamond = (x: number, y: number, c: number, fillAlpha: number, lineAlpha: number) => {
+      const lvl = this.map.inBounds(x, y) ? this.map.levelAt(x, y) : 0;
+      const wx = (x - y) * 32;
+      const wy = (x + y) * 16 - lvl * LEVEL_PX;
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
-        .fill({ color, alpha: 0.25 })
-        .stroke({ width: w, color, alpha: 0.9 });
+        .fill({ color: c, alpha: fillAlpha })
+        .stroke({ width: w, color: c, alpha: lineAlpha });
+    };
+    // The dragged line; when the plan uses only a stretch of it (the automatic fit), that stretch is drawn strongly and the rest dimly
+    for (const t of dragged) {
+      const k = this.map.inBounds(t.x, t.y) ? this.map.idx(t.x, t.y) : -1;
+      if (used && !used.has(k)) diamond(t.x, t.y, 0x99aab8, 0.08, 0.4);
+      else diamond(t.x, t.y, color, 0.25, 0.9);
     }
   }
 
   private drawAirportPreview(g: Graphics): void {
     if (!this.hover) return;
-    const x0 = this.hover.x - 1;
-    const y0 = this.hover.y - 1;
-    const ok = canPlaceAirport(this.map, x0, y0);
-    const color = ok ? 0x66ff99 : 0xff4455;
-    const w = 2.5 / this.camera.zoom;
-    for (let j = 0; j < 3; j++) {
-      for (let i = 0; i < 3; i++) {
-        const tx = x0 + i;
-        const ty = y0 + j;
+    const sel = this.airportSel?.sel ?? { size: 'S' as AirportSize, axis: 'x' as AirportAxis, design: 0 };
+    const o = this.airportSel ? this.airportSel.origin(this.hover.x, this.hover.y) : { x: this.hover.x - 1, y: this.hover.y - 1 };
+    const L = buildLayout(sel.size, sel.axis, sel.design);
+    const ok = canPlaceAirport(this.map, o.x, o.y, sel.size, sel.axis, sel.design);
+    const lv0 = this.map.inBounds(o.x, o.y) ? this.map.levelAt(o.x, o.y) : 0;
+    const diamond = (tx: number, ty: number, lvl: number): number[] => {
+      const wx = (tx - ty) * 32;
+      const wy = (tx + ty) * 16 - lvl * LEVEL_PX;
+      return [wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16];
+    };
+    // Each tile shows what it will become (runway, taxiway, stand, terminal...); a tile that cannot be built on is red
+    for (let j = 0; j < L.h; j++) {
+      for (let i = 0; i < L.w; i++) {
+        const tx = o.x + i;
+        const ty = o.y + j;
         const lvl = this.map.inBounds(tx, ty) ? this.map.levelAt(tx, ty) : 0;
-        const wx = (tx - ty) * 32;
-        const wy = (tx + ty) * 16 - lvl * LEVEL_PX;
-        g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
-          .fill({ color, alpha: 0.25 })
-          .stroke({ width: w, color, alpha: 0.9 });
+        const good = airportTileOk(this.map, tx, ty, lv0);
+        g.poly(diamond(tx, ty, lvl)).fill({ color: good ? (AIR_COLORS_HEX[L.codes[j * L.w + i]] ?? 0x888888) : 0xff4455, alpha: good ? 0.72 : 0.6 });
       }
     }
+    // The outline of the whole airport: green when it can be placed, red when not
+    const corners = [
+      [o.x, o.y],
+      [o.x + L.w, o.y],
+      [o.x + L.w, o.y + L.h],
+      [o.x, o.y + L.h],
+    ].map(([cx, cy]) => {
+      const lvl = this.map.inBounds(Math.min(cx, o.x + L.w - 1), Math.min(cy, o.y + L.h - 1)) ? this.map.levelAt(Math.min(cx, o.x + L.w - 1), Math.min(cy, o.y + L.h - 1)) : lv0;
+      return [(cx - cy) * 32, (cx + cy) * 16 - lvl * LEVEL_PX];
+    });
+    g.poly(corners.flat()).stroke({ width: 3 / this.camera.zoom, color: ok ? 0x66ff99 : 0xff4455, alpha: 0.95 });
   }
 }

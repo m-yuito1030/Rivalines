@@ -7,6 +7,7 @@ import type { PactState } from './sim/economy/pacts';
 import type { AuctionState } from './sim/economy/auctions';
 import type { WeeklyState } from './sim/economy/weekly';
 import type { GovInfo } from './sim/economy/government';
+import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
 export type Pt = { x: number; y: number };
 
 /** Kinds of elements to demolish */
@@ -23,10 +24,13 @@ export interface BulldozeKinds {
   /** Town buildings */
   building: boolean;
   airport: boolean;
+  /** Subway track (the company's own) */
+  subway?: boolean;
 }
 
 /** Tools that place one tile at a time */
-export type PlaceTool = 'stop' | 'station' | 'depot' | 'waypoint' | 'signal' | 'airport' | 'stadium' | 'amusement' | 'mall' | 'park' | 'department' | 'hotel' | NewFacilityType;
+export type PlaceTool =
+  'stop' | 'substation' | 'station' | 'depot' | 'waypoint' | 'signal' | 'airport' | 'stadium' | 'amusement' | 'mall' | 'park' | 'department' | 'hotel' | NewFacilityType;
 
 /** Route, order, and vehicle operations that need only the owner's confirmation (method names on Transit) */
 export const TX_METHODS = [
@@ -46,8 +50,18 @@ export const TX_METHODS = [
 export type TxMethod = (typeof TX_METHODS)[number];
 
 export type Cmd =
-  | { t: 'build'; tool: DragTool; a: Pt; b: Pt }
-  | { t: 'place'; tool: PlaceTool; x: number; y: number; opts?: StationOptions; fac?: { design: number; size: 'S' | 'M' | 'L' } }
+  /** z: for the subway tool, the depth (1-4) at the start and at the end of the line */
+  | { t: 'build'; tool: DragTool; a: Pt; b: Pt; z?: [number, number] }
+  | {
+      t: 'place';
+      tool: PlaceTool;
+      x: number;
+      y: number;
+      opts?: StationOptions;
+      /** For depots: which kind when the tile could be either (a street above a subway) */ kind?: Mode;
+      fac?: { design: number; size: 'S' | 'M' | 'L' };
+      air?: { size: 'S' | 'M' | 'L' | 'H'; axis: 'x' | 'y'; design?: number };
+    }
   | { t: 'ensureStop'; x: number; y: number; kind: Mode }
   | { t: 'routeCreate'; stops: number[] }
   | { t: 'tx'; m: TxMethod; a: number[] }
@@ -69,7 +83,8 @@ export type Cmd =
   /** Redesign: change a built facility to another design at the same size (costs money) */
   | { t: 'facRedesign'; facilityId: number; design: number }
   /** Demolish by element: within a rectangle (the dragged area), demolish only the chosen kinds of element */
-  | { t: 'bulldoze'; a: Pt; b: Pt; kinds: BulldozeKinds }
+  /** under: only underground things (the subway track, and the stations and depots on it): used by the underground view's demolition */
+  | { t: 'bulldoze'; a: Pt; b: Pt; kinds: BulldozeKinds; under?: boolean }
   /** Line development: raise the development level of the company's own stop by one */
   | { t: 'develop'; stopId: number }
   /** Bid: bid `amount` yen on auction lotId */
@@ -89,7 +104,12 @@ export type Cmd =
   /** Service class: auto-set the skipped stations (copy = do not change the original route, but create a duplicate as that class, shifted by startShiftMin minutes) */
   | { t: 'routeRank'; routeId: number; rank: number; copy: boolean; shiftMin?: number }
   | { t: 'orderShift'; routeId: number; from: number; delta: number }
-  | { t: 'fin'; op: 'borrow' | 'repay' | 'payout' | 'train' | 'rival-buy' | 'rival-sell' | 'acquire' | 'sell'; amount?: number; id?: number };
+  | {
+      t: 'fin';
+      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'consult-on' | 'consult-off' | 'rival-buy' | 'rival-sell' | 'acquire' | 'sell';
+      amount?: number;
+      id?: number;
+    };
 
 export interface CmdResult {
   ok: boolean;
@@ -109,6 +129,14 @@ export type ClientMsg =
   | { type: 'view'; x0: number; y0: number; x1: number; y1: number };
 
 /** Lightweight vehicle data needed for drawing (the path is sent separately, only when it changes) */
+export interface FlightMsg {
+  id: number;
+  done: number;
+  dist?: number;
+  pts?: number[];
+  sp?: number[];
+}
+
 export interface VehMsg {
   id: number;
   routeId: number;
@@ -123,7 +151,8 @@ export interface VehMsg {
   speed: number;
   trail: number[];
   len: number;
-  flight: unknown;
+  /** An aircraft's path: the whole path (pts, sp, dist) is sent once when it changes, afterwards only { id, done } */
+  flight: FlightMsg | null;
   hx: number;
   hy: number;
   dir: number;
@@ -138,8 +167,8 @@ export interface VehMsg {
   path?: number[];
 }
 
-/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes)] */
-export type TileRec = [number, number, number, number, number, number, number, number, number, number];
+/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner] */
+export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number];
 
 /** Summary of the company's own vehicles for the list (including out-of-view ones). [id, routeId, modelId, mode, x, y, state (0 moving, 1 stopped, 2 no route, 3 held), load %, car count] */
 export type MyVeh = [number, number, string, Mode, number, number, number, number, number];
@@ -152,6 +181,8 @@ export interface PlayerInfo {
   bio: string;
   color: number;
   online: boolean;
+  /** A computer-run company (no account: cannot be sent money, reported, or granted access), with what it specializes in and how it plays */
+  ai?: { kind: AiKind; style: AiStyle };
   marketCap: number;
   price: number;
   netWorth: number;
@@ -181,7 +212,7 @@ export type ServerMsg =
   | { type: 'struct'; nextId: number; routes: unknown[]; stops: unknown[]; depots: unknown[]; signals: [number, number][]; grants?: [number, number[]][] }
   | {
       type: 'misc';
-      routeStats: [number, number, number, number][];
+      routeStats: [number, number, number, number, number][];
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;
@@ -197,6 +228,8 @@ export type ServerMsg =
       weekly: WeeklyState;
       /** The government: the current and next national policy, the stance, the treasury, and this company's standing */
       gov?: GovInfo;
+      /** The latest news about the towns (district plans, rebuilding, population marks) */
+      news?: import('./world/districts').TownNews[];
     }
   | { type: 'towns'; towns: unknown[] }
   | { type: 'fac'; facilities: unknown[] }

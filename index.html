@@ -27,6 +27,7 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ja_JP" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@rivalines_" />
     <meta name="twitter:title" content="Rivalines — Build transit. Grow cities. Outplay your rivals." />
     <meta name="twitter:description" content="A free multiplayer browser game. Build roads, rails and routes, grow towns, and compete with other companies." />
     <meta name="twitter:image" content="https://rivalines.com/og.png" />
@@ -55,7 +56,7 @@
               <button data-tool="oneway" title="一方通行 (O) ドラッグした方向にだけ通行できる道路を設置します。" data-i18n="ui.tool.oneway" data-i18n-title="ui.tool.oneway.title">➡ 一方通行 (O)</button>
               <button data-tool="twoway" title="双方向に戻す (T) 一方通行を解除して、双方向通行に戻します。" data-i18n="ui.tool.twoway" data-i18n-title="ui.tool.twoway.title">⇄ 双方向に戻す (T)</button>
               <button data-tool="stop" title="バス停 (B) 道路上をクリックして設置します。" data-i18n="ui.tool.stop" data-i18n-title="ui.tool.stop.title">🚏 バス停 (B)</button>
-              <button data-tool="depot" title="車両基地 道路・直線の線路・空港ターミナルの上をクリックして設置します。設置後、基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot" data-i18n-title="ui.tool.depot.title">🏭 車両基地</button>
+              <button data-tool="depot" title="車両基地 道路・直線の線路・空港の格納庫(またはターミナル)の上をクリックして設置します。設置後、基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot" data-i18n-title="ui.tool.depot.title">🏭 車両基地</button>
               <button data-tool="roadspan" title="道路の橋 / トンネル (Y) 両端をドラッグして設置します。" data-i18n="ui.tool.roadspan" data-i18n-title="ui.tool.roadspan.title">🌉 橋・トンネル (Y)</button>
             </div>
           </div>
@@ -72,7 +73,17 @@
               <button data-tool="railspan" title="線路の橋 / トンネル (H) 両端をドラッグして設置します。" data-i18n="ui.tool.railspan" data-i18n-title="ui.tool.railspan.title">🌉 橋・トンネル (H)</button>
             </div>
           </div>
-          <button data-tool="airport" title="空港 (P) 3×3の平らな土地に設置します。" data-i18n="ui.tool.airport" data-i18n-title="ui.tool.airport.title">🛫 空港</button>
+          <div class="dd">
+            <button class="ddbtn" type="button" data-def="🚇 地下鉄" data-i18n="ui.dd.subway">🚇 地下鉄 ▾</button>
+            <div class="ddmenu">
+              <button data-tool="subway" title="地下鉄の線路を引く 始点と終点の深さ(1〜4)を選び、地面をドラッグします。約45度の角度でドラッグすると斜めにも引けます。深さが違う2点の間は、なだらかに上り下りします。地下鉄の道具を選んでいる間は、地下が見え、地上は暗くなります。" data-i18n="ui.tool.subway" data-i18n-title="ui.tool.subway.title">🚇 線路を引く</button>
+              <button data-tool="substation" title="地下鉄の駅 まっすぐな地下鉄の線路の上をクリックして、駅を置きます。駅を2つ以上置いて、路線パネルでつなぎます。" data-i18n="ui.tool.substation" data-i18n-title="ui.tool.substation.title">🚇 駅</button>
+              <button data-tool="subdepot" title="地下鉄の車両基地 地下鉄の線路の上をクリックして置きます。置いたあと、路線パネルの「＋車両」で電車を買います。" data-i18n="ui.tool.subdepot" data-i18n-title="ui.tool.subdepot.title">🚇 車両基地</button>
+              <button data-tool="portal" title="出入口 深さ1の地下鉄のはしを、となりの地上の線路のはし(行き止まり)につなぎます。地上の線路とつなぎたいときだけ使います。" data-i18n="ui.tool.portal" data-i18n-title="ui.tool.portal.title">🚇 出入口</button>
+              <button data-tool="subwaydel" title="地下鉄の撤去 ドラッグした範囲の、自社の地下の線路・駅・車両基地を撤去します。地上のものには触りません。" data-i18n="ui.tool.subwaydel" data-i18n-title="ui.tool.subwaydel.title">🚇 撤去</button>
+            </div>
+          </div>
+          <button data-tool="airport" title="空港 (P) 大きさ(小・中・大・ハブ)と向きを選んで、平らな空き地に設置します。" data-i18n="ui.tool.airport" data-i18n-title="ui.tool.airport.title">🛫 空港</button>
           <div class="dd">
             <button class="ddbtn" type="button" data-def="⛰ 地形" data-i18n="ui.dd.terrain">⛰ 地形 ▾</button>
             <div class="ddmenu">
@@ -109,6 +120,8 @@
           <div class="dd">
             <button class="ddbtn" type="button" data-def="☰ メニュー" data-fixed="1" data-i18n="ui.dd.menu">☰ メニュー ▾</button>
             <div class="ddmenu">
+              <button id="guideBtn" type="button" data-i18n="ui.guideBtn">❓ はじめかた</button>
+              <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
               <button id="menuBtn" title="プレイヤー・会社情報・言語の設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定・プレイヤー</button>
               <button id="chatBtn" type="button">💬 チャット</button>
               <button id="routesBtn" title="路線パネル" data-i18n="ui.routesBtn" data-i18n-title="ui.routesBtn.title">📋 路線</button>
@@ -117,6 +130,7 @@
               <button id="diaBtn" title="ダイヤ（運行図表）：時刻表をスジ図で確認し、ドラッグして編集できます。待避の提案や路線の複製も行えます。" data-i18n="ui.diaBtn" data-i18n-title="ui.diaBtn.title">📈 ダイヤ</button>
               <button id="rankBtn" title="ランキング：会社・街・駅・路線のランキングを確認できます。" data-i18n="ui.rankBtn" data-i18n-title="ui.rankBtn.title">🏆 ランキング</button>
               <button id="saleBtn" title="不動産物件：どの会社も所有していない売り出し中の施設を、評価額で購入できます。28日間買い手がつかない場合は取り壊されます。" data-i18n="ui.saleBtn" data-i18n-title="ui.saleBtn.title">🏘 不動産物件</button>
+              <button id="consultBtn" title="コンサル：毎月一定の料金で、優良物件・買収の候補・見直すべき路線など、いまやるべきことを教えてくれます。" data-i18n="ui.consultBtn" data-i18n-title="ui.consultBtn.title">🧭 コンサル</button>
               <button id="aucBtn" title="入札・独占権：街ごとの独占権を競売で取得できます。" data-i18n="ui.aucBtn" data-i18n-title="ui.aucBtn.title">🏷 入札・独占権</button>
               <button id="anaBtn" title="経営分析：路線・停留所・施設の収支や混雑状況を確認できます。赤字の項目が上位に表示されます。" data-i18n="ui.anaBtn" data-i18n-title="ui.anaBtn.title">🧮 経営分析</button>
               <button id="statsBtn" title="統計 (I)" data-i18n="ui.statsBtn" data-i18n-title="ui.statsBtn.title">📊 統計 (I)</button>
@@ -137,15 +151,33 @@
         <label><input type="checkbox" data-bk="span" checked> <span data-i18n="ui.bulldozeOpts.t9">橋・トンネル</span></label>
         <label><input type="checkbox" data-bk="building"> <span data-i18n="ui.bulldozeOpts.t10">街の建物</span></label>
         <label><input type="checkbox" data-bk="airport"> <span data-i18n="ui.bulldozeOpts.t11">空港</span></label>
-        <span class="row"><button type="button" data-bkset="all" data-i18n="ui.bulldoze.set.all">すべての交通施設</button><button type="button" data-bkset="road" data-i18n="ui.bulldoze.set.road">道路のみ</button><button type="button" data-bkset="rail" data-i18n="ui.bulldoze.set.rail">線路のみ</button><button type="button" data-bkset="signal" data-i18n="ui.bulldoze.set.signal">信号のみ</button><button type="button" data-bkset="none" data-i18n="ui.bulldoze.set.none">解除</button></span>
+        <label><input type="checkbox" data-bk="subway"> <span data-i18n="ui.bulldozeOpts.sub">地下鉄の線路</span></label>
+        <span class="row"><button type="button" data-bkset="all" data-i18n="ui.bulldoze.set.all">すべての交通施設</button><button type="button" data-bkset="road" data-i18n="ui.bulldoze.set.road">道路のみ</button><button type="button" data-bkset="rail" data-i18n="ui.bulldoze.set.rail">線路のみ</button><button type="button" data-bkset="signal" data-i18n="ui.bulldoze.set.signal">信号のみ</button><button type="button" data-bkset="subway" data-i18n="ui.bulldoze.set.subway">地下鉄のみ</button><button type="button" data-bkset="none" data-i18n="ui.bulldoze.set.none">解除</button></span>
       </div>
       <div id="signalOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.signalOpts.t1.title">✕</button><span data-i18n="ui.signalOpts">🚦 信号の間隔</span> <input id="optSigInt" type="number" min="1" max="20" value="3" style="width:3.5em"> <span data-i18n="ui.signalOpts_2">タイル間隔(ドラッグした方向に一方向ずつ設置)</span></div>
+      <div id="subwayOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.subwayOpts.t1.title">✕</button><span data-i18n="ui.subwayOpts">🚇 地下鉄の深さ</span>
+        <label><span data-i18n="ui.subwayOpts.start">始点</span> <select id="optSubZ0"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <label><span data-i18n="ui.subwayOpts.end">終点</span> <select id="optSubZ1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <span data-i18n="ui.subwayOpts.note">深いほど高くなります。1タイルで深さは1段まで変えられます。</span>
+        <span class="sublegend"><span data-i18n="ui.subwayLegend">深さの色(浅い → 深い)</span> <i style="background:#5fd3ff">1</i><i style="background:#4aa3ff">2</i><i style="background:#8a7cff">3</i><i style="background:#c45cff">4</i></span>
+        <b data-i18n="ui.subwayHow">🚇 地下鉄のつくりかた</b>
+        <ol class="subhow"><li data-i18n="ui.subwayHow.t1">「線路を引く」で、深さを選んで、地面をドラッグ(斜めもOK)</li><li data-i18n="ui.subwayHow.t2">「駅」を、まっすぐな線路の上に2つ以上置く</li><li data-i18n="ui.subwayHow.t3">「車両基地」を、線路の上に1つ置く</li><li data-i18n="ui.subwayHow.t4">路線パネルの「＋🚆」で、駅を順にクリックして Enter</li><li data-i18n="ui.subwayHow.t5">「＋車両」で、車種「地下鉄」の電車を買う</li><li data-i18n="ui.subwayHow.t6">「出入口」は、地上の線路とつなぎたいときだけ</li></ol></div>
       <div id="facilityOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.facilityOpts.t1.title">✕</button>
         <b id="facTitle">施設</b>
         <div class="row" id="facSizes"><button type="button" data-fsize="S" data-i18n="ui.facility.size.S">小</button><button type="button" data-fsize="M" data-i18n="ui.facility.size.M">中</button><button type="button" data-fsize="L" data-i18n="ui.facility.size.L">大</button></div>
         <label><span data-i18n="ui.facilityOpts.t2">デザイン</span> <span class="row"><select id="facDesign"></select><button id="facRand" type="button" title="ランダム" data-i18n-title="ui.facRand.title">🎲</button></span></label>
         <canvas id="facPreview" width="220" height="240"></canvas>
         <small id="facInfo"></small>
+      </div>
+      <div id="airportOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.signalOpts.t1.title">✕</button>
+        <b id="airportName">🛫 空港を建てる</b>
+        <div class="row" id="airportSizes"><button type="button" data-asize="S" data-i18n="ui.facility.size.S">小</button><button type="button" data-asize="M" data-i18n="ui.facility.size.M">中</button><button type="button" data-asize="L" data-i18n="ui.facility.size.L">大</button><button type="button" data-asize="H" data-i18n="ui.airport.size.H">ハブ</button></div>
+        <div class="arow"><label><span data-i18n="ui.stationOpts.t7">向き</span> <select id="airportAxis"><option value="x" selected data-i18n="ui.optAxis.t1">東西</option><option value="y" data-i18n="ui.optAxis.t2">南北</option></select></label>
+          <label><span data-i18n="ui.stationOpts.t6">デザイン</span> <select id="airportDesign"></select></label>
+          <button id="airportRand" type="button" title="ランダム" data-i18n-title="ui.optRand.title">🎲</button></div>
+        <canvas id="airportPreview" width="200" height="60"></canvas>
+        <small id="airportInfo"></small>
+        <small data-i18n="ui.airportOpts.note">クリックした位置が中心。平らな空き地が必要です。大きい空港ほど、大きな機体が使え、同時に多くの飛行機をさばけます。</small>
       </div>
       <div id="stationOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.stationOpts.t1.title">✕</button>
         <b data-i18n="ui.stationOpts.t2">🚉 駅の設置</b>
@@ -159,6 +191,7 @@
       </div>
       <div id="info" hidden></div>
       <div id="routes"></div>
+      <button id="ugBtn" type="button" title="地上と地下を切り替えます(PageDown: 地下 / PageUp: 地上)。地下表示では、地上が半透明のかすんだ灰色になり、地下鉄が色つきではっきり見えます。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
       <canvas id="minimap"></canvas>
       <div id="chat" hidden>
         <div class="ch-head"><span id="chatTitle">チャット</span><button type="button" id="chatClose" title="閉じる">✕</button></div>
@@ -177,6 +210,10 @@
           <summary id="newsTitle">📢 お知らせ</summary>
           <div id="newsList"></div>
         </details>
+        <details id="townNewsBox" open>
+          <summary id="townNewsTitle">🏙 街のニュース</summary>
+          <div id="townNewsList"></div>
+        </details>
         <div id="menuPlayers"></div>
         <details id="profileBox">
           <summary data-i18n="ui.profileBox.t1">🏢 会社情報</summary>
@@ -193,69 +230,77 @@
           <p class="muted" data-i18n="ui.accountBox.t4">退会すると、アカウントと会社のデータが削除されます。自社の施設は売り出し物件となり、路線と車両は撤去されます。退会後は元に戻せません。現在のパスワードを入力して実行してください。</p>
           <button type="button" id="accLeave" data-i18n="ui.accLeave">退会する</button>
         </details>
-        <p class="muted" style="font-size:12px"><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t6">ライセンス</a></p>
+        <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t6">ライセンス</a></p>
         <p class="muted" id="verLine" style="font-size:12px"></p>
         <label class="langrow"><span data-i18n="ui.lang">言語</span> <select class="lang-select" aria-label="Language"></select></label>
+        <label class="langrow"><span data-i18n="ui.currency">通貨</span> <select class="currency-select" aria-label="Currency"></select></label>
+        <p class="muted currency-note" style="font-size:11px"></p>
         <div class="row">
           <button type="button" id="switchWorld" title="本稼働と次期バージョンを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 世界を選ぶ</button>
           <button type="button" id="logoutBtn" data-i18n="ui.logoutBtn">ログアウト</button>
-          <button type="button" id="menuClose" data-i18n="ui.menuClose">閉じる</button>
         </div>
       </div>
     </div>
 
     <div id="fin-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.fin-modal.t1">経営</span> <button type="button" id="finClose" data-i18n="ui.finClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.fin-modal.t1">経営</span> <button type="button" id="finClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="finBody"></div>
       </div>
     </div>
 
     <div id="rank-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.rank-modal.t1">ランキング</span> <button type="button" id="rankClose" data-i18n="ui.rankClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.rank-modal.t1">ランキング</span> <button type="button" id="rankClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="rankBody"></div>
       </div>
     </div>
 
     <div id="list-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.list-modal.t1">一覧</span> <button type="button" id="listClose" data-i18n="ui.listClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.list-modal.t1">一覧</span> <button type="button" id="listClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="listBody"></div>
       </div>
     </div>
 
     <div id="dia-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.dia-modal.t1">ダイヤ（運行図表）</span> <button type="button" id="diaClose" data-i18n="ui.diaClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.dia-modal.t1">ダイヤ（運行図表）</span> <button type="button" id="diaClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="diaBody"></div>
       </div>
     </div>
 
     <div id="analysis-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.analysis-modal.t1">経営分析</span> <button type="button" id="anaClose" data-i18n="ui.anaClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.analysis-modal.t1">経営分析</span> <button type="button" id="anaClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="anaBody"></div>
       </div>
     </div>
 
     <div id="sale-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.sale-modal.t1">不動産物件</span> <button type="button" id="saleClose" data-i18n="ui.saleClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.sale-modal.t1">不動産物件</span> <button type="button" id="saleClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="saleBody"></div>
+      </div>
+    </div>
+
+    <div id="consult-modal" hidden>
+      <div class="box">
+        <h2><span data-i18n="ui.consult-modal.t1">コンサル</span> <button type="button" id="consultClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
+        <div id="consultBody"></div>
       </div>
     </div>
 
     <div id="auction-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.auction-modal.t1">入札・独占権</span> <button type="button" id="aucClose" data-i18n="ui.aucClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.auction-modal.t1">入札・独占権</span> <button type="button" id="aucClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="aucBody"></div>
       </div>
     </div>
 
     <div id="stats-modal" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.stats-modal.t1">統計</span> <button type="button" id="statsClose" data-i18n="ui.statsClose">閉じる</button></h2>
+        <h2><span data-i18n="ui.stats-modal.t1">統計</span> <button type="button" id="statsClose" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <div id="statsBody"></div>
       </div>
     </div>
@@ -272,10 +317,11 @@
         <label class="langrow"><span data-i18n="ui.lang">言語</span> <select class="lang-select" aria-label="Language"></select></label>
         <label><span data-i18n="ui.startForm.t1">名前</span> <input id="uname" placeholder="2～16文字" autocomplete="username"  data-i18n-placeholder="ui.uname.placeholder"/></label>
         <label><span data-i18n="ui.startForm.t2">パスワード</span> <input id="upw" type="password" placeholder="6文字以上" autocomplete="current-password"  data-i18n-placeholder="ui.upw.placeholder"/></label>
+        <div id="cfGame"></div>
         <div class="row"><button type="submit" id="go" data-i18n="ui.go">ログイン</button><button type="button" id="register" data-i18n="ui.register">新規登録</button></div>
         <p id="err" style="color:#ff8a80"></p>
         <p id="note"></p>
-        <p class="muted" style="font-size:11px"><span data-i18n="ui.startForm.t3">新規登録すると、</span><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t6">利用規約</a><span data-i18n="ui.startForm.t4">に同意したものとみなします。</span><a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t7">プライバシーポリシー</a><span data-i18n="ui.startForm.t5">（メールアドレスや本名の登録は不要です）</span></p>
+        <p class="muted" style="font-size:11px"><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t6">利用規約</a> ・ <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t7">プライバシーポリシー</a></p>
         <p class="muted" style="font-size:11px"><a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t8">ライセンス・クレジット</a></p>
       </form>
     </div>

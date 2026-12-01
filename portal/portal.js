@@ -16,11 +16,9 @@
       password: 'Password',
       login: 'Log in',
       register: 'Sign up',
-      agree1: 'By signing up, you agree to the ',
       terms: 'Terms of Service',
-      agree2: '. ',
       privacy: 'Privacy Policy',
-      agree3: ' (no email address or real name is needed).',
+      manual: 'Manual',
       hello: ', which world do you want to play?',
       liveTitle: 'Live',
       liveDesc: 'The world everyone plays in. Your company and records are kept.',
@@ -32,6 +30,20 @@
       nextDesc3: ' (the live world is not affected).',
       nextGo: 'Try the next version',
       shared: 'Your account is shared, and your company data is separate for each world. You can choose again anytime from "Choose world" in the game.',
+      regTitle: 'Sign up',
+      regLead: 'You only need a name and a password. No email address or real name is needed.',
+      regName: 'Name (2-16 characters: letters, digits, _ or -)',
+      regPw: 'Password (at least 6 characters)',
+      regPw2: 'Password (again)',
+      regNote1: 'Your name is visible to other players. Please do not use your real name.',
+      regNote2: 'Since you do not register an email address, if you forget your password you will have to contact the operators to get a temporary one.',
+      regNote3: 'One account per person.',
+      regAgree: 'I agree to the',
+      cancel: 'Cancel',
+      regGo: 'Create account',
+      badName: 'The name must be 2-16 characters (letters, digits, _ or -).',
+      shortPw: 'The password must be at least 6 characters.',
+      pwMismatch: 'The passwords do not match.',
       logout: 'Log out',
       licenses: 'Licenses',
       aboutTitle: 'What is Rivalines?',
@@ -42,7 +54,7 @@
       feat3: '<b>Run a company:</b> earn fares, build hotels, malls and stadiums, take loans, buy rivals and watch your share price.',
       feat4: '<b>Compete live:</b> one shared world with rankings, auctions, partnerships and chat.',
       feat5: '<b>No install, no email:</b> play on a PC or phone — sign up with just a name and password.',
-      aboutP2: 'Available in English and Japanese. All names in the game are fictional.',
+      aboutP2: 'Available in English, Japanese, German and French. All names in the game are fictional.',
       checking: 'Checking…',
       down: '● Down (please try again in a little while)',
       up: '● Running',
@@ -52,6 +64,121 @@
       badResponse: 'The server response was not valid',
       failed: 'Failed.',
       noConnect: 'Cannot connect to the server.',
+      captchaWait: 'Please complete the human check first.',
+    },
+    de: {
+      tag: 'Verkehrsnetze bauen. Städte wachsen lassen. Die Rivalen ausstechen.',
+      lang: 'Sprache',
+      name: 'Name',
+      password: 'Passwort',
+      login: 'Anmelden',
+      register: 'Registrieren',
+      terms: 'Nutzungsbedingungen',
+      privacy: 'Datenschutzerklärung',
+      manual: 'Handbuch',
+      hello: ', welche Welt möchtest du spielen?',
+      liveTitle: 'Live',
+      liveDesc: 'Die Welt, in der alle spielen. Deine Firma und deine Rekorde bleiben erhalten.',
+      liveGo: 'Live spielen',
+      nextTitle: 'Nächste Version',
+      beta: 'Test',
+      nextDesc1: 'Eine Welt, um neue Funktionen früh auszuprobieren. ',
+      nextDesc2: 'Daten können ohne Vorankündigung gelöscht werden',
+      nextDesc3: ' (die Live-Welt ist davon nicht betroffen).',
+      nextGo: 'Nächste Version ausprobieren',
+      shared: 'Dein Konto gilt für beide Welten, die Firmendaten sind je Welt getrennt. Im Spiel kannst du jederzeit über „Welt wechseln“ neu wählen.',
+      regTitle: 'Registrieren',
+      regLead: 'Du brauchst nur einen Namen und ein Passwort. E-Mail-Adresse und echter Name sind nicht nötig.',
+      regName: 'Name (2–16 Zeichen: Buchstaben, Ziffern, _ oder -)',
+      regPw: 'Passwort (mindestens 6 Zeichen)',
+      regPw2: 'Passwort (wiederholen)',
+      regNote1: 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',
+      regNote2: 'Da du keine E-Mail-Adresse angibst, musst du dich bei einem vergessenen Passwort an den Betreiber wenden, um ein vorläufiges Passwort zu erhalten.',
+      regNote3: 'Ein Konto pro Person.',
+      regAgree: 'Ich stimme zu:',
+      cancel: 'Abbrechen',
+      regGo: 'Konto erstellen',
+      badName: 'Der Name muss 2–16 Zeichen lang sein (Buchstaben, Ziffern, _ oder -).',
+      shortPw: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
+      pwMismatch: 'Die Passwörter stimmen nicht überein.',
+      logout: 'Abmelden',
+      licenses: 'Lizenzen',
+      aboutTitle: 'Was ist Rivalines?',
+      aboutP1:
+        'Rivalines ist ein kostenloses Multiplayer-Spiel im Browser rund um Verkehr und Stadtbau. Verlege Straßen und Schienen, eröffne Bus-, Bahn- und Fluglinien und sieh zu, wie Städte um deine Bahnhöfe wachsen – während andere Spieler in derselben Welt dasselbe tun.',
+      feat1: '<b>Netz bauen:</b> Straßen, Gleise, Signale, Bahnhöfe, Depots und Flughäfen, mit Fahrplänen und Linien nach deinem Entwurf.',
+      feat2: '<b>Städte wachsen lassen:</b> Gute Verbindungen bringen Fahrgäste, neue Gebäude und größere Städte.',
+      feat3: '<b>Eine Firma führen:</b> Fahrgeld verdienen, Hotels, Einkaufszentren und Stadien bauen, Kredite aufnehmen, Rivalen kaufen und den Aktienkurs im Blick behalten.',
+      feat4: '<b>Live konkurrieren:</b> eine gemeinsame Welt mit Ranglisten, Auktionen, Partnerschaften und Chat.',
+      feat5: '<b>Keine Installation, keine E-Mail:</b> auf PC oder Handy spielen – Registrierung nur mit Name und Passwort.',
+      aboutP2: 'Verfügbar auf Englisch, Japanisch, Deutsch und Französisch. Alle Namen im Spiel sind frei erfunden.',
+      checking: 'Wird geprüft …',
+      down: '● Nicht erreichbar (bitte in Kürze erneut versuchen)',
+      up: '● Läuft',
+      online: (n, max) => `Online ${n}${max ? '/' + max : ''}`,
+      gameDate: (d) => `Im Spiel ${d}`,
+      version: (v) => `Version ${v}`,
+      badResponse: 'Die Antwort des Servers war ungültig',
+      failed: 'Fehlgeschlagen.',
+      noConnect: 'Verbindung zum Server nicht möglich.',
+      captchaWait: 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
+    },
+    fr: {
+      tag: 'Construisez des réseaux. Faites grandir les villes. Battez vos rivaux.',
+      lang: 'Langue',
+      name: 'Nom',
+      password: 'Mot de passe',
+      login: 'Se connecter',
+      register: "S'inscrire",
+      terms: "Conditions d'utilisation",
+      privacy: 'Politique de confidentialité',
+      manual: 'Manuel',
+      hello: ', à quel monde voulez-vous jouer ?',
+      liveTitle: 'En ligne',
+      liveDesc: 'Le monde où tout le monde joue. Votre entreprise et vos records sont conservés.',
+      liveGo: 'Jouer en ligne',
+      nextTitle: 'Prochaine version',
+      beta: 'Test',
+      nextDesc1: 'Un monde pour essayer les nouveautés en avance. ',
+      nextDesc2: 'Les données peuvent être effacées sans préavis',
+      nextDesc3: " (le monde en ligne n'est pas touché).",
+      nextGo: 'Essayer la prochaine version',
+      shared: 'Votre compte est commun, et les données de votre entreprise sont séparées pour chaque monde. Vous pouvez rechoisir à tout moment avec « Changer de monde » dans le jeu.',
+      regTitle: "S'inscrire",
+      regLead: "Un nom et un mot de passe suffisent. Aucune adresse e-mail ni vrai nom n'est nécessaire.",
+      regName: 'Nom (2 à 16 caractères : lettres, chiffres, _ ou -)',
+      regPw: 'Mot de passe (6 caractères minimum)',
+      regPw2: 'Mot de passe (confirmation)',
+      regNote1: "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
+      regNote2: "Comme vous n'enregistrez pas d'adresse e-mail, si vous oubliez votre mot de passe, vous devrez contacter les opérateurs pour en obtenir un provisoire.",
+      regNote3: 'Un compte par personne.',
+      regAgree: "J'accepte les",
+      cancel: 'Annuler',
+      regGo: 'Créer le compte',
+      badName: 'Le nom doit comporter 2 à 16 caractères (lettres, chiffres, _ ou -).',
+      shortPw: 'Le mot de passe doit comporter au moins 6 caractères.',
+      pwMismatch: 'Les mots de passe ne correspondent pas.',
+      logout: 'Se déconnecter',
+      licenses: 'Licences',
+      aboutTitle: "Qu'est-ce que Rivalines ?",
+      aboutP1:
+        "Rivalines est un jeu multijoueur gratuit de transports et de construction de villes, qui se joue dans le navigateur. Posez routes et voies ferrées, ouvrez des lignes de bus, de train et d'avion, et regardez les villes grandir autour de vos gares — pendant que d'autres joueurs font de même dans le même monde.",
+      feat1: '<b>Bâtir un réseau :</b> routes, voies, signaux, gares, dépôts et aéroports, avec les horaires et les lignes que vous concevez.',
+      feat2: '<b>Faire grandir les villes :</b> un bon service amène des voyageurs, de nouveaux bâtiments et de plus grandes villes.',
+      feat3: "<b>Diriger une entreprise :</b> encaissez les recettes, construisez hôtels, centres commerciaux et stades, empruntez, rachetez vos rivaux et surveillez votre cours.",
+      feat4: '<b>Se mesurer en direct :</b> un monde partagé avec classements, enchères, partenariats et chat.',
+      feat5: "<b>Sans installation, sans e-mail :</b> jouez sur PC ou mobile — inscription avec un simple nom et un mot de passe.",
+      aboutP2: "Disponible en anglais, japonais, allemand et français. Tous les noms du jeu sont fictifs.",
+      checking: 'Vérification…',
+      down: '● Hors service (réessayez dans un moment)',
+      up: '● En service',
+      online: (n, max) => `En ligne ${n}${max ? '/' + max : ''}`,
+      gameDate: (d) => `Dans le jeu ${d}`,
+      version: (v) => `Version ${v}`,
+      badResponse: "La réponse du serveur n'est pas valide",
+      failed: 'Échec.',
+      noConnect: 'Impossible de se connecter au serveur.',
+      captchaWait: "Veuillez d'abord terminer la vérification humaine.",
     },
     ja: {
       tag: '路線を引いて街を育て、ライバル会社と競う',
@@ -60,11 +187,9 @@
       password: 'パスワード',
       login: 'ログイン',
       register: '新規登録',
-      agree1: '新規登録すると、',
       terms: '利用規約',
-      agree2: 'に同意したものとみなします。',
       privacy: 'プライバシーポリシー',
-      agree3: '(メールアドレスや本名は不要です)。',
+      manual: 'マニュアル',
       hello: ' さん、どちらの世界で遊びますか?',
       liveTitle: '本稼働',
       liveDesc: 'みんなが遊んでいる世界です。あなたの会社と記録は保存され続けます。',
@@ -76,6 +201,20 @@
       nextDesc3: '(消えても本稼働には影響しません)。',
       nextGo: '次期バージョンを試す',
       shared: 'アカウントは共通で、会社のデータは世界ごとに別です。ゲームの中の「🌐 世界を選ぶ」から、いつでも選び直せます。',
+      regTitle: '新規登録',
+      regLead: '名前とパスワードだけで登録できます。メールアドレスや本名は要りません。',
+      regName: '名前(2〜16文字。文字・数字・_ -)',
+      regPw: 'パスワード(6文字以上)',
+      regPw2: 'パスワード(もう一度)',
+      regNote1: '名前は、ほかのプレイヤーにも見えます。本名は使わないでください。',
+      regNote2: 'メールアドレスを登録しないので、パスワードを忘れたときは、運営に連絡して、仮のパスワードを出してもらうことになります。',
+      regNote3: 'アカウントは、1人につき1つです。',
+      regAgree: '次に同意します:',
+      cancel: 'キャンセル',
+      regGo: '登録する',
+      badName: '名前は2〜16文字(文字・数字・_-)です',
+      shortPw: 'パスワードは6文字以上です',
+      pwMismatch: 'パスワードが一致しません',
       logout: 'ログアウト',
       licenses: 'ライセンス',
       aboutTitle: 'Rivalines とは',
@@ -96,9 +235,10 @@
       badResponse: 'サーバーの応答が正しくありません',
       failed: '失敗しました',
       noConnect: 'サーバーに接続できません',
+      captchaWait: '先に「人かどうかの確認」を完了してください',
     },
   };
-  const NAMES = { en: 'English', ja: '日本語' };
+  const NAMES = { en: 'English', ja: '日本語', de: 'Deutsch', fr: 'Français' };
 
   const pick = () => {
     const q = new URLSearchParams(location.search).get('lang');
@@ -157,6 +297,7 @@
   function show() {
     const s = saved();
     $('auth').hidden = !!s;
+    if (!s) void captchaMount('cfAuth');
     $('choose').hidden = !s;
     if (s) {
       $('who').textContent = s.name;
@@ -199,33 +340,119 @@
     }
   }
 
-  async function auth(kind) {
-    $('err').textContent = '';
-    for (const b of document.querySelectorAll('#authForm button')) b.disabled = true;
+  // The human check (Cloudflare Turnstile). It is on only when the server has the keys (its /api/status tells the public site key)
+  const CAPTCHA = { siteKey: '', loading: null, widgets: {}, tokens: {} };
+  function captchaLoad() {
+    CAPTCHA.loading ??= (async () => {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        const s = r.ok ? await r.json() : null;
+        if (!s || !s.captcha || !s.captcha.siteKey) return false;
+        CAPTCHA.siteKey = s.captcha.siteKey;
+        await new Promise((ok, ng) => {
+          const el = document.createElement('script');
+          el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          el.onload = ok;
+          el.onerror = ng;
+          document.head.appendChild(el);
+        });
+        return true;
+      } catch {
+        return false; // when the check cannot load, the server's answer decides (it asks for the token)
+      }
+    })();
+    return CAPTCHA.loading;
+  }
+  /** Show the check in the container `id` (once; while its window is visible) */
+  async function captchaMount(id) {
+    if (!(await captchaLoad()) || CAPTCHA.widgets[id] !== undefined || !window.turnstile) return;
+    CAPTCHA.widgets[id] = window.turnstile.render('#' + id, {
+      sitekey: CAPTCHA.siteKey,
+      theme: 'dark',
+      language: lang,
+      callback: (tok) => (CAPTCHA.tokens[id] = tok),
+      'expired-callback': () => (CAPTCHA.tokens[id] = ''),
+      'error-callback': () => (CAPTCHA.tokens[id] = ''),
+    });
+  }
+  const captchaId = (kind) => (kind === 'register' ? 'cfReg' : 'cfAuth');
+
+  /** Log in or register. Returns true on success. `errEl` is where a failure is shown (the login form, or the sign-up window) */
+  async function auth(kind, name, password, errEl) {
+    errEl.textContent = '';
+    for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = true;
     try {
       // lang: the server returns the reason for a failure in this language
-      const body = { name: $('uname').value, password: $('upw').value, lang };
+      const body = { name, password, lang };
+      const cid = captchaId(kind);
+      if (CAPTCHA.siteKey) {
+        if (!CAPTCHA.tokens[cid]) {
+          errEl.textContent = t('captchaWait');
+          return false;
+        }
+        body.captcha = CAPTCHA.tokens[cid];
+      }
       const r = await fetch(`/api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ ok: false, reason: t('badResponse') }));
       if (!j.ok) {
-        $('err').textContent = j.reason || t('failed');
-        return;
+        errEl.textContent = j.reason || t('failed');
+        return false;
       }
       localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
       $('upw').value = '';
       show();
+      return true;
     } catch {
-      $('err').textContent = t('noConnect');
+      errEl.textContent = t('noConnect');
+      return false;
     } finally {
-      for (const b of document.querySelectorAll('#authForm button')) b.disabled = false;
+      // A token works only once: after every attempt, ask for a new check
+      const rid = captchaId(kind);
+      if (CAPTCHA.widgets[rid] !== undefined && window.turnstile) {
+        CAPTCHA.tokens[rid] = '';
+        window.turnstile.reset(CAPTCHA.widgets[rid]);
+      }
+      for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = false;
+      $('regGo').disabled = !$('regAgree').checked;
     }
   }
 
+  // The sign-up window: its own fields, notes, and agreement (separate from the login form)
+  const NAME_OK = /^[\p{L}\p{N}_-]{2,16}$/u;
+  const closeReg = () => {
+    $('regModal').hidden = true;
+    for (const id of ['regPwIn', 'regPw2In']) $(id).value = '';
+    $('regErr').textContent = '';
+  };
+  $('register').addEventListener('click', () => {
+    $('err').textContent = '';
+    $('regNameIn').value = $('uname').value;
+    $('regAgree').checked = false;
+    $('regGo').disabled = true;
+    $('regModal').hidden = false;
+    void captchaMount('cfReg');
+    ($('regNameIn').value ? $('regPwIn') : $('regNameIn')).focus();
+  });
+  $('regCancel').addEventListener('click', closeReg);
+  $('regAgree').addEventListener('change', () => ($('regGo').disabled = !$('regAgree').checked));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('regModal').hidden) closeReg();
+  });
+  $('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('regNameIn').value.trim();
+    const pw = $('regPwIn').value;
+    const err = $('regErr');
+    if (!NAME_OK.test(name)) return void (err.textContent = t('badName'));
+    if (pw.length < 6) return void (err.textContent = t('shortPw'));
+    if (pw !== $('regPw2In').value) return void (err.textContent = t('pwMismatch'));
+    if (await auth('register', name, pw, err)) closeReg();
+  });
+
   $('authForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    void auth('login');
+    void auth('login', $('uname').value, $('upw').value, $('err'));
   });
-  $('register').addEventListener('click', () => void auth('register'));
   $('logout').addEventListener('click', () => {
     localStorage.removeItem(SESSION);
     show();

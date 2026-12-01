@@ -10,6 +10,7 @@ import { PaxBadges } from './app/paxBadges';
 import { bulldozeTargets } from './app/bulldozeTargets';
 import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
+import { AirportPicker } from './app/airportPicker';
 import { Toolbar } from './app/toolbar';
 import { PlayerMenu } from './app/playerMenu';
 import { Application, Container, Graphics, Text } from 'pixi.js';
@@ -25,11 +26,13 @@ import { type FacilityType, planFacility, placeFacility } from '../shared/world/
 import { RoutePanel } from './ui/routePanel';
 import { loadBuildingSprites } from './render/buildingSprites';
 import { loadStationSprites } from './render/stationSprites';
+import { loadAirportSprites } from './render/airportSprites';
 import { loadVehicleSprites } from './render/vehicleSprites';
 import { StatsPanel } from './ui/statsPanel';
 import { AnalysisPanel } from './ui/analysisPanel';
 import { AuctionPanel } from './ui/auctionPanel';
 import { ForSalePanel } from './ui/forSalePanel';
+import { ConsultPanel } from './ui/consultPanel';
 import { ForSaleLabels } from './app/forSaleLabels';
 import { FinancePanel } from './ui/financePanel';
 import { RankingPanel } from './ui/rankingPanel';
@@ -46,7 +49,10 @@ import { TransitLayer } from './render/transitLayer';
 import { ChatPanel } from './ui/chatPanel';
 import { GovPanel } from './ui/govPanel';
 import { NewsPanel } from './ui/newsPanel';
+import { TownNewsPanel } from './ui/townNews';
+import { FirstGuide } from './ui/guide';
 import { ConstructionFx } from './render/constructionFx';
+import { UndergroundView } from './render/undergroundView';
 import { LEVEL_PX, SEA_LEVEL } from '../shared/world/constants';
 import { TIERS, townTier } from '../shared/world/town';
 import { placeAirport } from '../shared/world/airports';
@@ -89,6 +95,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await loadBuildingSprites();
   await loadVehicleSprites();
   await loadStationSprites();
+  await loadAirportSprites();
   const app = new Application();
   await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) });
   $('game').append(app.canvas);
@@ -144,11 +151,13 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => setToolRef('route'),
     () => setToolRef('pan'),
     () => sim.company,
+    (msg, error) => toast.show(msg, error),
   );
   const facOcc = (i: number) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)) || !!transit.depotAtTile(i % map.size, Math.floor(i / map.size));
   const stationPicker = new StationPicker();
   const bulldozeOptions = new BulldozeOptions();
   const facilityPicker = new FacilityPicker();
+  const airportPicker = new AirportPicker();
   const toast = new Toast();
   /** Send an action to the server and show the result message */
   const run = async (cmd: Cmd): Promise<CmdResult> => {
@@ -156,7 +165,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     if (cmd.t === 'place' || cmd.t === 'ensureStop') moneyFloat.setSpendAt(cmd.x + 0.5, cmd.y + 0.5);
     else if (cmd.t === 'build') moneyFloat.setSpendAt((cmd.a.x + cmd.b.x) / 2 + 0.5, (cmd.a.y + cmd.b.y) / 2 + 0.5);
     const r = await net.cmd(cmd);
-    if (r.msg) tools.onMessage?.(r.msg);
+    if (r.msg) toast.show(r.msg, !r.ok);
     return r;
   };
   const tools = new ToolController(map, camera, app.canvas, pick, (tool, tile) => {
@@ -171,24 +180,43 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: b.kind }).then((r) => {
         if (r.ok && r.id !== undefined && b.stops[b.stops.length - 1] !== r.id) panel.addToBuild(r.id);
       });
-    } else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
+    } else if (tool === 'subdepot') void run({ t: 'place', tool: 'depot', x: tile.x, y: tile.y, kind: 'rail' });
+    else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
     else if (tool !== 'route' && tool !== 'pan')
-      void run({ t: 'place', tool: tool as PlaceTool, x: tile.x, y: tile.y, ...(FacilityPicker.choosable(tool) ? { fac: { ...facilityPicker.sel } } : {}) });
+      void run({
+        t: 'place',
+        tool: tool as PlaceTool,
+        x: tile.x,
+        y: tile.y,
+        ...(tool === 'airport' ? { air: { ...airportPicker.sel } } : {}),
+        ...(FacilityPicker.choosable(tool) ? { fac: { ...facilityPicker.sel } } : {}),
+      });
   });
   tools.remoteBuild = (tool, a, b) => {
-    if ((tool as string) === 'bulldoze') {
-      const kinds = bulldozeOptions.kinds();
-      const what = bulldozeTargets(map, transit, a, b, kinds, net.id);
-      const go = () => void run({ t: 'bulldoze', a, b, kinds });
+    if ((tool as string) === 'bulldoze' || (tool as string) === 'subwaydel') {
+      // In the underground view (and with the subway's own "Remove" tool) only the underground is demolished: the track, and the stations and depots on it
+      const underOnly = (tool as string) === 'subwaydel' || underground.active;
+      const kinds = underOnly
+        ? { road: false, rail: false, signal: false, stop: true, depot: true, waypoint: false, span: false, building: false, airport: false, subway: true }
+        : bulldozeOptions.kinds();
+      const what = bulldozeTargets(map, transit, a, b, kinds, net.id, underOnly);
+      const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(underOnly ? { under: true } : {}) });
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
       else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか?')).then((ok) => ok && go());
     } else if ((tool as string) === 'signalline') void run({ t: 'signalLine', a, b, interval: Number($<HTMLInputElement>('optSigInt').value) || 3 });
-    else void run({ t: 'build', tool, a, b });
+    else void run({ t: 'build', tool, a, b, ...(tool === 'subway' ? { z: [...tools.subwayZ] as [number, number] } : {}) });
   };
   tools.onMessage = (msg) => toast.show(msg);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
+  tools.airportSel = airportPicker;
   tools.stationPlanner = (x, y) => stationPicker.plan(map, x, y, (i) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)));
+  const underground = new UndergroundView(map, chunks.container);
+  let manualUnderground = false;
+  let subwayToolOn = false;
+  // The grey backdrop goes under the (see-through) terrain, the tunnels right above it (below stops and vehicles)
+  worldRoot.addChildAt(underground.backdrop, 0);
+  worldRoot.addChildAt(underground.tracks, 2);
   worldRoot.addChild(tools.overlay);
 
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), map, (tx, ty) => camera.centerOnTile(tx, ty));
@@ -307,12 +335,23 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     tools.setTool(t);
     stationPicker.setVisible(t === 'station');
     facilityPicker.setTool(t);
+    airportPicker.setVisible(t === 'airport');
     $('signalOpts').hidden = t !== 'signalline';
+    // Every subway tool shows the underground (and the how-to panel)
+    const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subdepot';
+    $('subwayOpts').hidden = !subwayTool;
+    subwayToolOn = subwayTool;
     bulldozeOptions.setVisible(t === 'bulldoze');
     toolbar.highlight(t);
     if (t !== 'route' && (panel.building || panel.inserting)) panel.cancelBuild();
   };
   setToolRef = setTool;
+  // Subway depth selectors (depth at the start and at the end of the line)
+  const syncSubwayZ = () => {
+    tools.subwayZ = [Number($<HTMLSelectElement>('optSubZ0').value) || 1, Number($<HTMLSelectElement>('optSubZ1').value) || 1];
+  };
+  $('optSubZ0').addEventListener('change', syncSubwayZ);
+  $('optSubZ1').addEventListener('change', syncSubwayZ);
   document.querySelectorAll('.optx').forEach((b) => b.addEventListener('click', () => setTool('pan')));
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -320,6 +359,17 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       setTool(b.dataset.tool as Tool);
     }),
   );
+  // Underground view on / off: the button, and PageDown / PageUp
+  const setUnderground = (on: boolean) => {
+    manualUnderground = on;
+    $('ugBtn').classList.toggle('on', on);
+  };
+  $('ugBtn').addEventListener('click', () => setUnderground(!manualUnderground));
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.key === 'PageDown') setUnderground(true);
+    else if (e.key === 'PageUp') setUnderground(false);
+  });
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'enter' && panel.building) panel.finishBuild();
@@ -342,7 +392,14 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
   // Town name labels (screen coordinates)
   const labelTexts = new Map<number, Text>();
-  const stopLabels = new StopLabels(labels, transit, map, $('stopNameBtn'));
+  const stopLabels = new StopLabels(
+    labels,
+    transit,
+    map,
+    $('stopNameBtn'),
+    () => underground.active,
+    () => transitLayer.showAll,
+  );
   const forSaleLabels = new ForSaleLabels(labels, map, () => sim.day);
 
   (window as unknown as Record<string, unknown>).__mp = { map, sim, camera, net, mirror };
@@ -432,6 +489,19 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (m) => tools.onMessage?.(m),
   );
   $('saleBtn').addEventListener('click', () => salePanel.toggle());
+  const consultPanel = new ConsultPanel(
+    $('consult-modal'),
+    $('consultBody'),
+    () => sim.company,
+    () => map.facilities,
+    () => map.towns,
+    transit,
+    () => sim.rivals,
+    () => sim.day,
+    (x, y) => camera.centerOnTile(x, y),
+    (m) => tools.onMessage?.(m),
+  );
+  $('consultBtn').addEventListener('click', () => consultPanel.toggle());
   const aucPanel = new AuctionPanel(
     $('auction-modal'),
     $('aucBody'),
@@ -531,6 +601,13 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     open() {},
     close: () => info.close(),
   };
+  // On a touch screen, the floating windows (tool options, route and info sheets, the guide) step aside while the map is being moved
+  let panTimer = 0;
+  camera.onGesture = (on) => {
+    window.clearTimeout(panTimer);
+    if (on) document.body.classList.add('panning');
+    else panTimer = window.setTimeout(() => document.body.classList.remove('panning'), 250);
+  };
   const windows: { isOpen: boolean; open(): void; close(): void }[] = [statsPanel, finPanel, rankPanel, diaPanel];
   const listWin = {
     get isOpen() {
@@ -570,6 +647,19 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => isTouch && closeWindows(),
   );
   const newsPanel = new NewsPanel();
+  const townNews = new TownNewsPanel(() => mirror.news);
+  window.setInterval(() => townNews.update(), 2000);
+  // The first-steps card for a company that has no bus running yet, and the menu entries that bring it (and the manual) back
+  const openManual = () => window.open(document.querySelector<HTMLAnchorElement>('a[data-legal=manual]')!.href, '_blank', 'noopener');
+  const guide = new FirstGuide(transit, {
+    stop: () => setTool('stop'),
+    depot: () => setTool('depot'),
+    routes: () => routesWin.open(),
+    manual: openManual,
+  });
+  window.setInterval(() => guide.update(), 1500);
+  $('guideBtn').addEventListener('click', () => guide.show());
+  $('manualBtn').addEventListener('click', openManual);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
   const showDots = () => {
     const news = newsPanel.hasUnread;
@@ -620,7 +710,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     tools.draw();
     {
       const d0 = sim.date;
-      const color = tintOf(d0.hour + d0.minute / 60); // always follows the server's in-game time
+      // It always follows the server's in-game time, except underground: there it is the same day and night (otherwise the subway view goes dark at night)
+      const color = underground.active ? 0xffffff : tintOf(d0.hour + d0.minute / 60);
       const w0 = app.screen.width;
       const h0 = app.screen.height;
       if (color !== lastTint || w0 !== lastW || h0 !== lastH) {
@@ -632,6 +723,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     }
     transitLayer.draw(view, new Set(panel.building?.stops ?? []));
     constructionFx.draw(view, performance.now());
+    // The underground is shown while a subway tool is selected, and also while a rail route is being made (so its subway stations can be clicked)
+    const routeRail = panel.building?.kind === 'rail';
+    underground.active = subwayToolOn || routeRail || manualUnderground;
+    transitLayer.underground = underground.active;
+    transitLayer.showAll = routeRail && !subwayToolOn;
+    underground.draw(view);
     const tD = performance.now();
     perfSim = perfSim * 0.9 + (tB - tA) * 0.1;
     perfChunk = perfChunk * 0.9 + (tC - tB) * 0.1;

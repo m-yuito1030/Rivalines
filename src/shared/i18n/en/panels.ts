@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** 各パネル(路線・情報・経営・一覧・ランキングなど)の英訳(キーは `ja:` + 日本語の文) */
 export const EN_PANELS: Catalog = {
+  'ja:先に「人かどうかの確認」を完了してください': 'Please complete the human check first.',
   'ja:完了しました': 'Done.',
   'ja:路線の損益(1日)': 'Route profit (per day)',
   'ja:/ 施設の損益(1日)': '/ Facility profit (per day)',
@@ -14,6 +15,9 @@ export const EN_PANELS: Catalog = {
   'ja:運賃収入/日': 'Fare income/day',
   'ja:運行費/日': 'Running cost/day',
   'ja:損益/日': 'Profit/day',
+  'ja:通行料/日': 'Tolls/day',
+  'ja:通行料 {toll}/日(運賃収入の {share}%): 他社の道路・線路を走る代金です。':
+    "Tolls {toll}/day ({share}% of fare income): the price of running on other companies' roads and tracks.",
   'ja:積載': 'Load',
   'ja:自社の路線がありません': 'You have no routes.',
   'ja:混雑している停留所(上位15)': 'Crowded stops (top 15)',
@@ -43,7 +47,7 @@ export const EN_PANELS: Catalog = {
   'ja:入札なし': 'No bids',
   'ja:あと{left}日': '{left} days left',
   'ja:最高額': 'Highest bid',
-  'ja:万円': '0,000 yen',
+  'ja:万円': '(×¥10,000)', // the bid input is in units of ¥10,000
   'ja:入札': 'Bid',
   'ja:街ごとの独占権を競りにかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
     "Exclusive rights are auctioned per town. If you win, only your company can build that type of facility within the town's range (a radius set by the town's size). You pay when you win; if you lack the cash, the auction fails.",
@@ -110,7 +114,6 @@ export const EN_PANELS: Catalog = {
   'ja:融資の上限 / 年利': 'Loan limit / annual rate',
   'ja:株価 / 時価総額(発行{SHARES}株)': 'Share price / market cap ({SHARES} shares)',
   'ja:借入:': 'Borrow:',
-  'ja:{m}00万円': '¥{m}00,000',
   'ja:返済:': 'Repay:',
   'ja:全額': 'All',
   'ja:株価の推移(直近{length}日)': 'Share price (last {length} days)',
@@ -146,6 +149,54 @@ export const EN_PANELS: Catalog = {
     'Hover a row for the breakdown (running cost, upkeep, depreciation, interest). Operating profit = revenue − running cost − upkeep − depreciation.',
   'ja:最初の決算は 2027年3月31日です。': 'The first settlement is on March 31, 2027.',
   'ja:従業員教育': 'Staff training',
+  'ja:従業員の給料': 'Staff wages',
+  'ja:採用費': 'Hiring fees',
+  'ja:従業員(採用・広告・教育)': 'Staff (hiring, advertising, education)',
+  'ja:車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。':
+    'Vehicles, stations, airports, depots and your facilities each need a number of employees. When there are too few, vehicles slow down and passengers and facility sales fall.',
+  'ja:従業員 / 必要数': 'Employees / needed',
+  'ja:熟練度': 'Skill',
+  'ja:充足率(熟練度込み)': 'Staffing (with skill)',
+  'ja:今の動き(速度・乗客・施設売上)': 'Current performance (speed, passengers, facility sales)',
+  'ja:給料(毎日)': 'Wages (daily)',
+  'ja:採用の見込み(1日)': 'Expected hiring (per day)',
+  'ja:応募 {a}人 / 採用 {h}人': '{a} applicants / {h} hired',
+  'ja:採用費(1日の上限):': 'Hiring budget (per day):',
+  'ja:広告費(1日):': 'Advertising (per day):',
+  'ja:教育費(1日):': 'Education (per day):',
+  'ja:1人採用するごとに {fee} かかります': 'Each hire costs {fee}.',
+  'ja:多いほど応募が増えます。必要数に届くと採用は止まります': 'More money brings more applicants. Hiring stops once you have enough staff.',
+  'ja:熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります': 'Raises skill. New hires start with low skill, and skill slowly falls over time.',
+  'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
+    'Good property: {name}. Price {price}, sales {income}/day: pays for itself in about {days} days (demolished in {left} days).',
+  'ja:解約する': 'Cancel contract',
+  'ja:赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。':
+    'Route losing money: {name} ({loss}/day loss, {load}% load). Cut service, or rethink its stops and fares.',
+  'ja:まだ路線がありません。まず、人の多い街に停留所を2つ作り、バスを走らせてみましょう。左のツールの「バス停」と「道路」を使い、路線を作って車両を買います。':
+    'You have no routes yet. Start by building two stops in busy towns and running a bus between them: use the Bus stop and Road tools on the left, make a route, and buy a vehicle.',
+  'ja:契約する(初回 {fee})': 'Sign up (first fee {fee})',
+  'ja:現金 {cash}': 'Cash {cash}',
+  'ja:借入が {loan} あり、現金に余裕があります。利息を減らすため、返済を考えましょう。': 'You owe {loan} and have spare cash. Consider repaying to cut interest.',
+  'ja:交通のない街: {name}(人口 {pop})。近くに停留所を作ると、乗客が見込めます。': 'Town with no service: {name} (population {pop}). A stop nearby should bring passengers.',
+  'ja:おすすめ': 'Advice',
+  'ja:いまのところ、特におすすめはありません。順調です。': 'Nothing to recommend right now. Things look good.',
+  'ja:沿線開発のおすすめ: {name}。開発費 {cost} で、不動産収入が {gain}/日 増え、約{days}日で元が取れます。':
+    'Line development: {name}. For {cost}, real-estate income rises by {gain}/day and pays back in about {days} days.',
+  'ja:場所へ': 'Go',
+  'ja:契約中(次の支払いは {left}日後・{fee})': 'Contract active (next fee in {left} days: {fee})',
+  'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
+    'Cash is low ({cash}). Take a loan (Finance screen) or review routes that lose money.',
+  'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Route with no vehicle: {name}. Buy a vehicle, or delete it if unused.',
+  'ja:従業員が足りません(必要 {need}人・いま {have}人)。動きが {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
+    'Not enough staff (need {need}, have {have}). Performance has fallen to {pct}%. Raise the hiring and advertising budgets in the Finance screen.',
+  'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Crowded stop: {name} ({pct}% waiting). Add vehicles or another route.',
+  'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
+    'Acquisition candidate: {name}. Price {price}, profit {profit}/day: pays back in about {days} days.',
+  'ja:{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。':
+    'For {fee} every {days} days, the consultant tells you what to do now, most important first (good properties, companies to buy, routes losing money, crowding, towns with no service, line development and more). You can cancel any time.',
+  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
+    'You have not trained your staff yet. Training lowers running costs and brings more passengers.',
+  'ja:コンサル料': 'Consulting fees',
   'ja:研修レベル': 'Training level',
   'ja:効果(現在)': 'Effect (current)',
   'ja:運行費 −{TRAINING}% / 乗客 +{TRAINING2}%': 'Running cost −{TRAINING}% / passengers +{TRAINING2}%',
@@ -514,4 +565,12 @@ export const EN_PANELS: Catalog = {
   'ja:次のものを撤去します: {parts}': 'Remove the following: {parts}',
   'ja:元に戻せません。よろしいですか?': 'This cannot be undone. Continue?',
   'ja:、': ', ',
+  'ja:表示だけを換算します(ゲームの中は円で、為替の変動はありません)。レート: {date} 時点 / {source}':
+    'Display only: amounts are converted for viewing (the game itself runs in yen, so exchange rates never move your money). Rates as of {date} / {source}',
+  'ja:空港を置けません({w}×{h}の平らな空き地が必要です)': 'Cannot place an airport (it needs a flat, empty {w}×{h} area).',
+  'ja:空港({size})を建設しました({PRICES})': 'Built an airport ({size}) ({PRICES}).',
+  'ja:ハブ': 'Hub',
+  'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
+    '{w}×{h} tiles · cost {cost} · {runways} runway(s) · {stands} stands · small {small} / medium {medium} / large {large} aircraft',
+  'ja:🛫 空港({size})を建てる': '🛫 Build an airport ({size})',
 };

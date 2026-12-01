@@ -5,6 +5,7 @@ import { CHUNK, CHUNK_SHIFT } from '../../shared/world/tileLayer';
 import type { MyVeh, PlayerInfo, ServerMsg } from '../../shared/protocol';
 import type { PactState } from '../../shared/sim/economy/pacts';
 import type { AuctionState } from '../../shared/sim/economy/auctions';
+import type { TownNews } from '../../shared/world/districts';
 import type { WeeklyState } from '../../shared/sim/economy/weekly';
 import type { GovInfo } from '../../shared/sim/economy/government';
 import type { Route, Stop, Depot, Vehicle } from '../../shared/sim/network/transit';
@@ -23,6 +24,8 @@ export class Mirror {
   weekly: WeeklyState = { week: 1, base: [] };
   /** The government's current state as sent by the server (null before the first message) */
   gov: GovInfo | null = null;
+  /** The latest news about the towns */
+  news: TownNews[] = [];
   /** Whether the first structure and finance data have arrived */
   ready = { struct: false, misc: false, towns: false };
   onFirst: (() => void) | null = null;
@@ -36,15 +39,19 @@ export class Mirror {
 
   private setTile(rec: number[]): void {
     const m = this.map;
-    const [i, road, rail, span, air, building, owner, infra, h, con] = rec;
+    const [i, road, rail, span, air, building, owner, infra, h, con, sw, swOwner] = rec;
     m.road.set(i, road);
     m.rail.set(i, rail);
     m.span.set(i, span);
+    if (m.air.get(i) !== air) m.airVer++;
     m.air.set(i, air);
     m.building.set(i, building);
     m.owner.set(i, owner);
     m.infraOwner.set(i, infra);
     m.construction.set(i, con ?? 0);
+    if ((sw ?? 0) !== m.subway.get(i)) m.subwayVer++;
+    m.subway.set(i, sw ?? 0);
+    m.subwayOwner.set(i, swOwner ?? 0);
     if (con && building) m.sites.set(i, 0);
     else m.sites.delete(i);
     if (h !== undefined && h >= 0) m.restoreEdit(i, h);
@@ -58,11 +65,13 @@ export class Mirror {
       case 'chunk': {
         const x0 = msg.cx << CHUNK_SHIFT;
         const y0 = msg.cy << CHUNK_SHIFT;
-        for (const layer of [map.road, map.rail, map.span, map.air, map.building, map.owner, map.infraOwner, map.construction]) layer.clearRect(x0, y0, CHUNK, CHUNK);
-        for (const [l, road, rail, span, air, building, owner, infra, con] of msg.tiles) {
+        for (const layer of [map.road, map.rail, map.span, map.air, map.building, map.owner, map.infraOwner, map.construction, map.subway, map.subwayOwner])
+          layer.clearRect(x0, y0, CHUNK, CHUNK);
+        map.subwayVer++;
+        for (const [l, road, rail, span, air, building, owner, infra, con, sw, swOwner] of msg.tiles) {
           const x = x0 + (l % CHUNK);
           const y = y0 + Math.floor(l / CHUNK);
-          this.setTile([map.idx(x, y), road, rail, span, air, building, owner, infra, -1, con ?? 0]);
+          this.setTile([map.idx(x, y), road, rail, span, air, building, owner, infra, -1, con ?? 0, sw ?? 0, swOwner ?? 0]);
         }
         for (const [i, h] of msg.edits) map.restoreEdit(i, h);
         // Update drawing (every tile in the chunk)
@@ -95,9 +104,9 @@ export class Mirror {
         sim.transit.delivered = msg.delivered;
         sim.transit.transfers = msg.transfers;
         sim.transit.mirrorWaiting(msg.waiting);
-        for (const [id, income, profit, carried] of msg.routeStats ?? []) {
+        for (const [id, income, profit, carried, toll] of msg.routeStats ?? []) {
           const r = sim.transit.routes.get(id);
-          if (r) Object.assign(r, { income, profit, carried });
+          if (r) Object.assign(r, { income, profit, carried, toll });
         }
         this.players = msg.players;
         this.myVehicles = msg.myVehicles;
@@ -106,6 +115,7 @@ export class Mirror {
         this.auctions = msg.auctions ?? this.auctions;
         this.weekly = msg.weekly ?? this.weekly;
         this.gov = msg.gov ?? this.gov;
+        this.news = msg.news ?? this.news;
         this.ready.misc = true;
         break;
       case 'towns':
