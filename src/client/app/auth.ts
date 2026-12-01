@@ -6,6 +6,7 @@ import { Mirror } from '../connection/mirror';
 import { $, sleep } from './dom';
 import { tr } from '../i18n';
 import { openRegisterModal } from './registerModal';
+import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
 import './resuming.css';
 
 /** What to do after entering a world (starting the game screen). Passed in from main */
@@ -98,11 +99,18 @@ export function initAuth(startGame: StartGame): void {
   });
   window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('stale-reload'), 5000));
 
+  // The human check on the login form (when the server has it turned on)
+  let loginCaptcha: CaptchaHandle | null = null;
+  void mountCaptcha($('cfGame')).then((c) => (loginCaptcha = c));
+
   async function doAuth(kind: 'login' | 'register'): Promise<void> {
     errEl.textContent = '';
+    if (loginCaptcha && !loginCaptcha.token()) return void (errEl.textContent = captchaWaitMessage());
     authBusy(true);
     try {
-      const r = await net.auth(kind, $<HTMLInputElement>('uname').value, $<HTMLInputElement>('upw').value);
+      const tok = loginCaptcha?.token() ?? '';
+      loginCaptcha?.reset();
+      const r = await net.auth(kind, $<HTMLInputElement>('uname').value, $<HTMLInputElement>('upw').value, tok);
       if (!r.ok) {
         errEl.textContent = r.reason ? trReason(r.reason) : tr('失敗しました');
         return authBusy(false);
@@ -122,8 +130,8 @@ export function initAuth(startGame: StartGame): void {
   // Sign-up has its own window (its own fields, notes, and agreement), separate from the login form
   $('register').addEventListener('click', () => {
     errEl.textContent = '';
-    openRegisterModal($<HTMLInputElement>('uname').value, async (name, password) => {
-      const r = await net.auth('register', name, password);
+    openRegisterModal($<HTMLInputElement>('uname').value, async (name, password, captcha) => {
+      const r = await net.auth('register', name, password, captcha);
       if (!r.ok) return { ok: false, reason: r.reason };
       authBusy(true);
       void enterWorld(r.token!, true).catch((e: Error) => {

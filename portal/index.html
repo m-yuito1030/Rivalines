@@ -61,6 +61,7 @@
         <form id="authForm">
           <label><span data-i18n="name">Name</span> <input id="uname" autocomplete="username" maxlength="16" required /></label>
           <label><span data-i18n="password">Password</span> <input id="upw" type="password" autocomplete="current-password" maxlength="72" required /></label>
+          <div id="cfAuth" class="cf"></div>
           <div class="row">
             <button type="submit" id="login" class="primary" data-i18n="login">Log in</button>
             <button type="button" id="register" data-i18n="register">Sign up</button>
@@ -83,6 +84,7 @@
             <li data-i18n="regNote3">One account per person.</li>
           </ul>
           <label class="agree"><input id="regAgree" type="checkbox" /> <span><span data-i18n="regAgree">I agree to the</span> <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></span></label>
+          <div id="cfReg" class="cf"></div>
           <p id="regErr" class="err" role="alert"></p>
           <div class="row"><button type="button" id="regCancel" data-i18n="cancel">Cancel</button><button type="submit" id="regGo" class="primary" disabled data-i18n="regGo">Create account</button></div>
         </form>

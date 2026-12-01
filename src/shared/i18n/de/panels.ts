@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** Deutsch: die Fenster (Linien, Info, Finanzen, Liste, Ranglisten usw.). Schlüssel: `ja:` + japanischer Satz */
 export const DE_PANELS: Catalog = {
+  'ja:先に「人かどうかの確認」を完了してください': 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
   'ja:完了しました': 'Erledigt.',
   'ja:路線の損益(1日)': 'Linienergebnis (pro Tag)',
   'ja:/ 施設の損益(1日)': '/ Anlagenergebnis (pro Tag)',

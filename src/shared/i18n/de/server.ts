@@ -14,6 +14,7 @@ export const DE_SERVER: Catalog = {
   'ja:コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)': 'Beratervertrag abgeschlossen ({fee} gezahlt; dieselbe Gebühr fällt alle {days} Tage an).',
   'ja:コンサルとは契約していません': 'Du hast keinen Beratervertrag.',
   'ja:コンサルの契約を終えました': 'Beratervertrag beendet.',
+  'ja:人かどうかの確認ができませんでした。もう一度お試しください': 'Die Bestätigung, dass du ein Mensch bist, ist fehlgeschlagen. Bitte versuche es erneut.',
   'ja:不正な操作です': 'Ungültige Aktion.',
   'ja:一度に敷設できるのは512タイルまでです': 'Du kannst höchstens 512 Felder auf einmal verlegen.',
   'ja:範囲が広すぎます(128×128タイルまで)': 'Bereich zu groß (bis zu 128×128 Felder).',
