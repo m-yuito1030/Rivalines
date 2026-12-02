@@ -256,7 +256,7 @@ describe('セキュリティ: コマンドの総当たり(型の崩れ)で例外
       for (const path of leaves(shape).filter((p) => p.join('.') !== 't')) {
         for (const v of WEIRD) {
           const r = execute(sim, 1, setAt(shape, path, v) as Cmd);
-          if (r.msg === 'サーバーエラー') exceptions++;
+          if (r.msg === 'サーバーでエラーが起きました。少し待って、もう一度お試しください') exceptions++;
         }
       }
     }

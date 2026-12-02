@@ -57,7 +57,7 @@ export const FR_SERVER: Catalog = {
   'ja:今と同じデザインです': "C'est déjà le design actuel.",
   'ja:資金が足りません(デザイン変更 {cost} / 現金 {co})': 'Fonds insuffisants (changement de design {cost} / trésorerie {co}).',
   'ja:{name}のデザインを変更しました({cost})。大きさ・敷地はそのままです': 'Design de {name} modifié ({cost}). La taille et le terrain restent identiques.',
-  'ja:競りが見つかりません': 'Enchère introuvable.',
+  'ja:競売が見つかりません': 'Enchère introuvable.',
   'ja:資金が足りません(入札額 {amount} / 現金 {co})': 'Fonds insuffisants (enchère {amount} / trésorerie {co}).',
   'ja:{amount}で入札しました(締め切りまで あと{left}日。落札すると、その時点で支払います)':
     'Enchère de {amount} placée ({left} jours avant la clôture. Si vous gagnez, vous payez à ce moment-là).',
@@ -97,8 +97,8 @@ export const FR_SERVER: Catalog = {
   'ja:名前を入力してください': 'Veuillez saisir un nom.',
   'ja:他社のものは名前を変えられません': "Vous ne pouvez pas renommer les biens d'une autre entreprise.",
   'ja:自社の路線ではありません': "Cette ligne n'est pas à vous.",
-  'ja:車両基地がありません。先に基地を置いてください': "Aucun dépôt. Posez d'abord un dépôt.",
-  'ja:他社の基地は使えません': "Vous ne pouvez pas utiliser le dépôt d'une autre entreprise.",
+  'ja:車両基地がありません。先に車両基地を置いてください': "Aucun dépôt. Posez d'abord un dépôt.",
+  'ja:他社の車両基地は使えません': "Vous ne pouvez pas utiliser le dépôt d'une autre entreprise.",
   'ja:資金が足りません(車両 {price} / 現金 {co})。経営画面(F)で融資を受けられます':
     'Fonds insuffisants (véhicule {price} / trésorerie {co}). Vous pouvez contracter un prêt dans les Finances (F).',
   'ja:購入できません: {reason}': 'Achat impossible : {reason}',
@@ -129,7 +129,7 @@ export const FR_SERVER: Catalog = {
   'ja:駅を置けません: {reason}': 'Impossible de poser la gare : {reason}',
   'ja:{name}を設置しました({tracks}番線・ホーム長{len}・{cost})。両端の線路を自分でつなぎます':
     '{name} posée ({tracks} voies, quais de {len}, {cost}). Raccordez vous-même les voies aux deux extrémités.',
-  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競りに参加してください)':
+  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)':
     'Une autre entreprise détient le droit exclusif pour {name} dans cette ville (construisez dans une autre ville ou participez à la prochaine enchère).',
   'ja:大きさが正しくありません': 'Taille invalide.',
   'ja:{name}を建てられません: {reason}': 'Impossible de construire {name} : {reason}',
@@ -162,7 +162,7 @@ export const FR_SERVER: Catalog = {
   'ja:「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません':
     "« {name} » appartient à une autre entreprise. Il faut l'autorisation du propriétaire pour l'utiliser dans une ligne.",
   'ja:路線を作れません(同じ種別の停留所を2つ以上選んでください)': 'Impossible de créer la ligne (choisissez au moins deux arrêts du même type).',
-  'ja:自社の基地ではありません': "Ce dépôt n'est pas à vous.",
+  'ja:自社の車両基地ではありません': "Ce dépôt n'est pas à vous.",
   'ja:1つの路線のオーダーは{MAX_ORDERS_PER_ROUTE}個までです': "Une ligne peut avoir jusqu'à {MAX_ORDERS_PER_ROUTE} ordres.",
   'ja:時刻表を作れません(経路が見つからない区間があります)': "Impossible de créer l'horaire (certains tronçons n'ont pas de chemin).",
   'ja:分割できません(後ろに線路が足りない/停車中でない)': "Division impossible (pas assez de voie derrière, ou pas à l'arrêt).",
@@ -172,7 +172,7 @@ export const FR_SERVER: Catalog = {
   'ja:運賃の倍率が不正です': 'Coefficient de tarif invalide.',
   'ja:オーダーがありません': 'Aucun ordre.',
   'ja:停車する駅が2つ未満になるため通過にできません': 'Passage sans arrêt impossible : il resterait moins de deux arrêts.',
-  'ja:「{name}」を作りました。車両は基地から購入してください': '« {name} » créée. Achetez les véhicules dans un dépôt.',
+  'ja:「{name}」を作りました。車両は車両基地から購入してください': '« {name} » créée. Achetez les véhicules dans un dépôt.',
   'ja:複製できません': 'Duplication impossible.',
   'ja:種別が不正です': 'Type invalide.',
   'ja:種別を設定できません': 'Impossible de définir le type.',
@@ -190,7 +190,7 @@ export const FR_SERVER: Catalog = {
   'ja:置き換える車両がありません(すでに同じ車種、または両数が合いません)': 'Aucun véhicule à remplacer (déjà ce modèle, ou le nombre de voitures ne correspond pas).',
   'ja:操作が多すぎます。少し待ってください': "Trop d'actions. Patientez un instant.",
   'ja:重い操作が混み合っています。数秒おいて、もう一度お試しください': 'Les actions lourdes sont engorgées. Attendez quelques secondes et réessayez.',
-  'ja:サーバーエラー': 'Erreur du serveur.',
+  'ja:サーバーでエラーが起きました。少し待って、もう一度お試しください': 'Erreur du serveur.',
   'ja:名前は2〜16文字(文字・数字・_-)です': 'Les noms comptent de 2 à 16 caractères (lettres, chiffres, _ et -).',
   'ja:パスワードは6文字以上です': 'Le mot de passe doit comporter au moins 6 caractères.',
   'ja:その名前は使われています': 'Ce nom est déjà pris.',

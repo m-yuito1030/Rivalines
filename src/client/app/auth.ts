@@ -59,7 +59,7 @@ export function initAuth(startGame: StartGame): void {
   /** After login, enter the world */
   async function enterWorld(token: string, fresh = false): Promise<void> {
     // Someone who has just registered sees their own wording, not the same text as everyone who logs in
-    note.textContent = fresh ? tr('アカウントを作成しました。世界に入っています…') : tr('サーバーに接続中...');
+    note.textContent = fresh ? tr('アカウントを作成しました。ワールドに入っています…') : tr('サーバーに接続中…');
     const init = await net.connect(token);
     // When the server's version differs from the version of the page now open (a stale page left open after an update), prompt a reload
     if (init.version && init.version !== __APP_VERSION__) {
@@ -76,7 +76,7 @@ export function initAuth(startGame: StartGame): void {
     const start = init.start ?? { x: map.size / 2, y: map.size / 2 };
     const R = 48;
     net.sendView(start.x - R, start.y - R, start.x + R, start.y + R);
-    note.textContent = fresh ? tr('あなたの会社を準備しています…') : tr('世界を受信中...');
+    note.textContent = fresh ? tr('会社を準備しています…') : tr('ワールドを受信中…');
     await new Promise<void>((res) => {
       mirror.onFirst = res;
       setTimeout(res, 8000);

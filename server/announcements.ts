@@ -61,7 +61,7 @@ export class Announcements {
 
   /** Add one. On failure, returns the reason */
   add(title: string, body: string, now = Date.now()): { ok: true; item: Announcement } | { ok: false; reason: string } {
-    if (this.readOnly) return { ok: false, reason: 'お知らせは本稼働側で書いてください' };
+    if (this.readOnly) return { ok: false, reason: 'お知らせはメインワールドで書いてください' };
     const t = clean(title, 40);
     const b = clean(body, 500);
     if (!t) return { ok: false, reason: 'タイトルは1〜40文字です' };

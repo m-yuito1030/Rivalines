@@ -115,7 +115,7 @@ export class ListPanel extends ModalPanel {
     const bus = g('e-bus', tr('🚏 バス停'));
     const air = g('e-air', tr('✈ 空港'));
     const way = g('e-way', tr('📍 経由点'));
-    const dRoad = g('d-road', tr('🏭 バス基地'));
+    const dRoad = g('d-road', tr('🏭 車両基地(バス)'));
     const dRail = g('d-rail', tr('🏭 車両基地(鉄道)'));
     const dAir = g('d-air', tr('🏭 格納庫(航空)'));
     for (const s of this.transit.stops.values()) {

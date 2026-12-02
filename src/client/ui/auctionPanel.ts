@@ -75,11 +75,11 @@ export class AuctionPanel extends ModalPanel {
       const mine = l.bid?.who === net.id;
       return `<tr><td>${townLink(l.townId)}</td><td>${FACILITY_SPECS[l.type].icon} ${FACILITY_SPECS[l.type].name}</td><td>${l.bid ? `${yen(l.bid.amount)}(${mine ? `<b>${tr('自社')}</b>` : nameOf(l.bid.who)})` : tr('入札なし')}</td><td>${yen(min)}</td><td>${tr('あと{left}日', { left: l.left })}</td><td>${mine ? tr('最高額') : `<input type="number" data-lotin="${l.id}" min="${Math.ceil(min / bidUnit())}" step="1" value="${this.inputs.get(l.id) ?? Math.ceil(min / bidUnit())}" style="width:80px">${bidUnitLabel()} <button data-bid="${l.id}" data-min="${min}">${tr('入札')}</button>`}</td></tr>`;
     };
-    let h = `<div class="muted">${tr('街ごとの独占権を競りにかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。')}</div>`;
-    h += `<h3>${tr('開催中の競り(締め切りまで3日・2日ごとに新規)')}</h3>`;
+    let h = `<div class="muted">${tr('街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。')}</div>`;
+    h += `<h3>${tr('開催中の競売(締め切りまで3日・2日ごとに新規)')}</h3>`;
     h += st.lots.length
       ? `<table><tr><th>${tr('街')}</th><th>${tr('独占権')}</th><th>${tr('現在の最高額')}</th><th>${tr('次の最低額')}</th><th>${tr('残り')}</th><th>${tr('入札')}</th></tr>${st.lots.map(row).join('')}</table>`
-      : `<div>${tr('開催中の競りはありません')}</div>`;
+      : `<div>${tr('開催中の競売はありません')}</div>`;
     h += `<h3>${tr('独占権を持つ会社')}</h3>`;
     h += st.rights.length
       ? `<table><tr><th>${tr('街')}</th><th>${tr('独占権')}</th><th>${tr('持ち主')}</th><th>${tr('落札額')}</th></tr>${st.rights.map((r) => `<tr><td>${townLink(r.townId)}</td><td>${FACILITY_SPECS[r.type].icon} ${FACILITY_SPECS[r.type].name}</td><td>${r.owner === net.id ? `<b>${tr('自社')}</b>` : nameOf(r.owner)}</td><td>${yen(r.paid)}</td></tr>`).join('')}</table>`

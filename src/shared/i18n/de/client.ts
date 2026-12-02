@@ -3,8 +3,8 @@ import type { Catalog } from '../locale';
 /** Deutsch: Texte, die das Programm der Oberfläche erzeugt (Schlüssel: `ja:` + japanischer Satz) */
 export const DE_CLIENT: Catalog = {
   // Anmeldung / Verbindung
-  'ja:サーバーに接続中...': 'Verbindung zum Server wird aufgebaut ...',
-  'ja:世界を受信中...': 'Welt wird empfangen ...',
+  'ja:サーバーに接続中…': 'Verbindung zum Server wird aufgebaut ...',
+  'ja:ワールドを受信中…': 'Welt wird empfangen ...',
   'ja:失敗しました': 'Fehlgeschlagen.',
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Server läuft: {size}² / {accounts} registriert / {online}/{max} online',
   'ja:サーバーに接続できません': 'Verbindung zum Server nicht möglich.',
@@ -28,7 +28,7 @@ export const DE_CLIENT: Catalog = {
   'ja:送金額(円)。10,000円以上': 'Betrag zum Senden (Yen). Mindestens ¥10.000.',
   'ja:送金しました': 'Gesendet.',
   'ja:パスワードを変更しました(ほかの端末は、ログインし直しが必要です)': 'Passwort geändert. Auf anderen Geräten musst du dich neu anmelden.',
-  'ja:本当に退会しますか?アカウントと会社が消え、元に戻せません。': 'Konto wirklich löschen? Konto und Firma werden entfernt und lassen sich nicht wiederherstellen.',
+  'ja:本当に退会しますか？アカウントと会社が消え、元に戻せません。': 'Konto wirklich löschen? Konto und Firma werden entfernt und lassen sich nicht wiederherstellen.',
   'ja:退会しました。ご利用ありがとうございました': 'Dein Konto wurde gelöscht. Danke fürs Spielen.',
   'ja:時価総額': 'Marktwert',
   'ja:(あなた)': '(du)',
@@ -68,7 +68,7 @@ export const DE_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': 'Design {n} / {total}: {name}',
   'ja:{icon} {name}を建てる': '{icon} Bauen: {name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h} Felder · Baukosten ¥{cost} · Das angeklickte Feld ist die Mitte.',
-  'ja:{label}(テスト・データは消えることがあります)': '{label} (Test; Daten können gelöscht werden)',
+  'ja:{label}(データが消えることがあります)': '{label} (Test; Daten können gelöscht werden)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'Eine neue Version ({version}) ist da. Bitte lade die Seite neu.',
   'ja:再読み込み': 'Neu laden',
 };

@@ -66,7 +66,7 @@ export function tx(cmd: Extract<Cmd, { t: 'tx' }>, ctx: CommandContext): CmdResu
   switch (cmd.m) {
     case 'removeDepot': {
       const d = t.depots.get(a[0]);
-      if (!d || d.owner !== who) return fail(tr('自社の基地ではありません'));
+      if (!d || d.owner !== who) return fail(tr('自社の車両基地ではありません'));
       t.removeDepot(a[0]);
       return { ok: true };
     }
@@ -199,7 +199,7 @@ export function routeClone(cmd: Extract<Cmd, { t: 'routeClone' }>, ctx: CommandC
   const full = routeLimit(ctx);
   if (full) return full;
   const copy = t.cloneRoute(src.id, !!cmd.reverse, Math.round(Number(cmd.shiftMin) || 0) * MINT);
-  return copy ? { ok: true, id: copy.id, msg: tr('「{name}」を作りました。車両は基地から購入してください', { name: copy.name }) } : fail(tr('複製できません'));
+  return copy ? { ok: true, id: copy.id, msg: tr('「{name}」を作りました。車両は車両基地から購入してください', { name: copy.name }) } : fail(tr('複製できません'));
 }
 
 /** routeRank */
