@@ -1,6 +1,6 @@
 {
   "name": "rivalines",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "server": "tsx server/index.ts",
     "format": "prettier --write \"src/**/*.ts\" \"server/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"server/**/*.ts\"",
-    "check": "npm run typecheck && npm run format:check && vitest run"
+    "check": "npm run typecheck && npm run format:check && vitest run",
+    "check:ja": "tsx scripts/japanese-check.ts"
   },
   "dependencies": {
     "pixi.js": "^8.23.0",

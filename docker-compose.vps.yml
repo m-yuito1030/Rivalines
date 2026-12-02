@@ -52,14 +52,17 @@ services:
       REGISTER_PER_HOUR: "${REGISTER_PER_HOUR:-300}"
       ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
       ENV_NAME: live
-      ENV_LABEL: 本稼働
+      ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
+      # The public part of the accounts (no password hashes, no signing key) and the announcements are written here for the next world to read
+      SHARED_EXPORT_DIR: /shared
     volumes:
       - rivalines-data:/data
-    # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only
+      - rivalines-shared:/shared
+    # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only (only the public export)
   server-next:
     build: { context: ., target: server }
     container_name: rivalines-server-next
@@ -74,16 +77,18 @@ services:
       AI_COMPANIES: "${AI_COMPANIES:-4}" # computer-run companies that build bus routes between towns (0 = none)
       SPEED: "${SPEED:-0.5}"
       MAX_ONLINE: "30"
-      ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
+      # The next world does not get the live admin key (if it were taken over, the key must not open the live admin API). Its own, different key is optional: empty = no admin API
+      ADMIN_KEY: "${NEXT_ADMIN_KEY:-}"
       ENV_NAME: next
-      ENV_LABEL: 次期バージョン
+      ENV_LABEL: テストワールド
       APP_VERSION: "${NEXT_VERSION:-dev}"
       ACCOUNTS_FROM: /shared
     volumes:
       - rivalines-next:/data
-      - rivalines-data:/shared:ro
+      - rivalines-shared:/shared:ro # only the public export from the live side; never the live data directory
 volumes:
   rivalines-data:
+  rivalines-shared: # written by the live server, read-only for the next server
   rivalines-next: # the next version's world (may be wiped)
   caddy-data:
   caddy-config:

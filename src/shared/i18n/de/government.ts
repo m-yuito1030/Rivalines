@@ -28,7 +28,7 @@ export const DE_GOVERNMENT: Catalog = {
   'ja:来月の国策': 'Maßnahme nächsten Monats',
   'ja:{month}月{day}日から': 'ab {day}.{month}.',
   'ja:今期の政権': 'Regierung dieses Jahres',
-  'ja:あなたの会社': 'Deine Firma',
+  'ja:自分の会社': 'Deine Firma',
   'ja:大企業': 'Ein Großunternehmen',
   'ja:小さい会社': 'Eine kleine Firma',
   'ja:中堅': 'Ein mittelgroßes Unternehmen',

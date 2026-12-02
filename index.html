@@ -56,7 +56,7 @@
               <button data-tool="oneway" title="一方通行 (O) ドラッグした方向にだけ通行できる道路を設置します。" data-i18n="ui.tool.oneway" data-i18n-title="ui.tool.oneway.title">➡ 一方通行 (O)</button>
               <button data-tool="twoway" title="双方向に戻す (T) 一方通行を解除して、双方向通行に戻します。" data-i18n="ui.tool.twoway" data-i18n-title="ui.tool.twoway.title">⇄ 双方向に戻す (T)</button>
               <button data-tool="stop" title="バス停 (B) 道路上をクリックして設置します。" data-i18n="ui.tool.stop" data-i18n-title="ui.tool.stop.title">🚏 バス停 (B)</button>
-              <button data-tool="depot" title="車両基地 道路・直線の線路・空港の格納庫(またはターミナル)の上をクリックして設置します。設置後、基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot" data-i18n-title="ui.tool.depot.title">🏭 車両基地</button>
+              <button data-tool="depot" title="車両基地 道路・直線の線路・空港の格納庫(またはターミナル)の上をクリックして設置します。設置後、車両基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot" data-i18n-title="ui.tool.depot.title">🏭 車両基地</button>
               <button data-tool="roadspan" title="道路の橋 / トンネル (Y) 両端をドラッグして設置します。" data-i18n="ui.tool.roadspan" data-i18n-title="ui.tool.roadspan.title">🌉 橋・トンネル (Y)</button>
             </div>
           </div>
@@ -66,7 +66,7 @@
               <button data-tool="rail" title="線路 (L) ドラッグして線路を敷設します。約45度の角度でドラッグすると、斜めに敷設できます。" data-i18n="ui.tool.rail" data-i18n-title="ui.tool.rail.title">🛤 線路 (L)</button>
               <button data-tool="station" title="駅 (K) 番線数・ホームの長さ・デザインを選択し、クリックして設置します。" data-i18n="ui.tool.station" data-i18n-title="ui.tool.station.title">🚉 駅 (K)</button>
               <button data-tool="waypoint" title="経由点 直線の線路をクリックして設置します。路線に追加すると、その線路を経由するようになります。使用する番線や待避場所の指定にも利用できます。" data-i18n="ui.tool.waypoint" data-i18n-title="ui.tool.waypoint.title">📍 経由点</button>
-              <button data-tool="depot" title="車両基地 直線の線路の上をクリックして設置します。設置後、基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot_2" data-i18n-title="ui.tool.depot.title_2">🏭 車両基地</button>
+              <button data-tool="depot" title="車両基地 直線の線路の上をクリックして設置します。設置後、車両基地をクリックすると車両を購入できます。" data-i18n="ui.tool.depot_2" data-i18n-title="ui.tool.depot.title_2">🏭 車両基地</button>
               <button data-tool="railauto" title="線路の自動敷設 始点から終点までドラッグすると、既存の線路を活用しながら、障害物や高低差を避けて最短経路で接続します。" data-i18n="ui.tool.railauto" data-i18n-title="ui.tool.railauto.title">🪄 線路を自動敷設</button>
               <button data-tool="signalline" title="信号を並べる 線路をドラッグすると、ドラッグした方向に合わせて一方向の信号を一定間隔で設置します。" data-i18n="ui.tool.signalline" data-i18n-title="ui.tool.signalline.title">🚦 信号を並べる</button>
               <button data-tool="signal" title="信号 (N) 直線の線路をクリックすると、信号の向きを切り替えられます。斜めの線路にも設置できます。なし → 方向1 → 方向2 → なし(複線など、一方向に列車を走らせる場合に使用します)" data-i18n="ui.tool.signal" data-i18n-title="ui.tool.signal.title">🚦 信号 (N)</button>
@@ -158,7 +158,7 @@
       <div id="subwayOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.subwayOpts.t1.title">✕</button><span data-i18n="ui.subwayOpts">🚇 地下鉄の深さ</span>
         <label><span data-i18n="ui.subwayOpts.start">始点</span> <select id="optSubZ0"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
         <label><span data-i18n="ui.subwayOpts.end">終点</span> <select id="optSubZ1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-        <span data-i18n="ui.subwayOpts.note">深いほど高くなります。1タイルで深さは1段まで変えられます。</span>
+        <span data-i18n="ui.subwayOpts.note">深いほど費用が高くなります。1タイルで深さは1段まで変えられます。</span>
         <span class="sublegend"><span data-i18n="ui.subwayLegend">深さの色(浅い → 深い)</span> <i style="background:#5fd3ff">1</i><i style="background:#4aa3ff">2</i><i style="background:#8a7cff">3</i><i style="background:#c45cff">4</i></span>
         <b data-i18n="ui.subwayHow">🚇 地下鉄のつくりかた</b>
         <ol class="subhow"><li data-i18n="ui.subwayHow.t1">「線路を引く」で、深さを選んで、地面をドラッグ(斜めもOK)</li><li data-i18n="ui.subwayHow.t2">「駅」を、まっすぐな線路の上に2つ以上置く</li><li data-i18n="ui.subwayHow.t3">「車両基地」を、線路の上に1つ置く</li><li data-i18n="ui.subwayHow.t4">路線パネルの「＋🚆」で、駅を順にクリックして Enter</li><li data-i18n="ui.subwayHow.t5">「＋車両」で、車種「地下鉄」の電車を買う</li><li data-i18n="ui.subwayHow.t6">「出入口」は、地上の線路とつなぎたいときだけ</li></ol></div>
@@ -236,7 +236,7 @@
         <label class="langrow"><span data-i18n="ui.currency">通貨</span> <select class="currency-select" aria-label="Currency"></select></label>
         <p class="muted currency-note" style="font-size:11px"></p>
         <div class="row">
-          <button type="button" id="switchWorld" title="本稼働と次期バージョンを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 世界を選ぶ</button>
+          <button type="button" id="switchWorld" title="メインワールドとテストワールドを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 ワールド選択</button>
           <button type="button" id="logoutBtn" data-i18n="ui.logoutBtn">ログアウト</button>
         </div>
       </div>

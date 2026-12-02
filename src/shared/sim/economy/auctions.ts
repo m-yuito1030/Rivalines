@@ -67,7 +67,7 @@ export class Auctions {
 
   bid(who: number, lotId: number, amount: number): string | null {
     const lot = this.lots.find((l) => l.id === lotId);
-    if (!lot) return '競りが見つかりません';
+    if (!lot) return '競売が見つかりません';
     if (!Number.isFinite(amount)) return '金額が不正です';
     if (lot.bid?.who === who) return 'すでにあなたが最高額です';
     const min = this.minNext(lot);

@@ -35,10 +35,12 @@ services:
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       ENV_NAME: live
-      ENV_LABEL: 本稼働
+      ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
+      SHARED_EXPORT_DIR: /shared # the public part of the accounts and the announcements, for the next world (no password hashes, no signing key)
     volumes:
       - multi-data:/data
+      - multi-shared:/shared
   server-next:
     build: { context: ., target: server }
     container_name: ${PROJECT:-simulator-multi}-server-next
@@ -52,15 +54,16 @@ services:
       WORLD_PREGEN: "1" # at startup, generate the towns of every region
       AI_COMPANIES: "4" # computer-run companies that build bus routes between towns (0 = none)
       MAX_ONLINE: "30" # a world for testing, so fewer concurrent connections
-      ADMIN_KEY: "${ADMIN_KEY:-}"
+      ADMIN_KEY: "${NEXT_ADMIN_KEY:-}" # not the live key (empty = no admin API on the next world)
       ENV_NAME: next
-      ENV_LABEL: 次期バージョン
+      ENV_LABEL: テストワールド
       APP_VERSION: "${NEXT_VERSION:-dev}"
-            # Use the live side's accounts read-only (/shared below is mounted read-only)
+      # Use the live side's public account export read-only (/shared below is mounted read-only)
       ACCOUNTS_FROM: /shared
     volumes:
       - next-data:/data
-      - multi-data:/shared:ro
+      - multi-shared:/shared:ro
 volumes:
   multi-data: # the production world and accounts (never delete)
+  multi-shared: # written by the live server, read-only for the next server
   next-data: # the next version's world (may be wiped)

@@ -450,6 +450,9 @@ export class TransitLayer {
   draw(view: View, highlight: Set<number>): void {
     this.air.clear();
     this.shad.clear();
+    // The buildings redrawn in front of stations and depots belong to the surface: in the underground view (where the surface is a grey ghost) they
+    // would show up in full colour around every station, so they are hidden there
+    this.front.container.visible = !this.underground;
     setVehicleSmoothing(view.zoom);
     if (view.zoom < 0.12) {
       this.infra.clear();
@@ -540,7 +543,8 @@ export class TransitLayer {
       visFacs.push(f);
     }
     visFacs.sort((a, b) => a.x0 + a.w + a.y0 + a.h - (b.x0 + b.w + b.y0 + b.h));
-    for (const f of visFacs) this.drawFacility(f, m.levelAt(f.x0, f.y0), highlight.has(-100000 - f.id));
+    // (Large facilities are on the surface too: not drawn in the underground view)
+    if (!this.underground) for (const f of visFacs) this.drawFacility(f, m.levelAt(f.x0, f.y0), highlight.has(-100000 - f.id));
 
     // Depots: draw a garage beside the road/rail/airport tile
     for (const d of this.transit.depots.values()) {

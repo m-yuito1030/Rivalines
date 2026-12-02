@@ -100,7 +100,7 @@ export class FinancePanel extends ModalPanel {
     let h = `<div class="fgrid">
       <div>${tr('現金')}</div><div class="n ${c.cash < 0 ? 'neg' : ''}">${yen(c.cash)}</div>
       <div>${tr('借入金')}</div><div class="n">${yen(c.loan)}</div>
-      <div>${tr('資産評価(施設・車両・基地)')}</div><div class="n">${yen(assets)}</div>
+      <div>${tr('資産評価(施設・車両・車両基地)')}</div><div class="n">${yen(assets)}</div>
       <div><b>${tr('純資産')}</b></div><div class="n"><b>${yen(c.netWorth(assets))}</b></div>
       <div>${tr('会社の評価(運行の質)')}</div><div class="n">${tr('{score}({this}点)', { score: tr(ratingName(this.rating().score)), this: Math.round(this.rating().score) })}</div>
       <div>${tr('格付け(信用)')}</div><div class="n"><b>${gradeOf(c.credit)}</b>${tr('({c}点)', { c: Math.round(c.credit) })}</div>

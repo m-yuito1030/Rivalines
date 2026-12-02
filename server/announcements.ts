@@ -25,7 +25,24 @@ export class Announcements {
   constructor(
     private readonly file: string,
     readonly readOnly = false,
-  ) {}
+    /** Live side: also write a copy here every time the announcements change (the next world reads this copy, not the live data directory) */
+    private readonly exportFile?: string,
+  ) {
+    // Make the copy now too, so the next world has it after the first start
+    if (exportFile && !readOnly && existsSync(file)) {
+      try {
+        this.writeTo(exportFile, readFileSync(file, 'utf8'));
+      } catch {
+        /* the copy is made again on the next change */
+      }
+    }
+  }
+
+  private writeTo(file: string, text: string): void {
+    if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file + '.tmp', text);
+    renameSync(file + '.tmp', file);
+  }
 
   /** Newest first */
   list(): Announcement[] {
@@ -44,7 +61,7 @@ export class Announcements {
 
   /** Add one. On failure, returns the reason */
   add(title: string, body: string, now = Date.now()): { ok: true; item: Announcement } | { ok: false; reason: string } {
-    if (this.readOnly) return { ok: false, reason: 'お知らせは本稼働側で書いてください' };
+    if (this.readOnly) return { ok: false, reason: 'お知らせはメインワールドで書いてください' };
     const t = clean(title, 40);
     const b = clean(body, 500);
     if (!t) return { ok: false, reason: 'タイトルは1〜40文字です' };
@@ -64,9 +81,9 @@ export class Announcements {
   }
 
   private save(list: Announcement[]): void {
-    if (!existsSync(dirname(this.file))) mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file + '.tmp', JSON.stringify(list));
-    renameSync(this.file + '.tmp', this.file);
+    const text = JSON.stringify(list);
+    this.writeTo(this.file, text);
+    if (this.exportFile) this.writeTo(this.exportFile, text);
     this.mtime = -1;
   }
 }
