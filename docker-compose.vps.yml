@@ -52,7 +52,7 @@ services:
       REGISTER_PER_HOUR: "${REGISTER_PER_HOUR:-300}"
       ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
       ENV_NAME: live
-      ENV_LABEL: 本稼働
+      ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
@@ -80,7 +80,7 @@ services:
       # The next world does not get the live admin key (if it were taken over, the key must not open the live admin API). Its own, different key is optional: empty = no admin API
       ADMIN_KEY: "${NEXT_ADMIN_KEY:-}"
       ENV_NAME: next
-      ENV_LABEL: 次期バージョン
+      ENV_LABEL: テストワールド
       APP_VERSION: "${NEXT_VERSION:-dev}"
       ACCOUNTS_FROM: /shared
     volumes:

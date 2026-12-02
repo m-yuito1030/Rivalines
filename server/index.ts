@@ -41,7 +41,7 @@ const sameCode = (a: string, b: string): boolean => {
  * The same name and password work in both worlds; each world keeps its own company data.
  */
 const ENV_NAME = process.env.ENV_NAME ?? 'live';
-const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? '本稼働' : '次期バージョン');
+const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? 'メインワールド' : 'テストワールド');
 const APP_VERSION = process.env.APP_VERSION ?? 'dev';
 /** Game version (package.json). Sent to the client on every connect so a stale open page can prompt a reload */
 const GAME_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
