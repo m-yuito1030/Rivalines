@@ -99,7 +99,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const spec = FACILITY_SPECS[type];
     const sprite = SPRITE_TYPES.includes(type);
     if (blockingRight(sim.auctions, map.towns, who, type, x, y))
-      return fail(tr('この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競りに参加してください)', { name: spec.name }));
+      return fail(tr('この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)', { name: spec.name }));
     // The player may choose any design and size (if unspecified: the largest size, with the design determined by location)
     const nDesign = DESIGN_COUNT[type] ?? 20;
     const size: FacilitySize = cmd.fac?.size ?? 'L';

@@ -41,7 +41,7 @@ const sameCode = (a: string, b: string): boolean => {
  * The same name and password work in both worlds; each world keeps its own company data.
  */
 const ENV_NAME = process.env.ENV_NAME ?? 'live';
-const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? '本稼働' : '次期バージョン');
+const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? 'メインワールド' : 'テストワールド');
 const APP_VERSION = process.env.APP_VERSION ?? 'dev';
 /** Game version (package.json). Sent to the client on every connect so a stale open page can prompt a reload */
 const GAME_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
@@ -172,7 +172,7 @@ const server = createServer(async (req, res) => {
       const name = String(b.name ?? '');
       const password = String(b.password ?? '');
       if (url === '/api/register') {
-        if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('新規登録は本稼働側で行ってください(同じ名前とパスワードで、こちらでも遊べます)') });
+        if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)') });
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
@@ -435,7 +435,7 @@ server.on('upgrade', (req, socket, head) => {
           }
         } catch (e) {
           console.warn('[cmd]', (e as Error).message);
-          res = { ok: false, msg: LOCALES[lang].tr('サーバーエラー') };
+          res = { ok: false, msg: LOCALES[lang].tr('サーバーでエラーが起きました。少し待って、もう一度お試しください') };
         }
         ws.send(JSON.stringify({ type: 'res', req: m.req, res }));
       }

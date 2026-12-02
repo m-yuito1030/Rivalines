@@ -138,7 +138,7 @@ describe('追随モード(次期バージョンが本稼働側のアカウント
     expect((await next.register('hanako', 'secret12')).ok).toBe(false);
     expect(next.setBan(1, 'x')).toBe(false);
     expect(next.clearText(1)).toBe(false);
-    expect(await next.setPassword(1, 'newsecret12')).toMatch(/本稼働/);
+    expect(await next.setPassword(1, 'newsecret12')).toMatch(/メインワールド/);
     expect(next.remove(1)).toBe(false);
     expect(next.byId(1)).toBeDefined();
   });

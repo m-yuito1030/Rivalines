@@ -347,13 +347,13 @@ export class RoutePanel {
       void this.send({ t: 'buyVehicle', routeId: rid, modelId: route.modelId, cars: route.cars ?? m.defaultCars });
     } else if (act === 'delveh') {
       const last = [...this.transit.vehicles].reverse().find((v) => v.routeId === rid);
-      if (last) void confirmDialog(tr('この路線の車両(#{id})を1台撤去します。よろしいですか?', { id: last.id })).then((ok) => ok && tx('removeVehicle', [last.id]));
+      if (last) void confirmDialog(tr('この路線の車両(#{id})を1台撤去します。よろしいですか？', { id: last.id })).then((ok) => ok && tx('removeVehicle', [last.id]));
     } else if (act === 'replace') void this.send({ t: 'routeReplace', routeId: rid });
     else if (act === 'delroute') {
       const r = this.transit.routes.get(rid);
       const n = this.transit.vehicles.filter((v) => v.routeId === rid).length;
       void confirmDialog(
-        tr('路線「{name}」を削除します。元に戻せません。よろしいですか?', { name: r?.name ?? '' }) + (n ? '\n' + tr('この路線の車両 {n} 台も撤去されます。', { n }) : ''),
+        tr('路線「{name}」を削除します。元に戻せません。よろしいですか？', { name: r?.name ?? '' }) + (n ? '\n' + tr('この路線の車両 {n} 台も撤去されます。', { n }) : ''),
       ).then((ok) => ok && tx('removeRoute', [rid]));
     } else if (act === 'omove') tx('moveOrder', [rid, Number(b.dataset.o), Number(b.dataset.d)]);
     else if (act === 'odel') tx('removeOrder', [rid, Number(b.dataset.o)]);

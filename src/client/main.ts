@@ -203,7 +203,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(underOnly ? { under: true } : {}) });
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
-      else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか?')).then((ok) => ok && go());
+      else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか？')).then((ok) => ok && go());
     } else if ((tool as string) === 'signalline') void run({ t: 'signalLine', a, b, interval: Number($<HTMLInputElement>('optSigInt').value) || 3 });
     else void run({ t: 'build', tool, a, b, ...(tool === 'subway' ? { z: [...tools.subwayZ] as [number, number] } : {}) });
   };
@@ -677,7 +677,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       if (s.env && s.env.name !== 'live') $('verLine').textContent = `Rivalines v${__APP_VERSION__}-${s.env.name}`;
       if (!s.env || s.env.name === 'live') return;
       const b = $('envBadge');
-      b.textContent = `🧪 ${tr('{label}(テスト・データは消えることがあります)', { label: s.env.label })}`;
+      b.textContent = `🧪 ${tr('{label}(データが消えることがあります)', { label: s.env.label })}`;
       b.hidden = false;
       document.title = `Rivalines — ${s.env.label}`;
     })

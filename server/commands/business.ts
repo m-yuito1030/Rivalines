@@ -105,7 +105,7 @@ export function bid(cmd: Extract<Cmd, { t: 'bid' }>, ctx: CommandContext): CmdRe
   const tr = ctx.tr;
   const { sim, co, who } = ctx;
   const lot = sim.auctions.lots.find((l) => l.id === Number(cmd.lotId));
-  if (!lot) return fail(tr('競りが見つかりません'));
+  if (!lot) return fail(tr('競売が見つかりません'));
   const amount = Math.floor(Number(cmd.amount));
   if (!co.afford(amount)) return fail(tr('資金が足りません(入札額 {amount} / 現金 {co})', { amount: yen(amount), co: yen(co.cash) }));
   const err = sim.auctions.bid(who, lot.id, amount);

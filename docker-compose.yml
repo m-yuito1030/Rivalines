@@ -35,7 +35,7 @@ services:
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       ENV_NAME: live
-      ENV_LABEL: 本稼働
+      ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
       SHARED_EXPORT_DIR: /shared # the public part of the accounts and the announcements, for the next world (no password hashes, no signing key)
     volumes:
@@ -56,7 +56,7 @@ services:
       MAX_ONLINE: "30" # a world for testing, so fewer concurrent connections
       ADMIN_KEY: "${NEXT_ADMIN_KEY:-}" # not the live key (empty = no admin API on the next world)
       ENV_NAME: next
-      ENV_LABEL: 次期バージョン
+      ENV_LABEL: テストワールド
       APP_VERSION: "${NEXT_VERSION:-dev}"
       # Use the live side's public account export read-only (/shared below is mounted read-only)
       ACCOUNTS_FROM: /shared

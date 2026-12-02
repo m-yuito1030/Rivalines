@@ -3,8 +3,8 @@ import type { Catalog } from '../locale';
 /** 画面のプログラムが出す文の英訳(キーは `ja:` + 日本語の文) */
 export const EN_CLIENT: Catalog = {
   // ログイン・接続
-  'ja:サーバーに接続中...': 'Connecting to the server...',
-  'ja:世界を受信中...': 'Receiving the world...',
+  'ja:サーバーに接続中…': 'Connecting to the server...',
+  'ja:ワールドを受信中…': 'Receiving the world...',
   'ja:失敗しました': 'Failed.',
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Server online: {size}² / {accounts} registered / {online}/{max} online',
   'ja:サーバーに接続できません': 'Cannot connect to the server.',
@@ -28,7 +28,7 @@ export const EN_CLIENT: Catalog = {
   'ja:送金額(円)。10,000円以上': 'Amount to send (yen). At least ¥10,000.',
   'ja:送金しました': 'Sent.',
   'ja:パスワードを変更しました(ほかの端末は、ログインし直しが必要です)': 'Password changed. Other devices will need to log in again.',
-  'ja:本当に退会しますか?アカウントと会社が消え、元に戻せません。': 'Really delete your account? Your account and company will be removed and cannot be restored.',
+  'ja:本当に退会しますか？アカウントと会社が消え、元に戻せません。': 'Really delete your account? Your account and company will be removed and cannot be restored.',
   'ja:退会しました。ご利用ありがとうございました': 'Your account was deleted. Thank you for playing.',
   'ja:時価総額': 'Market cap',
   'ja:(あなた)': '(you)',
@@ -67,7 +67,7 @@ export const EN_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': 'Design {n} / {total}: {name}',
   'ja:{icon} {name}を建てる': '{icon} Build: {name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h} tiles · cost ¥{cost} · The clicked tile is the center.',
-  'ja:{label}(テスト・データは消えることがあります)': '{label} (test; data may be erased)',
+  'ja:{label}(データが消えることがあります)': '{label} (test; data may be erased)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'A new version ({version}) is out. Please reload the page.',
   'ja:再読み込み': 'Reload',
 };

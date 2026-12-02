@@ -21,9 +21,9 @@ export const DE_SOCIAL: Catalog = {
   'ja:名前またはパスワードが違います': 'Name oder Passwort ist falsch.',
   'ja:試行回数が多すぎます。少し待ってください': 'Zu viele Versuche. Bitte warte einen Moment.',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Die Registrierung ist gerade stark ausgelastet. Bitte versuche es später erneut.',
-  'ja:新規登録は本稼働側で行ってください(同じ名前とパスワードで、こちらでも遊べます)':
-    'Bitte registriere dich auf der Live-Seite (mit demselben Namen und Passwort kannst du auch hier spielen).',
-  'ja:パスワードの変更は本稼働側で行ってください': 'Bitte ändere das Passwort auf der Live-Seite.',
+  'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
+    'Bitte registriere dich in der Hauptwelt (mit demselben Namen und Passwort kannst du auch hier spielen).',
+  'ja:パスワードの変更はメインワールドで行ってください': 'Bitte ändere das Passwort in der Hauptwelt.',
   'ja:パスワードは6文字以上72文字以下です': 'Das Passwort muss 6 bis 72 Zeichen lang sein.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Dieses Konto ist gesperrt (Grund: {reason}).',
   'ja:不正なリクエスト': 'Ungültige Anfrage.',
@@ -51,8 +51,8 @@ export const DE_SOCIAL: Catalog = {
   'ja:プライバシーポリシー': 'Datenschutzerklärung',
   'ja:登録する': 'Konto erstellen',
   'ja:パスワードが一致しません': 'Die Passwörter stimmen nicht überein.',
-  'ja:アカウントを作成しました。世界に入っています…': 'Konto erstellt. Du betrittst die Welt …',
-  'ja:あなたの会社を準備しています…': 'Deine Firma wird eingerichtet …',
+  'ja:アカウントを作成しました。ワールドに入っています…': 'Konto erstellt. Du betrittst die Welt …',
+  'ja:会社を準備しています…': 'Deine Firma wird eingerichtet …',
   'ja:💬 チャット': '💬 Chat',
   'ja:チャット': 'Chat',
   'ja:発言する(100文字まで)': 'Etwas schreiben (bis zu 100 Zeichen)',
@@ -74,7 +74,7 @@ export const DE_SOCIAL: Catalog = {
   'ja:路線パネルで「＋🚌」→ バス停を順にクリック → Enter': 'Im Linienfenster „＋🚌“ drücken, die Haltestellen der Reihe nach anklicken, dann Enter.',
   'ja:路線パネルを開く': 'Linienfenster öffnen',
   'ja:バスを買う': 'Bus kaufen',
-  'ja:路線パネルの「＋車両」。基地の入口が空くまで、続けて買えないことがあります':
+  'ja:路線パネルの「＋車両」。車両基地の入口が空くまで、続けて買えないことがあります':
     'Im Linienfenster „+ Fahrzeug“ drücken. Der nächste Kauf klappt eventuell erst, wenn die Depotausfahrt frei ist.',
   'ja:はじめかた': "So geht's los",
   'ja:最初のバス路線ができました': 'Deine erste Buslinie fährt',

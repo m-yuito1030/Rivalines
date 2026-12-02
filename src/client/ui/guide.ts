@@ -88,7 +88,7 @@ export class FirstGuide {
       },
       {
         title: tr('バスを買う'),
-        hint: tr('路線パネルの「＋車両」。基地の入口が空くまで、続けて買えないことがあります'),
+        hint: tr('路線パネルの「＋車両」。車両基地の入口が空くまで、続けて買えないことがあります'),
         done: buses >= 1,
         action: { label: tr('路線パネルを開く'), run: this.actions.routes },
       },

@@ -53,7 +53,7 @@ export class GovPanel {
       <div class="gp"><b>${esc(tr('今月の国策'))}</b>: ${ICON[g.policy]} ${esc(tr(p.name))}<br><span class="muted">${esc(tr(p.desc))}</span></div>
       <div class="gp"><b>${esc(tr('来月の国策'))}</b>(${esc(tr('{month}月{day}日から', { month: d.month, day: d.day }))}): ${ICON[g.next]} ${esc(tr(nx.name))}<br><span class="muted">${esc(tr(nx.desc))}</span></div>
       <div class="gp"><b>${esc(tr('今期の政権'))}</b>: ${esc(tr(STANCES[g.stance].name))}</div>
-      <div class="gp"><b>${esc(tr('あなたの会社'))}</b>: ${esc(size)}${g.levy > 0 ? `<br>${esc(tr('今月末の大企業課税(見込み): {amount}', { amount: yen(g.levy) }))}` : ''}</div>
+      <div class="gp"><b>${esc(tr('自分の会社'))}</b>: ${esc(size)}${g.levy > 0 ? `<br>${esc(tr('今月末の大企業課税(見込み): {amount}', { amount: yen(g.levy) }))}` : ''}</div>
       <div class="muted">${esc(tr('国庫: {amount}。大企業(純資産の上位3分の1)が毎月 純資産の約{rate}%を納め、小さい会社(下位の半分)に配られます。', { amount: yen(g.treasury), rate: (LEVY_BASE * 100).toFixed(1) }))}</div>`;
   }
 }
