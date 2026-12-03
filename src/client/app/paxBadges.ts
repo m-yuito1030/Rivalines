@@ -55,7 +55,8 @@ export class PaxBadges {
       e = document.createElement('div');
       e.className = 'pax-badge';
       e.title = '↓ 降りた人 / ↑ 乗った人';
-      document.body.append(e);
+      // Placed before the HUD (and without a z-index) so panels and windows cover the badges, not the other way round
+      document.body.insertBefore(e, document.getElementById('hud'));
       this.pool[i] = e;
     }
     return e;
