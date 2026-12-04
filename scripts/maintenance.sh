@@ -99,7 +99,8 @@ update_os() {
 abort() {
   trap - ERR
   log "失敗しました。前の版に戻して再開します"
-  checkout "$PREV_NEXT" "$PREV_LIVE" || true
+  # Rebuild too: some images may already hold the new code
+  { checkout "$PREV_NEXT" "$PREV_LIVE" && dc build; } || true
   finish
   exit 1
 }
