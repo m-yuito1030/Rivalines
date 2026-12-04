@@ -62,5 +62,8 @@ tools/facility-sprites/*_out/
 tools/vehicle-sprites/*_out/
 __pycache__/
 
+# Maintenance flag (written by scripts/maintenance.sh)
+/deploy/maintenance-state/on
+
 # 運用: 本稼働のバックアップ
 /backups/
