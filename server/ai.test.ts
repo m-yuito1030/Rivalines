@@ -5,7 +5,7 @@ import { AI_ID_BASE, aiProfile, isAiId, AI_PROFILES, AI_MAX } from '../src/share
 import { facilityValue } from '../src/shared/sim/economy/economy';
 import { planRoad } from '../src/shared/sim/ai/roadPlanner';
 import { CONN } from '../src/shared/world/directions';
-import { AiPlanner } from './ai';
+import { AiPlanner, NEAR_START } from './ai';
 import { Accounts } from './accounts';
 import { Replicator } from './replicate';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -228,4 +228,25 @@ describe('AI 会社の専門と性格', () => {
     expect(facilitiesOf(general).length).toBeGreaterThan(0);
     expect(routesOf(general).length).toBeGreaterThan(0);
   });
+});
+
+describe('AI companies on the huge map', () => {
+  it('work around the town where newcomers start, and leave that town itself free of their bus stops', () => {
+    const sim = new Simulation(makeWorldMap(65535, 20260401), undefined, { multi: true });
+    const ai = new AiPlanner(sim, 4);
+    ai.init();
+    sim.setOnline(ai.ids);
+    for (let i = 0; i < 18_000; i++) {
+      sim.step();
+      ai.step();
+    }
+    const start = sim.map.towns[0];
+    const stops = [...sim.transit.stops.values()].filter((s) => isAiId(s.owner ?? 0));
+    expect(stops.length).toBeGreaterThan(0);
+    for (const s of stops) {
+      expect(Math.hypot(s.x - start.x, s.y - start.y)).toBeLessThan(NEAR_START + 200);
+      expect(s.townId).not.toBe(start.id);
+    }
+    expect(sim.transit.vehicles.length).toBeGreaterThan(0);
+  }, 120_000);
 });
