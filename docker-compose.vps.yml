@@ -53,6 +53,7 @@ services:
       MAX_ONLINE: "${MAX_ONLINE:-100}"
       REGISTER_PER_HOUR: "${REGISTER_PER_HOUR:-300}"
       ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
+      AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
