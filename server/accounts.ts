@@ -227,6 +227,12 @@ export class Accounts {
     return this.list.length;
   }
 
+  /** Every account (for the operator's screen) */
+  all(): readonly Account[] {
+    this.refresh();
+    return this.list.map((a) => this.byIdMap.get(a.id) ?? a);
+  }
+
   byId(id: number): Account | undefined {
     this.refresh();
     return this.byIdMap.get(id);
