@@ -437,6 +437,9 @@ export const EN_PANELS: Catalog = {
   'ja:バス': 'Bus',
   'ja:鉄道': 'Rail',
   'ja:航空': 'Air',
+  'ja:🏆 ランキング': '🏆 Ranking',
+  'ja:くわしい設定': 'More settings',
+  'ja:車両の車種: {name}': 'Vehicle model: {name}',
   'ja:道路上をクリック(自動で停留所を設置)': 'Click on a road (a stop is placed automatically)',
   'ja:駅(または経由点)をクリック。線路上の何もない所は簡易駅になります。経由点は鉄道▾の📍で先に置く':
     'Click a station (or waypoint). An empty spot on the track becomes a simple station. Place waypoints beforehand with 📍 under Rail ▾.',

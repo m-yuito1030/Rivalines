@@ -76,6 +76,12 @@ export const DE_SOCIAL: Catalog = {
   'ja:バスを買う': 'Bus kaufen',
   'ja:路線パネルの「＋車両」。車両基地の入口が空くまで、続けて買えないことがあります':
     'Im Linienfenster „+ Fahrzeug“ drücken. Der nächste Kauf klappt eventuell erst, wenn die Depotausfahrt frei ist.',
+  'ja:道路の上を2か所タップ。建物の多い場所がおすすめ({n}/2)': 'Tippe zwei Stellen auf einer Straße an. Am besten dort, wo viele Gebäude stehen ({n}/2).',
+  'ja:道路の上を1か所タップ。バスはここから出ます': 'Tippe eine Stelle auf einer Straße an. Von hier fahren die Busse los.',
+  'ja:路線パネルで「＋🚌」→ バス停を順にタップ →「確定」': 'Im Linienfenster „+🚌“ drücken, die Haltestellen der Reihe nach antippen, dann bestätigen.',
+  'ja:バス停の道具': 'Haltestellen-Werkzeug',
+  'ja:バスが走り始めました。今日の売上は「経営 (F)」の「今日」の列で確認できます': 'Dein Bus fährt. Die Einnahmen von heute stehen unter Finanzen (F) in der Spalte „Heute“.',
+  'ja:次の目標: バスをもう1台買うか、2本目の路線を作りましょう': 'Nächstes Ziel: noch einen Bus kaufen oder eine zweite Linie anlegen.',
   'ja:はじめかた': "So geht's los",
   'ja:最初のバス路線ができました': 'Deine erste Buslinie fährt',
   'ja:バス停と路線を増やして、街と街をつなぎましょう': 'Baue weitere Haltestellen und Linien und verbinde die Städte.',

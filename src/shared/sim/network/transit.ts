@@ -455,14 +455,23 @@ export class Transit {
     if (m.road.get(idx) && want !== 'rail') kind = 'road';
     else if ((m.railAt(idx) & 0xf0) === 0 && ((m.railAt(idx) & 15) === 5 || (m.railAt(idx) & 15) === 10)) kind = 'rail';
     else if (m.air.get(idx) === 3 || m.air.get(idx) === 6) kind = 'air';
-    if (!kind) return { reason: '道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください' };
+    if (!kind) return { reason: m.air.get(idx) ? '道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください' : '道路か、まっすぐな線路の上に置いてください' };
     if (this.stopAtTile(x, y, kind)) return { reason: '停留所・駅と同じタイルには置けません' };
     const id = this.nextId++;
-    const depot: Depot = { id, kind, idx, x, y, name: `${kind === 'road' ? 'バス' : kind === 'rail' ? '車両' : '格納'}基地${id}`, owner: this.actor || undefined };
+    const depot: Depot = { id, kind, idx, x, y, name: this.depotName(kind), owner: this.actor || undefined };
     this.depots.set(id, depot);
     this.depotAt.set(idx, id);
     this.version++;
     return { depot };
+  }
+
+  /** Depots are numbered per company, with the lowest free number (ids are shared with stops and routes, so they would skip) */
+  private depotName(kind: Mode): string {
+    const base = kind === 'air' ? '格納基地' : '車両基地';
+    const used = new Set([...this.depots.values()].filter((d) => d.owner === (this.actor || undefined)).map((d) => d.name));
+    let n = 1;
+    while (used.has(`${base}${n}`)) n++;
+    return `${base}${n}`;
   }
 
   removeDepot(id: number): void {

@@ -25,6 +25,9 @@ export class FirstGuide {
   private mini = false;
   /** The player asked for the card from the menu: show it even when every step is done (as the "what next" card) */
   private asked = false;
+  /** How many steps were done at the last update (to notice the moment the last one is finished) */
+  private lastDone: number | null = null;
+  private justDone = false;
 
   constructor(
     private readonly transit: Transit,
@@ -39,7 +42,16 @@ export class FirstGuide {
       if (t.closest('[data-g=close]')) return this.close();
       if (t.closest('[data-g=manual]')) return this.actions.manual();
       const step = t.closest<HTMLElement>('[data-g-step]');
-      if (step) return this.stepActions[Number(step.dataset.gStep)]?.();
+      if (step) {
+        this.stepActions[Number(step.dataset.gStep)]?.();
+        // On a small screen the card would hide the map the player is about to tap: fold it
+        if (window.matchMedia('(max-width: 700px)').matches) {
+          this.mini = true;
+          this.lastKey = '';
+          this.update();
+        }
+        return;
+      }
       if (this.mini) {
         this.mini = false;
         this.lastKey = '';
@@ -61,28 +73,32 @@ export class FirstGuide {
 
   private close(): void {
     this.asked = false;
+    this.justDone = false;
     localStorage.setItem(OFF_KEY, '1');
     this.el.hidden = true;
   }
 
   private steps(): Step[] {
     const { stops, depots, routes, buses } = guideProgress(this.transit, net.id);
+    const touch = window.matchMedia('(pointer: coarse)').matches;
     return [
       {
         title: tr('バス停を2つ置く'),
-        hint: tr('道路の上を2か所クリック。建物の多い場所がおすすめ({n}/2)', { n: Math.min(2, stops) }),
+        hint: touch
+          ? tr('道路の上を2か所タップ。建物の多い場所がおすすめ({n}/2)', { n: Math.min(2, stops) })
+          : tr('道路の上を2か所クリック。建物の多い場所がおすすめ({n}/2)', { n: Math.min(2, stops) }),
         done: stops >= 2,
-        action: { label: tr('バス停の道具 (B)'), run: this.actions.stop },
+        action: { label: touch ? tr('バス停の道具') : tr('バス停の道具 (B)'), run: this.actions.stop },
       },
       {
         title: tr('車両基地を置く'),
-        hint: tr('道路の上を1か所クリック。バスはここから出ます'),
+        hint: touch ? tr('道路の上を1か所タップ。バスはここから出ます') : tr('道路の上を1か所クリック。バスはここから出ます'),
         done: depots >= 1,
         action: { label: tr('車両基地の道具'), run: this.actions.depot },
       },
       {
         title: tr('路線を作る'),
-        hint: tr('路線パネルで「＋🚌」→ バス停を順にクリック → Enter'),
+        hint: touch ? tr('路線パネルで「＋🚌」→ バス停を順にタップ →「確定」') : tr('路線パネルで「＋🚌」→ バス停を順にクリック → Enter'),
         done: routes >= 1,
         action: { label: tr('路線パネルを開く'), run: this.actions.routes },
       },
@@ -103,23 +119,27 @@ export class FirstGuide {
       return void (this.el.hidden = true);
     const steps = this.steps();
     const doneN = steps.filter((s) => s.done).length;
+    // The last step was just finished while playing: say so, and what to do next
+    if (doneN === steps.length && this.lastDone === steps.length - 1) this.justDone = true;
+    this.lastDone = doneN;
     // Finished: the card has done its job
     if (doneN === steps.length) {
-      if (!this.asked) {
+      if (!this.asked && !this.justDone) {
         this.el.hidden = true;
         localStorage.setItem(OFF_KEY, '1');
         return;
       }
-      // Asked for from the menu after finishing: say what to do next
+      // Just finished, or asked for from the menu after finishing: say what to do next
       if (this.lastKey === 'next') return;
       this.lastKey = 'next';
       this.el.hidden = false;
       this.el.classList.remove('mini');
       this.el.innerHTML = `<h3><span>🎉 ${esc(tr('最初のバス路線ができました'))}</span><button type="button" data-g="close" title="${esc(tr('閉じる'))}">✕</button></h3>
         <div class="body"><ol>
+          <li><span class="mark">•</span><div class="t">${esc(tr('バスが走り始めました。今日の売上は「経営 (F)」の「今日」の列で確認できます'))}</div></li>
+          <li><span class="mark">•</span><div class="t">${esc(tr('次の目標: バスをもう1台買うか、2本目の路線を作りましょう'))}</div></li>
           <li><span class="mark">•</span><div class="t">${esc(tr('バス停と路線を増やして、街と街をつなぎましょう'))}</div></li>
           <li><span class="mark">•</span><div class="t">${esc(tr('路線パネルの「通行料」が運賃収入の3割を超えたら、自社の道路で走れないか考えましょう'))}</div></li>
-          <li><span class="mark">•</span><div class="t">${esc(tr('現金は「経営 (F)」で見られます'))}</div></li>
         </ol><div class="foot">${esc(tr('くわしくは'))} <a href="#" data-g="manual">${esc(tr('マニュアル'))}</a></div></div>`;
       return;
     }
@@ -131,7 +151,7 @@ export class FirstGuide {
     this.el.classList.toggle('mini', this.mini);
     this.stepActions = steps.map((s) => s.action?.run ?? (() => {}));
     this.el.innerHTML = this.mini
-      ? `<h3>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}</h3>`
+      ? `<h3>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}: ${esc(steps[now].title)}</h3>`
       : `<h3><span>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}</span><button type="button" data-g="close" title="${esc(tr('閉じる(メニューからまた開けます)'))}">✕</button></h3>
         <div class="body"><ol>${steps
           .map(

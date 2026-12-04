@@ -10,6 +10,7 @@
 
   const TEXT = {
     en: {
+      imgAlt: 'Rivalines: a pixel-art town with roads and houses',
       tag: 'Build transit. Grow cities. Outplay your rivals.',
       lang: 'Language',
       name: 'Name',
@@ -67,6 +68,7 @@
       captchaWait: 'Please complete the human check first.',
     },
     de: {
+      imgAlt: 'Rivalines: eine Pixelart-Stadt mit Straßen und Häusern',
       tag: 'Verkehrsnetze bauen. Städte wachsen lassen. Die Rivalen ausstechen.',
       lang: 'Sprache',
       name: 'Name',
@@ -124,6 +126,7 @@
       captchaWait: 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
     },
     fr: {
+      imgAlt: 'Rivalines : une ville en pixel art avec des routes et des maisons',
       tag: 'Construisez des réseaux. Faites grandir les villes. Battez vos rivaux.',
       lang: 'Langue',
       name: 'Nom',
@@ -181,7 +184,8 @@
       captchaWait: "Veuillez d'abord terminer la vérification humaine.",
     },
     ja: {
-      tag: '路線を引いて街を育て、ライバル会社と競う',
+      imgAlt: 'Rivalines: 道路と家が並ぶ、ドット絵の街',
+      tag: '路線を築き、街を育て、ライバル会社と競い合う。',
       lang: '言語',
       name: '名前',
       password: 'パスワード',
@@ -192,15 +196,15 @@
       manual: 'マニュアル',
       hello: ' さん、プレイするワールドを選択してください。',
       liveTitle: 'メインワールド',
-      liveDesc: 'みんなが遊んでいるワールドです。会社と記録は保存され続けます。',
-      liveGo: 'メインワールドで遊ぶ',
+      liveDesc: 'すべてのプレイヤーが参加する、Rivalinesのメインとなるワールドです。<br>ここで築いた会社や街、ゲームの進行状況は継続して保存されます。',
+      liveGo: 'メインワールドでプレイ',
       nextTitle: 'テストワールド',
       beta: 'テスト',
-      nextDesc1: '新しい機能を先に試せるワールドです。',
-      nextDesc2: 'データは予告なく消えます',
-      nextDesc3: '(メインワールドには影響しません)。',
-      nextGo: 'テストワールドを試す',
-      shared: 'アカウントは共通で、会社のデータはワールドごとに別です。ゲーム内の「🌐 ワールド選択」から、いつでも選び直せます。',
+      nextDesc1: '開発中の新機能をいち早く体験できるテスト用のワールドです。<br>',
+      nextDesc2: 'ゲームの仕様変更や動作確認のため、データが予告なくリセットされる場合があります。',
+      nextDesc3: '<br>なお、テストワールドのデータがリセットされても、メインワールドには影響しません。',
+      nextGo: 'テストワールドでプレイ',
+      shared: 'アカウントは両ワールドで共通ですが、会社のデータやゲームの進行状況はワールドごとに独立しています。<br>ワールドはゲーム内の「🌐 ワールド選択」から、いつでも切り替えられます。',
       regTitle: '新規登録',
       regLead: '名前とパスワードだけで登録できます。メールアドレスや本名は要りません。',
       regName: '名前(2〜16文字。文字・数字・_ -)',
@@ -219,19 +223,19 @@
       licenses: 'ライセンス',
       aboutTitle: 'Rivalines とは',
       aboutP1:
-        'Rivalines は、ブラウザで遊べる、無料のマルチプレイの交通・街づくりゲームです。道路と線路を敷き、バス・電車・飛行機の路線を開いて、駅のまわりに街が育つのを見守ります。同じワールドでは、ほかのプレイヤーの会社も、それぞれ交通網を築いています。',
-      feat1: '<b>交通網をつくる:</b> 道路・線路・信号・駅・車両基地・空港。時刻表と路線は自分で設計します。',
-      feat2: '<b>街を育てる:</b> 便利な交通網が乗客を呼び、新しい建物が建って街が大きくなります。',
-      feat3: '<b>会社を経営する:</b> 運賃を稼ぎ、ホテル・モール・スタジアムを建て、融資を受け、競合会社を買収し、株価を見守ります。',
-      feat4: '<b>リアルタイムで競う:</b> ランキング・競売・提携・チャットがそろった、共有のワールド。',
-      feat5: '<b>インストール不要・メール不要:</b> パソコンでもスマホでも。名前とパスワードだけで登録できます。',
-      aboutP2: '日本語・英語・ドイツ語・フランス語で遊べます。ゲーム内の名称は、すべて架空のものです。',
+        'Rivalines は、ブラウザ上で手軽に遊べる、無料のマルチプレイ対応・交通経営シミュレーションゲームです。<br><br>道路や線路を敷設し、バス・鉄道・航空路線を運営しながら、自分だけの交通網を築き上げましょう。<br><br>あなたの路線が街を発展させ、駅や停留所の周辺には新たな建物や人々が集まっていきます。<br>同じワールドでは、ほかのプレイヤーもそれぞれの会社を経営し、独自の交通網を発展させています。',
+      feat1: '<b>🚆 交通網を築く</b><br>道路・線路・信号・駅・車両基地・空港などを自由に配置。路線や時刻表も自分で設計し、交通網をつくり上げましょう。',
+      feat2: '<b>🏙 街を発展させる</b><br>交通の利便性が高まると、乗客が増え、街も少しずつ発展していきます。新たな建物が建ち並び、やがて大きな都市へと成長していきます。',
+      feat3: '<b>💼 会社を経営する</b><br>運賃収入をもとに事業を拡大。ホテルや商業施設、スタジアムなどを建設したり、融資を活用したり、ライバル会社を買収したりと、さまざまな経営戦略を楽しめます。会社の価値や株価にも目を配りましょう。',
+      feat4: '<b>🌐 世界中のプレイヤーと競う</b><br>すべてのプレイヤーが同じワールドを共有するリアルタイムのマルチプレイ。ランキングや競売、企業間の提携、チャットを通じて、ほかのプレイヤーとの交流や競争を楽しめます。',
+      feat5: '<b>🌱 すぐに始められる</b><br>インストールは不要。パソコンでもスマートフォンでも、ブラウザからそのままプレイできます。メールアドレスも必要ありません。名前とパスワードだけで登録できます。',
+      aboutP2: '日本語・英語・ドイツ語・フランス語に対応しています。なお、ゲーム内に登場する名称や企業などは、すべて架空のものです。',
       checking: '確認中…',
       down: '● 停止中(しばらくしてからお試しください)',
       up: '● 稼働中',
       online: (n, max) => `オンライン ${n}${max ? '/' + max : ''}人`,
-      gameDate: (d) => `ゲーム内 ${d}`,
-      version: (v) => `版 ${v}`,
+      gameDate: (d) => `ゲーム内日付 ${d}`,
+      version: (v) => `バージョン ${v}`,
       badResponse: 'サーバーの応答が正しくありません',
       failed: '失敗しました',
       noConnect: 'サーバーに接続できません',
@@ -266,6 +270,8 @@
     document.documentElement.lang = lang;
     // The texts are fixed strings written in this file (not user input), so they can contain simple tags such as <b>
     for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+    const shot = document.querySelector('.about .shot'); // the picture's description follows the language too
+    if (shot) shot.alt = t('imgAlt');
     for (const a of document.querySelectorAll('a[data-legal]')) a.href = lang === 'ja' ? `./${a.dataset.legal}.html` : `./${a.dataset.legal}.en.html`;
     $('lang').value = lang;
   }

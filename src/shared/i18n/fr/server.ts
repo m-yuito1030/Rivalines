@@ -195,6 +195,7 @@ export const FR_SERVER: Catalog = {
   'ja:パスワードは6文字以上です': 'Le mot de passe doit comporter au moins 6 caractères.',
   'ja:その名前は使われています': 'Ce nom est déjà pris.',
   'ja:この名前は使えません': 'Ce nom ne peut pas être utilisé.',
+  'ja:道路か、まっすぐな線路の上に置いてください': 'Posez-le sur une route ou une voie droite.',
   'ja:道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください': "Posez-le sur une route, une voie droite ou un hangar d'aéroport (ou le terminal).",
   'ja:空港の大きさに対して、この機体は大きすぎます(小さい空港は小型機、中くらいの空港は中型機まで。大きい空港とハブはすべて)':
     "Cet appareil est trop grand pour l'aéroport : les petits aéroports n'accueillent que de petits appareils, les moyens jusqu'aux moyens ; les grands aéroports et les hubs les accueillent tous.",

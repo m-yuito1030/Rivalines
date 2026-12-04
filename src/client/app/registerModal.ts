@@ -16,7 +16,7 @@ export interface RegisterOutcome {
  * The sign-up window, opened by the "Sign up" button on the login screen. Registration has its own fields, notes, and agreement
  * (separate from the login form, so the two are not mixed up). `submit` does the registration; on success the window closes.
  */
-export function openRegisterModal(prefillName: string, submit: (name: string, password: string, captcha: string) => Promise<RegisterOutcome>): void {
+export function openRegisterModal(prefillName: string, submit: (name: string, password: string, captcha: string) => Promise<RegisterOutcome>, prefillPw = ''): void {
   const ext = lang() === 'ja' ? '.html' : '.en.html';
   const prev = document.activeElement as HTMLElement | null;
   const wrap = document.createElement('div');
@@ -38,6 +38,8 @@ export function openRegisterModal(prefillName: string, submit: (name: string, pa
     <div class="row"><button type="button" id="regCancel">${esc(tr('キャンセル'))}</button><button type="submit" id="regGo" class="primary" disabled>${esc(tr('登録する'))}</button></div>
   </form>`;
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector<T>(`#${id}`)!;
+  // Set as a property, not written into the markup
+  $<HTMLInputElement>('regPw').value = prefillPw;
   let captcha: CaptchaHandle | null = null;
   const close = () => {
     captcha?.remove();
@@ -82,5 +84,5 @@ export function openRegisterModal(prefillName: string, submit: (name: string, pa
   window.addEventListener('keydown', onKey, true);
   document.body.appendChild(wrap);
   void mountCaptcha($('regCaptcha')).then((c) => (captcha = c));
-  (prefillName ? $<HTMLInputElement>('regPw') : $<HTMLInputElement>('regName')).focus();
+  $<HTMLInputElement>(!prefillName ? 'regName' : prefillPw ? 'regPw2' : 'regPw').focus();
 }

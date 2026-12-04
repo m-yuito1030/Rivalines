@@ -28,6 +28,10 @@ const MIN_DIST = 20;
 const RETRY = 900;
 /** A railway links two towns by subway instead when they are closer than this (tiles), about half of the time */
 const SUBWAY_MAX_DIST = 90;
+/** On the huge map, the companies work within this distance (tiles) of the town where newcomers start, so that newcomers see them */
+export const NEAR_START = 700;
+/** Worlds wider than this are "huge": smaller ones are played all over, so the companies need no keeping near the start */
+const HUGE_SIZE = 8192;
 /** The platform length of the stations a railway builds */
 const STATION_LEN = 5;
 
@@ -130,6 +134,9 @@ export class AiPlanner {
 
   /** Create the companies (a restored world already has them) and stagger their first actions */
   init(): void {
+    // On the huge map towns appear only where someone has looked: make sure the surroundings of the starting town exist
+    const start = this.startTown();
+    if (this.states.length && start) this.sim.discoverNear(start.x, start.y, 1);
     this.states.forEach((s, i) => {
       this.sim.playerCompany(s.id);
       s.nextAt = this.sim.tick + 60 + i * 40;
@@ -180,7 +187,9 @@ export class AiPlanner {
   /** The pair of towns to link next: from a town already linked (or home), to the best unlinked town within reach */
   private choosePair(s: AiState): { a: Town; b: Town } | null {
     const map = this.sim.map;
-    const towns = map.towns.filter((t) => t.roads.length > 3);
+    // On the huge map: only near the starting town, and not that town itself (its streets are left for the newcomer)
+    const start = this.startTown();
+    const towns = this.nearStart().filter((t) => t.roads.length > 3 && t !== start);
     if (towns.length < 2) return null;
     if (!s.home) {
       const pool = [...towns].sort((x, y) => y.pop - x.pop).slice(0, Math.min(10, towns.length));
@@ -204,6 +213,17 @@ export class AiPlanner {
       s.home = undefined;
     }
     return best ? { a: best.a, b: best.b } : null;
+  }
+
+  /** The towns the companies work in: all of them, except on the huge map, where only those around the starting town */
+  private nearStart(): Town[] {
+    const start = this.startTown();
+    return start ? this.sim.map.towns.filter((t) => dist(t, start) <= NEAR_START) : this.sim.map.towns;
+  }
+
+  /** The town newcomers see first (the client starts there), on the huge map only */
+  private startTown(): Town | undefined {
+    return this.sim.map.size > HUGE_SIZE ? this.sim.map.towns[0] : undefined;
   }
 
   /** The road tiles of two towns that are closest to each other */
@@ -525,7 +545,7 @@ export class AiPlanner {
     }
     // 2. A new facility in one of the bigger towns (they take turns, so the facilities spread out)
     if (mine.length < st.estateMax) {
-      const towns = [...map.towns]
+      const towns = this.nearStart()
         .filter((t) => t.pop >= 300)
         .sort((a, b) => b.pop - a.pop)
         .slice(0, 12);

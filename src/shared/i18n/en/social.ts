@@ -75,6 +75,12 @@ export const EN_SOCIAL: Catalog = {
   'ja:バスを買う': 'Buy a bus',
   'ja:路線パネルの「＋車両」。車両基地の入口が空くまで、続けて買えないことがあります':
     'Press "+ vehicle" in the Routes panel. You may have to wait a moment before buying the next one: the depot entrance must be free.',
+  'ja:道路の上を2か所タップ。建物の多い場所がおすすめ({n}/2)': 'Tap two spots on a road. Places with many buildings are best ({n}/2).',
+  'ja:道路の上を1か所タップ。バスはここから出ます': 'Tap one spot on a road. Buses start from here.',
+  'ja:路線パネルで「＋🚌」→ バス停を順にタップ →「確定」': 'In the Routes panel press "+🚌", tap the stops in order, then press Confirm.',
+  'ja:バス停の道具': 'Bus stop tool',
+  'ja:バスが走り始めました。今日の売上は「経営 (F)」の「今日」の列で確認できます': "Your bus is running. See today's earnings in the Today column of Finance (F).",
+  'ja:次の目標: バスをもう1台買うか、2本目の路線を作りましょう': 'Next goal: buy another bus, or create a second route.',
   'ja:はじめかた': 'How to start',
   'ja:最初のバス路線ができました': 'Your first bus route is running',
   'ja:バス停と路線を増やして、街と街をつなぎましょう': 'Add more stops and routes to link the towns.',

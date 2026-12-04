@@ -445,6 +445,9 @@ export const FR_PANELS: Catalog = {
   'ja:バス': 'Bus',
   'ja:鉄道': 'Rail',
   'ja:航空': 'Air',
+  'ja:🏆 ランキング': '🏆 Classement',
+  'ja:くわしい設定': 'Plus de réglages',
+  'ja:車両の車種: {name}': 'Modèle de véhicule : {name}',
   'ja:道路上をクリック(自動で停留所を設置)': 'Cliquez sur une route (un arrêt est posé automatiquement)',
   'ja:駅(または経由点)をクリック。線路上の何もない所は簡易駅になります。経由点は鉄道▾の📍で先に置く':
     "Cliquez sur une gare (ou un point de passage). Un endroit vide sur la voie devient une gare simple. Posez d'abord les points de passage avec 📍 sous Rail ▾.",

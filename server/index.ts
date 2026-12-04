@@ -9,6 +9,7 @@ import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts } from './accounts';
+import { createAdminConsole } from './adminConsole';
 import { Reports } from './reports';
 import { Chat } from './chat';
 import { AiPlanner } from './ai';
@@ -242,6 +243,14 @@ async function admin(action: string, who: string, text: string): Promise<{ ok: b
     const total = trafficTotal.snapshot();
     const hour = trafficWindow.snapshot();
     return { ok: true, msg: `起動してから: ${trafficTotal.summary(total)}\n直近(1時間ごとに区切り): ${trafficWindow.summary(hour)}`, data: { total, hour } };
+  }
+  if (action === 'overview') return { ok: true, msg: 'ok', data: { ...status(), reports: reports.all().length } };
+  if (action === 'accounts') {
+    const online = new Set([...clients].map((c) => c.id));
+    const data = accounts
+      .all()
+      .map((x) => ({ id: x.id, name: x.name, company: x.company ?? '', bio: x.bio ?? '', createdAt: x.createdAt, banned: x.banned?.reason ?? null, online: online.has(x.id) }));
+    return { ok: true, msg: `${data.length}人`, data };
   }
   if (action === 'players')
     return { ok: true, msg: `登録${accounts.count}人 / オンライン${clients.size}人`, data: [...clients].map((c) => ({ id: c.id, name: accounts.byId(c.id)?.name })) };
@@ -533,6 +542,14 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
       .finally(() => process.exit(0));
   });
+
+/** The operator's screen in a browser, on its own port (off unless ADMIN_UI_PORT and ADMIN_KEY are set). It listens only on this machine unless ADMIN_UI_HOST says otherwise */
+const ADMIN_UI_PORT = Number(process.env.ADMIN_UI_PORT ?? 0);
+if (ADMIN_UI_PORT && ADMIN_KEY) {
+  const ui = createAdminConsole(ADMIN_KEY, admin);
+  ui.on('error', (e) => console.error('[admin] 管理画面を開けません:', e.message));
+  ui.listen(ADMIN_UI_PORT, process.env.ADMIN_UI_HOST ?? '127.0.0.1', () => console.log(`[admin] 管理画面 :${ADMIN_UI_PORT}`));
+}
 
 server.listen(PORT, () =>
   console.log(`[server] ${ENV_LABEL}(${ENV_NAME}) ${APP_VERSION} http/ws :${PORT} (同時接続の上限 ${MAX_ONLINE}人${accounts.readOnly ? '・アカウントは本稼働側を使用' : ''})`),

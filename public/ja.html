@@ -48,7 +48,7 @@
   h1 { margin: 0; font-size: 34px; }
   h2 { font-size: 20px; margin: 30px 0 8px; border-left: 4px solid #3a6ea5; padding-left: 8px; }
   .tag { margin: 4px 0 18px; color: #9ab; font-size: 17px; }
-  img { max-width: 100%; border-radius: 10px; border: 1px solid #2c4561; }
+  img, video { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid #2c4561; }
   a { color: #8fb8e8; }
   .play { display: inline-block; margin: 16px 0 6px; padding: 12px 22px; border-radius: 10px; background: #2f7dd1; color: #fff; font-weight: 700; text-decoration: none; border: 1px solid #8cf; }
   .muted { color: #8aa; font-size: 12px; }
@@ -59,11 +59,12 @@
 <main>
 <h1>Rivalines</h1>
 <p class="tag">路線を引いて街を育て、ライバル会社と競う</p>
-<img src="./og.png" width="1200" height="630" alt="Rivalines のゲーム画面。ドット絵の街と道路、家々" loading="eager">
+<video class="demo" src="./demo.mp4" poster="./demo.jpg" width="960" height="540" autoplay muted loop playsinline controls preload="metadata" aria-label="Rivalines のプレイ映像。道路をバスが走り、駅のある海辺の街"></video>
 <p><a class="play" href="/?lang=ja">ブラウザで今すぐ遊ぶ(無料)</a></p>
 <p class="muted">インストール不要・メールアドレス不要。名前とパスワードだけで始められます。</p>
 
 <h2>Rivalines とは</h2>
+<img src="./og.png" width="1200" height="630" alt="Rivalines のゲーム画面。ドット絵の街と道路、家々" loading="lazy">
 <p>Rivalines は、ブラウザで遊べる、無料のマルチプレイの交通・街づくりゲームです。道路と線路を敷き、バス・電車・飛行機の路線を開いて、駅のまわりに街が育つのを見守ります。同じワールドでは、ほかのプレイヤーの会社も、それぞれ交通網を築いています。</p>
 
 <h2>できること</h2>
