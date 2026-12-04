@@ -21,9 +21,9 @@ export const FR_SOCIAL: Catalog = {
   'ja:名前またはパスワードが違います': 'Le nom ou le mot de passe est incorrect.',
   'ja:試行回数が多すぎます。少し待ってください': 'Trop de tentatives. Patientez un instant.',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Les inscriptions sont très sollicitées en ce moment. Réessayez plus tard.',
-  'ja:新規登録は本稼働側で行ってください(同じ名前とパスワードで、こちらでも遊べます)':
+  'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
     'Veuillez vous inscrire côté production (le même nom et le même mot de passe fonctionnent aussi ici).',
-  'ja:パスワードの変更は本稼働側で行ってください': 'Veuillez changer le mot de passe côté production.',
+  'ja:パスワードの変更はメインワールドで行ってください': 'Veuillez changer le mot de passe côté production.',
   'ja:パスワードは6文字以上72文字以下です': 'Le mot de passe doit comporter de 6 à 72 caractères.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Ce compte est suspendu (motif : {reason}).',
   'ja:不正なリクエスト': 'Requête invalide.',
@@ -51,8 +51,8 @@ export const FR_SOCIAL: Catalog = {
   'ja:プライバシーポリシー': 'Politique de confidentialité',
   'ja:登録する': 'Créer le compte',
   'ja:パスワードが一致しません': 'Les mots de passe ne correspondent pas.',
-  'ja:アカウントを作成しました。世界に入っています…': 'Compte créé. Entrée dans le monde…',
-  'ja:あなたの会社を準備しています…': 'Préparation de votre entreprise…',
+  'ja:アカウントを作成しました。ワールドに入っています…': 'Compte créé. Entrée dans le monde…',
+  'ja:会社を準備しています…': 'Préparation de votre entreprise…',
   'ja:💬 チャット': '💬 Chat',
   'ja:チャット': 'Chat',
   'ja:発言する(100文字まで)': 'Écrire quelque chose (100 caractères max.)',
@@ -74,8 +74,15 @@ export const FR_SOCIAL: Catalog = {
   'ja:路線パネルで「＋🚌」→ バス停を順にクリック → Enter': "Dans le panneau des lignes, appuyez sur « ＋🚌 », cliquez sur les arrêts dans l'ordre, puis Entrée.",
   'ja:路線パネルを開く': 'Ouvrir le panneau des lignes',
   'ja:バスを買う': 'Acheter un bus',
-  'ja:路線パネルの「＋車両」。基地の入口が空くまで、続けて買えないことがあります':
+  'ja:路線パネルの「＋車両」。車両基地の入口が空くまで、続けて買えないことがあります':
     "Appuyez sur « + véhicule » dans le panneau des lignes. L'achat suivant peut demander un instant : la sortie du dépôt doit être libre.",
+  'ja:道路の上を2か所タップ。建物の多い場所がおすすめ({n}/2)': 'Touchez deux endroits sur une route, de préférence là où il y a beaucoup de bâtiments ({n}/2).',
+  'ja:道路の上を1か所タップ。バスはここから出ます': 'Touchez un endroit sur une route. Les bus partiront de là.',
+  'ja:路線パネルで「＋🚌」→ バス停を順にタップ →「確定」': 'Dans le panneau des lignes, appuyez sur « +🚌 », touchez les arrêts dans l’ordre, puis confirmez.',
+  'ja:バス停の道具': 'Outil arrêt de bus',
+  'ja:バスが走り始めました。今日の売上は「経営 (F)」の「今日」の列で確認できます':
+    'Votre bus roule. Les recettes du jour figurent dans la colonne « Aujourd’hui » des finances (F).',
+  'ja:次の目標: バスをもう1台買うか、2本目の路線を作りましょう': 'Prochain objectif : achetez un autre bus ou créez une deuxième ligne.',
   'ja:はじめかた': 'Pour commencer',
   'ja:最初のバス路線ができました': 'Votre première ligne de bus circule',
   'ja:バス停と路線を増やして、街と街をつなぎましょう': 'Ajoutez des arrêts et des lignes pour relier les villes.',

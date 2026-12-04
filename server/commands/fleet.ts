@@ -36,8 +36,8 @@ export function buyVehicle(cmd: Extract<Cmd, { t: 'buyVehicle' }>, ctx: CommandC
   const r = t.routes.get(cmd.routeId);
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   const depot = cmd.depotId !== undefined ? t.depots.get(cmd.depotId) : t.nearestDepot(r.id);
-  if (!depot) return fail(tr('車両基地がありません。先に基地を置いてください'));
-  if (depot.owner && depot.owner !== who) return fail(tr('他社の基地は使えません'));
+  if (!depot) return fail(tr('車両基地がありません。先に車両基地を置いてください'));
+  if (depot.owner && depot.owner !== who) return fail(tr('他社の車両基地は使えません'));
   const m = modelOf(cmd.modelId);
   const cars = m.mode === 'rail' ? clampCars(m, cmd.cars) : 1;
   const price = vehiclePrice(m, cars);

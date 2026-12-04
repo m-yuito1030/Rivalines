@@ -34,6 +34,8 @@ services:
     mem_limit: 256m
     pids_limit: 200
     security_opt: [no-new-privileges:true]
+    volumes:
+      - ./deploy/maintenance-state:/var/maintenance:ro # the file "on" in it switches the maintenance page on
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8092}:80"
     # The production world (owner of the accounts). The service name `server` is referenced by the entrance config, so do not change it
@@ -51,6 +53,7 @@ services:
       MAX_ONLINE: "${MAX_ONLINE:-100}"
       REGISTER_PER_HOUR: "${REGISTER_PER_HOUR:-300}"
       ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
+      AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"

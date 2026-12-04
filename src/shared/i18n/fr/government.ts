@@ -29,7 +29,7 @@ export const FR_GOVERNMENT: Catalog = {
   'ja:来月の国策': 'Politique du mois prochain',
   'ja:{month}月{day}日から': 'à partir du {day}/{month}',
   'ja:今期の政権': "Gouvernement de l'année",
-  'ja:あなたの会社': 'Votre entreprise',
+  'ja:自分の会社': 'Votre entreprise',
   'ja:大企業': 'Une grande entreprise',
   'ja:小さい会社': 'Une petite entreprise',
   'ja:中堅': 'Une entreprise de taille moyenne',

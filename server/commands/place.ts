@@ -51,12 +51,16 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const st = t.addStop(x, y, 'road');
     if (!st) return fail(stopWhy(ctx, x, y, 'road'));
     if (!had) co.spend('build', PRICES.stop);
+    // Only the first stop needs the "place one more" advice
+    const mine = [...t.stops.values()].filter((s) => s.kind === 'road' && !s.waypoint && s.owner === st.owner).length;
     return {
       ok: true,
       id: st.id,
       msg: had
         ? tr('ここには、すでに{name}があります', { name: st.name })
-        : tr('{name}を置きました({cost})。もう1つ置いて、路線でつなぎます', { name: st.name, cost: yen(PRICES.stop) }),
+        : mine < 2
+          ? tr('{name}を置きました({cost})。もう1つ置いて、路線でつなぎます', { name: st.name, cost: yen(PRICES.stop) })
+          : tr('{name}を置きました({cost})', { name: st.name, cost: yen(PRICES.stop) }),
     };
   }
   if (tool === 'substation') {
@@ -99,7 +103,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const spec = FACILITY_SPECS[type];
     const sprite = SPRITE_TYPES.includes(type);
     if (blockingRight(sim.auctions, map.towns, who, type, x, y))
-      return fail(tr('この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競りに参加してください)', { name: spec.name }));
+      return fail(tr('この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)', { name: spec.name }));
     // The player may choose any design and size (if unspecified: the largest size, with the design determined by location)
     const nDesign = DESIGN_COUNT[type] ?? 20;
     const size: FacilitySize = cmd.fac?.size ?? 'L';

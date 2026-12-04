@@ -58,7 +58,7 @@ export class PlayerMenu {
       });
     });
     $('accLeave').addEventListener('click', () => {
-      if (!window.confirm(tr('本当に退会しますか?アカウントと会社が消え、元に戻せません。'))) return;
+      if (!window.confirm(tr('本当に退会しますか？アカウントと会社が消え、元に戻せません。'))) return;
       void net.account('leave', net.you, pw()).then((r) => {
         if (!r.ok) return d.notify(r.reason ? tr(r.reason) : tr('失敗しました'));
         alert(tr('退会しました。ご利用ありがとうございました'));

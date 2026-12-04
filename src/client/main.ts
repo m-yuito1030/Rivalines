@@ -51,6 +51,7 @@ import { GovPanel } from './ui/govPanel';
 import { NewsPanel } from './ui/newsPanel';
 import { TownNewsPanel } from './ui/townNews';
 import { FirstGuide } from './ui/guide';
+import { nearStop } from './ui/nearStop';
 import { ConstructionFx } from './render/constructionFx';
 import { UndergroundView } from './render/undergroundView';
 import { LEVEL_PX, SEA_LEVEL } from '../shared/world/constants';
@@ -172,11 +173,18 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     if (tool === 'route' && panel.inserting) {
       const ins = panel.inserting;
       const mode = transit.routes.get(ins.routeId)?.mode ?? 'road';
+      const near = mode === 'road' ? nearStop(transit, tile.x, tile.y, net.id) : undefined;
+      if (near) return panel.completeInsert(near.id);
       void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: mode }).then((r) => {
         if (r.ok && r.id !== undefined) panel.completeInsert(r.id);
       });
     } else if (tool === 'route' && panel.building) {
       const b = panel.building;
+      const near = b.kind === 'road' ? nearStop(transit, tile.x, tile.y, net.id) : undefined;
+      if (near) {
+        if (b.stops[b.stops.length - 1] !== near.id) panel.addToBuild(near.id);
+        return;
+      }
       void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: b.kind }).then((r) => {
         if (r.ok && r.id !== undefined && b.stops[b.stops.length - 1] !== r.id) panel.addToBuild(r.id);
       });
@@ -203,7 +211,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(underOnly ? { under: true } : {}) });
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
-      else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか?')).then((ok) => ok && go());
+      else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか？')).then((ok) => ok && go());
     } else if ((tool as string) === 'signalline') void run({ t: 'signalLine', a, b, interval: Number($<HTMLInputElement>('optSigInt').value) || 3 });
     else void run({ t: 'build', tool, a, b, ...(tool === 'subway' ? { z: [...tools.subwayZ] as [number, number] } : {}) });
   };
@@ -677,7 +685,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       if (s.env && s.env.name !== 'live') $('verLine').textContent = `Rivalines v${__APP_VERSION__}-${s.env.name}`;
       if (!s.env || s.env.name === 'live') return;
       const b = $('envBadge');
-      b.textContent = `🧪 ${tr('{label}(テスト・データは消えることがあります)', { label: s.env.label })}`;
+      b.textContent = `🧪 ${tr('{label}(データが消えることがあります)', { label: s.env.label })}`;
       b.hidden = false;
       document.title = `Rivalines — ${s.env.label}`;
     })
@@ -863,7 +871,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     if (uiTick) {
       const rows = companyRows();
       const rk = rows.findIndex((p) => p.isPlayer) + 1;
-      const rtxt = tr('🏆 {rank}位/{total}社', { rank: rk, total: rows.length });
+      // A company that runs nothing yet sees no place number (it would only say "near the bottom")
+      const running = transit.vehicles.some((v) => (transit.routes.get(v.routeId)?.owner ?? net.id) === net.id);
+      const rtxt = running ? tr('🏆 {rank}位/{total}社', { rank: rk, total: rows.length }) : tr('🏆 ランキング');
       if (rankEl.textContent !== rtxt) rankEl.textContent = rtxt;
     }
     const cashEl = $('cash');

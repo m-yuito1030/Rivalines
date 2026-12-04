@@ -37,6 +37,7 @@ const KIND_HINT: Record<Mode, string> = {
 };
 
 const PERIODS = PERIOD_OPTIONS;
+const MORE_KEY = 'rivalines-route-more';
 
 /** In-game time (HH:MM) <-> ticks within a day. 0:00 = 0 */
 const todToHM = (tod: number) => {
@@ -62,6 +63,8 @@ export class RoutePanel {
   /** Expand/collapse of the list: category -> route -> vehicle */
   private openMode: Mode | null = null;
   private openRoute = -1;
+  /** Whether the detailed settings of a route are shown (remembered between visits) */
+  private more = localStorage.getItem(MORE_KEY) === '1';
   private seen = -1;
   private seenBuild = '';
   /** When the close button is pressed (main adds the processing that closes the panel) */
@@ -230,12 +233,17 @@ export class RoutePanel {
         this.transit.stops.get(o.stopId)?.waypoint
           ? `<div class="orderw muted" data-r="${r.id}" data-o="${i}">${tr('{i}. ↪ 経由 {stopId} {i2}', { i: i + 1, stopId: this.stopName(o.stopId), i2: this.orderBtns(r, i) })}</div>`
           : `<div class="order" data-r="${r.id}" data-o="${i}">
-        <span class="stopn">${i + 1}. ${this.stopName(o.stopId)} <em>${tr('待ち')}<span data-wait="${o.stopId}">0</span>${tr('人')}</em> <label class="pass" title="${tr('通過: この駅には停まらず通り抜ける(快速・特急)')}"><input type="checkbox" data-f="pass" ${o.pass ? 'checked' : ''}> ${tr('通過')}</label> ${this.orderBtns(r, i)}</span>
+        <span class="stopn">${i + 1}. ${this.stopName(o.stopId)} <em>${tr('待ち')}<span data-wait="${o.stopId}">0</span>${tr('人')}</em> ${this.more ? `<label class="pass" title="${tr('通過: この駅には停まらず通り抜ける(快速・特急)')}"><input type="checkbox" data-f="pass" ${o.pass ? 'checked' : ''}> ${tr('通過')}</label>` : ''} ${this.orderBtns(r, i)}</span>
+        ${
+          this.more
+            ? `
         <select data-f="kind">
           <option value="dwell" ${o.kind === 'dwell' ? 'selected' : ''}>${tr('間隔(停車)')}</option>
           <option value="full" ${o.kind === 'full' ? 'selected' : ''}>${tr('満載待ち')}</option>
           <option value="timed" ${o.kind === 'timed' ? 'selected' : ''}>${tr('時刻表')}</option>
-        </select>${this.orderParams(o)}${this.condHtml(r, o)}</div>`,
+        </select>${this.orderParams(o)}${this.condHtml(r, o)}`
+            : ''
+        }</div>`,
       )
       .join('');
     const cur = modelOf(r.modelId);
@@ -266,17 +274,25 @@ export class RoutePanel {
         <button data-act="addveh" data-r="${r.id}" title="${tr('最寄りの車両基地から、この路線の既定の車種・両数で購入')}">${tr('＋車両')}</button>
         <button data-act="delveh" data-r="${r.id}" ${veh ? '' : 'disabled'}>${tr('－')}</button>
         <button data-act="delroute" data-r="${r.id}">${tr('削除')}</button></div>
+      <div class="rm muted">${tr('車両の車種: {name}', { name: esc(cur.name) })}</div>
       <div class="rm">
+        <button data-act="oins" data-r="${r.id}" data-o="${r.orders.length}" title="${tr('路線の最後に停留所を追加')}">${tr('＋停留所')}</button>
+        <button data-act="more" aria-expanded="${this.more}">${this.more ? '▼' : '▶'} ${tr('くわしい設定')}</button>
+      </div>
+      ${
+        this.more
+          ? `      <div class="rm">
         <button data-act="share" data-r="${r.id}" title="${tr('同じオーダーで別の車種・本数を走らせる路線を作る(オーダーを編集すると全員に反映)')}">${tr('共有コピー')}</button>
         ${r.shared !== undefined ? `<span>${tr('🔗 共有{length}路線', { length: [...this.transit.routes.values()].filter((x) => x.shared === r.shared).length })}</span><button data-act="unshare" data-r="${r.id}">${tr('共有解除')}</button>` : ''}
-        <button data-act="oins" data-r="${r.id}" data-o="${r.orders.length}" title="${tr('路線の最後に停留所を追加')}">${tr('＋停留所')}</button>
         <button data-act="autotime" data-r="${r.id}" title="${tr('区間の走行時間(実際に走った実測があれば実測、なければ経路からの見積もり)から時刻表(出発時刻と周期)を自動で作る')}">${tr('時刻表を自動作成')}</button>
       </div>
       <div class="rm">${tr('種別')} <select data-f="rank">${RANKS.map((k, i) => `<option value="${i}" ${(r.rank ?? 0) === i ? 'selected' : ''}>${k.name}</option>`).join('')}</select> <span class="muted">${tr('選ぶと通過駅を自動設定(各駅は「通過」で調整)')}</span></div>
       <div class="rm"><select data-f="mkind">${kinds}</select><select data-f="model">${models}</select></div>
       ${carsHtml ? `<div class="rm">${carsHtml}</div>` : ''}
       <div class="rm"><button data-act="replace" data-r="${r.id}" title="${tr('この路線の全車両を、上で選んだ車種に置き換える(旧車両は評価額の50%で下取り)')}">${tr('🔁 全車両をこの車種に置き換え')}</button></div>
-      <div class="rm">${tr('運賃')} <input type="number" data-f="fare" min="${FARE_MUL_MIN * 100}" max="${FARE_MUL_MAX * 100}" step="10" value="${Math.round(fareMulOf(r) * 100)}" style="width:64px">% <span class="muted">${tr('標準=100%。高いと1人の収入は増えるが乗客が減る(需要 {fareDemand}%)', { fareDemand: Math.round(fareDemand(fareMulOf(r)) * 100) })}</span></div>
+      <div class="rm">${tr('運賃')} <input type="number" data-f="fare" min="${FARE_MUL_MIN * 100}" max="${FARE_MUL_MAX * 100}" step="10" value="${Math.round(fareMulOf(r) * 100)}" style="width:64px">% <span class="muted">${tr('標準=100%。高いと1人の収入は増えるが乗客が減る(需要 {fareDemand}%)', { fareDemand: Math.round(fareDemand(fareMulOf(r)) * 100) })}</span></div>`
+          : ''
+      }
       <div class="rm">${tr('積載')} <b data-load="${r.id}">-</b> ${tr('/ 停滞')} <b data-stuck="${r.id}">0</b>${tr('台')}${hasTimed ? ` ${tr('/ 周期')} <select data-f="period">${periods}</select> ${tr('/ 遅延')} <b data-late="${r.id}">-</b>` : ''}</div>
       <div class="rm" data-tollrow="${r.id}" hidden></div>
       ${rows}
@@ -334,6 +350,10 @@ export class RoutePanel {
       this.openMode = this.openMode === k ? null : k;
       this.openRoute = -1;
       this.transit.version++;
+    } else if (act === 'more') {
+      this.more = !this.more;
+      localStorage.setItem(MORE_KEY, this.more ? '1' : '0');
+      this.transit.version++;
     } else if (act === 'pick') {
       this.openRoute = this.openRoute === rid ? -1 : rid;
       this.transit.version++;
@@ -347,13 +367,13 @@ export class RoutePanel {
       void this.send({ t: 'buyVehicle', routeId: rid, modelId: route.modelId, cars: route.cars ?? m.defaultCars });
     } else if (act === 'delveh') {
       const last = [...this.transit.vehicles].reverse().find((v) => v.routeId === rid);
-      if (last) void confirmDialog(tr('この路線の車両(#{id})を1台撤去します。よろしいですか?', { id: last.id })).then((ok) => ok && tx('removeVehicle', [last.id]));
+      if (last) void confirmDialog(tr('この路線の車両(#{id})を1台撤去します。よろしいですか？', { id: last.id })).then((ok) => ok && tx('removeVehicle', [last.id]));
     } else if (act === 'replace') void this.send({ t: 'routeReplace', routeId: rid });
     else if (act === 'delroute') {
       const r = this.transit.routes.get(rid);
       const n = this.transit.vehicles.filter((v) => v.routeId === rid).length;
       void confirmDialog(
-        tr('路線「{name}」を削除します。元に戻せません。よろしいですか?', { name: r?.name ?? '' }) + (n ? '\n' + tr('この路線の車両 {n} 台も撤去されます。', { n }) : ''),
+        tr('路線「{name}」を削除します。元に戻せません。よろしいですか？', { name: r?.name ?? '' }) + (n ? '\n' + tr('この路線の車両 {n} 台も撤去されます。', { n }) : ''),
       ).then((ok) => ok && tx('removeRoute', [rid]));
     } else if (act === 'omove') tx('moveOrder', [rid, Number(b.dataset.o), Number(b.dataset.d)]);
     else if (act === 'odel') tx('removeOrder', [rid, Number(b.dataset.o)]);

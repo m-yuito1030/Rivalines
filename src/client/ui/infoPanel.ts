@@ -236,7 +236,7 @@ export class InfoPanel {
     return `<div class="ib"><div class="ibt">${tr('デザイン変更(大きさ {w}×{h} のまま)', { w: f.w, h: f.h })}</div>
       <canvas class="facRedesign" width="220" height="200" data-type="${f.type}" data-design="${sel}" data-size="${rule.size}" style="width:100%;max-width:220px;background:rgba(0,0,0,.25);border-radius:8px"></canvas>
       <div class="im"><select data-redesign="1" data-id="${f.id}">${opts}</select> <button data-act="redesign" data-id="${f.id}" data-design="${sel}" ${sel === cur ? 'disabled' : ''}>${tr('変更 {cost}', { cost: yen(cost) })}</button></div>
-      ${f.design === undefined ? `<div class="im muted">${tr('古い形式の施設です。変更すると、同じ大きさのスプライトに替わります。')}</div>` : ''}</div>`;
+      ${f.design === undefined ? `<div class="im muted">${tr('古い形式の施設です。変更すると、同じ大きさの新しい見た目に替わります。')}</div>` : ''}</div>`;
   }
 
   private trainAction(b: HTMLElement): void {
@@ -252,7 +252,7 @@ export class InfoPanel {
     else if (act === 'sellfac') {
       const f = this.map.facilities.find((x) => x.id === Number(b.dataset.id));
       const id = Number(b.dataset.id);
-      void confirmDialog(tr('「{name}」を売却します(評価額の60%で、他の持ち主の物件になります)。よろしいですか?', { name: f?.name ?? '' }), tr('売却する')).then((ok) => {
+      void confirmDialog(tr('「{name}」を売却します(評価額の60%で、他の持ち主の物件になります)。よろしいですか？', { name: f?.name ?? '' }), tr('売却する')).then((ok) => {
         if (ok) say(net.cmd({ t: 'fin', op: 'sell', id }));
       });
     } else if (act === 'buy' && this.sel?.kind === 'depot') {
@@ -263,7 +263,7 @@ export class InfoPanel {
     } else if (act === 'rmdepot' && this.sel?.kind === 'depot') {
       const sel = this.sel;
       const d = this.transit.depots.get(sel.id);
-      void confirmDialog(tr('車両基地「{name}」を撤去します。元に戻せません。よろしいですか?', { name: d?.name ?? '' })).then((ok) => {
+      void confirmDialog(tr('車両基地「{name}」を撤去します。元に戻せません。よろしいですか？', { name: d?.name ?? '' })).then((ok) => {
         if (!ok) return;
         void net.cmd({ t: 'tx', m: 'removeDepot', a: [sel.id] }).then((r) => !r.ok && r.msg && this.onMessage(r.msg));
         this.close();
@@ -424,7 +424,7 @@ export class InfoPanel {
     if (!routes.length)
       return [
         head +
-          `<div class="im">${tr('この種類の路線がありません。先に路線パネルで路線を作成してください。')}</div><div class="ib"><button data-act="rmdepot">${tr('基地を撤去')}</button></div>`,
+          `<div class="im">${tr('この種類の路線がありません。先に路線パネルで路線を作成してください。')}</div><div class="ib"><button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>`,
       ];
     return [
       head +
@@ -435,7 +435,7 @@ export class InfoPanel {
         ${carsHtml}
         <div>${tr('配属する路線')} <select data-buy="route">${routeOpts}</select></div>
         <div class="im">${tr('価格')} <b>${yen(vehiclePrice(model, d.kind === 'rail' ? cars : 1))}</b>${this.company() ? ` ${tr('/ 現金 {this}', { this: yen(this.company()!.cash) })}` : ''}</div>
-        <div><button data-act="buy">${tr('購入')}</button> <button data-act="rmdepot">${tr('基地を撤去')}</button></div>
+        <div><button data-act="buy">${tr('購入')}</button> <button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>
       </div>`,
     ];
   }

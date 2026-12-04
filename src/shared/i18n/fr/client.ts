@@ -3,8 +3,8 @@ import type { Catalog } from '../locale';
 /** Français : textes produits par le programme de l'interface (clé : `ja:` + phrase japonaise) */
 export const FR_CLIENT: Catalog = {
   // Connexion
-  'ja:サーバーに接続中...': 'Connexion au serveur…',
-  'ja:世界を受信中...': 'Réception du monde…',
+  'ja:サーバーに接続中…': 'Connexion au serveur…',
+  'ja:ワールドを受信中…': 'Réception du monde…',
   'ja:失敗しました': 'Échec.',
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Serveur en ligne : {size}² / {accounts} inscrits / {online}/{max} connectés',
   'ja:サーバーに接続できません': 'Impossible de se connecter au serveur.',
@@ -28,7 +28,7 @@ export const FR_CLIENT: Catalog = {
   'ja:送金額(円)。10,000円以上': 'Montant à envoyer (yens). Au moins 10 000 ¥.',
   'ja:送金しました': 'Envoyé.',
   'ja:パスワードを変更しました(ほかの端末は、ログインし直しが必要です)': 'Mot de passe modifié. Les autres appareils devront se reconnecter.',
-  'ja:本当に退会しますか?アカウントと会社が消え、元に戻せません。': "Supprimer vraiment votre compte ? Le compte et l'entreprise seront effacés, sans retour possible.",
+  'ja:本当に退会しますか？アカウントと会社が消え、元に戻せません。': "Supprimer vraiment votre compte ? Le compte et l'entreprise seront effacés, sans retour possible.",
   'ja:退会しました。ご利用ありがとうございました': "Votre compte a été supprimé. Merci d'avoir joué.",
   'ja:時価総額': 'Valeur boursière',
   'ja:(あなた)': '(vous)',
@@ -67,7 +67,7 @@ export const FR_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': 'Design {n} / {total} : {name}',
   'ja:{icon} {name}を建てる': '{icon} Construire : {name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h} cases · coût {cost} ¥ · La case cliquée est le centre.',
-  'ja:{label}(テスト・データは消えることがあります)': '{label} (test ; les données peuvent être effacées)',
+  'ja:{label}(データが消えることがあります)': '{label} (test ; les données peuvent être effacées)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'Une nouvelle version ({version}) est disponible. Veuillez recharger la page.',
   'ja:再読み込み': 'Recharger',
 };

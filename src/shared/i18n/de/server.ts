@@ -56,7 +56,7 @@ export const DE_SERVER: Catalog = {
   'ja:今と同じデザインです': 'Das ist bereits das aktuelle Design.',
   'ja:資金が足りません(デザイン変更 {cost} / 現金 {co})': 'Nicht genug Geld (Designänderung {cost} / Bargeld {co}).',
   'ja:{name}のデザインを変更しました({cost})。大きさ・敷地はそのままです': 'Design von {name} geändert ({cost}). Größe und Grundstück bleiben gleich.',
-  'ja:競りが見つかりません': 'Auktion nicht gefunden.',
+  'ja:競売が見つかりません': 'Auktion nicht gefunden.',
   'ja:資金が足りません(入札額 {amount} / 現金 {co})': 'Nicht genug Geld (Gebot {amount} / Bargeld {co}).',
   'ja:{amount}で入札しました(締め切りまで あと{left}日。落札すると、その時点で支払います)':
     '{amount} geboten (noch {left} Tage bis zum Ende. Bei Zuschlag zahlst du zu diesem Zeitpunkt).',
@@ -96,8 +96,8 @@ export const DE_SERVER: Catalog = {
   'ja:名前を入力してください': 'Bitte gib einen Namen ein.',
   'ja:他社のものは名前を変えられません': 'Du kannst das Eigentum anderer Firmen nicht umbenennen.',
   'ja:自社の路線ではありません': 'Diese Linie gehört dir nicht.',
-  'ja:車両基地がありません。先に基地を置いてください': 'Kein Depot. Setze zuerst ein Depot.',
-  'ja:他社の基地は使えません': 'Du kannst das Depot einer anderen Firma nicht nutzen.',
+  'ja:車両基地がありません。先に車両基地を置いてください': 'Kein Depot. Setze zuerst ein Depot.',
+  'ja:他社の車両基地は使えません': 'Du kannst das Depot einer anderen Firma nicht nutzen.',
   'ja:資金が足りません(車両 {price} / 現金 {co})。経営画面(F)で融資を受けられます':
     'Nicht genug Geld (Fahrzeug {price} / Bargeld {co}). In den Finanzen (F) kannst du einen Kredit aufnehmen.',
   'ja:購入できません: {reason}': 'Kauf nicht möglich: {reason}',
@@ -129,7 +129,7 @@ export const DE_SERVER: Catalog = {
   'ja:駅を置けません: {reason}': 'Bahnhof nicht platzierbar: {reason}',
   'ja:{name}を設置しました({tracks}番線・ホーム長{len}・{cost})。両端の線路を自分でつなぎます':
     '{name} gesetzt ({tracks} Gleise, Bahnsteiglänge {len}, {cost}). Verbinde die Gleise an beiden Enden selbst.',
-  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競りに参加してください)':
+  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)':
     'Eine andere Firma hält das Alleinrecht für {name} in dieser Stadt (baue in einer anderen Stadt oder nimm an der nächsten Auktion teil).',
   'ja:大きさが正しくありません': 'Ungültige Größe.',
   'ja:{name}を建てられません: {reason}': '{name} kann nicht gebaut werden: {reason}',
@@ -161,7 +161,7 @@ export const DE_SERVER: Catalog = {
   'ja:路線には異なる停留所を2つ以上選んでください': 'Wähle für eine Linie mindestens zwei verschiedene Haltestellen.',
   'ja:「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません': '„{name}“ gehört einer anderen Firma. Für eine Linie brauchst du die Erlaubnis des Eigentümers.',
   'ja:路線を作れません(同じ種別の停留所を2つ以上選んでください)': 'Linie kann nicht erstellt werden (wähle mindestens zwei Haltestellen derselben Art).',
-  'ja:自社の基地ではありません': 'Dieses Depot gehört dir nicht.',
+  'ja:自社の車両基地ではありません': 'Dieses Depot gehört dir nicht.',
   'ja:1つの路線のオーダーは{MAX_ORDERS_PER_ROUTE}個までです': 'Eine Linie kann bis zu {MAX_ORDERS_PER_ROUTE} Aufträge haben.',
   'ja:時刻表を作れません(経路が見つからない区間があります)': 'Fahrplan kann nicht erstellt werden (auf manchen Abschnitten gibt es keinen Weg).',
   'ja:分割できません(後ろに線路が足りない/停車中でない)': 'Teilen nicht möglich (zu wenig Gleis dahinter oder nicht angehalten).',
@@ -171,7 +171,7 @@ export const DE_SERVER: Catalog = {
   'ja:運賃の倍率が不正です': 'Ungültiger Fahrpreisfaktor.',
   'ja:オーダーがありません': 'Keine Aufträge.',
   'ja:停車する駅が2つ未満になるため通過にできません': 'Durchfahrt nicht möglich: Es blieben weniger als zwei Halte.',
-  'ja:「{name}」を作りました。車両は基地から購入してください': '„{name}“ erstellt. Kaufe Fahrzeuge an einem Depot.',
+  'ja:「{name}」を作りました。車両は車両基地から購入してください': '„{name}“ erstellt. Kaufe Fahrzeuge an einem Depot.',
   'ja:複製できません': 'Duplizieren nicht möglich.',
   'ja:種別が不正です': 'Ungültige Art.',
   'ja:種別を設定できません': 'Die Art lässt sich nicht festlegen.',
@@ -189,11 +189,12 @@ export const DE_SERVER: Catalog = {
   'ja:置き換える車両がありません(すでに同じ車種、または両数が合いません)': 'Keine Fahrzeuge zum Ersetzen (bereits dieses Modell oder die Wagenzahl passt nicht).',
   'ja:操作が多すぎます。少し待ってください': 'Zu viele Aktionen. Bitte warte einen Moment.',
   'ja:重い操作が混み合っています。数秒おいて、もう一度お試しください': 'Aufwendige Aktionen stauen sich. Warte ein paar Sekunden und versuche es erneut.',
-  'ja:サーバーエラー': 'Serverfehler.',
+  'ja:サーバーでエラーが起きました。少し待って、もう一度お試しください': 'Serverfehler.',
   'ja:名前は2〜16文字(文字・数字・_-)です': 'Namen müssen 2–16 Zeichen lang sein (Buchstaben, Ziffern, _ und -).',
   'ja:パスワードは6文字以上です': 'Passwörter müssen mindestens 6 Zeichen lang sein.',
   'ja:その名前は使われています': 'Dieser Name ist bereits vergeben.',
   'ja:この名前は使えません': 'Dieser Name kann nicht verwendet werden.',
+  'ja:道路か、まっすぐな線路の上に置いてください': 'Setze es auf eine Straße oder ein gerades Gleis.',
   'ja:道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください': 'Setze es auf eine Straße, ein gerades Gleis oder einen Flughafen-Hangar (oder das Terminal).',
   'ja:空港の大きさに対して、この機体は大きすぎます(小さい空港は小型機、中くらいの空港は中型機まで。大きい空港とハブはすべて)':
     'Dieses Flugzeug ist zu groß für den Flughafen: Kleine Flughäfen nehmen nur kleine Flugzeuge, mittlere bis zu mittleren; große Flughäfen und Hubs nehmen alle.',

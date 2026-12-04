@@ -234,7 +234,7 @@ export class Accounts {
 
   /** Register. There is no cap on the number of accounts (only concurrent connections are capped) */
   async register(name: string, password: string): Promise<{ ok: true; account: Account } | { ok: false; reason: string }> {
-    if (this.followDir) return { ok: false, reason: '新規登録は本稼働側で行ってください(同じ名前とパスワードで、こちらでも遊べます)' };
+    if (this.followDir) return { ok: false, reason: '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)' };
     if (!validName(name)) return { ok: false, reason: '名前は2〜16文字(文字・数字・_-)です' };
     if (isReservedName(name)) return { ok: false, reason: 'その名前は使われています' }; // hide the reason for the ban: use the same wording as "already taken"
     if (!validPassword(password)) return { ok: false, reason: 'パスワードは6文字以上です' };
@@ -343,7 +343,7 @@ export class Accounts {
 
   /** Change the password (the owner confirms with the current one; an operator needs no confirmation). Changing it invalidates every issued token */
   async setPassword(id: number, password: string): Promise<string | null> {
-    if (this.followDir) return 'パスワードの変更は本稼働側で行ってください';
+    if (this.followDir) return 'パスワードの変更はメインワールドで行ってください';
     const a = this.byId(id);
     if (!a) return 'アカウントがありません';
     if (!validPassword(password)) return 'パスワードは6文字以上72文字以下です';
