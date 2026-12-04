@@ -29,6 +29,8 @@ export class Toolbar {
           menu.style.bottom = 'auto';
           menu.style.top = `${r.bottom + 4}px`;
         }
+        // A long menu scrolls inside the room it has, instead of running off the screen
+        menu.style.maxHeight = `${(r.top > window.innerHeight / 2 ? r.top : window.innerHeight - r.bottom) - 12}px`;
         menu.classList.add('open');
       });
       menu.addEventListener('click', () => {

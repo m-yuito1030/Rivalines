@@ -130,16 +130,20 @@ export function initAuth(startGame: StartGame): void {
   // Sign-up has its own window (its own fields, notes, and agreement), separate from the login form
   $('register').addEventListener('click', () => {
     errEl.textContent = '';
-    openRegisterModal($<HTMLInputElement>('uname').value, async (name, password, captcha) => {
-      const r = await net.auth('register', name, password, captcha);
-      if (!r.ok) return { ok: false, reason: r.reason };
-      authBusy(true);
-      void enterWorld(r.token!, true).catch((e: Error) => {
-        errEl.textContent = e.message;
-        authBusy(false);
-      });
-      return { ok: true };
-    });
+    openRegisterModal(
+      $<HTMLInputElement>('uname').value,
+      async (name, password, captcha) => {
+        const r = await net.auth('register', name, password, captcha);
+        if (!r.ok) return { ok: false, reason: r.reason };
+        authBusy(true);
+        void enterWorld(r.token!, true).catch((e: Error) => {
+          errEl.textContent = e.message;
+          authBusy(false);
+        });
+        return { ok: true };
+      },
+      $<HTMLInputElement>('upw').value,
+    );
   });
   void fetch(`${BASE}api/status`)
     .then((r) => r.json())
