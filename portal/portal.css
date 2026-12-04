@@ -16,6 +16,7 @@ button.link { background: none; border: none; color: #8fb8e8; text-decoration: u
 button:disabled { opacity: 0.5; cursor: default; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 #authForm { max-width: 380px; }
+.demo { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid #2c4561; margin: 0 0 14px; }
 .hello { font-size: 17px; margin: 0 0 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .card { padding: 16px; border-radius: 12px; background: #15283f; border: 1px solid #2c4561; display: flex; flex-direction: column; gap: 6px; }
