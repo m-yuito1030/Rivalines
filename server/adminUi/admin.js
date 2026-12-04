@@ -241,7 +241,7 @@ for (const [name, [label]] of Object.entries(TABS)) {
   b.dataset.tab = name;
   $('tabs').append(b);
 }
-$('tabs').append(button('読み直す', () => open(current)));
+$('tabs').append(button('再読み込み', () => open(current)));
 $('login').onsubmit = (e) => {
   e.preventDefault();
   key = $('key').value;
