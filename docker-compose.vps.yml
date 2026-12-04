@@ -62,6 +62,11 @@ services:
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       # The public part of the accounts (no password hashes, no signing key) and the announcements are written here for the next world to read
       SHARED_EXPORT_DIR: /shared
+      # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)
+      ADMIN_UI_PORT: "8095"
+      ADMIN_UI_HOST: "0.0.0.0" # inside the container; who can reach it is decided by `ports` below
+    ports:
+      - "${ADMIN_UI_BIND:-127.0.0.1}:${ADMIN_UI_HOST_PORT:-8093}:8095"
     volumes:
       - rivalines-data:/data
       - rivalines-shared:/shared
