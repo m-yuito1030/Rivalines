@@ -34,6 +34,8 @@ services:
     mem_limit: 256m
     pids_limit: 200
     security_opt: [no-new-privileges:true]
+    volumes:
+      - ./deploy/maintenance-state:/var/maintenance:ro # the file "on" in it switches the maintenance page on
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8092}:80"
     # The production world (owner of the accounts). The service name `server` is referenced by the entrance config, so do not change it
