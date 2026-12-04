@@ -25,6 +25,7 @@ COPY security-headers.conf /etc/nginx/conf.d/security-headers.inc
 # The portal (/) also holds shared static files such as icons and the terms
 COPY public/ /usr/share/nginx/html/
 COPY portal/ /usr/share/nginx/html/
+COPY deploy/maintenance.html /usr/share/nginx/html/maintenance.html
 COPY --from=live-build /app/dist /usr/share/nginx/html/live
 COPY --from=build /app/dist /usr/share/nginx/html/next
 

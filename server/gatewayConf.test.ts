@@ -12,4 +12,11 @@ describe('入口(gateway)の設定', () => {
     // The operator API stays closed
     expect(conf).toMatch(/location ~ \^\(\/live\|\/next\)\?\/api\/admin \{ return 404; \}/);
   });
+  it('メンテナンス中の合図のファイルがあるあいだは、どの入口も案内のページ(503)になる', () => {
+    const conf = readFileSync(new URL('../deploy/nginx.gateway.conf', import.meta.url), 'utf8');
+    expect(conf).toMatch(/if \(-f \/var\/maintenance\/on\)/);
+    expect(conf).toMatch(/error_page 503 \/maintenance\.html;/);
+    const compose = readFileSync(new URL('../docker-compose.vps.yml', import.meta.url), 'utf8');
+    expect(compose).toContain('./deploy/maintenance-state:/var/maintenance:ro');
+  });
 });

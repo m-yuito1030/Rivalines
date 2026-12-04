@@ -59,6 +59,30 @@
     # 次の 1 行を足す(毎日 4 時)
     0 4 * * * cd ~/rivalines && bash scripts/backup.sh >> ~/backups.log 2>&1
 
+## 6b. 自動メンテナンス(毎週)
+毎週火曜の朝6時(日本時間)から1時間、次を自動で行う。そのあいだ、利用者には「メンテナンス中」のページが出る。
+
+1. 2つの世界を止めて保存し、本稼働のデータを控える(`/var/lib/rivalines-maintenance/backups`、14日分)
+2. コードを更新する。テストワールドは `develop` の最新、メインワールドは最新のリリースのタグ(今の版を含まないタグには変えない)
+3. OS を更新し、OS が求めるときだけ再起動する
+4. 起動を確かめて、7時に公開する。新しい版が動かないときは前の版に戻す。それでも動かなければ、メンテナンス表示のままにする
+
+設定(一度だけ。サイトが動いている状態で):
+
+    git switch develop && git pull
+    sudo bash scripts/install-maintenance.sh                 # メインワールドは今のコードから始まる
+    docker compose -f docker-compose.vps.yml up -d --build   # いつもの起動コマンド(proxy を使うときは -f docker-compose.proxy.yml も)
+
+上の手順は、テストワールドと同じく、メインワールドも `git pull` した版で始まる。今動いている版のままにするなら、`sudo LIVE_REF=<コミットかタグ> bash scripts/install-maintenance.sh`。
+
+- 記録: `journalctl -u 'rivalines-maintenance*'`
+- 今すぐ実行: `sudo systemctl start --no-block rivalines-maintenance`
+- やめる: `sudo systemctl disable --now rivalines-maintenance.timer`
+- 表示だけ出す・消す: `bash scripts/maintenance.sh on` / `off`
+- 再起動している数分は、サーバーそのものが止まるので、メンテナンスのページも出ない(接続エラーになる)
+- 失敗の通知は送らない。メンテナンスの日は、7時過ぎに開けることを確かめる
+- データベースは使っていないので、インデックスの作り直しはない
+
 ## 7. 運営の操作(通報の確認・停止など)
 運営用の API は外には出していない。サーバーの中から:
 

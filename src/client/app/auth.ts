@@ -192,6 +192,10 @@ export function initAuth(startGame: StartGame): void {
       void resume(saved.token);
     } else showForm();
   }
+  const inMaintenance = () =>
+    fetch(`${BASE}api/status`, { cache: 'no-store' })
+      .then((r) => r.status === 503 && r.headers.has('x-maintenance'))
+      .catch(() => false);
   net.onClose = (code) => {
     if (code === 4000) {
       alert(tr('別の場所でログインされたため切断されました'));
@@ -210,7 +214,8 @@ export function initAuth(startGame: StartGame): void {
     bar.textContent = tr('接続が切れました。再接続しています…');
     document.body.appendChild(bar);
     void (async () => {
-      while (!(await serverUp())) await sleep(2000);
+      // During maintenance, reload at once: the reload shows the maintenance page
+      while (!(await serverUp()) && !(await inMaintenance())) await sleep(2000);
       location.reload();
     })();
   };
