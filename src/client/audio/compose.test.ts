@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { compose, parseChord } from './compose';
+import { compose, parseChord, RANGES } from './compose';
 import { SONGS } from './songs';
 
+const recorded: Record<string, number[]> = {};
+for (const path of Object.keys(import.meta.glob('./samples/*/*.mp3', { query: '?url' }))) {
+  const [, inst, pitch] = /\/(\w+)\/(\d+)\.mp3$/.exec(path)!;
+  (recorded[inst] ??= []).push(Number(pitch));
+}
+
 describe('音楽', () => {
-  it('曲は10曲で、曲名が重ならない', () => {
-    expect(SONGS.length).toBe(10);
-    expect(new Set(SONGS.map((s) => s.title)).size).toBe(10);
+  it('曲は15曲(うちビッグバンドが5曲)で、曲名が重ならない', () => {
+    expect(SONGS.length).toBe(15);
+    expect(SONGS.filter((s) => s.band).length).toBe(5);
+    expect(new Set(SONGS.map((s) => s.title)).size).toBe(15);
+  });
+
+  it('どの楽器にも、使う音域を3半音以内でまかなう録音がある', () => {
+    for (const [inst, [low, high]] of Object.entries(RANGES))
+      for (let p = low; p <= high; p++) expect(Math.min(...recorded[inst].map((r) => Math.abs(r - p))), `${inst} ${p}`).toBeLessThanOrEqual(3);
   });
 
   it.each(SONGS)('$title: 1分から4分の長さで、音の高さと時刻がまともで、何度作っても同じ', (song) => {
@@ -17,8 +29,11 @@ describe('音楽', () => {
       expect(n.at).toBeGreaterThanOrEqual(0);
       expect(n.at + n.len).toBeLessThan(t.seconds);
       expect(n.len).toBeGreaterThan(0);
-      if (n.part === 'lead') expect(n.pitch >= 55 && n.pitch <= 92).toBe(true);
-      if (n.part === 'bass') expect(n.pitch >= 28 && n.pitch <= 62).toBe(true);
+      expect(Number.isFinite(n.vel) && n.vel > 0 && n.vel <= 1.5).toBe(true);
+      if (['lead', 'section', 'piano', 'bass', 'tom'].includes(n.part)) {
+        const [low, high] = RANGES[n.inst!];
+        expect(n.pitch >= low && n.pitch <= high, `${n.inst} ${n.pitch}`).toBe(true);
+      }
     }
     expect(compose(song)).toEqual(t);
   });
