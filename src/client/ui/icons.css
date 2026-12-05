@@ -1,0 +1,9 @@
+x-ic { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; flex: none; }
+x-ic svg { display: block; width: 100%; height: 100%; }
+x-e { display: none; }
+x-ic.gold { color: #ffcf5a; }
+x-ic.silver { color: #c9d4e0; }
+x-ic.bronze { color: #d4915c; }
+x-ic.online { color: #7bd88f; }
+x-ic.online svg { fill: currentColor; }
+x-ic.offline { color: #7a8899; }
