@@ -116,7 +116,7 @@ export const FR_UI: Catalog = {
   'ui.statsBtn.title': 'Statistiques (I)',
   'ui.statsBtn': '📊 Statistiques (I)',
   'ui.stopNameBtn.title': 'Afficher ou masquer les noms des gares, arrêts et aéroports sur la carte.',
-  'ui.musicVolume': 'Volume de la musique',
+  'ui.musicBtn': '🎵 Musique',
   'ui.mapBtn.title': 'Afficher ou masquer la minicarte en bas à droite (M).',
   'ui.bulldozeOpts': '(Seuls les types choisis dans la zone tracée sont supprimés.)',
   'ui.bulldozeOpts.t1.title': 'Fermer (Échap)',

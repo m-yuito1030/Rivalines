@@ -124,8 +124,7 @@
               <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
               <button id="menuBtn" title="プレイヤー・会社情報・言語の設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定・プレイヤー</button>
               <button id="chatBtn" type="button">💬 チャット</button>
-              <button id="musicBtn" type="button"></button>
-              <button id="musicNextBtn" type="button"></button>
+              <button id="musicBtn" type="button" data-i18n="ui.musicBtn">🎵 音楽</button>
               <button id="routesBtn" title="路線パネル" data-i18n="ui.routesBtn" data-i18n-title="ui.routesBtn.title">📋 路線</button>
               <button id="finBtn" title="経営：資金・売上と費用・融資・買収 (F)" data-i18n="ui.finBtn" data-i18n-title="ui.finBtn.title">💴 経営 (F)</button>
               <button id="listBtn" title="一覧：街・駅・バス停・車両基地・施設を種類ごとに表示します。項目をクリックすると、その場所へ移動します。" data-i18n="ui.listBtn" data-i18n-title="ui.listBtn.title">📍 一覧</button>
@@ -204,6 +203,7 @@
       <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
     </div>
 
+    <div id="music" hidden></div>
     <div id="updateBar" hidden><span id="updateText"></span> <button type="button" id="updateReload"></button></div>
     <div id="menu" hidden>
       <div class="box">
@@ -236,7 +236,6 @@
         <p class="muted" id="verLine" style="font-size:12px"></p>
         <label class="langrow"><span data-i18n="ui.lang">言語</span> <select class="lang-select" aria-label="Language"></select></label>
         <label class="langrow"><span data-i18n="ui.currency">通貨</span> <select class="currency-select" aria-label="Currency"></select></label>
-        <label class="langrow"><span data-i18n="ui.musicVolume">音楽の音量</span> <input id="musicVolume" type="range" min="0" max="100" step="5"></label>
         <p class="muted currency-note" style="font-size:11px"></p>
         <div class="row">
           <button type="button" id="switchWorld" title="メインワールドとテストワールドを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 ワールド選択</button>
