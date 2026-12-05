@@ -373,7 +373,7 @@ function solo(inst: Horn, line: Placed[], shift: number, seed: number): Hit[] {
 /** The big band: the saxes' riff, the brass answering, chords held behind, all following the chords of the bars */
 function band(song: Song, bars: Bar[], home: Bar[], shift: number) {
   const beats = beatsPerBar(song.feel);
-  const { riff, answer } = song.band!;
+  const { riff, answer, brassLead } = song.band!;
   const chordOf = (list: Bar[], beat: number) => chordAt(list[Math.floor(beat / beats)], beat % beats, beats);
   const length = bars.length * beats;
   const saxes = (shout: boolean): Hit[] => {
@@ -386,12 +386,12 @@ function band(song: Song, bars: Bar[], home: Bar[], shift: number) {
         const chord = chordOf(bars, at + b);
         const top = fit(kept + shift, [65, 78]);
         const voices = [top, ...under(chord, top, 3), top - 12];
-        const insts = ['alto', 'alto', 'tenor', 'tenor', 'bari'] as const;
+        const insts = brassLead ? (['trumpet', 'trumpet', 'trombone', 'trombone', 'bari'] as const) : (['alto', 'alto', 'tenor', 'tenor', 'bari'] as const);
         const shade = len >= 1 ? ('scoop' as const) : undefined;
         voices.forEach((p, v) =>
           out.push({ part: 'section', inst: insts[v], beat: at + b, len: len * 0.9, pitch: fit(p, RANGES[insts[v]]), vel: (v ? 0.5 : 0.75) * (shout ? 1.15 : 1), shade }),
         );
-        if (shout) out.push({ part: 'section', inst: 'trumpet', beat: at + b, len: len * 0.85, pitch: fit(top, [67, 82]), vel: 0.8, shade });
+        if (shout) out.push({ part: 'section', inst: brassLead ? 'alto' : 'trumpet', beat: at + b, len: len * 0.85, pitch: fit(top, [67, 82]), vel: 0.8, shade });
       }
     return out;
   };
@@ -404,11 +404,12 @@ function band(song: Song, bars: Bar[], home: Bar[], shift: number) {
         const high = closest(chord, chord.tones, 76);
         const low = closest(chord, [chord.tones[1], chord.tones[3]], 62);
         const shade = i === answer.length - 1 && len >= 0.8 && (at / (beats * 2)) % 2 === 1 ? ('fall' as const) : undefined;
+        const [first, second]: readonly [Instrument, Instrument] = brassLead ? ['alto', 'tenor'] : ['trumpet', 'trombone'];
         for (const [inst, p] of [
-          ['trumpet', high],
-          ['trumpet', under(chord, high, 1)[0]],
-          ['trombone', low],
-          ['trombone', under(chord, low, 1)[0]],
+          [first, high],
+          [first, under(chord, high, 1)[0]],
+          [second, low],
+          [second, under(chord, low, 1)[0]],
         ] as const)
           out.push({ part: 'section', inst, beat: at + b, len, pitch: fit(p, RANGES[inst]), vel: 0.75 * loud, shade });
         out.push({ part: 'snare', beat: at + b, len: 0.2, pitch: 0, vel: 0.5 * loud });

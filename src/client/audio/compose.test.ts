@@ -9,10 +9,12 @@ for (const path of Object.keys(import.meta.glob('./samples/*/*.mp3', { query: '?
 }
 
 describe('音楽', () => {
-  it('曲は15曲(うちビッグバンドが5曲)で、曲名が重ならない', () => {
-    expect(SONGS.length).toBe(15);
-    expect(SONGS.filter((s) => s.band).length).toBe(5);
-    expect(new Set(SONGS.map((s) => s.title)).size).toBe(15);
+  it('曲は45曲(うちビッグバンドが20曲)で、曲名と元の数が重ならず、12のキーがそろう', () => {
+    expect(SONGS.length).toBe(45);
+    expect(SONGS.filter((s) => s.band).length).toBe(20);
+    expect(new Set(SONGS.map((s) => s.title)).size).toBe(45);
+    expect(new Set(SONGS.map((s) => s.seed)).size).toBe(45);
+    expect(new Set(SONGS.map((s) => s.key)).size).toBe(12);
   });
 
   it('どの楽器にも、使う音域を3半音以内でまかなう録音がある', () => {

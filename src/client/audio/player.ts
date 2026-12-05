@@ -1,4 +1,4 @@
-/** Plays the tunes one after another. The choice (on or off, loudness) is saved in the browser */
+/** Plays the tunes one after another. The choices (playing or not, loudness, which tunes, their order) are saved in the browser */
 import { loadBank, type Bank } from './bank';
 import { compose, type Tune } from './compose';
 import { SONGS } from './songs';
@@ -10,19 +10,36 @@ const AHEAD = 1.5;
 /** How long the sound system may take to start moving again before it is given up on (milliseconds) */
 const WAKE = 600;
 
-export interface MusicState {
+/** Which tunes are played in turn */
+export type TuneList = 'all' | 'band' | 'combo';
+interface Settings {
   on: boolean;
   /** 0..100 */
   volume: number;
+  list: TuneList;
+  shuffle: boolean;
+}
+export interface MusicState extends Settings {
   title: string;
+  /** The tune's place in SONGS */
+  index: number;
 }
 
-function load(): { on: boolean; volume: number } {
+/** The tunes of a list, as places in SONGS */
+export const tunesOf = (list: TuneList): number[] => SONGS.flatMap((s, i) => (list === 'all' || (list === 'band') === !!s.band ? [i] : []));
+
+function load(): Settings {
+  const usual: Settings = { on: true, volume: 35, list: 'all', shuffle: true };
   try {
-    const s = JSON.parse(localStorage.getItem(SAVED) ?? '{}') as { on?: unknown; volume?: unknown };
-    return { on: s.on !== false, volume: typeof s.volume === 'number' ? Math.min(100, Math.max(0, s.volume)) : 35 };
+    const s = JSON.parse(localStorage.getItem(SAVED) ?? '{}') as Partial<Record<keyof Settings, unknown>>;
+    return {
+      on: s.on !== false,
+      volume: typeof s.volume === 'number' ? Math.min(100, Math.max(0, s.volume)) : usual.volume,
+      list: s.list === 'band' || s.list === 'combo' ? s.list : usual.list,
+      shuffle: s.shuffle !== false,
+    };
   } catch {
-    return { on: true, volume: 35 };
+    return usual;
   }
 }
 
@@ -35,7 +52,9 @@ export class MusicPlayer {
   private stage: Stage | null = null;
   /** The instrument recordings; nothing is played until they have arrived */
   private bank: Bank | null = null;
-  private index = Math.floor(Math.random() * SONGS.length);
+  private index = tunesOf(this.settings.list)[Math.floor(Math.random() * tunesOf(this.settings.list).length)];
+  /** Tunes already played, for going back */
+  private past: number[] = [];
   private tune: Tune | null = null;
   private next = 0;
   private start = 0;
@@ -47,7 +66,12 @@ export class MusicPlayer {
   onChange: () => void = () => {};
 
   get state(): MusicState {
-    return { ...this.settings, title: SONGS[this.index].title };
+    return { ...this.settings, title: SONGS[this.index].title, index: this.index };
+  }
+
+  /** How far into the tune now playing, in seconds */
+  get elapsed(): number {
+    return this.ctx && this.tune ? Math.max(0, Math.min(this.tune.seconds, this.ctx.currentTime - this.start)) : 0;
   }
 
   /** Browsers allow sound only after the player has touched the page, so this is called from a click, tap or key press */
@@ -111,10 +135,53 @@ export class MusicPlayer {
     this.save();
   }
 
+  /** Starts a tune chosen by the player */
+  play(index: number): void {
+    if (index !== this.index) this.past = [...this.past.slice(-50), this.index];
+    this.change(index);
+  }
+
+  /** On to the next tune of the list: the following one, or any other one when shuffled */
   skip(): void {
-    this.index = (this.index + 1) % SONGS.length;
-    if (this.bank) this.begin();
-    this.onChange();
+    const tunes = tunesOf(this.settings.list);
+    if (!this.settings.shuffle) return this.play(tunes.find((i) => i > this.index) ?? tunes[0]);
+    const recent = new Set([this.index, ...this.past.slice(-Math.floor(tunes.length / 2))]);
+    const fresh = tunes.filter((i) => !recent.has(i));
+    const from = fresh.length ? fresh : tunes;
+    this.play(from[Math.floor(Math.random() * from.length)]);
+  }
+
+  /** Back to the tune played before */
+  back(): void {
+    const tunes = tunesOf(this.settings.list);
+    this.change(this.past.pop() ?? [...tunes].reverse().find((i) => i < this.index) ?? tunes[tunes.length - 1]);
+  }
+
+  setList(list: TuneList): void {
+    this.settings.list = list;
+    const tunes = tunesOf(list);
+    if (!tunes.includes(this.index)) {
+      if (this.settings.on) return this.skip();
+      // Paused: the tune is made ready but stays silent
+      this.index = tunes[0];
+      this.tune = null;
+      if (this.bank && this.ctx) this.begin();
+    }
+    this.save();
+  }
+
+  setShuffle(shuffle: boolean): void {
+    this.settings.shuffle = shuffle;
+    this.save();
+  }
+
+  private change(index: number): void {
+    this.index = index;
+    this.tune = null;
+    this.settings.on = true;
+    if (this.bank && this.ctx) this.begin();
+    this.unlock();
+    this.save();
   }
 
   /** Silent while the page is not being looked at */

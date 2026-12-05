@@ -3,6 +3,10 @@
  * Sentences and markup keep the emoji as a short name for an icon; here every such character on the screen is shown as the drawing.
  * The character stays in the page (hidden), so reading textContent and copying a label elsewhere work as before.
  */
+import iPlay from 'lucide-static/icons/play.svg?raw';
+import iPause from 'lucide-static/icons/pause.svg?raw';
+import iSkipBack from 'lucide-static/icons/skip-back.svg?raw';
+import iShuffle from 'lucide-static/icons/shuffle.svg?raw';
 import iArrowDown from 'lucide-static/icons/arrow-down.svg?raw';
 import iArrowLeftRight from 'lucide-static/icons/arrow-left-right.svg?raw';
 import iArrowRight from 'lucide-static/icons/arrow-right.svg?raw';
@@ -170,6 +174,10 @@ export const ICONS: Readonly<Record<string, string>> = {
   '⏳': iHourglass,
   '📨': iMail,
   '📅': iCalendarDays,
+  '▶': iPlay,
+  '⏸': iPause,
+  '⏮': iSkipBack,
+  '🔀': iShuffle,
   '🔁': iRepeat,
   '🔗': iLink,
   '🧰': iWrench,

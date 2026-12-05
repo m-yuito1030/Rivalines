@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MusicPlayer } from './player';
+import { MusicPlayer, tunesOf } from './player';
+import { SONGS } from './songs';
 
 vi.mock('./bank', () => ({ loadBank: () => Promise.resolve({}) }));
 vi.mock('./synth', () => ({ createStage: () => ({}), playNote: () => {} }));
@@ -79,5 +80,29 @@ describe('音楽の再開', () => {
     expect(Sound.made.length).toBe(2);
     expect(Sound.made[0].state).toBe('closed');
     expect(Sound.made[1].state).toBe('running');
+  });
+
+  it('ビッグバンドだけを選ぶと、次の曲も前の曲もビッグバンドになる', () => {
+    const player = new MusicPlayer();
+    player.setList('band');
+    for (let i = 0; i < 30; i++) {
+      player.skip();
+      expect(SONGS[player.state.index].band).toBeDefined();
+    }
+    const now = player.state.index;
+    player.skip();
+    player.back();
+    expect(player.state.index).toBe(now);
+  });
+
+  it('順番どおりでは一覧の次の曲へ進み、最後の次は最初に戻る。止めている間に曲を選ぶと鳴りはじめる', () => {
+    const player = new MusicPlayer();
+    player.setShuffle(false);
+    player.setOn(false);
+    const tunes = tunesOf('all');
+    player.play(tunes[tunes.length - 1]);
+    expect(player.state.on).toBe(true);
+    player.skip();
+    expect(player.state.index).toBe(tunes[0]);
   });
 });

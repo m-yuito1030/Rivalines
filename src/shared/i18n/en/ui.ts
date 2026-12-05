@@ -113,7 +113,7 @@ export const EN_UI: Catalog = {
   'ui.statsBtn.title': 'Statistics (I)',
   'ui.statsBtn': '📊 Statistics (I)',
   'ui.stopNameBtn.title': 'Show or hide station, bus stop and airport names on the map.',
-  'ui.musicVolume': 'Music volume',
+  'ui.musicBtn': '🎵 Music',
   'ui.mapBtn.title': 'Show or hide the minimap in the bottom right (M).',
   'ui.bulldozeOpts': '(Only the selected types inside the dragged area are removed.)',
   'ui.bulldozeOpts.t1.title': 'Close (Esc)',
