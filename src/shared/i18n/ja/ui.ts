@@ -107,6 +107,7 @@ export const JA_UI: Catalog = {
   'ui.statsBtn.title': '統計 (I)',
   'ui.statsBtn': '📊 統計 (I)',
   'ui.stopNameBtn.title': '駅名・バス停名・空港名の表示 / 非表示を切り替えます。',
+  'ui.musicVolume': '音楽の音量',
   'ui.mapBtn.title': '画面右下のミニマップの表示 / 非表示を切り替えます (M)。',
   'ui.bulldozeOpts': '(ドラッグした範囲内の要素だけを撤去します)',
   'ui.bulldozeOpts.t1.title': '閉じる (Esc)',

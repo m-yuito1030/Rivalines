@@ -1,0 +1,120 @@
+/** Plays the ten tunes one after another. The choice (on or off, loudness) is saved in the browser */
+import { compose, type Tune } from './compose';
+import { SONGS } from './songs';
+import { playNote } from './synth';
+
+const SAVED = 'rivalines-music';
+/** Notes are handed to the sound system this far ahead (a background tab may run its timers only once a second) */
+const AHEAD = 1.5;
+
+export interface MusicState {
+  on: boolean;
+  /** 0..100 */
+  volume: number;
+  title: string;
+}
+
+function load(): { on: boolean; volume: number } {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVED) ?? '{}') as { on?: unknown; volume?: unknown };
+    return { on: s.on !== false, volume: typeof s.volume === 'number' ? Math.min(100, Math.max(0, s.volume)) : 35 };
+  } catch {
+    return { on: true, volume: 35 };
+  }
+}
+
+export class MusicPlayer {
+  private settings = load();
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  /** The output of the tune now playing; dropping it silences notes already handed over */
+  private bus: GainNode | null = null;
+  private index = Math.floor(Math.random() * SONGS.length);
+  private tune: Tune | null = null;
+  private next = 0;
+  private start = 0;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  onChange: () => void = () => {};
+
+  get state(): MusicState {
+    return { ...this.settings, title: SONGS[this.index].title };
+  }
+
+  /** Browsers allow sound only after the player has touched the page, so this is called from a click or key press */
+  unlock(): void {
+    if (!this.settings.on) return;
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.master = this.ctx.createGain();
+      this.master.connect(this.ctx.destination);
+      this.applyVolume();
+      this.begin();
+    }
+    if (!this.timer) this.timer = setInterval(() => this.pump(), 200);
+    if (!document.hidden) void this.ctx.resume();
+  }
+
+  setOn(on: boolean): void {
+    this.settings.on = on;
+    this.save();
+    if (on) this.unlock();
+    else {
+      clearInterval(this.timer);
+      this.timer = undefined;
+      void this.ctx?.suspend();
+    }
+  }
+
+  setVolume(volume: number): void {
+    this.settings.volume = Math.min(100, Math.max(0, volume));
+    this.applyVolume();
+    this.save();
+  }
+
+  skip(): void {
+    this.index = (this.index + 1) % SONGS.length;
+    if (this.ctx) this.begin();
+    this.onChange();
+  }
+
+  /** Silent while the page is not being looked at */
+  setHidden(hidden: boolean): void {
+    if (hidden) void this.ctx?.suspend();
+    else if (this.settings.on) void this.ctx?.resume();
+  }
+
+  private applyVolume(): void {
+    // Squared, so the lower half of the slider has finer steps
+    if (this.master) this.master.gain.value = (this.settings.volume / 100) ** 2 * 1.6;
+  }
+
+  private begin(): void {
+    const ctx = this.ctx!;
+    this.bus?.disconnect();
+    this.bus = ctx.createGain();
+    this.bus.connect(this.master!);
+    this.tune = compose(SONGS[this.index]);
+    this.next = 0;
+    this.start = ctx.currentTime + 0.3;
+  }
+
+  private pump(): void {
+    const ctx = this.ctx!;
+    const tune = this.tune!;
+    const now = ctx.currentTime - this.start;
+    for (; this.next < tune.notes.length && tune.notes[this.next].at < now + AHEAD; this.next++) {
+      const n = tune.notes[this.next];
+      if (n.at >= now - 0.05) playNote(ctx, this.bus!, n, this.start + n.at); // notes whose moment has passed are skipped, not played all at once
+    }
+    if (now > tune.seconds) this.skip();
+  }
+
+  private save(): void {
+    try {
+      localStorage.setItem(SAVED, JSON.stringify(this.settings));
+    } catch {
+      /* it still works on this page */
+    }
+    this.onChange();
+  }
+}

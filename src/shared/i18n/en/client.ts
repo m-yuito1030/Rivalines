@@ -3,6 +3,10 @@ import type { Catalog } from '../locale';
 /** 画面のプログラムが出す文の英訳(キーは `ja:` + 日本語の文) */
 export const EN_CLIENT: Catalog = {
   // ログイン・接続
+  'ja:🎵 音楽を止める': '🎵 Stop music',
+  'ja:🎵 音楽を流す': '🎵 Play music',
+  'ja:⏭ 次の曲': '⏭ Next tune',
+  'ja:いまの曲: {title}': 'Now playing: {title}',
   'ja:サーバーに接続中…': 'Connecting to the server...',
   'ja:ワールドを受信中…': 'Receiving the world...',
   'ja:失敗しました': 'Failed.',

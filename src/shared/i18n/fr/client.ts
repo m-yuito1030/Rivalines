@@ -3,6 +3,10 @@ import type { Catalog } from '../locale';
 /** Français : textes produits par le programme de l'interface (clé : `ja:` + phrase japonaise) */
 export const FR_CLIENT: Catalog = {
   // Connexion
+  'ja:🎵 音楽を止める': '🎵 Couper la musique',
+  'ja:🎵 音楽を流す': '🎵 Lancer la musique',
+  'ja:⏭ 次の曲': '⏭ Morceau suivant',
+  'ja:いまの曲: {title}': 'En cours : {title}',
   'ja:サーバーに接続中…': 'Connexion au serveur…',
   'ja:ワールドを受信中…': 'Réception du monde…',
   'ja:失敗しました': 'Échec.',

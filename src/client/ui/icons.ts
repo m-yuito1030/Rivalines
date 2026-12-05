@@ -59,6 +59,7 @@ import iMenu from 'lucide-static/icons/menu.svg?raw';
 import iMessageCircle from 'lucide-static/icons/message-circle.svg?raw';
 import iMicVocal from 'lucide-static/icons/mic-vocal.svg?raw';
 import iMinus from 'lucide-static/icons/minus.svg?raw';
+import iMusic from 'lucide-static/icons/music.svg?raw';
 import iMountain from 'lucide-static/icons/mountain.svg?raw';
 import iPartyPopper from 'lucide-static/icons/party-popper.svg?raw';
 import iPawPrint from 'lucide-static/icons/paw-print.svg?raw';
@@ -71,6 +72,7 @@ import iSchool from 'lucide-static/icons/school.svg?raw';
 import iSettings from 'lucide-static/icons/settings.svg?raw';
 import iShoppingBag from 'lucide-static/icons/shopping-bag.svg?raw';
 import iSignpost from 'lucide-static/icons/signpost.svg?raw';
+import iSkipForward from 'lucide-static/icons/skip-forward.svg?raw';
 import iSnowflake from 'lucide-static/icons/snowflake.svg?raw';
 import iSprout from 'lucide-static/icons/sprout.svg?raw';
 import iStore from 'lucide-static/icons/store.svg?raw';
@@ -93,6 +95,8 @@ import iWrench from 'lucide-static/icons/wrench.svg?raw';
 import iX from 'lucide-static/icons/x.svg?raw';
 
 export const ICONS: Readonly<Record<string, string>> = {
+  '🎵': iMusic,
+  '⏭': iSkipForward,
   '✋': iHand,
   '🛣': iRoad,
   '➡': iArrowRight,

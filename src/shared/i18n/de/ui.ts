@@ -114,6 +114,7 @@ export const DE_UI: Catalog = {
   'ui.statsBtn.title': 'Statistik (I)',
   'ui.statsBtn': '📊 Statistik (I)',
   'ui.stopNameBtn.title': 'Namen von Bahnhöfen, Haltestellen und Flughäfen auf der Karte ein- oder ausblenden.',
+  'ui.musicVolume': 'Musiklautstärke',
   'ui.mapBtn.title': 'Minikarte unten rechts ein- oder ausblenden (M).',
   'ui.bulldozeOpts': '(Nur die gewählten Arten im gezogenen Bereich werden entfernt.)',
   'ui.bulldozeOpts.t1.title': 'Schließen (Esc)',
