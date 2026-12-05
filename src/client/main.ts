@@ -1,4 +1,5 @@
 import { StopLabels } from './app/stopLabels';
+import { initMusic } from './audio/musicUi';
 import { startIcons } from './ui/icons';
 import './ui/icons.css';
 import { $, isTouch } from './app/dom';
@@ -63,6 +64,7 @@ import type { GameMap } from '../shared/world/gameMap';
 
 initI18n();
 startIcons(document.body);
+initMusic();
 initAuth(startGame);
 
 /** Multiply color by time of day (0-24): blue and dark at night, warm at dawn and dusk */
