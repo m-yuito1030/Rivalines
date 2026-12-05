@@ -1,7 +1,8 @@
-/** Plays the ten tunes one after another. The choice (on or off, loudness) is saved in the browser */
+/** Plays the tunes one after another. The choice (on or off, loudness) is saved in the browser */
+import { loadBank, type Bank } from './bank';
 import { compose, type Tune } from './compose';
 import { SONGS } from './songs';
-import { playNote } from './synth';
+import { createStage, playNote, type Stage } from './synth';
 
 const SAVED = 'rivalines-music';
 /** Notes are handed to the sound system this far ahead (a background tab may run its timers only once a second) */
@@ -29,6 +30,9 @@ export class MusicPlayer {
   private master: GainNode | null = null;
   /** The output of the tune now playing; dropping it silences notes already handed over */
   private bus: GainNode | null = null;
+  private stage: Stage | null = null;
+  /** The instrument recordings; nothing is played until they have arrived */
+  private bank: Bank | null = null;
   private index = Math.floor(Math.random() * SONGS.length);
   private tune: Tune | null = null;
   private next = 0;
@@ -48,7 +52,10 @@ export class MusicPlayer {
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
       this.applyVolume();
-      this.begin();
+      void loadBank(this.ctx).then((bank) => {
+        this.bank = bank;
+        this.begin();
+      });
     }
     if (!this.timer) this.timer = setInterval(() => this.pump(), 200);
     if (!document.hidden) void this.ctx.resume();
@@ -73,7 +80,7 @@ export class MusicPlayer {
 
   skip(): void {
     this.index = (this.index + 1) % SONGS.length;
-    if (this.ctx) this.begin();
+    if (this.bank) this.begin();
     this.onChange();
   }
 
@@ -93,6 +100,7 @@ export class MusicPlayer {
     this.bus?.disconnect();
     this.bus = ctx.createGain();
     this.bus.connect(this.master!);
+    this.stage = createStage(ctx, this.bus);
     this.tune = compose(SONGS[this.index]);
     this.next = 0;
     this.start = ctx.currentTime + 0.3;
@@ -100,11 +108,12 @@ export class MusicPlayer {
 
   private pump(): void {
     const ctx = this.ctx!;
-    const tune = this.tune!;
+    const tune = this.tune;
+    if (!tune) return; // the recordings are still on their way
     const now = ctx.currentTime - this.start;
     for (; this.next < tune.notes.length && tune.notes[this.next].at < now + AHEAD; this.next++) {
       const n = tune.notes[this.next];
-      if (n.at >= now - 0.05) playNote(ctx, this.bus!, n, this.start + n.at); // notes whose moment has passed are skipped, not played all at once
+      if (n.at >= now - 0.05) playNote(ctx, this.bank!, this.stage!, n, this.start + n.at); // notes whose moment has passed are skipped, not played all at once
     }
     if (now > tune.seconds) this.skip();
   }

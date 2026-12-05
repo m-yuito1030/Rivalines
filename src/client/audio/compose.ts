@@ -1,14 +1,33 @@
 /** Turns a tune's description (songs.ts) into notes: melody, walking bass, chords and drums. No sound is made here */
-import type { Feel, Song } from './songs';
+import type { Feel, Horn, Song } from './songs';
 
-export type Part = 'lead' | 'piano' | 'bass' | 'ride' | 'hat' | 'kick' | 'rim';
+export type Part = 'lead' | 'section' | 'piano' | 'bass' | 'ride' | 'hat' | 'kick' | 'rim' | 'snare' | 'crash' | 'tom';
+export type Instrument = Horn | 'bari' | 'piano' | 'bass' | 'tom';
+
+/** The notes each instrument is asked to play (MIDI numbers); the recordings in samples/ cover these */
+export const RANGES: Readonly<Record<Instrument, readonly [low: number, high: number]>> = {
+  alto: [54, 87],
+  tenor: [46, 78],
+  bari: [37, 66],
+  trumpet: [55, 87],
+  trombone: [43, 72],
+  piano: [46, 79],
+  bass: [31, 58],
+  tom: [41, 53],
+};
+/** Where each horn is comfortable when it plays the tune alone */
+const SOLO_RANGE: Readonly<Record<Horn, readonly [number, number]>> = { alto: [60, 82], tenor: [52, 74], trumpet: [60, 82], trombone: [48, 69] };
 export interface Note {
   /** Start and length in seconds */
   at: number;
   len: number;
   part: Part;
-  /** MIDI note number (unused for drums) */
+  /** MIDI note number (unused for drums other than the tom-toms) */
   pitch: number;
+  /** Who plays it (drums other than the tom-toms have none) */
+  inst?: Instrument;
+  /** How a horn shades the note: slides up into it, or drops away at its end */
+  shade?: 'scoop' | 'fall';
   /** Loudness 0..1 */
   vel: number;
 }
@@ -200,7 +219,10 @@ interface Placed {
   len: number;
   pitch: number;
   vel: number;
+  inst?: Instrument;
+  shade?: Note['shade'];
 }
+type Hit = Placed & { part: Part };
 
 /** Notes of the melody (or of a solo, when `busy`) over one section, in beats from its start */
 function melody(song: Song, bars: Bar[], seed: number, busy: boolean): Placed[] {
@@ -230,10 +252,10 @@ function melody(song: Song, bars: Bar[], seed: number, busy: boolean): Placed[] 
   return out;
 }
 
-function backing(song: Song, bars: Bar[], seed: number): (Placed & { part: Part })[] {
+function backing(song: Song, bars: Bar[], seed: number): Hit[] {
   const rnd = random(seed);
   const beats = beatsPerBar(song.feel);
-  const out: (Placed & { part: Part })[] = [];
+  const out: Hit[] = [];
   const add = (part: Part, beat: number, len: number, vel: number, pitch = 0) => out.push({ part, beat, len, vel, pitch });
   let bass = 40;
   bars.forEach((bar, i) => {
@@ -320,8 +342,122 @@ function backing(song: Song, bars: Bar[], seed: number): (Placed & { part: Part 
   return out;
 }
 
-/** The same note in the melody's range */
-const register = (pitch: number): number => (pitch > 84 ? register(pitch - 12) : pitch < 60 ? register(pitch + 12) : pitch);
+/** The same note, moved by octaves into the range */
+export const fit = (pitch: number, [low, high]: readonly [number, number]): number =>
+  pitch > high ? fit(pitch - 12, [low, high]) : pitch < low ? fit(pitch + 12, [low, high]) : pitch;
+
+/** The next `count` chord notes (or the ninth) under `top`: how a section of horns shares out a chord */
+function under(chord: Chord, top: number, count: number): number[] {
+  const steps = [...chord.tones, chord.scale[1]];
+  const out: number[] = [];
+  for (let p = top - 2; out.length < count && p > top - 30; p--) if (steps.includes((p - chord.root + 120) % 12) && (out.length === 0 || out[out.length - 1] - p > 1)) out.push(p);
+  return out;
+}
+
+/** A horn playing the tune alone: moved into its comfortable range as a whole phrase, sliding into some of the long notes */
+function solo(inst: Horn, line: Placed[], shift: number, seed: number): Hit[] {
+  const rnd = random(seed);
+  const [low, high] = SOLO_RANGE[inst];
+  const mean = line.reduce((a, n) => a + n.pitch + shift, 0) / (line.length || 1);
+  const move = 12 * Math.round(((low + high) / 2 - mean) / 12);
+  return line.map((n) => ({
+    ...n,
+    part: 'lead',
+    inst,
+    pitch: fit(n.pitch + shift + move, [low, high]),
+    vel: n.vel * (0.92 + rnd() * 0.16),
+    shade: n.len >= 1 && rnd() < 0.45 ? 'scoop' : undefined,
+  }));
+}
+
+/** The big band: the saxes' riff, the brass answering, chords held behind, all following the chords of the bars */
+function band(song: Song, bars: Bar[], home: Bar[], shift: number) {
+  const beats = beatsPerBar(song.feel);
+  const { riff, answer } = song.band!;
+  const chordOf = (list: Bar[], beat: number) => chordAt(list[Math.floor(beat / beats)], beat % beats, beats);
+  const length = bars.length * beats;
+  const saxes = (shout: boolean): Hit[] => {
+    const out: Hit[] = [];
+    for (let at = 0; at < length; at += beats * 2)
+      for (const [b, len, written] of riff) {
+        if (at + b >= length) continue;
+        const key = chordOf(home, at + b);
+        const kept = key.scale.includes((written - key.root + 120) % 12) ? written : closest(key, key.tones, written);
+        const chord = chordOf(bars, at + b);
+        const top = fit(kept + shift, [65, 78]);
+        const voices = [top, ...under(chord, top, 3), top - 12];
+        const insts = ['alto', 'alto', 'tenor', 'tenor', 'bari'] as const;
+        const shade = len >= 1 ? ('scoop' as const) : undefined;
+        voices.forEach((p, v) =>
+          out.push({ part: 'section', inst: insts[v], beat: at + b, len: len * 0.9, pitch: fit(p, RANGES[insts[v]]), vel: (v ? 0.5 : 0.75) * (shout ? 1.15 : 1), shade }),
+        );
+        if (shout) out.push({ part: 'section', inst: 'trumpet', beat: at + b, len: len * 0.85, pitch: fit(top, [67, 82]), vel: 0.8, shade });
+      }
+    return out;
+  };
+  const brass = (loud: number): Hit[] => {
+    const out: Hit[] = [];
+    for (let at = 0; at < length; at += beats * 2)
+      answer.forEach(([b, len], i) => {
+        if (at + b >= length) return;
+        const chord = chordOf(bars, at + b);
+        const high = closest(chord, chord.tones, 76);
+        const low = closest(chord, [chord.tones[1], chord.tones[3]], 62);
+        const shade = i === answer.length - 1 && len >= 0.8 && (at / (beats * 2)) % 2 === 1 ? ('fall' as const) : undefined;
+        for (const [inst, p] of [
+          ['trumpet', high],
+          ['trumpet', under(chord, high, 1)[0]],
+          ['trombone', low],
+          ['trombone', under(chord, low, 1)[0]],
+        ] as const)
+          out.push({ part: 'section', inst, beat: at + b, len, pitch: fit(p, RANGES[inst]), vel: 0.75 * loud, shade });
+        out.push({ part: 'snare', beat: at + b, len: 0.2, pitch: 0, vel: 0.5 * loud });
+      });
+    return out;
+  };
+  /** Soft chords held under a soloist */
+  const pads = (): Hit[] =>
+    bars.flatMap((bar, i) => {
+      const chord = chordAt(bar, 0, beats);
+      return (['alto', 'tenor', 'trombone'] as const).map((inst, v): Hit => ({
+        part: 'section',
+        inst,
+        beat: i * beats,
+        len: beats * 0.95,
+        pitch: fit(closest(chord, [chord.tones[[3, 1, 2][v]]], [67, 62, 55][v]), RANGES[inst]),
+        vel: 0.28,
+      }));
+    });
+  return { saxes, brass, pads };
+}
+
+/** A pattern on the tom-toms: eighth notes with the weight moving between the floor tom and the higher ones */
+function toms(bars: number, beats: number, seed: number, loud: number): Hit[] {
+  const rnd = random(seed);
+  const out: Hit[] = [];
+  const shapes = [
+    [43, 43, 48, 43, 43, 43, 51, 48],
+    [43, 48, 43, 43, 51, 43, 48, 43],
+    [51, 43, 43, 48, 43, 51, 43, 43],
+  ];
+  for (let i = 0; i < bars; i++) {
+    const shape = shapes[Math.floor(rnd() * shapes.length)];
+    shape.slice(0, beats * 2).forEach((pitch, e) => {
+      out.push({ part: 'tom', inst: 'tom', beat: i * beats + e / 2, len: 0.4, pitch, vel: (pitch > 43 ? 0.95 : e % 2 ? 0.4 : 0.65) * loud });
+    });
+    out.push({ part: 'kick', beat: i * beats, len: 0.2, pitch: 0, vel: 0.6 * loud }, { part: 'kick', beat: i * beats + 2, len: 0.2, pitch: 0, vel: 0.5 * loud });
+    for (const b of [1, 3]) out.push({ part: 'hat', beat: i * beats + b, len: 0.1, pitch: 0, vel: 0.5 * loud });
+  }
+  return out;
+}
+
+/** A drum break: the tom-toms alone, growing, with a fill on the snare at the end */
+function drumBreak(bars: number, beats: number, seed: number): Hit[] {
+  const out = toms(bars, beats, seed, 0.9).map((n) => ({ ...n, vel: n.vel * (0.75 + (0.35 * n.beat) / (bars * beats)) }));
+  const last = (bars - 1) * beats;
+  for (let b = 2; b < beats; b += 0.5) out.push({ part: 'snare', beat: last + b, len: 0.2, pitch: 0, vel: 0.35 + b * 0.15 });
+  return out;
+}
 
 /** The whole performance: an introduction, the tune, a solo over the same chords, and the tune again with a final chord */
 export function compose(song: Song): Tune {
@@ -331,31 +467,95 @@ export function compose(song: Song): Tune {
   // Swing: the off-beat comes late (two thirds of the beat)
   const time = (b: number) => (swung && Math.abs((b % 1) - 0.5) < 0.01 ? b + 1 / 6 : b) * beat;
   const notes: Note[] = [];
-  const put = (offset: number, part: Part, p: Placed) => notes.push({ part, at: time(offset + p.beat), len: p.len * beat, pitch: p.pitch ? p.pitch : 0, vel: p.vel });
   let offset = 0;
-  const play = (bars: Bar[], seed: number, lead: Placed[] | null) => {
-    for (const n of backing(song, bars, seed)) put(offset, n.part, n);
-    for (const n of lead ?? []) put(offset, 'lead', { ...n, pitch: register(n.pitch + (song.key > 6 ? song.key - 12 : song.key)) });
-    offset += bars.length * beats;
+  const put = (hits: Hit[]) => {
+    for (const { beat: b, len, pitch, ...rest } of hits) notes.push({ ...rest, at: time(offset + b), len: len * beat, pitch });
   };
+  /** The rhythm section: the pianist and the bass player are on every tune */
+  const rhythm = (bars: Bar[], seed: number): Hit[] =>
+    backing(song, bars, seed).map((n) => (n.part === 'piano' || n.part === 'bass' ? { ...n, inst: n.part, pitch: fit(n.pitch, RANGES[n.part]) } : n));
   // The melody is written against the chords in the key of C, then moved with them
   const home: Song = { ...song, key: 0 };
+  const shift = song.key > 6 ? song.key - 12 : song.key;
   const first = song.form[0];
-  play(barsOf(song, first).slice(-4), song.seed, null);
-  const slow = song.feel === 'ballad';
-  const choruses = slow || song.form.length * barsOf(song, first).length * beats * beat > 55 ? ['head', 'solo'] : ['head', 'solo', 'head'];
-  choruses.forEach((kind, c) =>
-    [...song.form].forEach((s, i) => {
-      const letter = s.charCodeAt(0);
-      // The tune repeats note for note; a solo is new every time
-      const seed = kind === 'head' ? song.seed * 31 + letter : song.seed * 131 + c * 17 + i;
-      play(barsOf(song, s), song.seed * 7 + c * 5 + i, melody(song, barsOf(home, s), seed, kind === 'solo'));
-    }),
-  );
+  const sections = [...song.form];
+  /** The seed of a section's melody: the tune repeats note for note; a solo is new every time */
+  const seedOf = (kind: string, s: string, c: number, i: number) => (kind === 'solo' ? song.seed * 131 + c * 17 + i : song.seed * 31 + s.charCodeAt(0));
+  const length = (s: string) => barsOf(song, s).length * beats;
+
+  if (!song.band) {
+    put(rhythm(barsOf(song, first).slice(-4), song.seed));
+    offset += 4 * beats;
+    const slow = song.feel === 'ballad';
+    const choruses = slow || song.form.length * length(first) * beat > 55 ? ['head', 'solo'] : ['head', 'solo', 'head'];
+    choruses.forEach((kind, c) =>
+      sections.forEach((s, i) => {
+        const inst = song.horns[kind === 'solo' ? 1 : 0];
+        put(rhythm(barsOf(song, s), song.seed * 7 + c * 5 + i));
+        put(solo(inst, melody(song, barsOf(home, s), seedOf(kind, s, c, i), kind === 'solo'), shift, song.seed + i));
+        offset += length(s);
+      }),
+    );
+  } else {
+    const jungle = !!song.band.jungle;
+    const intro = jungle ? 8 : 4;
+    if (jungle) put(drumBreak(intro, beats, song.seed));
+    else {
+      const bars = barsOf(song, first).slice(-intro);
+      put(rhythm(bars, song.seed));
+      put(band(song, bars, barsOf(home, first).slice(-intro), shift).brass(0.85));
+    }
+    offset += intro * beats;
+    const slow = song.bpm < 130;
+    // The last time round, a slow number plays only its second half
+    const choruses: [string, string[]][] = [
+      ['head', sections],
+      ['solo', sections],
+      ['shout', slow ? sections.slice(sections.length / 2) : sections],
+    ];
+    choruses.forEach(([kind, list], c) => {
+      if (kind === 'shout' && jungle) {
+        put(drumBreak(8, beats, song.seed * 3));
+        offset += 8 * beats;
+      }
+      list.forEach((s, i) => {
+        const bars = barsOf(song, s);
+        const b = band(song, bars, barsOf(home, s), shift);
+        const bridge = s !== first;
+        const onToms = jungle && !bridge && kind !== 'solo';
+        put(rhythm(bars, song.seed * 7 + c * 5 + i).filter((n) => !onToms || n.part === 'piano' || n.part === 'bass'));
+        if (onToms) put(toms(bars.length, beats, song.seed + i, kind === 'shout' ? 0.85 : 0.65));
+        if (kind === 'solo' || (kind === 'head' && bridge)) {
+          const inst = song.horns[kind === 'solo' ? 1 : 0];
+          put(solo(inst, melody(song, barsOf(home, s), seedOf(kind, s, c, i), kind === 'solo'), shift, song.seed + i));
+          put(kind === 'head' || bridge ? b.pads() : b.brass(0.6));
+        } else {
+          put(b.saxes(kind === 'shout'));
+          put(b.brass(kind === 'shout' ? 1.15 : 0.9));
+          if (kind === 'shout') put([{ part: 'crash', beat: 0, len: 2, pitch: 0, vel: i ? 0.5 : 0.8 }]);
+        }
+        offset += length(s);
+      });
+    });
+  }
+
   const end = parseChord(song.minor ? 'Cm6' : 'C6', song.key);
-  for (const step of end.tones) put(offset, 'piano', { beat: 0, len: beats, pitch: closest(end, [step], 62), vel: 0.6 });
-  put(offset, 'bass', { beat: 0, len: beats, pitch: closest(end, [0], 38), vel: 0.8 });
-  put(offset, 'ride', { beat: 0, len: beats, pitch: 0, vel: 0.5 });
+  const last: Hit[] = end.tones.map((step) => ({ part: 'piano', inst: 'piano', beat: 0, len: beats, pitch: closest(end, [step], 62), vel: 0.6 }));
+  last.push({ part: 'bass', inst: 'bass', beat: 0, len: beats, pitch: fit(closest(end, [0], 38), RANGES.bass), vel: 0.8 });
+  // The horns that are on this tune hold the final chord
+  const horns: readonly (readonly [Instrument, number, number])[] = song.band
+    ? [
+        ['trumpet', 0, 76],
+        ['trumpet', 1, 72],
+        ['alto', 2, 70],
+        ['tenor', 3, 64],
+        ['trombone', 1, 58],
+        ['bari', 0, 50],
+      ]
+    : [[song.horns[0], 2, SOLO_RANGE[song.horns[0]][0] + 12]];
+  for (const [inst, tone, near] of horns) last.push({ part: 'section', inst, beat: 0, len: beats, pitch: fit(closest(end, [end.tones[tone]], near), RANGES[inst]), vel: 0.65 });
+  last.push({ part: song.band ? 'crash' : 'ride', beat: 0, len: beats, pitch: 0, vel: song.band ? 0.8 : 0.5 });
+  put(last);
   notes.sort((a, b) => a.at - b.at);
   return { notes, seconds: (offset + beats + 2) * beat };
 }
