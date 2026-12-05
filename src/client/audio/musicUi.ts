@@ -21,8 +21,13 @@ export function initMusic(): void {
   toggle.addEventListener('click', () => player.setOn(!player.state.on));
   next.addEventListener('click', () => player.skip());
   volume.addEventListener('input', () => player.setVolume(Number(volume.value)));
-  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => player.unlock(), { capture: true });
-  document.addEventListener('visibilitychange', () => player.setHidden(document.hidden));
+  // A finger counts as a touch of the page only when it is lifted (pointerup, touchend, click), a mouse already when pressed
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) window.addEventListener(type, () => player.unlock(), { capture: true });
+  const looked = () => player.setHidden(document.hidden);
+  document.addEventListener('visibilitychange', looked);
+  // Coming back from another app does not always change the visibility
+  window.addEventListener('pageshow', looked);
+  window.addEventListener('focus', looked);
   onLangChange(show);
   show();
 }
