@@ -13,7 +13,7 @@ import { CONSULT } from './consultTerms';
 import { DEFAULT_BUDGET, STAFF, type StaffBudget, requiredStaff, staffMulOf, staffRatio } from './staff';
 
 /** A company's management (funds, sales, costs, loans, acquisitions). Amounts in yen. */
-export const START_CASH = 30_000_000;
+export const START_CASH = 50_000_000;
 /** Multiplayer: toll for passing one tile of another company's track or road */
 export const TOLL = { rail: 300, road: 80 } as const;
 
