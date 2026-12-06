@@ -312,7 +312,7 @@ export const DE_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} Halte, {length2} Fahrzeuge)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Keine Linien dieser Art. Erstelle zuerst eine im Linienfenster.',
   'ja:車両基地を撤去': 'Depot entfernen',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
     'Hier kaufst du Fahrzeuge (bezahlt aus dem Bargeld; Betriebskosten 0,2 % des Preises pro Tag). Sie teilen die Aufträge (Halte und Bedingungen) der zugewiesenen Linie mit deren anderen Fahrzeugen.',
   'ja:車両を購入': 'Fahrzeug kaufen',
   'ja:車種': 'Modell',
@@ -585,4 +585,16 @@ export const DE_PANELS: Catalog = {
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} Felder · Kosten {cost} · {runways} Start-/Landebahn(en) · {stands} Stellplätze · kleine {small} / mittlere {medium} / große {large} Flugzeuge',
   'ja:🛫 空港({size})を建てる': '🛫 Flughafen ({size}) bauen',
+  'ja:決めない(留置線に置く)': 'Später festlegen (im Abstellgleis parken)',
+  'ja:購入して留置線へ': 'Kaufen und abstellen',
+  'ja:購入して路線へ': 'Kaufen und auf Linie schicken',
+  'ja:路線を選ぶ': 'Linie wählen',
+  'ja:出庫': 'Ausfahren',
+  'ja:留置線(使用 {used}/{all})': 'Abstellgleis ({used}/{all} belegt)',
+  'ja:出庫先': 'Ziel',
+  'ja:車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。': 'Keine Fahrzeuge abgestellt. Mit „Kaufen und abstellen“ erscheinen sie hier.',
+  'ja:留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。':
+    'Das Abstellgleis ist die Strecke vom Depot bis zum Prellbock bzw. Ende der Straße. Verlängere es für mehr Platz.',
+  'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Setze ein Depot an ein Gleis oder eine Straße mit Sackgasse, um Fahrzeuge abzustellen.',
+  'ja:出庫する路線を選んでください': 'Wähle eine Linie für die Ausfahrt.',
 };

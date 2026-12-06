@@ -198,4 +198,13 @@ export const DE_SERVER: Catalog = {
   'ja:道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください': 'Setze es auf eine Straße, ein gerades Gleis oder einen Flughafen-Hangar (oder das Terminal).',
   'ja:空港の大きさに対して、この機体は大きすぎます(小さい空港は小型機、中くらいの空港は中型機まで。大きい空港とハブはすべて)':
     'Dieses Flugzeug ist zu groß für den Flughafen: Kleine Flughäfen nehmen nur kleine Flugzeuge, mittlere bis zu mittleren; große Flughäfen und Hubs nehmen alle.',
+  'ja:{name}を購入し、留置線に入れました({price})': '{name} gekauft und im Abstellgleis abgestellt ({price})',
+  'ja:出庫できません: {reason}': 'Ausfahrt nicht möglich: {reason}',
+  'ja:{name}へ出庫しました。路線のオーダーで運行します': 'Auf {name} ausgefahren. Es fährt nach den Aufträgen der Linie.',
+  'ja:車両基地と車種の種類が一致しません': 'Depot und Fahrzeugmodell sind von verschiedener Art.',
+  'ja:この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください': 'Dieses Depot hat kein Abstellgleis. Setze es an ein Gleis oder eine Straße mit Sackgasse.',
+  'ja:留置線がいっぱいです。線路・道路を延ばすか、車両を路線へ出してください': 'Das Abstellgleis ist voll. Verlängere Gleis oder Straße oder schicke ein Fahrzeug auf eine Linie.',
+  'ja:車両基地・車両・路線のいずれかがありません': 'Depot, Fahrzeug oder Linie nicht gefunden.',
+  'ja:この車両基地には留置線がありません': 'Dieses Depot hat kein Abstellgleis.',
+  'ja:路線に停留所が2つ以上必要です': 'Die Linie braucht mindestens zwei Haltestellen.',
 };

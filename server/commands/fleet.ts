@@ -48,6 +48,47 @@ export function buyVehicle(cmd: Extract<Cmd, { t: 'buyVehicle' }>, ctx: CommandC
   return { ok: true, id: res.vehicle.id, msg: tr('{name}を購入しました({price})。路線のオーダーで運行します', { name: m.name, price: yen(price) }) };
 }
 
+/** buyStock: buy a vehicle into the depot's siding */
+export function buyStock(cmd: Extract<Cmd, { t: 'buyStock' }>, ctx: CommandContext): CmdResult {
+  const tr = ctx.tr;
+  const { t, co, who } = ctx;
+  const depot = t.depots.get(cmd.depotId);
+  if (!depot) return fail(tr('車両基地がありません'));
+  if (depot.owner && depot.owner !== who) return fail(tr('他社の車両基地は使えません'));
+  const m = modelOf(cmd.modelId);
+  const cars = m.mode === 'rail' ? clampCars(m, cmd.cars) : 1;
+  const price = vehiclePrice(m, cars);
+  if (!co.afford(price)) return fail(tr('資金が足りません(車両 {price} / 現金 {co})。経営画面(F)で融資を受けられます', { price: yen(price), co: yen(co.cash) }));
+  const res = t.buyToStock(depot.id, m.id, cars);
+  if (!res.stock) return fail(tr('購入できません: {reason}', { reason: tr(res.reason ?? '') }));
+  co.spend('vehicle', price);
+  return { ok: true, id: res.stock.id, msg: tr('{name}を購入し、留置線に入れました({price})', { name: m.name, price: yen(price) }) };
+}
+
+/** assignStock: send a parked vehicle out onto one of the company's routes */
+export function assignStock(cmd: Extract<Cmd, { t: 'assignStock' }>, ctx: CommandContext): CmdResult {
+  const tr = ctx.tr;
+  const { sim, t, who, mine } = ctx;
+  const depot = t.depots.get(cmd.depotId);
+  if (!depot || (depot.owner && depot.owner !== who)) return fail(tr('自社の車両基地ではありません'));
+  const r = t.routes.get(cmd.routeId);
+  if (!mine(r)) return fail(tr('自社の路線ではありません'));
+  const res = t.assignStock(depot.id, cmd.stockId, r.id, sim.tick);
+  if (!res.vehicle) return fail(tr('出庫できません: {reason}', { reason: tr(res.reason ?? '') }));
+  return { ok: true, id: res.vehicle.id, msg: tr('{name}へ出庫しました。路線のオーダーで運行します', { name: r.name }) };
+}
+
+/** Vehicles still parked in a depot that is being removed: pay their price back to the company */
+export function refundStock(depot: { stock?: { modelId: string; cars: number }[] }, ctx: CommandContext): number {
+  let sum = 0;
+  for (const sv of depot.stock ?? []) {
+    const m = modelOf(sv.modelId);
+    sum += vehiclePrice(m, m.mode === 'rail' ? sv.cars : 1);
+  }
+  if (sum > 0) ctx.co.earn('sale', sum);
+  return sum;
+}
+
 /** vehPlan */
 export function vehPlan(cmd: Extract<Cmd, { t: 'vehPlan' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;

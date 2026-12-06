@@ -305,7 +305,7 @@ export const EN_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} stops, {length2} vehicles)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'No routes of this type. Create one in the route panel first.',
   'ja:車両基地を撤去': 'Remove depot',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
     "Buy vehicles here (paid from cash; running cost is 0.2% of the price per day). They share the assigned route's orders (stops and conditions) with its other vehicles.",
   'ja:車両を購入': 'Buy vehicle',
   'ja:車種': 'Model',
@@ -576,4 +576,16 @@ export const EN_PANELS: Catalog = {
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} tiles · cost {cost} · {runways} runway(s) · {stands} stands · small {small} / medium {medium} / large {large} aircraft',
   'ja:🛫 空港({size})を建てる': '🛫 Build an airport ({size})',
+  'ja:決めない(留置線に置く)': 'Decide later (park in the siding)',
+  'ja:購入して留置線へ': 'Buy and park in siding',
+  'ja:購入して路線へ': 'Buy and send to route',
+  'ja:路線を選ぶ': 'Choose a route',
+  'ja:出庫': 'Send out',
+  'ja:留置線(使用 {used}/{all})': 'Siding ({used}/{all} used)',
+  'ja:出庫先': 'Send to',
+  'ja:車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。': 'No vehicles parked. Buy one with "Buy and park in siding" and it will wait here.',
+  'ja:留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。':
+    'The siding is the track or road from the depot to its dead end. Extend it to park more vehicles.',
+  'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Place a depot on a dead-end track or road to keep vehicles parked in a siding.',
+  'ja:出庫する路線を選んでください': 'Choose a route to send the vehicle to.',
 };

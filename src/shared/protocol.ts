@@ -69,6 +69,9 @@ export type Cmd =
   | { t: 'orderSet'; routeId: number; index: number; patch: Record<string, unknown> }
   | { t: 'rename'; kind: 'stop' | 'depot' | 'facility'; id: number; name: string }
   | { t: 'buyVehicle'; depotId?: number; routeId: number; modelId: string; cars: number }
+  /** Buy a vehicle into a depot's siding (no route yet) / send a parked vehicle out onto a route */
+  | { t: 'buyStock'; depotId: number; modelId: string; cars: number }
+  | { t: 'assignStock'; depotId: number; stockId: number; routeId: number }
   | { t: 'gift'; to: number; amount: number }
   /** Stop permissions: per station (stopAllow) / company-wide (companyAllow). Only the owner can set them */
   | { t: 'stopAllow'; stopId: number; who: number; allow: boolean }

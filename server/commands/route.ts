@@ -1,6 +1,7 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { MAX_ORDERS_PER_ROUTE, MAX_ROUTES_PER_PLAYER, MINT, clampName, fail } from './util';
+import { refundStock } from './fleet';
 import { clampCars, modelOf } from '../../src/shared/data/models';
 import { TX_METHODS } from '../../src/shared/protocol';
 import { clampFareMul } from '../../src/shared/sim/network/fares';
@@ -67,6 +68,7 @@ export function tx(cmd: Extract<Cmd, { t: 'tx' }>, ctx: CommandContext): CmdResu
     case 'removeDepot': {
       const d = t.depots.get(a[0]);
       if (!d || d.owner !== who) return fail(tr('自社の車両基地ではありません'));
+      refundStock(d, ctx);
       t.removeDepot(a[0]);
       return { ok: true };
     }

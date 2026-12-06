@@ -204,4 +204,13 @@ export const EN_SERVER: Catalog = {
   'ja:道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください': 'Place it on a road, a straight track, or an airport hangar (or terminal).',
   'ja:空港の大きさに対して、この機体は大きすぎます(小さい空港は小型機、中くらいの空港は中型機まで。大きい空港とハブはすべて)':
     'This aircraft is too big for the airport: small airports take small aircraft, medium ones up to medium; large airports and hubs take all.',
+  'ja:{name}を購入し、留置線に入れました({price})': 'Bought {name} and parked it in the siding ({price})',
+  'ja:出庫できません: {reason}': 'Cannot send out: {reason}',
+  'ja:{name}へ出庫しました。路線のオーダーで運行します': "Sent out onto {name}. It runs on the route's orders.",
+  'ja:車両基地と車種の種類が一致しません': 'The depot and the vehicle model are of different kinds.',
+  'ja:この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください': 'This depot has no siding. Place it on a dead-end track or road.',
+  'ja:留置線がいっぱいです。線路・道路を延ばすか、車両を路線へ出してください': 'The siding is full. Extend the track or road, or send a vehicle out onto a route.',
+  'ja:車両基地・車両・路線のいずれかがありません': 'The depot, vehicle, or route could not be found.',
+  'ja:この車両基地には留置線がありません': 'This depot has no siding.',
+  'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
 };

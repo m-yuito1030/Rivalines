@@ -178,6 +178,15 @@ export interface Depot {
   y: number;
   name: string;
   owner?: number;
+  /** Vehicles bought and parked in the depot's siding (not on any route yet). Only depots with a siding hold stock */
+  stock?: StockVehicle[];
+}
+
+/** A vehicle parked in a depot: it has no route yet (it becomes a real Vehicle when assigned to one) */
+export interface StockVehicle {
+  id: number;
+  modelId: string;
+  cars: number;
 }
 
 export interface Departure {

@@ -311,7 +311,7 @@ export const FR_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} arrêts, {length2} véhicules)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': "Aucune ligne de ce type. Créez-en d'abord une dans le panneau des lignes.",
   'ja:車両基地を撤去': 'Supprimer le dépôt',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
     "Achetez ici des véhicules (payés sur la trésorerie ; coût d'exploitation de 0,2 % du prix par jour). Ils partagent les ordres (arrêts et conditions) de la ligne affectée avec ses autres véhicules.",
   'ja:車両を購入': 'Acheter un véhicule',
   'ja:車種': 'Modèle',
@@ -585,4 +585,16 @@ export const FR_PANELS: Catalog = {
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} cases · coût {cost} · {runways} piste(s) · {stands} postes de stationnement · petits {small} / moyens {medium} / gros {large} appareils',
   'ja:🛫 空港({size})を建てる': '🛫 Construire un aéroport ({size})',
+  'ja:決めない(留置線に置く)': 'Décider plus tard (garer sur la voie de remisage)',
+  'ja:購入して留置線へ': 'Acheter et garer',
+  'ja:購入して路線へ': 'Acheter et envoyer sur la ligne',
+  'ja:路線を選ぶ': 'Choisir une ligne',
+  'ja:出庫': 'Sortir',
+  'ja:留置線(使用 {used}/{all})': 'Voie de remisage ({used}/{all} utilisées)',
+  'ja:出庫先': 'Destination',
+  'ja:車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。': 'Aucun véhicule garé. Achetez avec « Acheter et garer » : il attendra ici.',
+  'ja:留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。':
+    'La voie de remisage va du dépôt jusqu’au cul-de-sac. Allongez-la pour garer plus de véhicules.',
+  'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Placez un dépôt au bout d’une voie ou d’une route en cul-de-sac pour garer des véhicules.',
+  'ja:出庫する路線を選んでください': 'Choisissez une ligne pour la sortie.',
 };
