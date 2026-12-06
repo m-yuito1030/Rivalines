@@ -157,7 +157,8 @@ export const EN_UI: Catalog = {
   'ui.tool.subway.title':
     'Lay subway track Pick the depth (1-4) at the start and the end, then drag on the ground. Drag at about 45 degrees to lay it diagonally. The track slopes between two different depths. While a subway tool is selected, the underground is shown and the surface is dimmed.',
   'ui.tool.substation': '🚇 Station',
-  'ui.tool.substation.title': 'Subway station Click on a straight subway track to place a station. Place two or more, then link them with a route in the Routes panel.',
+  'ui.tool.substation.title':
+    'Subway station Set the platform tracks, length and design like a surface station, then click to place it. Tiles without subway track are dug at the chosen depth. Place two or more, then link them with a route in the Routes panel.',
   'ui.tool.subdepot': '🚇 Depot',
   'ui.tool.subdepot.title': 'Subway depot Click on a subway track to place it. Then buy trains with "+ vehicle" in the Routes panel.',
   'ui.tool.portal': '🚇 Portal',
@@ -196,6 +197,7 @@ export const EN_UI: Catalog = {
   'ui.stationOpts.t5': 'tiles',
   'ui.stationOpts.t6': 'Design',
   'ui.optRand.title': 'Random',
+  'ui.stationOpts.depth': 'Depth',
   'ui.stationOpts.t7': 'Direction',
   'ui.optAxis.t1': 'East–West',
   'ui.optAxis.t2': 'North–South',

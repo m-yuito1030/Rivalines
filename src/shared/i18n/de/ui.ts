@@ -159,7 +159,7 @@ export const DE_UI: Catalog = {
     'U-Bahn-Gleis bauen Wähle die Tiefe (1–4) am Anfang und am Ende und ziehe dann über den Boden. Bei etwa 45 Grad wird das Gleis diagonal gebaut. Zwischen zwei verschiedenen Tiefen steigt oder fällt es sanft. Solange ein U-Bahn-Werkzeug gewählt ist, siehst du den Untergrund und die Oberfläche ist abgedunkelt.',
   'ui.tool.substation': '🚇 Bahnhof',
   'ui.tool.substation.title':
-    'U-Bahn-Bahnhof Klicke auf ein gerades U-Bahn-Gleis, um einen Bahnhof zu setzen. Setze zwei oder mehr und verbinde sie im Linienfenster mit einer Linie.',
+    'U-Bahn-Bahnhof Stelle Gleise, Länge und Aussehen wie bei einem oberirdischen Bahnhof ein und klicke zum Setzen. Felder ohne U-Bahn-Gleis werden in der gewählten Tiefe gegraben. Setze zwei oder mehr und verbinde sie mit einer Linie.',
   'ui.tool.subdepot': '🚇 Depot',
   'ui.tool.subdepot.title': 'U-Bahn-Depot Klicke auf ein U-Bahn-Gleis, um es zu setzen. Kaufe danach Züge mit „+ Fahrzeug“ im Linienfenster.',
   'ui.tool.portal': '🚇 Portal',
@@ -199,6 +199,7 @@ export const DE_UI: Catalog = {
   'ui.stationOpts.t5': 'Felder',
   'ui.stationOpts.t6': 'Design',
   'ui.optRand.title': 'Zufall',
+  'ui.stationOpts.depth': 'Tiefe',
   'ui.stationOpts.t7': 'Richtung',
   'ui.optAxis.t1': 'Ost–West',
   'ui.optAxis.t2': 'Nord–Süd',

@@ -111,6 +111,11 @@ export const EN_SERVER: Catalog = {
     'A subway station goes on subway track. First lay track with "🚇 Subway" > "Lay track".',
   'ja:駅は、まっすぐな線路の上に置きます(曲がり角・分かれ道・斜めの所には置けません)': 'A station goes on straight track (not on a curve, a junction, or a diagonal).',
   'ja:地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': 'Subway station {name} placed ({cost}). Place two or more, then link them with a route.',
+  'ja:地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます':
+    'Subway station {name} placed ({tracks} tracks, platform length {len}, depth {depth}, {cost}). Connect the subway track at both ends yourself.',
+  'ja:地上の線路と同じ場所には造れません': 'Cannot be built where there is surface rail.',
+  'ja:地下鉄の線路が、駅の向きにまっすぐではありません': "The subway track there is not straight along the station's direction.",
+  'ja:地下鉄の深さがそろっていません': 'The subway track there is not all at one depth.',
   'ja:マップの外です': 'That is outside the map.',
   'ja:橋・トンネルの上には置けません': 'You cannot place it on a bridge or tunnel.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください': 'A bus stop goes on a road. Lay a road first, or click on a road.',
