@@ -1,6 +1,6 @@
 import { type Container, Text } from 'pixi.js';
 import { Camera } from '../render/camera';
-import { onLangChange, tr } from '../i18n';
+import { onLangChange } from '../i18n';
 import type { Mode } from '../../shared/data/models';
 import type { Transit } from '../../shared/sim/network/transit';
 import type { GameMap } from '../../shared/world/gameMap';
@@ -23,7 +23,7 @@ export class StopLabels {
     private layer: Container,
     private transit: Transit,
     private map: GameMap,
-    private button: HTMLElement,
+    private box: HTMLInputElement,
     /** Whether the underground view is on: then only the names of underground stops are shown (and in the normal view, none of them) */
     private underground: () => boolean = () => false,
     /** While a rail route is being made, the names of all stops are shown */
@@ -32,7 +32,7 @@ export class StopLabels {
     this.on = localStorage.getItem(KEY) !== '0';
     this.sync();
     onLangChange(() => this.sync());
-    button.addEventListener('click', () => this.toggle());
+    box.addEventListener('change', () => this.toggle());
   }
 
   get visible(): boolean {
@@ -46,8 +46,7 @@ export class StopLabels {
   }
 
   private sync(): void {
-    this.button.classList.toggle('on', this.on);
-    this.button.textContent = this.on ? tr('🚏 駅名を隠す') : tr('🚏 駅名を表示');
+    this.box.checked = this.on;
     if (!this.on) for (const t of this.texts.values()) t.visible = false;
   }
 

@@ -1,6 +1,7 @@
 import { BASE } from '../connection/net';
 import { $, esc } from '../app/dom';
 import { tr } from '../i18n';
+import type { Sheet } from '../app/sheet';
 
 const SEEN_KEY = 'rivalines-news-seen';
 const REFRESH_MS = 10 * 60 * 1000;
@@ -12,13 +13,13 @@ interface Item {
   body: string;
 }
 
-/** The menu's "Announcements". Lists what the operators have posted. If there is one not yet seen, a red dot appears on the menu */
+/** The news window's "Announcements". Lists what the operators have posted. If there is one not yet seen, a red dot appears on the menu button and on its news entry */
 export class NewsPanel {
   private items: Item[] = [];
 
-  constructor() {
+  constructor(private readonly sheet: Sheet) {
     $('newsTitle').textContent = tr('📢 お知らせ');
-    $('menuBtn').addEventListener('click', () => {
+    sheet.onOpen(() => {
       this.render();
       this.markSeen();
       void this.refresh();
@@ -39,7 +40,7 @@ export class NewsPanel {
       if (!j.list) return;
       this.items = j.list;
       this.render();
-      if (!$('menu').hidden) this.markSeen();
+      if (this.sheet.isOpen) this.markSeen();
       document.dispatchEvent(new CustomEvent('rivalines:unread'));
     } catch {
       /* failing to fetch does not affect the game */

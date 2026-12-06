@@ -7,6 +7,8 @@ import iPlay from 'lucide-static/icons/play.svg?raw';
 import iPause from 'lucide-static/icons/pause.svg?raw';
 import iSkipBack from 'lucide-static/icons/skip-back.svg?raw';
 import iShuffle from 'lucide-static/icons/shuffle.svg?raw';
+import iNewspaper from 'lucide-static/icons/newspaper.svg?raw';
+import iUsers from 'lucide-static/icons/users.svg?raw';
 import iArrowDown from 'lucide-static/icons/arrow-down.svg?raw';
 import iArrowLeftRight from 'lucide-static/icons/arrow-left-right.svg?raw';
 import iArrowRight from 'lucide-static/icons/arrow-right.svg?raw';
@@ -146,6 +148,8 @@ export const ICONS: Readonly<Record<string, string>> = {
   '❓': iCircleQuestionMark,
   '📖': iBookOpen,
   '⚙': iSettings,
+  '📰': iNewspaper,
+  '👥': iUsers,
   '💬': iMessageCircle,
   '📋': iClipboardList,
   '💴': iBanknote,
