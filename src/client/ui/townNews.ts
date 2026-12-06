@@ -1,5 +1,6 @@
 import { $, esc } from '../app/dom';
 import { tr } from '../i18n';
+import type { Sheet } from '../app/sheet';
 import { calendarOf } from '../../shared/sim/world/calendar';
 import { DAY_TICKS, START_TOD } from '../../shared/sim/network/types';
 import type { TownNews } from '../../shared/world/districts';
@@ -27,13 +28,16 @@ export function newsText(n: TownNews): string {
   }
 }
 
-/** The menu's "Town news": what the towns are planning, rebuilding, and finishing. Newest first */
+/** The news window's "Town news": what the towns are planning, rebuilding, and finishing. Newest first */
 export class TownNewsPanel {
   private lastId = -1;
 
-  constructor(private readonly items: () => TownNews[]) {
+  constructor(
+    private readonly items: () => TownNews[],
+    sheet: Sheet,
+  ) {
     $('townNewsTitle').textContent = tr('🏙 街のニュース');
-    $('menuBtn').addEventListener('click', () => this.update());
+    sheet.onOpen(() => this.update());
     this.update();
   }
 

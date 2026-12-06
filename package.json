@@ -1,6 +1,6 @@
 {
   "name": "rivalines",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/ws": "^8.5.12",
+    "lucide-static": "^1.88.0",
     "prettier": "^3.10.1",
     "tsx": "^4.19.0",
     "typescript": "^7.0.2",

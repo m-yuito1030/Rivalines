@@ -3,6 +3,21 @@ import type { Catalog } from '../locale';
 /** 画面のプログラムが出す文の英訳(キーは `ja:` + 日本語の文) */
 export const EN_CLIENT: Catalog = {
   // ログイン・接続
+  'ja:⏭ 次の曲': '⏭ Next tune',
+  'ja:🎵 音楽': '🎵 Music',
+  'ja:⏮ 前の曲': '⏮ Previous',
+  'ja:▶ 再生': '▶ Play',
+  'ja:⏸ 一時停止': '⏸ Pause',
+  'ja:🔀 シャッフル': '🔀 Shuffle',
+  'ja:音量': 'Volume',
+  'ja:すべての曲': 'All tunes',
+  'ja:ビッグバンド': 'Big band',
+  'ja:少人数の編成': 'Small group',
+  'ja:スウィング': 'Swing',
+  'ja:ブルース': 'Blues',
+  'ja:バラード': 'Ballad',
+  'ja:ボサノバ': 'Bossa nova',
+  'ja:ワルツ': 'Waltz',
   'ja:サーバーに接続中…': 'Connecting to the server...',
   'ja:ワールドを受信中…': 'Receiving the world...',
   'ja:失敗しました': 'Failed.',

@@ -1,7 +1,7 @@
 import { FrontOverlay } from './frontOverlay';
 import { StationSprites, stationSpritesReady } from './stationSprites';
 import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
-import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP } from '../../shared/sim/network/transit';
+import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP, trainLen } from '../../shared/sim/network/transit';
 import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
@@ -670,6 +670,7 @@ export class TransitLayer {
       else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);
     }
+    this.drawParked(m, inView);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
   }
@@ -767,6 +768,15 @@ export class TransitLayer {
     if (!inView(this.wx(pts[0][0] + 0.5, pts[0][1] + 0.5), this.wy(pts[0][0] + 0.5, pts[0][1] + 0.5, 0))) return;
     const cars = v.cars ?? model.defaultCars;
     const centers: [number, number][] = pts.map(([x, y]) => [x + 0.5, y + 0.5]);
+    this.drawCars(model, cars, centers, m, inView);
+    if (v.stuck > 20) {
+      const h = centers[0];
+      this.putStuck(h[0], h[1], m.surfaceLevel(Math.floor(h[0]), Math.floor(h[1])));
+    }
+  }
+
+  /** Draw the cars of a train along a polyline of tile centres (head first) */
+  private drawCars(model: import('../../shared/data/models').VehicleModel, cars: number, centers: [number, number][], m: GameMap, inView: (x: number, y: number) => boolean): void {
     for (let k = 0; k < cars; k++) {
       const p = this.pointAt(centers, (k + 0.5) * CAR_LEN);
       const tx = Math.floor(p.x);
@@ -785,10 +795,70 @@ export class TransitLayer {
         this.putTex(fr, p.x, p.y, lvl, 0, 0, fr.sc);
       } else this.put(`c|${model.id}|${role}|${di}`, () => this.drawCarAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model, role), p.x, p.y, lvl);
     }
-    if (v.stuck > 20) {
-      const h = centers[0];
-      this.putStuck(h[0], h[1], m.surfaceLevel(Math.floor(h[0]), Math.floor(h[1])));
+  }
+
+  /** The siding of a depot (cached for a second: it is found by walking the map) */
+  private yardCache = new Map<number, { at: number; ver: number; yard: number[] | null }>();
+  private yardFor(d: import('../../shared/sim/network/transit').Depot): number[] | null {
+    const now = performance.now();
+    const c = this.yardCache.get(d.id);
+    if (c && c.ver === this.transit.version && now - c.at < 1000) return c.yard;
+    const yard = this.transit.yardOf(d);
+    this.yardCache.set(d.id, { at: now, ver: this.transit.version, yard });
+    return yard;
+  }
+
+  /** Vehicles parked in depot sidings: buses two to a tile, trains end to end, all nose-out toward the exit */
+  private drawParked(m: GameMap, inView: (x: number, y: number) => boolean): void {
+    const s = m.size;
+    for (const d of this.transit.depots.values()) {
+      if (!d.stock?.length) continue;
+      if (!this.showAll && this.isUnder(d.idx) !== this.underground) continue;
+      const yard = this.yardFor(d);
+      if (!yard) continue;
+      const c = yard.map((i): [number, number] => [(i % s) + 0.5, Math.floor(i / s) + 0.5]);
+      const n = yard.length;
+      // Unit vector pointing out of the siding at tile t (toward the exit)
+      const outAt = (t: number): [number, number] => {
+        const a = c[Math.max(0, t - 1)];
+        const b = c[Math.min(n - 1, t)];
+        const l = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        return t === 0 || l === 0 ? (n > 1 ? this.unit(c[1], c[0]) : [1, 0]) : [(a[0] - b[0]) / l, (a[1] - b[1]) / l];
+      };
+      let used = 0;
+      d.stock.forEach((sv, j) => {
+        const model = modelOf(sv.modelId);
+        if (d.kind === 'rail') {
+          const len = trainLen(sv.cars);
+          const head = n - used - len;
+          used += len;
+          if (head < 0) return;
+          this.drawCars(model, sv.cars, c.slice(head, head + len), m, inView);
+          return;
+        }
+        const t = n - 1 - Math.floor(j / 2);
+        if (t < 0) return;
+        const [dx, dy] = outAt(t);
+        const along = j % 2 === 0 ? -0.25 : 0.25;
+        const cu = c[t][0] + dx * along + dy * 0.2;
+        const cv = c[t][1] + dy * along - dx * 0.2;
+        if (!inView(this.wx(cu, cv), this.wy(cu, cv, 0))) return;
+        const tx = Math.floor(cu);
+        const ty = Math.floor(cv);
+        const lvl = m.smoothLevel(tx, ty, cu - tx, cv - ty);
+        const di = dirIndex(dx, dy);
+        const fr = vehicleFrame('bus', model.sprite ?? 0, di);
+        if (fr) {
+          this.put(`sh|bus|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], BUS_SCALE * 1.05, BUS_SCALE * 0.3), cu, cv, lvl, -2);
+          this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE);
+        } else this.put(`b|p|${model.body}|${di}`, () => this.drawBusAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model.body), cu, cv, lvl);
+      });
     }
+  }
+
+  private unit(a: [number, number], b: [number, number]): [number, number] {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   }
 
   private drawPlane(v: import('../../shared/sim/network/transit').Vehicle, m: GameMap, inView: (x: number, y: number) => boolean): void {

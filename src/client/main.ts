@@ -1,4 +1,7 @@
 import { StopLabels } from './app/stopLabels';
+import { initMusic } from './audio/musicUi';
+import { startIcons } from './ui/icons';
+import './ui/icons.css';
 import { $, isTouch } from './app/dom';
 import { initAuth } from './app/auth';
 import { initI18n, locale, onLangChange, tr } from './i18n';
@@ -12,7 +15,9 @@ import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
 import { Toolbar } from './app/toolbar';
-import { PlayerMenu } from './app/playerMenu';
+import { SettingsMenu } from './app/settingsMenu';
+import { PlayersWindow } from './app/playersWindow';
+import { Sheet } from './app/sheet';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
 import { BASE, net } from './connection/net';
@@ -60,6 +65,8 @@ import { placeAirport } from '../shared/world/airports';
 import type { GameMap } from '../shared/world/gameMap';
 
 initI18n();
+startIcons(document.body);
+initMusic();
 initAuth(startGame);
 
 /** Multiply color by time of day (0-24): blue and dark at night, warm at dawn and dusk */
@@ -233,20 +240,18 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const plan: { id: number; at: number; ver: number; drawn: string; data: { legs: number[][]; stops: number[] } | null } = { id: -1, at: 0, ver: 0, drawn: '', data: null };
   let showMap = localStorage.getItem('simulator-minimap') !== '0';
   const mapEl = $('minimap');
-  const mapBtn = $('mapBtn');
+  const mapBtn = $<HTMLInputElement>('optMinimap');
   const applyMap = () => {
     mapEl.style.display = showMap ? '' : 'none';
-    mapBtn.classList.toggle('on', showMap);
-    mapBtn.textContent = showMap ? tr('🗺 マップを隠す (M)') : tr('🗺 マップを表示 (M)');
+    mapBtn.checked = showMap;
   };
   applyMap();
-  onLangChange(applyMap);
   const toggleMap = () => {
     showMap = !showMap;
     localStorage.setItem('simulator-minimap', showMap ? '1' : '0');
     applyMap();
   };
-  mapBtn.addEventListener('click', toggleMap);
+  mapBtn.addEventListener('change', toggleMap);
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) toggleMap();
   });
@@ -404,7 +409,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     labels,
     transit,
     map,
-    $('stopNameBtn'),
+    $<HTMLInputElement>('optStopNames'),
     () => underground.active,
     () => transitLayer.showAll,
   );
@@ -616,7 +621,11 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     if (on) document.body.classList.add('panning');
     else panTimer = window.setTimeout(() => document.body.classList.remove('panning'), 250);
   };
-  const windows: { isOpen: boolean; open(): void; close(): void }[] = [statsPanel, finPanel, rankPanel, diaPanel];
+  // Settings, the player list and the news are windows that open from the menu
+  const settingsSheet = new Sheet($('menu'), $('menuBtn'), $('menuX'));
+  const playersSheet = new Sheet($('players-modal'), $('playersBtn'), $('playersX'));
+  const newsSheet = new Sheet($('news-modal'), $('newsBtn'), $('newsX'));
+  const windows: { isOpen: boolean; open(): void; close(): void }[] = [statsPanel, finPanel, rankPanel, diaPanel, settingsSheet, playersSheet, newsSheet];
   const listWin = {
     get isOpen() {
       return listPanel.isOpen;
@@ -628,7 +637,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   if (isTouch) windows.push(routesWin, infoWin);
   const closeWindows = (except?: unknown) => {
     for (const w of windows) if (w !== except && w.isOpen) w.close();
-    if (except !== 'menu') playerMenu.close();
   };
   for (const w of windows) {
     if (w === infoWin) continue;
@@ -654,8 +662,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (m) => tools.onMessage?.(m),
     () => isTouch && closeWindows(),
   );
-  const newsPanel = new NewsPanel();
-  const townNews = new TownNewsPanel(() => mirror.news);
+  const newsPanel = new NewsPanel(newsSheet);
+  const townNews = new TownNewsPanel(() => mirror.news, newsSheet);
   window.setInterval(() => townNews.update(), 2000);
   // The first-steps card for a company that has no bus running yet, and the menu entries that bring it (and the manual) back
   const openManual = () => window.open(document.querySelector<HTMLAnchorElement>('a[data-legal=manual]')!.href, '_blank', 'noopener');
@@ -671,11 +679,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
   const showDots = () => {
     const news = newsPanel.hasUnread;
-    $('menuBtn').classList.toggle('unread', news);
+    $('newsBtn').classList.toggle('unread', news);
     document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news || chatPanel.hasUnread);
   };
   document.addEventListener('rivalines:unread', showDots);
-  const playerMenu = new PlayerMenu({ transit, players: () => mirror.players, notify: (m) => tools.onMessage?.(m), beforeOpen: () => closeWindows('menu') });
+  new SettingsMenu({ players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: settingsSheet });
+  new PlayersWindow({ transit, players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: playersSheet });
 
   $('verLine').textContent = `Rivalines v${__APP_VERSION__}`;
   // When playing in a world other than production (the next version), show a prominent mark on screen (because the data may be wiped)

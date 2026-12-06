@@ -51,10 +51,13 @@ export class DiagramPanel extends ModalPanel {
         <label><input type="radio" name="dmode" value="node"> ${tr('🕒 駅の時刻を動かす')}</label>
       </div>
       <div class="drow">
-        <button data-d="auto" title="${tr('走行時間から時刻表(各駅の発車時刻と周期)を作る')}">${tr('時刻表を自動作成')}</button>
-        <label>${tr('間隔')} <input data-d="interval" type="number" min="1" max="720" value="30" style="width:4em">${tr('分')}</label>
+        <label>${tr('運行間隔')} <input data-d="interval" type="number" min="1" max="720" value="30" style="width:4em">${tr('分')}</label>
         <label>${tr('始発')} <input data-d="first" type="time" value="06:00"></label>
-        <button data-d="bulk" title="${tr('時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます')}">${tr('運行本数を一括設定')}</button>
+        <button data-d="bulk" title="${tr('時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します')}">${tr('この間隔で走らせる')}</button>
+      </div>
+      <details class="dmore"><summary>${tr('くわしい設定')}</summary>
+      <div class="drow">
+        <button data-d="auto" title="${tr('走行時間から時刻表(各駅の発車時刻と周期)を作る')}">${tr('時刻表を自動作成')}</button>
         <button data-d="rev" title="${tr('この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)')}">${tr('↔ 逆向きに複製')}</button>
         <label>${tr('ずらし')} <input data-d="shift" type="number" value="30" style="width:4em">${tr('分')}</label>
         <label>${tr('種別')} <select data-d="rank">${RANKS.slice(1)
@@ -63,6 +66,7 @@ export class DiagramPanel extends ModalPanel {
         <button data-d="rankcopy" title="${tr('この路線を元に、通過駅を自動で選んだ種別の路線を作る(元の路線は変わらない。時刻表は走行時間から組み直す)')}">${tr('🚄 種別の路線を作る')}</button>
         <button data-d="shiftcopy" title="${tr('時刻表を指定の分だけずらして複製')}">${tr('⏱ ずらして複製')}</button>
       </div>
+      </details>
       <canvas data-d="cv" style="width:100%;height:340px;background:#0b1420;border-radius:8px;touch-action:none"></canvas>
       <div class="muted" data-d="info"></div>
       <h3>${tr('待避の提案')}</h3>
@@ -238,7 +242,7 @@ export class DiagramPanel extends ModalPanel {
     if (!timed) {
       g.fillStyle = '#ffcc66';
       g.textAlign = 'left';
-      g.fillText(tr('この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます'), left, top + h / 2);
+      g.fillText(tr('この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます'), left, top + h / 2);
     }
     // Also draw faintly the company's other routes (with timetables) that pass two or more of the same stations
     const others = this.myRoutes().filter((r) => r.id !== sel.id && r.orders.some((o) => o.kind === 'timed') && r.orders.filter((o) => rows.includes(o.stopId)).length >= 2);

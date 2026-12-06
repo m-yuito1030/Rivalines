@@ -119,23 +119,39 @@
         <div class="group">
           <div class="dd">
             <button class="ddbtn" type="button" data-def="☰ メニュー" data-fixed="1" data-i18n="ui.dd.menu">☰ メニュー ▾</button>
-            <div class="ddmenu">
-              <button id="guideBtn" type="button" data-i18n="ui.guideBtn">❓ はじめかた</button>
-              <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
-              <button id="menuBtn" title="プレイヤー・会社情報・言語の設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定・プレイヤー</button>
-              <button id="chatBtn" type="button">💬 チャット</button>
-              <button id="routesBtn" title="路線パネル" data-i18n="ui.routesBtn" data-i18n-title="ui.routesBtn.title">📋 路線</button>
-              <button id="finBtn" title="経営：資金・売上と費用・融資・買収 (F)" data-i18n="ui.finBtn" data-i18n-title="ui.finBtn.title">💴 経営 (F)</button>
-              <button id="listBtn" title="一覧：街・駅・バス停・車両基地・施設を種類ごとに表示します。項目をクリックすると、その場所へ移動します。" data-i18n="ui.listBtn" data-i18n-title="ui.listBtn.title">📍 一覧</button>
-              <button id="diaBtn" title="ダイヤ（運行図表）：時刻表をスジ図で確認し、ドラッグして編集できます。待避の提案や路線の複製も行えます。" data-i18n="ui.diaBtn" data-i18n-title="ui.diaBtn.title">📈 ダイヤ</button>
-              <button id="rankBtn" title="ランキング：会社・街・駅・路線のランキングを確認できます。" data-i18n="ui.rankBtn" data-i18n-title="ui.rankBtn.title">🏆 ランキング</button>
-              <button id="saleBtn" title="不動産物件：どの会社も所有していない売り出し中の施設を、評価額で購入できます。28日間買い手がつかない場合は取り壊されます。" data-i18n="ui.saleBtn" data-i18n-title="ui.saleBtn.title">🏘 不動産物件</button>
-              <button id="consultBtn" title="コンサル：毎月一定の料金で、優良物件・買収の候補・見直すべき路線など、いまやるべきことを教えてくれます。" data-i18n="ui.consultBtn" data-i18n-title="ui.consultBtn.title">🧭 コンサル</button>
-              <button id="aucBtn" title="入札・独占権：街ごとの独占権を競売で取得できます。" data-i18n="ui.aucBtn" data-i18n-title="ui.aucBtn.title">🏷 入札・独占権</button>
-              <button id="anaBtn" title="経営分析：路線・停留所・施設の収支や混雑状況を確認できます。赤字の項目が上位に表示されます。" data-i18n="ui.anaBtn" data-i18n-title="ui.anaBtn.title">🧮 経営分析</button>
-              <button id="statsBtn" title="統計 (I)" data-i18n="ui.statsBtn" data-i18n-title="ui.statsBtn.title">📊 統計 (I)</button>
-              <button id="stopNameBtn" title="駅名・バス停名・空港名の表示 / 非表示を切り替えます。" data-i18n-title="ui.stopNameBtn.title">🚏 駅名を隠す</button>
-              <button id="mapBtn" title="画面右下のミニマップの表示 / 非表示を切り替えます (M)。" data-i18n-title="ui.mapBtn.title">🗺 マップ表示 (M)</button>
+            <div class="ddmenu ddwide">
+              <div class="ddgroup">
+                <div class="ddhead" data-i18n="ui.ddg.biz">経営・成績</div>
+                <button id="finBtn" title="経営：資金・売上と費用・融資・買収 (F)" data-i18n="ui.finBtn" data-i18n-title="ui.finBtn.title">💴 経営 (F)</button>
+                <button id="anaBtn" title="経営分析：路線・停留所・施設の収支や混雑状況を確認できます。赤字の項目が上位に表示されます。" data-i18n="ui.anaBtn" data-i18n-title="ui.anaBtn.title">🧮 経営分析</button>
+                <button id="statsBtn" title="統計 (I)" data-i18n="ui.statsBtn" data-i18n-title="ui.statsBtn.title">📊 統計 (I)</button>
+                <button id="rankBtn" title="ランキング：会社・街・駅・路線のランキングを確認できます。" data-i18n="ui.rankBtn" data-i18n-title="ui.rankBtn.title">🏆 ランキング</button>
+              </div>
+              <div class="ddgroup">
+                <div class="ddhead" data-i18n="ui.ddg.line">路線・運行</div>
+                <button id="routesBtn" title="路線パネル" data-i18n="ui.routesBtn" data-i18n-title="ui.routesBtn.title">📋 路線</button>
+                <button id="diaBtn" title="ダイヤ（運行図表）：時刻表をスジ図で確認し、ドラッグして編集できます。待避の提案や路線の複製も行えます。" data-i18n="ui.diaBtn" data-i18n-title="ui.diaBtn.title">📈 ダイヤ</button>
+                <button id="listBtn" title="一覧：街・駅・バス停・車両基地・施設を種類ごとに表示します。項目をクリックすると、その場所へ移動します。" data-i18n="ui.listBtn" data-i18n-title="ui.listBtn.title">📍 一覧</button>
+              </div>
+              <div class="ddgroup">
+                <div class="ddhead" data-i18n="ui.ddg.deal">取引・相談</div>
+                <button id="saleBtn" title="不動産物件：どの会社も所有していない売り出し中の施設を、評価額で購入できます。28日間買い手がつかない場合は取り壊されます。" data-i18n="ui.saleBtn" data-i18n-title="ui.saleBtn.title">🏘 不動産物件</button>
+                <button id="aucBtn" title="入札・独占権：街ごとの独占権を競売で取得できます。" data-i18n="ui.aucBtn" data-i18n-title="ui.aucBtn.title">🏷 入札・独占権</button>
+                <button id="consultBtn" title="コンサル：毎月一定の料金で、優良物件・買収の候補・見直すべき路線など、いまやるべきことを教えてくれます。" data-i18n="ui.consultBtn" data-i18n-title="ui.consultBtn.title">🧭 コンサル</button>
+              </div>
+              <div class="ddgroup">
+                <div class="ddhead" data-i18n="ui.ddg.social">情報・交流</div>
+                <button id="newsBtn" type="button" title="運営からのお知らせと、街のニュース" data-i18n="ui.newsBtn" data-i18n-title="ui.newsBtn.title">📰 ニュース</button>
+                <button id="chatBtn" type="button">💬 チャット</button>
+                <button id="playersBtn" type="button" title="ほかの会社の一覧。送金・通報・全駅の許可ができます。" data-i18n="ui.playersBtn" data-i18n-title="ui.playersBtn.title">👥 プレイヤー</button>
+              </div>
+              <div class="ddgroup">
+                <div class="ddhead" data-i18n="ui.ddg.misc">ヘルプ・設定</div>
+                <button id="guideBtn" type="button" data-i18n="ui.guideBtn">❓ はじめかた</button>
+                <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
+                <button id="musicBtn" type="button" data-i18n="ui.musicBtn">🎵 音楽</button>
+                <button id="menuBtn" title="表示・言語・会社情報・アカウントの設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定</button>
+              </div>
             </div>
           </div>
         </div>
@@ -202,10 +218,62 @@
       <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
     </div>
 
+    <div id="music" hidden></div>
     <div id="updateBar" hidden><span id="updateText"></span> <button type="button" id="updateReload"></button></div>
     <div id="menu" hidden>
       <div class="box">
-        <h2><span data-i18n="ui.menu.t1">プレイヤー</span> <button type="button" id="menuX" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
+        <h2><span data-i18n="ui.set.title">設定</span> <button type="button" id="menuX" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
+        <section class="set">
+          <h3 data-i18n="ui.set.display">表示</h3>
+          <label class="checkrow" title="駅名・バス停名・空港名の表示 / 非表示を切り替えます。" data-i18n-title="ui.stopNameBtn.title"><input type="checkbox" id="optStopNames"> <span data-i18n="ui.set.stopNames">駅名・バス停名・空港名を表示する</span></label>
+          <label class="checkrow" title="画面右下のミニマップの表示 / 非表示を切り替えます (M)。" data-i18n-title="ui.mapBtn.title"><input type="checkbox" id="optMinimap"> <span data-i18n="ui.set.minimap">ミニマップを表示する (M)</span></label>
+        </section>
+        <section class="set">
+          <h3 data-i18n="ui.set.language">言語と通貨</h3>
+          <label class="langrow"><span data-i18n="ui.lang">言語</span> <select class="lang-select" aria-label="Language"></select></label>
+          <label class="langrow"><span data-i18n="ui.currency">通貨</span> <select class="currency-select" aria-label="Currency"></select></label>
+          <p class="muted currency-note" style="font-size:11px"></p>
+        </section>
+        <section class="set">
+          <h3 data-i18n="ui.set.company">会社</h3>
+          <label><span data-i18n="ui.profileBox.t2">会社名</span> <input id="profCompany" maxlength="20" placeholder="例：白見急行電鉄" data-i18n-placeholder="ui.profCompany.placeholder"></label>
+          <label><span data-i18n="ui.profileBox.t3">プロフィール</span> <textarea id="profBio" maxlength="120" rows="3" placeholder="自己紹介（120文字以内）" data-i18n-placeholder="ui.profBio.placeholder"></textarea></label>
+          <label><span data-i18n="ui.profileBox.t4">会社カラー</span> <input id="profColor" type="color"></label>
+          <button type="button" id="profSave" data-i18n="ui.profSave">保存</button>
+        </section>
+        <section class="set">
+          <h3 data-i18n="ui.set.account">アカウント</h3>
+          <div class="row">
+            <button type="button" id="switchWorld" title="メインワールドとテストワールドを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 ワールド選択</button>
+            <button type="button" id="logoutBtn" data-i18n="ui.logoutBtn">ログアウト</button>
+          </div>
+          <details id="accountBox">
+            <summary data-i18n="ui.accountBox.t1">🔑 パスワード変更・退会</summary>
+            <label><span data-i18n="ui.accountBox.t2">現在のパスワード</span> <input id="accPw" type="password" autocomplete="current-password" maxlength="72"></label>
+            <label><span data-i18n="ui.accountBox.t3">新しいパスワード（6文字以上）</span> <input id="accNewPw" type="password" autocomplete="new-password" maxlength="72"></label>
+            <button type="button" id="accChange" data-i18n="ui.accChange">パスワードを変更</button>
+            <p class="muted" data-i18n="ui.accountBox.t4">退会すると、アカウントと会社のデータが削除されます。自社の施設は売り出し物件となり、路線と車両は撤去されます。退会後は元に戻せません。現在のパスワードを入力して実行してください。</p>
+            <button type="button" id="accLeave" data-i18n="ui.accLeave">退会する</button>
+          </details>
+        </section>
+        <section class="set">
+          <h3 data-i18n="ui.set.about">このゲームについて</h3>
+          <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t6">ライセンス</a></p>
+          <p class="muted" id="verLine" style="font-size:12px"></p>
+        </section>
+      </div>
+    </div>
+
+    <div id="players-modal" hidden>
+      <div class="box">
+        <h2><span data-i18n="ui.menu.t1">プレイヤー</span> <button type="button" id="playersX" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
+        <div id="menuPlayers"></div>
+      </div>
+    </div>
+
+    <div id="news-modal" hidden>
+      <div class="box">
+        <h2><span data-i18n="ui.news.title">ニュース</span> <button type="button" id="newsX" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <details id="newsBox" open>
           <summary id="newsTitle">📢 お知らせ</summary>
           <div id="newsList"></div>
@@ -214,31 +282,6 @@
           <summary id="townNewsTitle">🏙 街のニュース</summary>
           <div id="townNewsList"></div>
         </details>
-        <div id="menuPlayers"></div>
-        <details id="profileBox">
-          <summary data-i18n="ui.profileBox.t1">🏢 会社情報</summary>
-          <label><span data-i18n="ui.profileBox.t2">会社名</span> <input id="profCompany" maxlength="20" placeholder="例：白見急行電鉄" data-i18n-placeholder="ui.profCompany.placeholder"></label>
-          <label><span data-i18n="ui.profileBox.t3">プロフィール</span> <textarea id="profBio" maxlength="120" rows="3" placeholder="自己紹介（120文字以内）" data-i18n-placeholder="ui.profBio.placeholder"></textarea></label>
-          <label><span data-i18n="ui.profileBox.t4">会社カラー</span> <input id="profColor" type="color"></label>
-          <button type="button" id="profSave" data-i18n="ui.profSave">保存</button>
-        </details>
-        <details id="accountBox">
-          <summary data-i18n="ui.accountBox.t1">🔑 パスワード変更・退会</summary>
-          <label><span data-i18n="ui.accountBox.t2">現在のパスワード</span> <input id="accPw" type="password" autocomplete="current-password" maxlength="72"></label>
-          <label><span data-i18n="ui.accountBox.t3">新しいパスワード（6文字以上）</span> <input id="accNewPw" type="password" autocomplete="new-password" maxlength="72"></label>
-          <button type="button" id="accChange" data-i18n="ui.accChange">パスワードを変更</button>
-          <p class="muted" data-i18n="ui.accountBox.t4">退会すると、アカウントと会社のデータが削除されます。自社の施設は売り出し物件となり、路線と車両は撤去されます。退会後は元に戻せません。現在のパスワードを入力して実行してください。</p>
-          <button type="button" id="accLeave" data-i18n="ui.accLeave">退会する</button>
-        </details>
-        <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t6">ライセンス</a></p>
-        <p class="muted" id="verLine" style="font-size:12px"></p>
-        <label class="langrow"><span data-i18n="ui.lang">言語</span> <select class="lang-select" aria-label="Language"></select></label>
-        <label class="langrow"><span data-i18n="ui.currency">通貨</span> <select class="currency-select" aria-label="Currency"></select></label>
-        <p class="muted currency-note" style="font-size:11px"></p>
-        <div class="row">
-          <button type="button" id="switchWorld" title="メインワールドとテストワールドを選び直します" data-i18n="ui.switchWorld" data-i18n-title="ui.switchWorld.title">🌐 ワールド選択</button>
-          <button type="button" id="logoutBtn" data-i18n="ui.logoutBtn">ログアウト</button>
-        </div>
       </div>
     </div>
 
