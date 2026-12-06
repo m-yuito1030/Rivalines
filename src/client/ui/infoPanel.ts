@@ -5,7 +5,7 @@ import { GRADE_MAX, fairPrice, freshness, gradeCapMul, gradeOf, gradeSpendMul, g
 import { PRICE_LEVELS, bestLevel, demandMul, elasticity, priceLevel, revenueIndex } from '../../shared/sim/facility/pricing';
 import { TIERS, townTier } from '../../shared/world/town';
 import { AD_COOLDOWN_DAYS, AD_TYPES, type AdKind, VISITOR_TYPES, adActive, adAvailable, adCost } from '../../shared/sim/facility/facilityVisitors';
-import { DAY_TICKS, type Stop, type Transit, todOf } from '../../shared/sim/network/transit';
+import { DAY_TICKS, type Stop, type Transit, todOf, trainLen } from '../../shared/sim/network/transit';
 import type { GameMap } from '../../shared/world/gameMap';
 import { designName } from '../../shared/world/stations';
 import { type Company, facilityValue, vehiclePrice, yen } from '../../shared/sim/economy/economy';
@@ -259,7 +259,14 @@ export class InfoPanel {
       const d = this.transit.depots.get(this.sel.id);
       const st = d && this.buyState(d.kind);
       if (!d || !st) return;
-      say(net.cmd({ t: 'buyVehicle', depotId: d.id, routeId: st.routeId, modelId: st.modelId, cars: st.cars }));
+      if (st.routeId === 0) say(net.cmd({ t: 'buyStock', depotId: d.id, modelId: st.modelId, cars: st.cars }));
+      else say(net.cmd({ t: 'buyVehicle', depotId: d.id, routeId: st.routeId, modelId: st.modelId, cars: st.cars }));
+    } else if (act === 'assign' && this.sel?.kind === 'depot') {
+      const d = this.transit.depots.get(this.sel.id);
+      const rid = this.assignRoute.get(d?.kind ?? 'road') ?? 0;
+      if (!d) return;
+      if (!rid) return this.onMessage(tr('出庫する路線を選んでください'));
+      say(net.cmd({ t: 'assignStock', depotId: d.id, stockId: Number(b.dataset.sid), routeId: rid }));
     } else if (act === 'rmdepot' && this.sel?.kind === 'depot') {
       const sel = this.sel;
       const d = this.transit.depots.get(sel.id);
@@ -357,6 +364,11 @@ export class InfoPanel {
     return s.kind === 'rail' ? [h, this.trainsHtml(id)] : [h];
   }
 
+  /** Depot panel: the route chosen for sending parked vehicles out (per mode) */
+  private assignRoute = new Map<Mode, number>();
+  /** Depots whose purchase form has already been switched to "park first" */
+  private parkInit = new Set<number>();
+
   private buyState(mode: Mode) {
     const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode);
     let st = this.buy[mode];
@@ -365,7 +377,7 @@ export class InfoPanel {
       const m0 = modelsFor(mode).find((m) => m.kind === kinds[0])!;
       st = this.buy[mode] = { kind: kinds[0], modelId: m0.id, cars: m0.defaultCars, routeId: routes[0]?.id ?? 0 };
     }
-    if (!routes.some((r) => r.id === st!.routeId)) st.routeId = routes[0]?.id ?? 0;
+    if (st.routeId !== 0 && !routes.some((r) => r.id === st!.routeId)) st.routeId = routes[0]?.id ?? 0;
     return st;
   }
 
@@ -385,6 +397,7 @@ export class InfoPanel {
       st.cars = modelOf(t.value).defaultCars;
     } else if (f === 'cars') st.cars = clampCars(modelOf(st.modelId), Number(t.value));
     else if (f === 'route') st.routeId = Number(t.value);
+    else if (f === 'aroute') this.assignRoute.set(d.kind, Number(t.value));
     t.blur();
     this.lastParts = [];
     this.render();
@@ -414,29 +427,58 @@ export class InfoPanel {
         : model.minCars === model.maxCars
           ? `<div>${tr('編成: 1両(単行)')}</div>`
           : `<div>${tr('編成')} <input data-buy="cars" type="number" min="${model.minCars}" max="${model.maxCars}" value="${cars}">${tr('両({minCars}〜{maxCars})・定員{cars}人', { minCars: model.minCars, maxCars: model.maxCars, cars: model.cap * cars })}</div>`;
-    const routeOpts = routes
-      .map(
-        (r) =>
-          `<option value="${r.id}" ${r.id === st.routeId ? 'selected' : ''}>${tr('{name}({length}停留所・車両{length2})', { name: esc(r.name), length: r.orders.length, length2: this.transit.vehicles.filter((v) => v.routeId === r.id).length })}</option>`,
-      )
-      .join('');
+    const yard = this.transit.yardOf(d);
+    if (yard && !this.parkInit.has(d.id)) {
+      // A depot with a siding: buy into the siding first (the route is chosen when the vehicle goes out)
+      this.parkInit.add(d.id);
+      st.routeId = 0;
+    }
+    const routeOpts =
+      (yard ? `<option value="0" ${st.routeId === 0 ? 'selected' : ''}>${tr('決めない(留置線に置く)')}</option>` : '') +
+      routes
+        .map(
+          (r) =>
+            `<option value="${r.id}" ${r.id === st.routeId ? 'selected' : ''}>${tr('{name}({length}停留所・車両{length2})', { name: esc(r.name), length: r.orders.length, length2: this.transit.vehicles.filter((v) => v.routeId === r.id).length })}</option>`,
+        )
+        .join('');
     const head = `<div class="ih"><b>🏭 ${esc(d.name)}</b><span><button data-focus data-x="${d.x}" data-y="${d.y}" title="${tr('この場所へ移動')}">⌖</button><button data-close>✕</button></span></div>`;
-    if (!routes.length)
+    if (!routes.length && !yard)
       return [
         head +
           `<div class="im">${tr('この種類の路線がありません。先に路線パネルで路線を作成してください。')}</div><div class="ib"><button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>`,
       ];
+    const price = vehiclePrice(model, d.kind === 'rail' ? cars : 1);
+    const buyLabel = st.routeId === 0 ? tr('購入して留置線へ') : tr('購入して路線へ');
+    let yardHtml = '';
+    if (yard) {
+      const stock = d.stock ?? [];
+      const used = stock.reduce((a, x) => a + (d.kind === 'rail' ? trainLen(x.cars) : 0.5), 0);
+      const aid = this.assignRoute.get(d.kind) ?? 0;
+      const aopts =
+        `<option value="0">${tr('路線を選ぶ')}</option>` + routes.map((r) => `<option value="${r.id}" ${r.id === aid ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+      const rows = stock
+        .map((x) => {
+          const m = modelOf(x.modelId);
+          return `<div class="im">${esc(m.name)}${d.kind === 'rail' ? tr('({cars}両)', { cars: x.cars }) : ''} <button data-act="assign" data-sid="${x.id}" ${aid ? '' : 'disabled'}>${tr('出庫')}</button></div>`;
+        })
+        .join('');
+      yardHtml = `<div class="ib"><div class="ibt">${tr('留置線(使用 {used}/{all})', { used: Math.ceil(used), all: yard.length })}</div>
+        ${stock.length ? `<div>${tr('出庫先')} <select data-buy="aroute">${aopts}</select></div>${rows}` : `<div class="im muted">${tr('車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。')}</div>`}
+        <div class="im muted">${tr('留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。')}</div></div>`;
+    } else {
+      yardHtml = `<div class="im muted">${tr('行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。')}</div>`;
+    }
     return [
       head +
-        `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>
+        `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>
       <div class="ib"><div class="ibt">${tr('車両を購入')}</div>
         <div>${tr('種別')} <select data-buy="kind">${kinds}</select></div>
         <div>${tr('車種')} <select data-buy="model">${models}</select></div>
         ${carsHtml}
         <div>${tr('配属する路線')} <select data-buy="route">${routeOpts}</select></div>
-        <div class="im">${tr('価格')} <b>${yen(vehiclePrice(model, d.kind === 'rail' ? cars : 1))}</b>${this.company() ? ` ${tr('/ 現金 {this}', { this: yen(this.company()!.cash) })}` : ''}</div>
-        <div><button data-act="buy">${tr('購入')}</button> <button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>
-      </div>`,
+        <div class="im">${tr('価格')} <b>${yen(price)}</b>${this.company() ? ` ${tr('/ 現金 {this}', { this: yen(this.company()!.cash) })}` : ''}</div>
+        <div><button data-act="buy">${buyLabel}</button> <button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>
+      </div>${yardHtml}`,
     ];
   }
 

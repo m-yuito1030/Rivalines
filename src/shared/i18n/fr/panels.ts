@@ -75,9 +75,6 @@ export const FR_PANELS: Catalog = {
   'ja:間隔': 'Intervalle',
   'ja:分': 'min',
   'ja:始発': 'Premier départ',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます':
-    "Crée un horaire s'il n'y en a pas, achète assez de véhicules pour l'intervalle et les fait circuler à intervalles réguliers.",
-  'ja:運行本数を一括設定': 'Régler le service en une fois',
   'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)':
     "Dupliquer cette ligne dans le sens inverse (l'horaire est refait ; les véhicules sont à acheter séparément)",
   'ja:↔ 逆向きに複製': '↔ Dupliquer en sens inverse',
@@ -90,8 +87,6 @@ export const FR_PANELS: Catalog = {
   'ja:⏱ ずらして複製': '⏱ Dupliquer avec décalage',
   'ja:待避の提案': "Propositions de garage d'évitement",
   'ja:({tracks}線)': '({tracks} voies)',
-  'ja:この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます':
-    "Cette ligne n'a pas d'horaire. Créez-en un avec « Créer l'horaire automatiquement » ou « Régler le service en une fois ».",
   'ja:周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}': 'Cycle {sel} min ・ {length} trains{tr}. {tr2}',
   'ja:(想定線を表示中。車両を購入すると実際の線になります)': ' (ligne prévue affichée ; elle devient la ligne réelle dès que vous achetez des véhicules)',
   'ja:線をドラッグすると、その列車の発車時刻がずれます': 'Faites glisser une ligne pour décaler les heures de départ de ce train.',
@@ -311,7 +306,7 @@ export const FR_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} arrêts, {length2} véhicules)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': "Aucune ligne de ce type. Créez-en d'abord une dans le panneau des lignes.",
   'ja:車両基地を撤去': 'Supprimer le dépôt',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
     "Achetez ici des véhicules (payés sur la trésorerie ; coût d'exploitation de 0,2 % du prix par jour). Ils partagent les ordres (arrêts et conditions) de la ligne affectée avec ses autres véhicules.",
   'ja:車両を購入': 'Acheter un véhicule',
   'ja:車種': 'Modèle',
@@ -585,4 +580,22 @@ export const FR_PANELS: Catalog = {
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} cases · coût {cost} · {runways} piste(s) · {stands} postes de stationnement · petits {small} / moyens {medium} / gros {large} appareils',
   'ja:🛫 空港({size})を建てる': '🛫 Construire un aéroport ({size})',
+  'ja:決めない(留置線に置く)': 'Décider plus tard (garer sur la voie de remisage)',
+  'ja:購入して留置線へ': 'Acheter et garer',
+  'ja:購入して路線へ': 'Acheter et envoyer sur la ligne',
+  'ja:路線を選ぶ': 'Choisir une ligne',
+  'ja:出庫': 'Sortir',
+  'ja:留置線(使用 {used}/{all})': 'Voie de remisage ({used}/{all} utilisées)',
+  'ja:出庫先': 'Destination',
+  'ja:車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。': 'Aucun véhicule garé. Achetez avec « Acheter et garer » : il attendra ici.',
+  'ja:留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。':
+    'La voie de remisage va du dépôt jusqu’au cul-de-sac. Allongez-la pour garer plus de véhicules.',
+  'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Placez un dépôt au bout d’une voie ou d’une route en cul-de-sac pour garer des véhicules.',
+  'ja:出庫する路線を選んでください': 'Choisissez une ligne pour la sortie.',
+  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
+    "Crée un horaire s'il n'y en a pas et fait circuler assez de véhicules pour l'intervalle à intervalles réguliers. Les véhicules garés sortent d'abord ; on en achète si besoin.",
+  'ja:運行間隔': 'Intervalle',
+  'ja:この間隔で走らせる': 'Circuler à cet intervalle',
+  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
+    "Cette ligne n'a pas d'horaire. Créez-en un avec « Circuler à cet intervalle », ou « Créer l'horaire automatiquement » dans « Plus de réglages ».",
 };

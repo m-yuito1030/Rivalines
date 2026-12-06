@@ -27,6 +27,7 @@ import {
   ROUTE_COLORS,
   Route,
   Stop,
+  StockVehicle,
   TransitSave,
   Vehicle,
   todOf,
@@ -368,7 +369,7 @@ export class Transit {
   }
 
   /** Add a vehicle at the route's first stop (it departs after the first stop). null if it cannot be placed */
-  addVehicle(routeId: number, tick: number, offset = 0, opts: { modelId?: string; cars?: number; tile?: number } = {}): Vehicle | null {
+  addVehicle(routeId: number, tick: number, offset = 0, opts: { modelId?: string; cars?: number; tile?: number; via?: number } = {}): Vehicle | null {
     const route = this.routes.get(routeId);
     if (!route || route.orders.length < 2) return null;
     const first = this.isWay(route, 0) ? this.realAfter(route, 0) : 0;
@@ -424,7 +425,7 @@ export class Transit {
     }
     if (route.mode === 'rail') {
       v.len = trainLen(v.cars);
-      if (!this.spawnTrail(v, tile)) return null;
+      if (!this.spawnTrail(v, tile, opts.via)) return null;
     }
     this.vehicles.push(v);
     if (opts.tile !== undefined) this.dispatch.depart(v, route, tick, false); // from the depot to the first stop
@@ -511,8 +512,138 @@ export class Transit {
     if (!first) return { reason: '路線に停留所がありません' };
     if (d.kind !== 'air' && !this.planner.route(d.idx, first.station ? this.docks(first)[0].a : first.idx, d.kind === 'rail'))
       return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
-    const v = this.addVehicle(routeId, tick, 0, { modelId, cars, tile: d.idx });
+    // Buying straight onto a route needs no parking space; on a siding the vehicle leaves from the exit end
+    const yard = this.yardOf(d);
+    const from = yard ? { tile: yard[0], via: yard[1] } : { tile: d.idx };
+    const v = this.addVehicle(routeId, tick, 0, { modelId, cars, ...from });
     return v ? { vehicle: v } : { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
+  }
+
+  /**
+   * The siding of a depot: the chain of plain track / road tiles (no junction, stop, or signal) that contains the depot and has a dead end.
+   * Returned from the exit end (next to the rest of the network) to the dead end. null if the depot is not on a siding (an old-style depot on a through line).
+   */
+  yardOf(d: Depot): number[] | null {
+    if (d.kind === 'air') return null;
+    const m = this.map;
+    const s = m.size;
+    const rail = d.kind === 'rail';
+    const nbrs = (idx: number): number[] => {
+      const out: number[] = [];
+      const bits = rail ? m.railAt(idx) : m.road.get(idx);
+      for (let k = 0; k < (rail ? 8 : 4); k++) {
+        if (!(bits & CONN(k))) continue;
+        const x = (idx % s) + DX8[k];
+        const y = Math.floor(idx / s) + DY8[k];
+        if (!m.inBounds(x, y)) continue;
+        const n = y * s + x;
+        const nb = rail ? m.railAt(n) : m.road.get(n);
+        if (nb) out.push(n);
+      }
+      return out;
+    };
+    const plain = (idx: number) => idx === d.idx || (!this.stopAtTile(idx % s, Math.floor(idx / s), d.kind) && !this.signals.has(idx) && !m.span.get(idx));
+    // Walk both ways from the depot. Each end is a dead end (true), the network (false: the chain stops at a junction/stop), or too long
+    const walk = (first: number): { tiles: number[]; dead: boolean } | null => {
+      const tiles: number[] = [];
+      let prev = d.idx;
+      let cur = first;
+      for (let n = 0; n < 40; n++) {
+        if (!plain(cur)) return { tiles, dead: false };
+        const next = nbrs(cur).filter((x) => x !== prev);
+        tiles.push(cur);
+        if (next.length === 0) return { tiles, dead: true };
+        if (next.length > 1) {
+          tiles.pop();
+          return { tiles, dead: false };
+        }
+        prev = cur;
+        cur = next[0];
+      }
+      return null;
+    };
+    const around = nbrs(d.idx);
+    if (around.length > 2 || around.length === 0) return null;
+    // The depot is on a chain of plain tiles: [one side] + depot + [the other side]. A depot at the very end has only one side.
+    const sides = around.map(walk);
+    if (sides.some((e) => !e)) return null;
+    const ends = sides as { tiles: number[]; dead: boolean }[];
+    if (around.length === 1) ends.push({ tiles: [], dead: true });
+    if (ends[0].dead === ends[1].dead) return null; // cut off at both ends, or a through line (no dead end)
+    const live = ends[0].dead ? ends[1] : ends[0];
+    const dead = ends[0].dead ? ends[0] : ends[1];
+    // From the exit end (next to the rest of the network) to the dead end
+    return [...live.tiles.slice().reverse(), d.idx, ...dead.tiles];
+  }
+
+  /** Tiles a stored vehicle takes in the siding */
+  private slotLen(d: Depot, cars: number): number {
+    return d.kind === 'rail' ? trainLen(cars) : 0.5;
+  }
+
+  /** Whether another vehicle fits in the siding */
+  stockFits(d: Depot, cars: number): boolean {
+    const yard = this.yardOf(d);
+    if (!yard) return false;
+    const used = (d.stock ?? []).reduce((a, x) => a + this.slotLen(d, x.cars), 0);
+    return used + this.slotLen(d, cars) <= yard.length;
+  }
+
+  /** Buy a vehicle into the depot's siding (no route yet). The caller charges the price */
+  buyToStock(depotId: number, modelId: string, cars: number): { stock?: StockVehicle; reason?: string } {
+    const d = this.depots.get(depotId);
+    if (!d) return { reason: '車両基地がありません' };
+    const model = modelOf(modelId);
+    if (model.mode !== d.kind) return { reason: '車両基地と車種の種類が一致しません' };
+    if (!this.yardOf(d)) return { reason: 'この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください' };
+    const n = d.kind === 'rail' ? clampCars(model, cars) : 1;
+    if (!this.stockFits(d, n)) return { reason: '留置線がいっぱいです。線路・道路を延ばすか、車両を路線へ出してください' };
+    const stock: StockVehicle = { id: this.nextId++, modelId: model.id, cars: n };
+    (d.stock ??= []).push(stock);
+    this.version++;
+    return { stock };
+  }
+
+  /** Send a parked vehicle out onto a route (the route's timetable is shared; the departure offset is spread among the route's vehicles) */
+  assignStock(depotId: number, stockId: number, routeId: number, tick: number): { vehicle?: Vehicle; reason?: string } {
+    const d = this.depots.get(depotId);
+    const r = this.routes.get(routeId);
+    const sv = d?.stock?.find((x) => x.id === stockId);
+    if (!d || !r || !sv) return { reason: '車両基地・車両・路線のいずれかがありません' };
+    const yard = this.yardOf(d);
+    if (!yard) return { reason: 'この車両基地には留置線がありません' };
+    const model = modelOf(sv.modelId);
+    if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
+    if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
+    const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
+    if (!first) return { reason: '路線に停留所がありません' };
+    if (!this.planner.route(yard[0], first.station ? this.docks(first)[0].a : first.idx, d.kind === 'rail'))
+      return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
+    const v = this.addVehicle(routeId, tick, this.freeOffset(r), { modelId: sv.modelId, cars: sv.cars, tile: yard[0], via: yard[1] });
+    if (!v) return { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
+    d.stock = d.stock!.filter((x) => x.id !== stockId);
+    this.version++;
+    return { vehicle: v };
+  }
+
+  /** The departure offset that best spreads a new vehicle among the route's current ones (the middle of the widest gap) */
+  freeOffset(r: Route): number {
+    const P = r.period;
+    const offs = this.vehicles
+      .filter((v) => v.routeId === r.id)
+      .map((v) => ((v.offset % P) + P) % P)
+      .sort((a, b) => a - b);
+    if (!offs.length || !r.orders.some((o) => o.kind === 'timed')) return 0;
+    let best = 0;
+    let gap = -1;
+    for (let i = 0; i < offs.length; i++) {
+      const next = i + 1 < offs.length ? offs[i + 1] : offs[0] + P;
+      if (next - offs[i] > gap) {
+        gap = next - offs[i];
+        best = offs[i] + gap / 2;
+      }
+    }
+    return Math.round((best % P) / (DAY_TICKS / 1440)) * (DAY_TICKS / 1440);
   }
 
   /**
@@ -550,7 +681,7 @@ export class Transit {
   }
 
   /** Follow the track from the station to reserve the tiles a train occupies */
-  spawnTrail(v: Vehicle, start: number): boolean {
+  spawnTrail(v: Vehicle, start: number, via?: number): boolean {
     const m = this.map;
     const s = m.size;
     if (this.reserved.has(start)) return false;
@@ -558,6 +689,8 @@ export class Transit {
     while (trail.length < v.len) {
       const cur = trail[trail.length - 1];
       let next = -1;
+      // Leaving a siding: the tail must lie inside it (the direction given by `via`), not toward the exit
+      if (via !== undefined && trail.length === 1 && !this.reserved.has(via)) next = via;
       for (let d = 0; d < 8 && next < 0; d++) {
         if (!(m.railAt(cur) & CONN(d))) continue;
         const n = (Math.floor(cur / s) + DY8[d]) * s + (cur % s) + DX8[d];

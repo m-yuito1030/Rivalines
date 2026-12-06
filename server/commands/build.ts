@@ -1,6 +1,7 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
+import { refundStock } from './fleet';
 import { findTerminal, removeAirport } from '../../src/shared/world/airports';
 import { DRAG_TOOLS, applyBuild } from '../../src/shared/world/buildApply';
 import { disconnectRail, railLineTiles } from '../../src/shared/world/rails';
@@ -94,7 +95,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
       }
       if (k.depot) {
         const d = t.depotAtTile(x, y);
-        if (d && (!d.owner || d.owner === who) && (!under || underHere)) (t.removeDepot(d.id), count.depot++, (hit = true));
+        if (d && (!d.owner || d.owner === who) && (!under || underHere)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
       }
       // Subway track: only the company's own (or unowned)
       if (k.subway && map.subway.get(i) & 0x80) {

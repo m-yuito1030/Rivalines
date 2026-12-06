@@ -75,9 +75,6 @@ export const DE_PANELS: Catalog = {
   'ja:間隔': 'Takt',
   'ja:分': 'Min.',
   'ja:始発': 'Erste Abfahrt',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます':
-    'Erstellt einen Fahrplan, falls keiner existiert, kauft genug Fahrzeuge für den Takt und lässt sie in gleichen Abständen fahren.',
-  'ja:運行本数を一括設定': 'Betrieb in einem Schritt einrichten',
   'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)': 'Diese Linie in Gegenrichtung duplizieren (der Fahrplan wird neu aufgebaut; Fahrzeuge separat kaufen)',
   'ja:↔ 逆向きに複製': '↔ Gegenrichtung duplizieren',
   'ja:ずらし': 'Versatz',
@@ -89,8 +86,6 @@ export const DE_PANELS: Catalog = {
   'ja:⏱ ずらして複製': '⏱ Versetzt duplizieren',
   'ja:待避の提案': 'Vorschläge für Überholungen',
   'ja:({tracks}線)': '({tracks} Gleise)',
-  'ja:この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます':
-    'Diese Linie hat keinen Fahrplan. Erstelle einen mit „Fahrplan automatisch erstellen“ oder „Betrieb in einem Schritt einrichten“.',
   'ja:周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}': 'Takt {sel} Min. ・ {length} Züge{tr}. {tr2}',
   'ja:(想定線を表示中。車両を購入すると実際の線になります)': ' (geplante Linie angezeigt; sie wird zur echten, sobald du Fahrzeuge kaufst)',
   'ja:線をドラッグすると、その列車の発車時刻がずれます': 'Ziehe eine Linie, um die Abfahrtszeiten dieses Zuges zu verschieben.',
@@ -312,7 +307,7 @@ export const DE_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} Halte, {length2} Fahrzeuge)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Keine Linien dieser Art. Erstelle zuerst eine im Linienfenster.',
   'ja:車両基地を撤去': 'Depot entfernen',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。配属先の路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
     'Hier kaufst du Fahrzeuge (bezahlt aus dem Bargeld; Betriebskosten 0,2 % des Preises pro Tag). Sie teilen die Aufträge (Halte und Bedingungen) der zugewiesenen Linie mit deren anderen Fahrzeugen.',
   'ja:車両を購入': 'Fahrzeug kaufen',
   'ja:車種': 'Modell',
@@ -585,4 +580,22 @@ export const DE_PANELS: Catalog = {
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} Felder · Kosten {cost} · {runways} Start-/Landebahn(en) · {stands} Stellplätze · kleine {small} / mittlere {medium} / große {large} Flugzeuge',
   'ja:🛫 空港({size})を建てる': '🛫 Flughafen ({size}) bauen',
+  'ja:決めない(留置線に置く)': 'Später festlegen (im Abstellgleis parken)',
+  'ja:購入して留置線へ': 'Kaufen und abstellen',
+  'ja:購入して路線へ': 'Kaufen und auf Linie schicken',
+  'ja:路線を選ぶ': 'Linie wählen',
+  'ja:出庫': 'Ausfahren',
+  'ja:留置線(使用 {used}/{all})': 'Abstellgleis ({used}/{all} belegt)',
+  'ja:出庫先': 'Ziel',
+  'ja:車両はありません。下の「購入して留置線へ」で買うと、ここに並びます。': 'Keine Fahrzeuge abgestellt. Mit „Kaufen und abstellen“ erscheinen sie hier.',
+  'ja:留置線は、車両基地から行き止まりまでの線路・道路です。延ばすと、もっと置けます。':
+    'Das Abstellgleis ist die Strecke vom Depot bis zum Prellbock bzw. Ende der Straße. Verlängere es für mehr Platz.',
+  'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Setze ein Depot an ein Gleis oder eine Straße mit Sackgasse, um Fahrzeuge abzustellen.',
+  'ja:出庫する路線を選んでください': 'Wähle eine Linie für die Ausfahrt.',
+  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
+    'Erstellt einen Fahrplan, falls keiner existiert, und lässt genug Fahrzeuge für den Takt in gleichen Abständen fahren. Abgestellte Fahrzeuge fahren zuerst aus; fehlende werden gekauft.',
+  'ja:運行間隔': 'Takt',
+  'ja:この間隔で走らせる': 'In diesem Takt fahren',
+  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
+    'Diese Linie hat keinen Fahrplan. Erstelle ihn mit „In diesem Takt fahren“ oder „Fahrplan automatisch erstellen“ unter „Weitere Einstellungen“.',
 };
