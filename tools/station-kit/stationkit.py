@@ -415,24 +415,24 @@ def gnd(name,side,st,ax):
             c=(84,86,92) if n>100 else (78,80,86)
             return (190,184,150) if abs(v)<.03 and (u*6)%1<.5 else c
         w=v*sg
-        if abs(w+.3)<.2:
-            d=abs(w+.3)
+        if abs(w)<.2:  # the track runs along the tile centre (where the game lays its rails and runs its trains)
+            d=abs(w)
             if abs(d-.07)<.026: return (178,180,188)
             if d<.13 and (u*8)%1<.32: return (98,72,50)
             return (130,122,110) if (dx+dy)%2 else (118,110,98)
-        if hp and w>-.1: return st['pf']
+        if hp and w>=.2: return st['pf']
         return grass(st['g'],n)
     return f
 def prims(name,side,st):
     sg=1 if side!='L' else -1;P=[]
     def sb(s,t,L,R,h,col,lift=0): P.append(('sb',s,t*sg,L,R,h,lift,col))
-    if name in('plat','can','cang','shel','brg'): sb(0,.21,64,37,3,st['pf'])
-    if name=='can': sb(0,.38,2,2,13,st['pc']);sb(0,.24,64,33,2,st['cc'],13)
-    if name=='cang': sb(0,.38,2,2,13,st['pc']);sb(0,.24,64,33,2,(156,196,214),13)
-    if name=='mast': sb(0,-.46,2,2,15,st['pc']);sb(0,-.3,2,36,1,st['pc'],15)
-    if name=='shel': P.append(('b',0,.3*sg,22,11,9,3,st['bk'],st['bp'],('gA',st['sh'],3),False))
-    if name in('brg','brgr'): sb(0,.0,6,64,2,st['pc'],16);sb(0,.3 if name=='brg' else .42,5,5,16,st['pc'])
-    if name=='bump': sb(.42,-.3,4,11,4,(140,60,50));sb(.47,-.3,2,13,6,(90,90,98))
+    if name in('plat','can','cang','shel','brg'): sb(0,.35,64,19,3,st['pf'])
+    if name=='can': sb(0,.44,2,2,13,st['pc']);sb(0,.35,64,22,2,st['cc'],13)
+    if name=='cang': sb(0,.44,2,2,13,st['pc']);sb(0,.35,64,22,2,(156,196,214),13)
+    if name=='mast': sb(0,-.46,2,2,15,st['pc']);sb(0,-.25,2,30,1,st['pc'],15)
+    if name=='shel': P.append(('b',0,.36*sg,22,11,9,3,st['bk'],st['bp'],('gA',st['sh'],3),False))
+    if name in('brg','brgr'): sb(0,.0,6,64,2,st['pc'],16);sb(0,.38 if name=='brg' else .42,5,5,16,st['pc'])
+    if name=='bump': sb(.42,0,4,11,4,(140,60,50));sb(.47,0,2,13,6,(90,90,98))
     if name in('bld_mid','bld_door'): P.append(('b',0,0,64,46,16,0,st['bk'],st['bp'],('gA',st['rc'],5),name=='bld_door'))
     return P
 def mkstack(p,ax):

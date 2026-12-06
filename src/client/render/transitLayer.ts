@@ -591,9 +591,33 @@ export class TransitLayer {
           const fy = DY8[d] * k;
           const cu = sx0 + 0.5 - fx * 0.38 + fy * 0.3;
           const cv = sy0 + 0.5 - fy * 0.38 - fx * 0.3;
-          this.box(cu, cv, lvl, 1, 0, 0.05, 0.05, 15, 0x3a3d44);
-          this.box(cu, cv, lvl, 1, 0, 0.09, 0.09, 4, red ? 0xff3b30 : 0x35d36a, 15);
+          this.drawSignal(cu, cv, lvl, fx, fy, red);
         }
+      }
+    }
+  }
+
+  /**
+   * A colour-light signal facing the approaching train (travel direction (fx, fy)): a foot, a post, a two-lamp head with visors, and a glow on the lit lamp.
+   * Red = the block ahead is in use, green = clear.
+   */
+  private drawSignal(cu: number, cv: number, lvl: number, fx: number, fy: number, red: boolean): void {
+    const face = (d: number) => [cu - fx * d, cv - fy * d] as const; // a point d in front of the post, toward the train (d < 0: the back side)
+    this.box(cu, cv, lvl, fx, fy, 0.1, 0.1, 3, 0x5a5f69); // concrete foot
+    this.box(cu, cv, lvl, fx, fy, 0.035, 0.035, 18, 0x8b919b, 3); // post
+    this.box(cu, cv, lvl, fx, fy, 0.075, 0.11, 13, 0x1b1e23, 17); // lamp head
+    const lamps = [
+      { z: 19, on: !red, lit: 0x35e07a, dim: 0x123a22 }, // green (lower)
+      { z: 25, on: red, lit: 0xff3b30, dim: 0x4a1612 }, // red (upper)
+    ];
+    // The head shows the same aspect on both faces, so the state can be read from whichever side the camera sees
+    for (const side of [1, -1]) {
+      for (const l of lamps) {
+        const [lu, lv] = face(0.043 * side);
+        if (l.on) this.box(lu, lv, lvl, fx, fy, 0.01, 0.1, 6.5, l.lit, l.z - 1.2, 0.3); // glow
+        this.box(lu, lv, lvl, fx, fy, 0.014, 0.065, 4, l.on ? l.lit : l.dim, l.z); // lens
+        const [vu, vv] = face(0.056 * side);
+        this.box(vu, vv, lvl, fx, fy, 0.03, 0.082, 1.2, 0x0e1013, l.z + 4); // visor
       }
     }
   }
