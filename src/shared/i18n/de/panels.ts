@@ -75,9 +75,6 @@ export const DE_PANELS: Catalog = {
   'ja:間隔': 'Takt',
   'ja:分': 'Min.',
   'ja:始発': 'Erste Abfahrt',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます':
-    'Erstellt einen Fahrplan, falls keiner existiert, kauft genug Fahrzeuge für den Takt und lässt sie in gleichen Abständen fahren.',
-  'ja:運行本数を一括設定': 'Betrieb in einem Schritt einrichten',
   'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)': 'Diese Linie in Gegenrichtung duplizieren (der Fahrplan wird neu aufgebaut; Fahrzeuge separat kaufen)',
   'ja:↔ 逆向きに複製': '↔ Gegenrichtung duplizieren',
   'ja:ずらし': 'Versatz',
@@ -89,8 +86,6 @@ export const DE_PANELS: Catalog = {
   'ja:⏱ ずらして複製': '⏱ Versetzt duplizieren',
   'ja:待避の提案': 'Vorschläge für Überholungen',
   'ja:({tracks}線)': '({tracks} Gleise)',
-  'ja:この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます':
-    'Diese Linie hat keinen Fahrplan. Erstelle einen mit „Fahrplan automatisch erstellen“ oder „Betrieb in einem Schritt einrichten“.',
   'ja:周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}': 'Takt {sel} Min. ・ {length} Züge{tr}. {tr2}',
   'ja:(想定線を表示中。車両を購入すると実際の線になります)': ' (geplante Linie angezeigt; sie wird zur echten, sobald du Fahrzeuge kaufst)',
   'ja:線をドラッグすると、その列車の発車時刻がずれます': 'Ziehe eine Linie, um die Abfahrtszeiten dieses Zuges zu verschieben.',
@@ -597,4 +592,10 @@ export const DE_PANELS: Catalog = {
     'Das Abstellgleis ist die Strecke vom Depot bis zum Prellbock bzw. Ende der Straße. Verlängere es für mehr Platz.',
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Setze ein Depot an ein Gleis oder eine Straße mit Sackgasse, um Fahrzeuge abzustellen.',
   'ja:出庫する路線を選んでください': 'Wähle eine Linie für die Ausfahrt.',
+  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
+    'Erstellt einen Fahrplan, falls keiner existiert, und lässt genug Fahrzeuge für den Takt in gleichen Abständen fahren. Abgestellte Fahrzeuge fahren zuerst aus; fehlende werden gekauft.',
+  'ja:運行間隔': 'Takt',
+  'ja:この間隔で走らせる': 'In diesem Takt fahren',
+  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
+    'Diese Linie hat keinen Fahrplan. Erstelle ihn mit „In diesem Takt fahren“ oder „Fahrplan automatisch erstellen“ unter „Weitere Einstellungen“.',
 };

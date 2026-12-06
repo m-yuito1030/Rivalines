@@ -75,9 +75,6 @@ export const EN_PANELS: Catalog = {
   'ja:間隔': 'Interval',
   'ja:分': 'min',
   'ja:始発': 'First departure',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます':
-    'Creates a timetable if there is none, buys enough vehicles for the interval and runs them at even spacing.',
-  'ja:運行本数を一括設定': 'Set service in one step',
   'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)': 'Duplicate this route in the opposite direction (the timetable is rebuilt; buy vehicles separately)',
   'ja:↔ 逆向きに複製': '↔ Duplicate reversed',
   'ja:ずらし': 'Offset',
@@ -89,8 +86,6 @@ export const EN_PANELS: Catalog = {
   'ja:⏱ ずらして複製': '⏱ Duplicate with offset',
   'ja:待避の提案': 'Passing-loop suggestions',
   'ja:({tracks}線)': '({tracks} tracks)',
-  'ja:この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます':
-    'This route has no timetable. Create one with "Auto-create timetable" or "Set service in one step".',
   'ja:周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}': 'Cycle {sel} min ・ {length} trains{tr}. {tr2}',
   'ja:(想定線を表示中。車両を購入すると実際の線になります)': ' (showing the planned line; it becomes the real one once you buy vehicles)',
   'ja:線をドラッグすると、その列車の発車時刻がずれます': "Drag a line to shift that train's departure times.",
@@ -588,4 +583,10 @@ export const EN_PANELS: Catalog = {
     'The siding is the track or road from the depot to its dead end. Extend it to park more vehicles.',
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Place a depot on a dead-end track or road to keep vehicles parked in a siding.',
   'ja:出庫する路線を選んでください': 'Choose a route to send the vehicle to.',
+  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
+    'Creates a timetable if there is none and runs enough vehicles for the interval at even spacing. Vehicles parked in sidings go out first; more are bought if needed.',
+  'ja:運行間隔': 'Interval',
+  'ja:この間隔で走らせる': 'Run at this interval',
+  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
+    'This route has no timetable. Create one with "Run at this interval", or "Create timetable automatically" under "More settings".',
 };

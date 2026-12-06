@@ -75,9 +75,6 @@ export const FR_PANELS: Catalog = {
   'ja:間隔': 'Intervalle',
   'ja:分': 'min',
   'ja:始発': 'Premier départ',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を買い足して、等間隔に走らせます':
-    "Crée un horaire s'il n'y en a pas, achète assez de véhicules pour l'intervalle et les fait circuler à intervalles réguliers.",
-  'ja:運行本数を一括設定': 'Régler le service en une fois',
   'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)':
     "Dupliquer cette ligne dans le sens inverse (l'horaire est refait ; les véhicules sont à acheter séparément)",
   'ja:↔ 逆向きに複製': '↔ Dupliquer en sens inverse',
@@ -90,8 +87,6 @@ export const FR_PANELS: Catalog = {
   'ja:⏱ ずらして複製': '⏱ Dupliquer avec décalage',
   'ja:待避の提案': "Propositions de garage d'évitement",
   'ja:({tracks}線)': '({tracks} voies)',
-  'ja:この路線には時刻表がありません。「時刻表を自動作成」か「運行本数を一括設定」で作れます':
-    "Cette ligne n'a pas d'horaire. Créez-en un avec « Créer l'horaire automatiquement » ou « Régler le service en une fois ».",
   'ja:周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}': 'Cycle {sel} min ・ {length} trains{tr}. {tr2}',
   'ja:(想定線を表示中。車両を購入すると実際の線になります)': ' (ligne prévue affichée ; elle devient la ligne réelle dès que vous achetez des véhicules)',
   'ja:線をドラッグすると、その列車の発車時刻がずれます': 'Faites glisser une ligne pour décaler les heures de départ de ce train.',
@@ -597,4 +592,10 @@ export const FR_PANELS: Catalog = {
     'La voie de remisage va du dépôt jusqu’au cul-de-sac. Allongez-la pour garer plus de véhicules.',
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Placez un dépôt au bout d’une voie ou d’une route en cul-de-sac pour garer des véhicules.',
   'ja:出庫する路線を選んでください': 'Choisissez une ligne pour la sortie.',
+  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
+    "Crée un horaire s'il n'y en a pas et fait circuler assez de véhicules pour l'intervalle à intervalles réguliers. Les véhicules garés sortent d'abord ; on en achète si besoin.",
+  'ja:運行間隔': 'Intervalle',
+  'ja:この間隔で走らせる': 'Circuler à cet intervalle',
+  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
+    "Cette ligne n'a pas d'horaire. Créez-en un avec « Circuler à cet intervalle », ou « Créer l'horaire automatiquement » dans « Plus de réglages ».",
 };

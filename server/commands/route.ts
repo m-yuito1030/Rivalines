@@ -265,8 +265,19 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
   const mine_ = t.vehicles.filter((v) => v.routeId === r.id);
   const depot = t.nearestDepot(r.id);
   let bought = 0;
+  let fromYard = 0;
   let lack = '';
   for (let k = mine_.length; k < n; k++) {
+    // Vehicles already parked in the company's sidings go out first (the route's own model before any other)
+    const parked = [...t.depots.values()]
+      .filter((d) => d.kind === r.mode && (!d.owner || d.owner === who))
+      .flatMap((d) => (d.stock ?? []).map((sv) => ({ d, sv })))
+      .sort((a, b) => Number(b.sv.modelId === r.modelId) - Number(a.sv.modelId === r.modelId));
+    const out = parked.length ? t.assignStock(parked[0].d.id, parked[0].sv.id, r.id, sim.tick) : null;
+    if (out?.vehicle) {
+      fromYard++;
+      continue;
+    }
     const m = modelOf(r.modelId);
     const cars = m.mode === 'rail' ? clampCars(m, r.cars ?? m.defaultCars) : 1;
     const price = vehiclePrice(m, cars);
@@ -291,9 +302,10 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
   t.version++;
   return {
     ok: true,
-    msg: tr('{length}本で運行({P}分間隔){bought}{n}', {
+    msg: tr('{length}本で運行({P}分間隔){yard}{bought}{n}', {
       length: vs.length,
       P: Math.round(P / Math.min(n, Math.max(1, vs.length)) / MINT),
+      yard: fromYard ? tr('、留置線から{fromYard}本を出庫', { fromYard }) : '',
       bought: bought ? tr('、{bought}本を購入', { bought }) : '',
       n: lack ? tr('。{lack}のため {n} 本には届きませんでした', { lack, n }) : '',
     }),

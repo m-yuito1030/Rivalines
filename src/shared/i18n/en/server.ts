@@ -177,7 +177,7 @@ export const EN_SERVER: Catalog = {
   'ja:間隔(分)を指定してください': 'Enter an interval (minutes).',
   'ja:車両基地がありません': 'No depot.',
   'ja:購入できません': 'Cannot buy.',
-  'ja:{length}本で運行({P}分間隔){bought}{n}': 'Running {length} vehicles (every {P} min){bought}{n}',
+  'ja:{length}本で運行({P}分間隔){yard}{bought}{n}': 'Running {length} vehicles (every {P} min){yard}{bought}{n}',
   'ja:、{bought}本を購入': ', bought {bought} more',
   'ja:。{lack}のため {n} 本には届きませんでした': '. Could not reach {n} vehicles because of {lack}.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Not enough funds. Replaced {changed} cars ({paid}).',
@@ -213,4 +213,5 @@ export const EN_SERVER: Catalog = {
   'ja:車両基地・車両・路線のいずれかがありません': 'The depot, vehicle, or route could not be found.',
   'ja:この車両基地には留置線がありません': 'This depot has no siding.',
   'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
+  'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sent out from the siding',
 };

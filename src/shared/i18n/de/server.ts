@@ -180,7 +180,7 @@ export const DE_SERVER: Catalog = {
   'ja:間隔(分)を指定してください': 'Gib einen Takt (Minuten) an.',
   'ja:車両基地がありません': 'Kein Depot.',
   'ja:購入できません': 'Kauf nicht möglich.',
-  'ja:{length}本で運行({P}分間隔){bought}{n}': 'Betrieb mit {length} Fahrzeugen (alle {P} Min.){bought}{n}',
+  'ja:{length}本で運行({P}分間隔){yard}{bought}{n}': 'Betrieb mit {length} Fahrzeugen (alle {P} Min.){yard}{bought}{n}',
   'ja:、{bought}本を購入': ', {bought} weitere gekauft',
   'ja:。{lack}のため {n} 本には届きませんでした': '. {n} Fahrzeuge wurden wegen {lack} nicht erreicht.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Nicht genug Geld. {changed} Wagen ersetzt ({paid}).',
@@ -207,4 +207,5 @@ export const DE_SERVER: Catalog = {
   'ja:車両基地・車両・路線のいずれかがありません': 'Depot, Fahrzeug oder Linie nicht gefunden.',
   'ja:この車両基地には留置線がありません': 'Dieses Depot hat kein Abstellgleis.',
   'ja:路線に停留所が2つ以上必要です': 'Die Linie braucht mindestens zwei Haltestellen.',
+  'ja:、留置線から{fromYard}本を出庫': ', {fromYard} aus dem Abstellgleis ausgefahren',
 };
