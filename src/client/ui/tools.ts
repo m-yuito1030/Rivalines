@@ -227,7 +227,7 @@ export class ToolController {
       }
       return;
     }
-    if (this.tool === 'station' && this.stationPlanner) {
+    if ((this.tool === 'station' || this.tool === 'substation') && this.stationPlanner) {
       const plan = this.stationPlanner(this.hover.x, this.hover.y);
       const color = plan.ok ? 0x66ff99 : 0xff4455;
       for (const [x, y] of plan.tiles) {
