@@ -396,7 +396,7 @@ html, body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", syste
 .ddmenu .ddgroup:last-child { margin-bottom: 0; }
 .ddmenu .ddhead { padding: 2px 4px; color: #9ab; font-size: 11px; letter-spacing: .04em; }
 .ddmenu.ddwide.open { display: block; column-count: 2; column-gap: 10px; min-width: 400px; }
-@media (pointer: coarse), (max-width: 820px) { .ddmenu.ddwide.open { column-count: 1; min-width: 170px; } }
+@media (pointer: coarse), (max-width: 820px) { .ddmenu.ddwide.open { column-count: 2; min-width: 0; width: calc(100vw - 8px); left: 4px !important; box-sizing: border-box; } }
 
 /* Language selection */
 .langrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
