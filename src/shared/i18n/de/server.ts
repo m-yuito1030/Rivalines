@@ -112,6 +112,11 @@ export const DE_SERVER: Catalog = {
   'ja:駅は、まっすぐな線路の上に置きます(曲がり角・分かれ道・斜めの所には置けません)':
     'Ein Bahnhof kommt auf ein gerades Gleis (nicht auf eine Kurve, eine Weiche oder eine Diagonale).',
   'ja:地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': 'U-Bahn-Bahnhof {name} gesetzt ({cost}). Setze zwei oder mehr und verbinde sie mit einer Linie.',
+  'ja:地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます':
+    'U-Bahn-Bahnhof {name} gesetzt ({tracks} Gleise, Bahnsteiglänge {len}, Tiefe {depth}, {cost}). Verbinde die U-Bahn-Gleise an beiden Enden selbst.',
+  'ja:地上の線路と同じ場所には造れません': 'Dort, wo ein oberirdisches Gleis liegt, nicht möglich.',
+  'ja:地下鉄の線路が、駅の向きにまっすぐではありません': 'Das U-Bahn-Gleis dort verläuft nicht gerade in Richtung des Bahnhofs.',
+  'ja:地下鉄の深さがそろっていません': 'Das U-Bahn-Gleis dort liegt nicht durchgehend in einer Tiefe.',
   'ja:マップの外です': 'Das liegt außerhalb der Karte.',
   'ja:橋・トンネルの上には置けません': 'Auf Brücken und Tunneln ist das nicht möglich.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください':

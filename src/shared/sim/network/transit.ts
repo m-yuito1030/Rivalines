@@ -10,7 +10,8 @@ import { airportAt, findTerminal } from '../../world/airports';
 import { airportTakes } from '../../world/airportLayout';
 import { disconnectRail } from '../../world/rails';
 import { makeRng } from '../../world/towns';
-import { type StationOptions, layStationTracks, planStation, stationTile, stationTiles } from '../../world/stations';
+import { type StationOptions, layStationTracks, layUnderStationTracks, planStation, planSubStation, stationTile, stationTiles } from '../../world/stations';
+import { removeSubwayTile } from '../../world/subway';
 import { Router } from './routing';
 import {
   DAY_TICKS,
@@ -192,11 +193,15 @@ export class Transit {
    * Build a new station: lay track over platforms x platform length with (x0,y0) at the top left, forming one stop.
    * If it cannot be placed, returns the reason.
    */
-  addStation(x0: number, y0: number, opts: StationOptions): { stop?: Stop; reason?: string } {
+  addStation(x0: number, y0: number, opts: StationOptions, under?: number): { stop?: Stop; reason?: string } {
     const m = this.map;
-    const plan = planStation(m, x0, y0, opts, (i) => ['road', 'rail', 'air'].some((k) => this.stopAt.has(i * 3 + KIND_INDEX[k as Mode])));
+    const plan =
+      under === undefined
+        ? planStation(m, x0, y0, opts, (i) => ['road', 'rail', 'air'].some((k) => this.stopAt.has(i * 3 + KIND_INDEX[k as Mode])))
+        : this.planUnder(x0, y0, opts, under);
     if (!plan.ok) return { reason: plan.reason };
-    layStationTracks(m, plan.info);
+    if (under === undefined) layStationTracks(m, plan.info);
+    else layUnderStationTracks(m, plan.info, this.actor || 0);
     const info = plan.info;
     const [cx, cy] = stationTile(info, info.tracks >> 1, info.len >> 1);
     const [fx, fy] = stationTile(info, 0, 0);
@@ -224,6 +229,11 @@ export class Transit {
     this.planner.touchNetwork(info.x0, info.y0, info.x0 + (info.axis === 1 ? info.len : info.tracks) - 1, info.y0 + (info.axis === 1 ? info.tracks : info.len) - 1);
     this.version++;
     return { stop };
+  }
+
+  /** Plan an underground station (the depth is used when no subway track is there yet) */
+  planUnder(x0: number, y0: number, opts: StationOptions, depth: number) {
+    return planSubStation(this.map, x0, y0, opts, depth, (i) => this.stopAt.has(i * 3 + KIND_INDEX.rail));
   }
 
   /** Place a waypoint (on a straight track; it must not overlap a station or another waypoint). null if it cannot be placed */
@@ -290,8 +300,11 @@ export class Transit {
     if (s.station) {
       // A station is removed together with all its platform tracks
       for (const [x, y] of stationTiles(s.station)) {
-        for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
-        this.map.touch(x, y);
+        if (s.station.under) removeSubwayTile(this.map, x, y);
+        else {
+          for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
+          this.map.touch(x, y);
+        }
       }
     }
     this.stops.delete(id);

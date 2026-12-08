@@ -77,7 +77,7 @@
             <button class="ddbtn" type="button" data-def="🚇 地下鉄" data-i18n="ui.dd.subway">🚇 地下鉄 ▾</button>
             <div class="ddmenu">
               <button data-tool="subway" title="地下鉄の線路を引く 始点と終点の深さ(1〜4)を選び、地面をドラッグします。約45度の角度でドラッグすると斜めにも引けます。深さが違う2点の間は、なだらかに上り下りします。地下鉄の道具を選んでいる間は、地下が見え、地上は暗くなります。" data-i18n="ui.tool.subway" data-i18n-title="ui.tool.subway.title">🚇 線路を引く</button>
-              <button data-tool="substation" title="地下鉄の駅 まっすぐな地下鉄の線路の上をクリックして、駅を置きます。駅を2つ以上置いて、路線パネルでつなぎます。" data-i18n="ui.tool.substation" data-i18n-title="ui.tool.substation.title">🚇 駅</button>
+              <button data-tool="substation" title="地下鉄の駅 番線数・ホームの長さ・デザインを地上の駅と同じように選び、クリックして置きます。地下鉄の線路がない所は、選んだ深さで掘ります。駅を2つ以上置いて、路線パネルでつなぎます。" data-i18n="ui.tool.substation" data-i18n-title="ui.tool.substation.title">🚇 駅</button>
               <button data-tool="subdepot" title="地下鉄の車両基地 地下鉄の線路の上をクリックして置きます。置いたあと、路線パネルの「＋車両」で電車を買います。" data-i18n="ui.tool.subdepot" data-i18n-title="ui.tool.subdepot.title">🚇 車両基地</button>
               <button data-tool="portal" title="出入口 深さ1の地下鉄のはしを、となりの地上の線路のはし(行き止まり)につなぎます。地上の線路とつなぎたいときだけ使います。" data-i18n="ui.tool.portal" data-i18n-title="ui.tool.portal.title">🚇 出入口</button>
               <button data-tool="subwaydel" title="地下鉄の撤去 ドラッグした範囲の、自社の地下の線路・駅・車両基地を撤去します。地上のものには触りません。" data-i18n="ui.tool.subwaydel" data-i18n-title="ui.tool.subwaydel.title">🚇 撤去</button>
@@ -202,6 +202,7 @@
         <label><span data-i18n="ui.stationOpts.t6">デザイン</span> <span class="row"><select id="optDesign"></select><button id="optRand" type="button" title="ランダム" data-i18n-title="ui.optRand.title">🎲</button></span></label>
         <canvas id="stPreview" width="220" height="150"></canvas>
         <small id="optDesignInfo"></small>
+        <label id="optDepthRow" hidden><span data-i18n="ui.stationOpts.depth">深さ</span> <select id="optStDepth"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
         <label><span data-i18n="ui.stationOpts.t7">向き</span> <select id="optAxis"><option value="1" selected data-i18n="ui.optAxis.t1">東西</option><option value="0" data-i18n="ui.optAxis.t2">南北</option></select></label>
         <small data-i18n="ui.stationOpts.t8">クリックした位置を左上として設置します。範囲内には線路が自動で敷かれます。駅の外側の線路は、別途接続してください。</small>
       </div>

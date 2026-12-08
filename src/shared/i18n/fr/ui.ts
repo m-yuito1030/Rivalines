@@ -161,7 +161,7 @@ export const FR_UI: Catalog = {
     "Poser une voie de métro Choisissez la profondeur (1 à 4) au départ et à l'arrivée, puis faites glisser sur le sol. En glissant à environ 45 degrés, la voie est posée en diagonale. Entre deux profondeurs différentes, elle monte ou descend en pente douce. Tant qu'un outil de métro est sélectionné, le sous-sol est affiché et la surface est assombrie.",
   'ui.tool.substation': '🚇 Station',
   'ui.tool.substation.title':
-    'Station de métro Cliquez sur une voie de métro droite pour placer une station. Placez-en deux ou plus, puis reliez-les par une ligne dans le panneau des lignes.',
+    'Station de métro Réglez les voies, la longueur et le style comme pour une gare en surface, puis cliquez pour la poser. Les cases sans voie de métro sont creusées à la profondeur choisie. Placez-en deux ou plus, puis reliez-les par une ligne.',
   'ui.tool.subdepot': '🚇 Dépôt',
   'ui.tool.subdepot.title': 'Dépôt de métro Cliquez sur une voie de métro pour le placer. Achetez ensuite des rames avec « + véhicule » dans le panneau des lignes.',
   'ui.tool.portal': '🚇 Portail',
@@ -201,6 +201,7 @@ export const FR_UI: Catalog = {
   'ui.stationOpts.t5': 'cases',
   'ui.stationOpts.t6': 'Design',
   'ui.optRand.title': 'Aléatoire',
+  'ui.stationOpts.depth': 'Profondeur',
   'ui.stationOpts.t7': 'Orientation',
   'ui.optAxis.t1': 'Est–Ouest',
   'ui.optAxis.t2': 'Nord–Sud',

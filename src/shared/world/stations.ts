@@ -1,6 +1,7 @@
 import { CONN } from './directions';
 import type { GameMap } from './gameMap';
 import { crossingOk } from './tileRules';
+import { hasSub, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
 import kit from '../data/stationKit.json';
 
 /**
@@ -61,6 +62,8 @@ export interface StationInfo {
   /** Top-left (smallest x,y) tile */
   x0: number;
   y0: number;
+  /** An underground station: its tracks are subway tracks at this depth (1-4) */
+  under?: number;
 }
 
 export interface StationOptions {
@@ -129,4 +132,71 @@ export function layStationTracks(map: GameMap, s: StationInfo): void {
       map.touch(x, y);
     }
   }
+}
+
+/** The plan of an underground station: the tiles, the depth of its tracks, and how many of the tiles are new digging (those are paid for) */
+export interface SubStationPlan extends StationPlan {
+  depth: number;
+  fresh: number;
+}
+
+/**
+ * Whether an underground station can be placed with (x0,y0) at the top left. Every tile must be land with no surface rail; a subway track already there must run straight along the axis,
+ * and all the existing tracks must be at one depth (new tiles are dug at that depth, or at `depth` when nothing exists yet). Buildings, roads and bridges above do not matter.
+ */
+export function planSubStation(map: GameMap, x0: number, y0: number, o: StationOptions, depth: number, occupied: (idx: number) => boolean): SubStationPlan {
+  const len = Math.max(1, Math.min(MAX_PLATFORM_LEN, Math.floor(o.len)));
+  const tracks = Math.max(1, Math.min(MAX_TRACKS, Math.floor(o.tracks)));
+  const info: StationInfo = { axis: o.axis, len, tracks, design: Math.max(0, Math.min(STATION_DESIGN_MAX - 1, Math.floor(o.design) || 0)), x0, y0 };
+  const tiles = stationTiles(info);
+  let found = 0;
+  let fresh = 0;
+  const fail = (reason: string): SubStationPlan => ({ ok: false, reason, info, tiles, depth: found || depth, fresh });
+  const ab = axisBits(o.axis);
+  for (const [x, y] of tiles) {
+    if (!map.inBounds(x, y)) return fail('マップの範囲外です');
+    if (map.levelAt(x, y) === 0) return fail('水の下には造れません');
+    const i = map.idx(x, y);
+    if (map.rail.get(i)) return fail('地上の線路と同じ場所には造れません');
+    if (occupied(i)) return fail('既存の駅・経由点と重なっています');
+    const v = map.subway.get(i);
+    if (!hasSub(v)) {
+      fresh++;
+      continue;
+    }
+    const c = subConn(v);
+    if ((c & 0xf0) !== 0 || (c & ~ab) !== 0) return fail('地下鉄の線路が、駅の向きにまっすぐではありません');
+    if (found && subDepth(v) !== found) return fail('地下鉄の深さがそろっていません');
+    found = subDepth(v);
+  }
+  const d = found || Math.max(1, Math.min(4, Math.round(depth) || 1));
+  info.under = d;
+  return { ok: true, info, tiles, depth: d, fresh };
+}
+
+/** Cost of digging the new tiles of an underground station */
+export const subStationDigCost = (p: SubStationPlan): number => p.fresh * subwayCost(p.depth);
+
+/** Lay the subway track of an underground station (like layStationTracks, but in the subway layer; tiles already there keep their links and owner) */
+export function layUnderStationTracks(map: GameMap, s: StationInfo, owner = 0): void {
+  const depth = s.under ?? 1;
+  const bits = (i: number) => (i > 0 ? (s.axis === 1 ? CONN(3) : CONN(0)) : 0) | (i < s.len - 1 ? (s.axis === 1 ? CONN(1) : CONN(2)) : 0);
+  const along = s.axis === 1 ? CONN(1) : CONN(0);
+  for (let t = 0; t < s.tracks; t++) {
+    for (let i = 0; i < s.len; i++) {
+      const [x, y] = stationTile(s, t, i);
+      const k = map.idx(x, y);
+      let v = map.subway.get(k);
+      if (!hasSub(v)) {
+        v = makeSub(0, depth);
+        if (owner) map.subwayOwner.set(k, owner);
+      }
+      const b = s.len === 1 ? along : bits(i);
+      let add = 0;
+      for (let d = 0; d < 4; d++) if (b & CONN(d)) add |= subBit(d);
+      map.subway.set(k, v | add);
+      map.touch(x, y);
+    }
+  }
+  map.subwayVer++;
 }
