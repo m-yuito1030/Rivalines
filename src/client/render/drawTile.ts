@@ -166,8 +166,9 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
 }
 
 // ---------------------------------------------------------------- Rails
-const BALLAST = '#8c8478';
-const BALLAST_DARK = '#6e675d';
+// The ballast, sleeper and rail colours match the track in the station sprites (tools/station-kit), so a track runs into a platform without a visible seam
+const BALLAST = '#6b6354';
+const BALLAST_DARK = '#524b3f';
 
 /** Unit vectors for the 8 directions, and the length from the centre to the edge (to the corner for diagonals) */
 const E8: [number, number][] = [
@@ -188,7 +189,7 @@ const ARM_LEN = [0.5, 0.5, 0.5, 0.5, DIAG_LEN, DIAG_LEN, DIAG_LEN, DIAG_LEN];
 export function drawRail(ctx: CanvasRenderingContext2D, px: number, py: number, conn: number): void {
   const c = 0.5;
   const arms = [0, 1, 2, 3, 4, 5, 6, 7].filter((d) => conn & (1 << d));
-  const w = 0.19;
+  const w = 0.2;
   const armRect = (d: number, half: number) => {
     const [ex, ey] = E8[d];
     const [nx, ny] = [-ey, ex];
@@ -226,19 +227,19 @@ export function drawRail(ctx: CanvasRenderingContext2D, px: number, py: number, 
     const L = ARM_LEN[d];
     const k = L / 0.5;
     // Sleepers
-    ctx.fillStyle = '#5b4535';
+    ctx.fillStyle = '#493a2b';
     for (const t of [0.06, 0.16, 0.26, 0.36, 0.46]) {
       const cu = c + ex * t * k;
       const cv = c + ey * t * k;
       poly(ctx, px, py, [
-        [cu + nx * 0.17 - ex * 0.018, cv + ny * 0.17 - ey * 0.018],
-        [cu + nx * 0.17 + ex * 0.018, cv + ny * 0.17 + ey * 0.018],
-        [cu - nx * 0.17 + ex * 0.018, cv - ny * 0.17 + ey * 0.018],
-        [cu - nx * 0.17 - ex * 0.018, cv - ny * 0.17 - ey * 0.018],
+        [cu + nx * 0.14 - ex * 0.018, cv + ny * 0.14 - ey * 0.018],
+        [cu + nx * 0.14 + ex * 0.018, cv + ny * 0.14 + ey * 0.018],
+        [cu - nx * 0.14 + ex * 0.018, cv - ny * 0.14 + ey * 0.018],
+        [cu - nx * 0.14 - ex * 0.018, cv - ny * 0.14 - ey * 0.018],
       ]);
     }
     // Rails (a dark base + a bright head)
-    for (const side of [-0.075, 0.075]) {
+    for (const side of [-0.07, 0.07]) {
       ctx.fillStyle = '#3a3836';
       poly(ctx, px, py, [
         [c + nx * (side - 0.016), c + ny * (side - 0.016)],
@@ -246,7 +247,7 @@ export function drawRail(ctx: CanvasRenderingContext2D, px: number, py: number, 
         [c + nx * (side + 0.016) + ex * L, c + ny * (side + 0.016) + ey * L],
         [c + nx * (side + 0.016), c + ny * (side + 0.016)],
       ]);
-      ctx.fillStyle = '#c4c6c8';
+      ctx.fillStyle = '#a09a8e';
       poly(ctx, px, py, [
         [c + nx * (side - 0.007), c + ny * (side - 0.007)],
         [c + nx * (side - 0.007) + ex * L, c + ny * (side - 0.007) + ey * L],
@@ -848,8 +849,8 @@ export function drawRamp(ctx: CanvasRenderingContext2D, px: number, py: number, 
     ]);
   });
   if (kind === 'rail') {
-    ctx.fillStyle = '#c4c6c8';
-    for (const side of [-0.075, 0.075]) {
+    ctx.fillStyle = '#a09a8e';
+    for (const side of [-0.07, 0.07]) {
       liftedQuad(ctx, px, py, [
         [c + nx * (side - 0.012), c + ny * (side - 0.012), 0],
         [c + ex * 0.5 + nx * (side - 0.012), c + ey * 0.5 + ny * (side - 0.012), LIFT_PX],

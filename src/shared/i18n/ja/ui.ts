@@ -151,7 +151,8 @@ export const JA_UI: Catalog = {
   'ui.tool.subway.title':
     '地下鉄の線路を引く 始点と終点の深さ(1〜4)を選び、地面をドラッグします。約45度の角度でドラッグすると斜めにも引けます。深さが違う2点の間は、なだらかに上り下りします。地下鉄の道具を選んでいる間は、地下が見え、地上は暗くなります。',
   'ui.tool.substation': '🚇 駅',
-  'ui.tool.substation.title': '地下鉄の駅 まっすぐな地下鉄の線路の上をクリックして、駅を置きます。駅を2つ以上置いて、路線パネルでつなぎます。',
+  'ui.tool.substation.title':
+    '地下鉄の駅 番線数・ホームの長さ・デザインを地上の駅と同じように選び、クリックして置きます。地下鉄の線路がない所は、選んだ深さで掘ります。駅を2つ以上置いて、路線パネルでつなぎます。',
   'ui.tool.subdepot': '🚇 車両基地',
   'ui.tool.subdepot.title': '地下鉄の車両基地 地下鉄の線路の上をクリックして置きます。置いたあと、路線パネルの「＋車両」で電車を買います。',
   'ui.tool.portal': '🚇 出入口',
@@ -189,6 +190,7 @@ export const JA_UI: Catalog = {
   'ui.stationOpts.t5': 'タイル',
   'ui.stationOpts.t6': 'デザイン',
   'ui.optRand.title': 'ランダム',
+  'ui.stationOpts.depth': '深さ',
   'ui.stationOpts.t7': '向き',
   'ui.optAxis.t1': '東西',
   'ui.optAxis.t2': '南北',

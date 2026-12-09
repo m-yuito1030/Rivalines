@@ -197,6 +197,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       });
     } else if (tool === 'subdepot') void run({ t: 'place', tool: 'depot', x: tile.x, y: tile.y, kind: 'rail' });
     else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
+    else if (tool === 'substation') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth });
     else if (tool !== 'route' && tool !== 'pan')
       void run({
         t: 'place',
@@ -225,7 +226,10 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   tools.onMessage = (msg) => toast.show(msg);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
   tools.airportSel = airportPicker;
-  tools.stationPlanner = (x, y) => stationPicker.plan(map, x, y, (i) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)));
+  tools.stationPlanner = (x, y) =>
+    stationPicker.isUnder
+      ? transit.planUnder(x, y, stationPicker.opts, stationPicker.depth)
+      : stationPicker.plan(map, x, y, (i) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)));
   const underground = new UndergroundView(map, chunks.container);
   let manualUnderground = false;
   let subwayToolOn = false;
@@ -346,13 +350,13 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   onLangChange(() => toolbar.highlight(tools.tool));
   const setTool = (t: Tool) => {
     tools.setTool(t);
-    stationPicker.setVisible(t === 'station');
+    stationPicker.setVisible(t === 'station' || t === 'substation', t === 'substation');
     facilityPicker.setTool(t);
     airportPicker.setVisible(t === 'airport');
     $('signalOpts').hidden = t !== 'signalline';
     // Every subway tool shows the underground (and the how-to panel)
     const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subdepot';
-    $('subwayOpts').hidden = !subwayTool;
+    $('subwayOpts').hidden = !subwayTool || t === 'substation';
     subwayToolOn = subwayTool;
     bulldozeOptions.setVisible(t === 'bulldoze');
     toolbar.highlight(t);

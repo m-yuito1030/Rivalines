@@ -7,6 +7,9 @@ import { drawStationPreview, loadStationSprites } from '../render/stationSprites
 /** Inputs for the station placement options (platform tracks, platform length, design, orientation) */
 export class StationPicker {
   readonly opts: StationOptions = { axis: 1, len: 4, tracks: 1, design: STATION_KIT_BASE + 12 };
+  /** Depth (1-4) of an underground station, used where no subway track exists yet */
+  depth = 1;
+  private under = false;
   private readonly el = $('stationOpts');
 
   constructor() {
@@ -52,6 +55,7 @@ export class StationPicker {
       $('optDesignInfo').textContent = tr('デザイン {n} / {total}: {name}', { n: v - STATION_KIT_BASE + 1, total: STATION_KIT_COUNT, name: tr(designName(v)) });
       preview();
     });
+    bindOpt('optStDepth', (v) => (this.depth = v));
     bindOpt('optAxis', (v) => ((opts.axis = v as 0 | 1), preview()));
     // When the language changes, rebuild the list of design names and the description
     onLangChange(() => {
@@ -62,8 +66,16 @@ export class StationPicker {
     void loadStationSprites().then(preview);
   }
 
-  setVisible(on: boolean): void {
+  /** Show the panel for the surface station tool, or (under=true) for the underground one, which also asks for the depth */
+  setVisible(on: boolean, under = false): void {
     this.el.hidden = !on;
+    this.under = on && under;
+    $('optDepthRow').hidden = !this.under;
+  }
+
+  /** Whether the panel is in underground mode */
+  get isUnder(): boolean {
+    return this.under;
   }
 
   /** Whether it can be placed at (x,y) (for the preview) */

@@ -4,6 +4,7 @@ import { fail } from './util';
 import { blockingRight } from '../../src/shared/sim/economy/auctions';
 import { placeAirport } from '../../src/shared/world/airports';
 import { AIRPORT_DESIGNS, AIRPORT_NAMES, AIRPORT_SIZES, type AirportSize, airportFootprint } from '../../src/shared/world/airportLayout';
+import { subStationDigCost } from '../../src/shared/world/stations';
 import { STATIONMALL_RANGE, nearRailStop } from '../../src/shared/world/facilities';
 import { DESIGN_COUNT, FACILITY_SPECS, FACILITY_TYPES, SPRITE_TYPES, facilityCost, facilityDims, placeFacility, planFacility } from '../../src/shared/world/facilities';
 import type { FacilitySize, FacilityType } from '../../src/shared/world/facilities';
@@ -61,6 +62,30 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
         : mine < 2
           ? tr('{name}を置きました({cost})。もう1つ置いて、路線でつなぎます', { name: st.name, cost: yen(PRICES.stop) })
           : tr('{name}を置きました({cost})', { name: st.name, cost: yen(PRICES.stop) }),
+    };
+  }
+  if (tool === 'substation' && cmd.opts) {
+    // An underground station like a surface one: platform tracks and length, and a design. Tiles without subway track are dug at the chosen depth
+    const o = cmd.opts;
+    const depth = Number(cmd.z) || 1;
+    const plan = t.planUnder(x, y, o, depth);
+    if (!plan.ok) return fail(tr('駅を置けません: {reason}', { reason: tr(plan.reason ?? '') }));
+    const dig = subStationDigCost(plan);
+    const cost = PRICES.stationBase + PRICES.stationTile * plan.info.len * plan.info.tracks + dig;
+    if (!co.afford(cost)) return fail(tr('資金が足りません(駅 {cost})', { cost: yen(cost) }));
+    const r = t.addStation(x, y, o, depth);
+    if (!r.stop) return fail(tr('駅を置けません: {reason}', { reason: tr(r.reason ?? '') }));
+    co.spend('build', cost);
+    return {
+      ok: true,
+      id: r.stop.id,
+      msg: tr('地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます', {
+        name: r.stop.name,
+        tracks: plan.info.tracks,
+        len: plan.info.len,
+        depth: plan.depth,
+        cost: yen(cost),
+      }),
     };
   }
   if (tool === 'substation') {
