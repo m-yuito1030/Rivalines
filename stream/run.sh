@@ -27,7 +27,7 @@ sleep 2
 
 chromium --no-sandbox --kiosk --user-data-dir=/tmp/profile --no-first-run --noerrdialogs --disable-infobars \
   --window-position=0,0 --window-size="${SIZE/x/,}" --hide-scrollbars \
-  --ignore-gpu-blocklist --use-angle="${ANGLE:-gl-egl}" --lang=ja --disable-features=Translate \
+  --ignore-gpu-blocklist --use-angle="${ANGLE:-gl-egl}" --lang=ja \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   "${SITE}watch.html?stream=1&lang=ja" >/tmp/chromium.log 2>&1 &
 sleep 10
