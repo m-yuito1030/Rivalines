@@ -1,27 +1,27 @@
 /* The music window */
-#music { position: fixed; left: 8px; top: 116px; width: 360px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100% - 170px)); display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; background: #101c2c; color: #eee; border: 1px solid #345; border-radius: 10px; pointer-events: auto; font-size: 13px; z-index: 14; box-shadow: 0 6px 20px #0008; }
+#music { position: fixed; left: 8px; top: 116px; width: 360px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100% - 170px)); display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; background: var(--face); color: var(--ink); border: 1px solid var(--line); pointer-events: auto; font-size: 13px; z-index: 14; box-shadow: 0 6px 20px #0008; }
 #music[hidden] { display: none; }
-#music button { background: #26384f; color: #eee; border: 1px solid #456; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12px; }
-#music button.on { background: #2b5d9b; border-color: #7bd; }
-#music .mu-head { display: flex; justify-content: space-between; align-items: center; margin: 0 -10px; padding: 5px 10px; border-bottom: 1px solid #234; cursor: move; touch-action: none; user-select: none; }
+#music button { padding: 5px 8px; cursor: pointer; font-size: 12px; }
+
+#music .mu-head { display: flex; justify-content: space-between; align-items: center; margin: 0 -10px; padding: 5px 10px; border-bottom: 1px solid var(--line); cursor: move; touch-action: none; user-select: none; }
 #music .mu-now { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-#music .mu-title { font-weight: bold; color: #ffd98a; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#music .mu-time { color: #9ab; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#music .mu-bar { height: 4px; background: #234; border-radius: 2px; overflow: hidden; flex: none; }
+#music .mu-title { font-weight: bold; color: var(--head); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#music .mu-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#music .mu-bar { height: 4px; background: #d6d2c2; overflow: hidden; flex: none; }
 #music .mu-bar i { display: block; height: 100%; width: 0; background: #7bd; }
 #music .mu-keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 #music .mu-volume { display: flex; align-items: center; gap: 8px; }
 #music .mu-volume input { flex: 1; min-width: 0; }
 #music .mu-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 #music .mu-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; }
-#music .mu-list button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: #16263c; }
-#music .mu-list button.on { background: #2b5d9b; }
-#music .mu-no { width: 20px; text-align: right; color: #9ab; }
+#music .mu-list button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+
+#music .mu-no { width: 20px; text-align: right; color: var(--muted); }
 #music .mu-name { flex: 1; min-width: 0; font-size: 13px; }
-#music .mu-name small { display: block; color: #9ab; font-size: 11px; }
-#music .mu-len { color: #9ab; font-variant-numeric: tabular-nums; }
+#music .mu-name small { display: block; color: var(--muted); font-size: 11px; }
+#music .mu-len { color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (pointer: coarse), (max-width: 820px) {
-  #music { left: 0 !important; right: 0; top: auto !important; bottom: calc(62px + env(safe-area-inset-bottom)); width: auto; max-width: none; height: 60vh; max-height: 60vh; border-radius: 12px 12px 0 0; }
+  #music { left: 0 !important; right: 0; top: auto !important; bottom: calc(62px + env(safe-area-inset-bottom)); width: auto; max-width: none; height: 60vh; max-height: 60vh; }
   #music .mu-head { cursor: default; }
   #music .mu-keys { grid-template-columns: repeat(4, 1fr); }
   #music button { min-height: 36px; min-width: 36px; }

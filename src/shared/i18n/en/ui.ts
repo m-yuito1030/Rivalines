@@ -8,6 +8,8 @@ export const EN_UI: Catalog = {
   'ui.rating.title': 'Company rating. If it drops to the lowest rank, you can no longer build new facilities or routes.',
   'ui.tool.pan.title': 'Pan (V)',
   'ui.tool.pan': '✋ Pan',
+  'ui.win.tools': 'Tools',
+  'ui.win.company': 'Company',
   'ui.dd.road': '🛣 Road ▾',
   'ui.tool.road.title': 'Road (R) Drag to build. Slopes connect up to a 1-level height difference.',
   'ui.tool.road': '🛣 Road (R)',

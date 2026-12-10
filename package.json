@@ -16,6 +16,7 @@
     "check:ja": "tsx scripts/japanese-check.ts"
   },
   "dependencies": {
+    "@fontsource/dotgothic16": "^5.3.2",
     "pixi.js": "^8.23.0",
     "ws": "^8.18.0"
   },

@@ -244,6 +244,8 @@ export const JA_UI: Catalog = {
   'ui.startForm.t6': '利用規約',
   'ui.startForm.t7': 'プライバシーポリシー',
   'ui.startForm.t8': 'ライセンス・クレジット',
+  'ui.win.tools': '道具',
+  'ui.win.company': '会社の情報',
   'ui.dd.road': '🛣 道路 ▾',
   'ui.dd.rail': '🛤 鉄道 ▾',
   'ui.dd.terrain': '⛰ 地形 ▾',

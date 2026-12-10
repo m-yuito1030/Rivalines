@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b1a2b" />
+    <meta name="theme-color" content="#245edb" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -41,13 +41,15 @@
       <div id="envBadge" hidden></div>
       <div id="clock"></div>
       <div id="status">
+        <div class="wintitle" data-i18n="ui.win.company">会社の情報</div>
         <div id="rank" title="時価総額のランキング。クリックするとランキング画面を表示します。" data-i18n-title="ui.rank.title"></div>
         <div id="cash" title="現金残高。クリックすると経営画面(売上・費用・融資・買収)を表示します。" data-i18n-title="ui.cash.title"></div>
         <div id="gov" hidden></div>
         <div id="rating" title="会社の評価。評価が最低ランクになると、新しい施設や路線を開発できなくなります。" data-i18n-title="ui.rating.title"></div>
       </div>
       <div id="toolbar">
-        <div class="group">
+        <div class="group palette">
+          <div class="wintitle" data-i18n="ui.win.tools">道具</div>
           <button data-tool="pan" class="on" title="移動 (V)" data-i18n="ui.tool.pan" data-i18n-title="ui.tool.pan.title">✋ 移動</button>
           <div class="dd">
             <button class="ddbtn" type="button" data-def="🛣 道路" data-i18n="ui.dd.road">🛣 道路 ▾</button>
@@ -116,7 +118,7 @@
           </div>
           <button data-tool="bulldoze" title="撤去 (X)" data-i18n="ui.tool.bulldoze" data-i18n-title="ui.tool.bulldoze.title">🧹 撤去</button>
         </div>
-        <div class="group">
+        <div class="group startgroup">
           <div class="dd">
             <button class="ddbtn" type="button" data-def="☰ メニュー" data-fixed="1" data-i18n="ui.dd.menu">☰ メニュー ▾</button>
             <div class="ddmenu ddwide">
@@ -216,6 +218,7 @@
         <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="100" enterkeyhint="send"><button id="chatSend" type="submit">送信</button></form>
         <div class="ch-foot" id="chatFoot"></div>
       </div>
+      <div id="taskbar"></div>
       <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
     </div>
 
@@ -259,7 +262,7 @@
         </section>
         <section class="set">
           <h3 data-i18n="ui.set.about">このゲームについて</h3>
-          <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.menu.t6">ライセンス</a></p>
+          <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="ui.menu.t6">ライセンス</a></p>
           <p class="muted" id="verLine" style="font-size:12px"></p>
         </section>
       </div>
@@ -365,8 +368,8 @@
         <div class="row"><button type="submit" id="go" data-i18n="ui.go">ログイン</button><button type="button" id="register" data-i18n="ui.register">新規登録</button></div>
         <p id="err" style="color:#ff8a80"></p>
         <p id="note"></p>
-        <p class="muted" style="font-size:11px"><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t6">利用規約</a> ・ <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t7">プライバシーポリシー</a></p>
-        <p class="muted" style="font-size:11px"><a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" style="color:#9ab" data-i18n="ui.startForm.t8">ライセンス・クレジット</a></p>
+        <p class="muted" style="font-size:11px"><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="ui.startForm.t6">利用規約</a> ・ <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="ui.startForm.t7">プライバシーポリシー</a></p>
+        <p class="muted" style="font-size:11px"><a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="ui.startForm.t8">ライセンス・クレジット</a></p>
       </form>
     </div>
     <script type="module" src="/src/client/main.ts"></script>
