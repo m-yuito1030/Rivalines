@@ -63,6 +63,9 @@ import { LEVEL_PX, SEA_LEVEL } from '../shared/world/constants';
 import { TIERS, townTier } from '../shared/world/town';
 import { placeAirport } from '../shared/world/airports';
 import type { GameMap } from '../shared/world/gameMap';
+import '@fontsource/dotgothic16/400.css';
+// The theme goes last, so that it decides the look over the layout style sheets
+import './ui/xp.css';
 
 initI18n();
 startIcons(document.body);

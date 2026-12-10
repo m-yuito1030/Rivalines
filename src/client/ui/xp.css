@@ -1,0 +1,175 @@
+/**
+ * The look of the whole screen: an early-2000s desktop (blue title bars, beige windows, a task bar) with a pixel font, to match the pixel-art map.
+ * style.css and the other style sheets only decide the layout; windows, buttons, fields and where things sit on a computer are decided here.
+ * Everything is drawn in CSS here; no images or assets from any operating system are used.
+ */
+:root {
+  --face: #ece9d8;
+  --ink: #000;
+  --muted: #5c5a4e;
+  --head: #0a3d9e;
+  --link: #0645ad;
+  --bad: #b00000;
+  --good: #1d6b30;
+  --line: #aca899;
+  --select: #c1d2ee;
+  --frame: #0855dd;
+  --bar: linear-gradient(#3c9bff 0, #0a62ea 12%, #0453d8 55%, #0a6cf5 82%, #0346b8);
+  --task: linear-gradient(#3a8cf0 0, #245edb 10%, #2663e0 85%, #1941a5);
+  --taskh: 36px;
+  --font: 'DotGothic16', 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+}
+html body { font-family: var(--font); color: var(--ink); font-synthesis: none; }
+body input, body select, body textarea, body button, body #clock, body #info .ib, body .money-float, body .pax-badge { font-family: var(--font); }
+
+/* ---- Buttons and fields ---- */
+button, .btn { background: linear-gradient(#fff, #ece9d8 70%, #d6d0c0); color: #000; border: 1px solid #003c74; border-radius: 3px; cursor: pointer; }
+a.btn { text-decoration: none; }
+button:hover:not(:disabled), .btn:hover { box-shadow: inset 0 0 0 2px #f7b13c; }
+button:active:not(:disabled) { background: #d6d0c0; }
+button:disabled { color: #8a887c; border-color: var(--line); cursor: default; }
+button.on, button.on:active:not(:disabled) { background: #316ac5; color: #fff; }
+button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+body button.danger { background: linear-gradient(135deg, #f29a78, #c8361a); color: #fff; }
+body button.primary, body #startForm button[type='submit'] { box-shadow: inset 0 0 0 2px #98b4ee; }
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='color']), select, textarea { background: #fff; color: #000; border: 1px solid #7f9db9; border-radius: 0; }
+a { color: var(--link); }
+
+/* ---- Windows ---- */
+body #routes, body #info, body #chat, body #guide, body #music, body #govInfo,
+body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts,
+body #menu .box, body #players-modal .box, body #news-modal .box, body #stats-modal .box, body #fin-modal .box, body #rank-modal .box,
+body #list-modal .box, body #dia-modal .box, body #analysis-modal .box, body #auction-modal .box, body #sale-modal .box, body #consult-modal .box,
+body .register-modal .box, body .confirm-modal .box, body #startForm, body #resuming {
+  background: var(--face); color: var(--ink); border: 3px solid var(--frame); border-radius: 8px 8px 0 0; box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4);
+}
+body #menu .box, body #players-modal .box, body #news-modal .box, body #stats-modal .box, body #fin-modal .box, body #rank-modal .box,
+body #list-modal .box, body #dia-modal .box, body #analysis-modal .box, body #auction-modal .box, body #sale-modal .box, body #consult-modal .box { padding: 12px; }
+
+/* Title bars */
+body #menu h2, body #players-modal h2, body #news-modal h2, body #stats-modal h2, body #fin-modal h2, body #rank-modal h2, body #list-modal h2,
+body #dia-modal h2, body #analysis-modal h2, body #auction-modal h2, body #sale-modal h2, body #consult-modal h2 {
+  position: sticky; top: -12px; z-index: 2; margin: -12px -12px 10px; padding: 4px 5px 4px 12px; min-height: 24px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-size: 16px; font-weight: normal;
+}
+body .register-modal h2 { margin: -20px -20px 4px; padding: 6px 12px; background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-size: 16px; font-weight: normal; }
+body #routes .ph, body #info .ih, body #chat .ch-head, body #guide h3, body #music .mu-head, body #govInfo h4, .wintitle {
+  background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-weight: normal;
+}
+body #routes .ph { position: sticky; top: -8px; z-index: 2; margin: -8px -8px 8px; padding: 4px 5px 4px 10px; }
+body #info .ih { margin: -8px -10px 6px; padding: 4px 5px 4px 10px; }
+body #chat .ch-head { padding: 3px 5px 3px 10px; border: 0; }
+body #guide h3 { margin: -8px -10px 8px; padding: 4px 5px 4px 10px; }
+body #guide.mini h3 { margin: -5px -10px; }
+body #govInfo h4 { margin: -10px -12px 8px; padding: 5px 12px; }
+/* Text inside a title bar stays white */
+body #routes .ph span, body #info .ih b, body #info .ih span { color: #fff; }
+
+/* Close buttons */
+body h2 .xbtn, body #menuX, body .optx, body #chatClose, body #govInfo .gx, body #guide h3 button {
+  width: 22px; height: 22px; min-width: 22px; min-height: 22px; padding: 0; line-height: 1; flex: none; text-shadow: none;
+  background: linear-gradient(135deg, #f29a78, #c8361a); color: #fff; border: 1px solid #fff; border-radius: 3px; font-size: 13px;
+}
+/* The tool option windows have no heading of their own: the frame's thick top is their title bar, with the close button on it */
+body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { border-top-width: 28px; padding-right: 10px; }
+body .optx { top: -25px; right: 3px; }
+
+/* ---- Contents ---- */
+body #info .ib { color: #e8e8e8; border-radius: 0; border-color: #000; }
+body #info .ir button, body #info .ib button { color: #000; }
+body #chatLog { background: #fff; }
+body #chatLog .cm .ca button { background: none; border: 0; color: var(--link); box-shadow: none; }
+body .ftabs button.on { background: #316ac5; }
+body #routes .rk { background: #316ac5; color: #fff; }
+body .slot, body #newsBox .nitem, body #townNewsBox .nitem, body #govInfo .gp { border: 1px solid #7f9db9; }
+body #guide li.now .t { color: #000; }
+body #guide li.now .mark { background: #316ac5; border-color: #316ac5; color: #fff; }
+body #guide li .mark { border-radius: 0; }
+
+/* ---- Drop-down menus ---- */
+body .ddmenu { background: #fff; border: 1px solid #aca899; border-radius: 0; box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.35); padding: 3px; gap: 0; }
+body .ddmenu button { background: none; border: 0; border-radius: 0; box-shadow: none; color: #000; }
+body .ddmenu button:hover, body .ddmenu button.on { background: #316ac5; color: #fff; }
+body .ddmenu .ddhead { color: var(--head); border-bottom: 1px solid var(--line); }
+
+/* ---- Title screen and sign-in ---- */
+body #start { background: linear-gradient(#5a7edc, #3a5fc4 60%, #2c4aa8); }
+body #startForm h1 { margin: -24px -24px 0; padding: 8px 12px; background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-weight: normal; letter-spacing: 0.08em; }
+
+/* Elements only shown by the desktop layout */
+.wintitle, #taskbar { display: none; }
+
+/* ---- Computer: tool box on the left, company window on the right, task bar along the bottom ---- */
+@media (pointer: fine) and (min-width: 821px) {
+  #taskbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--taskh); background: var(--task); }
+  .wintitle { display: block; padding: 3px 8px; font-size: 13px; }
+
+  body #toolbar { top: 8px; left: 8px; right: auto; width: 98px; flex-direction: column; flex-wrap: nowrap; gap: 0; }
+  body #toolbar .group.palette { display: flex; flex-direction: column; gap: 1px; padding: 0 2px 2px; background: var(--face); border: 3px solid var(--frame); border-top: 0; border-radius: 8px 8px 0 0; box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4); }
+  body #toolbar .palette .wintitle { margin: 0 -5px 2px; border-radius: 8px 8px 0 0; }
+  body #toolbar .palette .dd { display: block; }
+  body #toolbar .palette button { width: 100%; min-height: 48px; padding: 2px; background: none; border: 1px solid transparent; white-space: normal; font-size: 12px; color: #000; }
+  body #toolbar .palette button:hover { border-color: #316ac5; box-shadow: none; }
+  body #toolbar .palette button.on { background: var(--select); border-color: #316ac5; }
+  body #toolbar .palette x-t { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  body #toolbar .palette x-ic { width: 24px; height: 24px; }
+
+  /* The menu button sits at the left end of the task bar */
+  body #toolbar .group.startgroup { position: fixed; left: 0; bottom: 0; z-index: 7; padding: 0; background: none; border: 0; }
+  body #toolbar .startgroup button { height: var(--taskh); padding: 0 22px 0 12px; border: 0; border-radius: 0 14px 14px 0; background: linear-gradient(#6cc66a 0, #3a9a38 20%, #37923a 80%, #256b27); color: #fff; font-size: 16px; text-shadow: 1px 1px 1px #123d12; box-shadow: 2px 0 4px rgba(0, 0, 0, 0.4); }
+  body #toolbar .startgroup button:hover { filter: brightness(1.1); }
+
+  body #help { position: fixed; left: 150px; right: 330px; bottom: 0; height: var(--taskh); line-height: var(--taskh); padding: 0; background: none; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  body #clock { position: fixed; top: auto; right: 0; bottom: 0; z-index: 6; height: var(--taskh); box-sizing: border-box; display: flex; align-items: center; padding: 0 14px; border-radius: 0; background: linear-gradient(#1fa8f0, #128ee0 80%, #0e6cb0); color: #fff; font-size: 13px; box-shadow: inset 2px 0 3px #0a5a99; }
+
+  body #status { top: 8px; right: 8px; width: 250px; max-width: none; flex-direction: column; flex-wrap: nowrap; gap: 0; background: var(--face); border: 3px solid var(--frame); border-top: 0; border-radius: 8px 8px 0 0; box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4); pointer-events: auto; }
+  body #status > .wintitle { margin: 0 -3px 3px; border-radius: 8px 8px 0 0; }
+  body #status > div:not(.wintitle) { padding: 3px 10px; background: none; font-size: 13px; }
+  body #status > div:not(.wintitle):hover { background: var(--select); }
+  body #status > #rating.bad, body #status > #cash.neg { background: #ffd3cc; }
+  body #status > div[hidden] { display: none; }
+
+  body #routes { top: 8px !important; right: 266px; max-height: calc(100% - 64px) !important; }
+  body #minimap { right: 8px; bottom: calc(var(--taskh) + 8px); border: 3px solid var(--frame); border-radius: 0; }
+  body #ugBtn { right: 8px; bottom: calc(var(--taskh) + 220px); }
+  body #govInfo { top: 168px; }
+  body #info, body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { left: 118px; top: 8px; }
+  body #info { max-height: calc(100% - 120px); }
+  body #music { left: 118px; top: 8px; }
+  body #chat { left: 118px; bottom: calc(var(--taskh) + 8px); }
+  body #guide { left: 118px; bottom: calc(var(--taskh) + 40px); width: 290px; }
+  body #envBadge { left: 118px; bottom: calc(var(--taskh) + 8px); }
+  body #toast { top: 16px; }
+}
+
+/* ---- Phones and tablets: the tool row is the task bar ---- */
+@media (pointer: coarse), (max-width: 820px) {
+  body #toolbar { bottom: 0; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: var(--task); }
+  body #toolbar .group { background: none; padding: 0; border: 0; box-shadow: none; }
+  body #toolbar .group.startgroup { position: sticky; right: 0; z-index: 1; }
+  body #toolbar .startgroup button { background: linear-gradient(#6cc66a 0, #3a9a38 20%, #37923a 80%, #256b27); color: #fff; border-color: #fff; }
+  body #clock, body #status > div { background: var(--face); border: 1px solid var(--frame); border-radius: 3px; }
+  body #menu h2, body #players-modal h2, body #news-modal h2, body #stats-modal h2, body #fin-modal h2, body #rank-modal h2, body #list-modal h2,
+  body #dia-modal h2, body #analysis-modal h2, body #auction-modal h2, body #sale-modal h2, body #consult-modal h2 { top: -10px; margin: -10px -12px 8px; padding: 4px 5px 4px 12px; background: var(--bar); }
+  body .optx { top: -26px; width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
+}
+
+/* The building previews must not have a CSS background: Chromium can paint it a second time, mirrored, over the map behind the window */
+body #stPreview, body #facPreview { background: transparent; border-radius: 0; }
+
+/* The departure board stays a dark display: light text on it */
+body #info .ib .im, body #info .ib .muted { color: #b4c4d4; }
+body #info .ib input, body #info .ib select { color: #000; }
+/* Close buttons of the side windows */
+body #routes .ph button[data-act='close'], body #info .ih button[data-close], body #music .mu-head button { background: linear-gradient(135deg, #f29a78, #c8361a); color: #fff; border-color: #fff; text-shadow: none; }
+body #info .ih button, body #routes .ph button { text-shadow: none; }
+/* The track list reads as a list, not as a stack of buttons */
+body #music .mu-list { background: #fff; border: 1px solid #7f9db9; gap: 0; }
+body #music .mu-list button { background: none; border: 0; border-radius: 0; }
+body #music .mu-list button:hover { background: var(--select); box-shadow: none; }
+body #music .mu-list button.on { background: #316ac5; color: #fff; }
+body #music .mu-list button.on .mu-no, body #music .mu-list button.on .mu-len, body #music .mu-list button.on small { color: #fff; }
+body #music .mu-title { color: var(--head); }
+
+/* The sign-in window fits narrow phones, border and padding included */
+body #startForm, body #resuming { box-sizing: border-box; max-width: calc(100vw - 16px); }

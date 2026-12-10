@@ -8,6 +8,8 @@ export const FR_UI: Catalog = {
   'ui.rating.title': "Note de l'entreprise. Si elle tombe au rang le plus bas, vous ne pouvez plus construire de nouvelles installations ni lignes.",
   'ui.tool.pan.title': 'Déplacer (V)',
   'ui.tool.pan': '✋ Déplacer',
+  'ui.win.tools': 'Outils',
+  'ui.win.company': 'Société',
   'ui.dd.road': '🛣 Route ▾',
   'ui.tool.road.title': "Route (R) Faites glisser pour construire. Les pentes relient jusqu'à 1 niveau de dénivelé.",
   'ui.tool.road': '🛣 Route (R)',

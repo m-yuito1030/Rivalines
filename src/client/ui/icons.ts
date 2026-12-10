@@ -1,8 +1,9 @@
 /**
- * The screen's icons: one set of line drawings (Lucide) instead of emoji, whose shapes and colours differ between devices.
+ * The screen's icons: line drawings (Lucide) and, for the tool box, pixel art, instead of emoji, whose shapes and colours differ between devices.
  * Sentences and markup keep the emoji as a short name for an icon; here every such character on the screen is shown as the drawing.
  * The character stays in the page (hidden), so reading textContent and copying a label elsewhere work as before.
  */
+import { pxBuilding, pxErase, pxHand, pxLand, pxMenu, pxPlane, pxRail, pxRoad, pxSubway } from './pixelIcons';
 import iPlay from 'lucide-static/icons/play.svg?raw';
 import iPause from 'lucide-static/icons/pause.svg?raw';
 import iSkipBack from 'lucide-static/icons/skip-back.svg?raw';
@@ -36,7 +37,6 @@ import iCompass from 'lucide-static/icons/compass.svg?raw';
 import iConstruction from 'lucide-static/icons/construction.svg?raw';
 import iDices from 'lucide-static/icons/dices.svg?raw';
 import iDoorOpen from 'lucide-static/icons/door-open.svg?raw';
-import iEraser from 'lucide-static/icons/eraser.svg?raw';
 import iEye from 'lucide-static/icons/eye.svg?raw';
 import iFerrisWheel from 'lucide-static/icons/ferris-wheel.svg?raw';
 import iFlag from 'lucide-static/icons/flag.svg?raw';
@@ -45,7 +45,6 @@ import iGavel from 'lucide-static/icons/gavel.svg?raw';
 import iGem from 'lucide-static/icons/gem.svg?raw';
 import iGlobe from 'lucide-static/icons/globe.svg?raw';
 import iGraduationCap from 'lucide-static/icons/graduation-cap.svg?raw';
-import iHand from 'lucide-static/icons/hand.svg?raw';
 import iHospital from 'lucide-static/icons/hospital.svg?raw';
 import iHotel from 'lucide-static/icons/hotel.svg?raw';
 import iHourglass from 'lucide-static/icons/hourglass.svg?raw';
@@ -61,18 +60,14 @@ import iMap from 'lucide-static/icons/map.svg?raw';
 import iMapPin from 'lucide-static/icons/map-pin.svg?raw';
 import iMedal from 'lucide-static/icons/medal.svg?raw';
 import iMegaphone from 'lucide-static/icons/megaphone.svg?raw';
-import iMenu from 'lucide-static/icons/menu.svg?raw';
 import iMessageCircle from 'lucide-static/icons/message-circle.svg?raw';
 import iMicVocal from 'lucide-static/icons/mic-vocal.svg?raw';
 import iMinus from 'lucide-static/icons/minus.svg?raw';
 import iMusic from 'lucide-static/icons/music.svg?raw';
-import iMountain from 'lucide-static/icons/mountain.svg?raw';
 import iPartyPopper from 'lucide-static/icons/party-popper.svg?raw';
 import iPawPrint from 'lucide-static/icons/paw-print.svg?raw';
 import iPlane from 'lucide-static/icons/plane.svg?raw';
-import iPlaneTakeoff from 'lucide-static/icons/plane-takeoff.svg?raw';
 import iRepeat from 'lucide-static/icons/repeat.svg?raw';
-import iRoad from 'lucide-static/icons/road.svg?raw';
 import iRoute from 'lucide-static/icons/route.svg?raw';
 import iSchool from 'lucide-static/icons/school.svg?raw';
 import iSettings from 'lucide-static/icons/settings.svg?raw';
@@ -86,15 +81,12 @@ import iSun from 'lucide-static/icons/sun.svg?raw';
 import iTimer from 'lucide-static/icons/timer.svg?raw';
 import iTrafficCone from 'lucide-static/icons/traffic-cone.svg?raw';
 import iTrainFront from 'lucide-static/icons/train-front.svg?raw';
-import iTrainFrontTunnel from 'lucide-static/icons/train-front-tunnel.svg?raw';
-import iTrainTrack from 'lucide-static/icons/train-track.svg?raw';
 import iTreePalm from 'lucide-static/icons/tree-palm.svg?raw';
 import iTrees from 'lucide-static/icons/trees.svg?raw';
 import iTrendingDown from 'lucide-static/icons/trending-down.svg?raw';
 import iTrendingUp from 'lucide-static/icons/trending-up.svg?raw';
 import iTriangleAlert from 'lucide-static/icons/triangle-alert.svg?raw';
 import iTrophy from 'lucide-static/icons/trophy.svg?raw';
-import iVolleyball from 'lucide-static/icons/volleyball.svg?raw';
 import iWandSparkles from 'lucide-static/icons/wand-sparkles.svg?raw';
 import iWarehouse from 'lucide-static/icons/warehouse.svg?raw';
 import iWrench from 'lucide-static/icons/wrench.svg?raw';
@@ -103,28 +95,28 @@ import iX from 'lucide-static/icons/x.svg?raw';
 export const ICONS: Readonly<Record<string, string>> = {
   '🎵': iMusic,
   '⏭': iSkipForward,
-  '✋': iHand,
-  '🛣': iRoad,
+  '✋': pxHand,
+  '🛣': pxRoad,
   '➡': iArrowRight,
   '⇄': iArrowLeftRight,
   '🚏': iSignpost,
   '🏭': iWarehouse,
   '🌉': iRoute,
-  '🛤': iTrainTrack,
+  '🛤': pxRail,
   '🚉': iTrainFront,
   '📍': iMapPin,
   '🪄': iWandSparkles,
   '🚦': iTrafficCone,
-  '🚇': iTrainFrontTunnel,
+  '🚇': pxSubway,
   '🚪': iDoorOpen,
-  '🧹': iEraser,
-  '🛫': iPlaneTakeoff,
+  '🧹': pxErase,
+  '🛫': pxPlane,
   '✈': iPlane,
-  '⛰': iMountain,
+  '⛰': pxLand,
   '⬆': iArrowUp,
   '⬇': iArrowDown,
   '▬': iMinus,
-  '🏟': iVolleyball,
+  '🏟': pxBuilding,
   '🎡': iFerrisWheel,
   '🏬': iStore,
   '🌳': iTrees,
@@ -144,7 +136,7 @@ export const ICONS: Readonly<Record<string, string>> = {
   '🏛': iLandmark,
   '⛩': iGem,
   '🛍': iShoppingBag,
-  '☰': iMenu,
+  '☰': pxMenu,
   '❓': iCircleQuestionMark,
   '📖': iBookOpen,
   '⚙': iSettings,

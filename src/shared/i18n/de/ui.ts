@@ -8,6 +8,8 @@ export const DE_UI: Catalog = {
   'ui.rating.title': 'Bonität der Firma. Fällt sie auf den niedrigsten Rang, kannst du keine neuen Anlagen oder Linien mehr bauen.',
   'ui.tool.pan.title': 'Verschieben (V)',
   'ui.tool.pan': '✋ Verschieben',
+  'ui.win.tools': 'Werkzeuge',
+  'ui.win.company': 'Firma',
   'ui.dd.road': '🛣 Straße ▾',
   'ui.tool.road.title': 'Straße (R) Zum Bauen ziehen. Hänge verbinden bis zu 1 Stufe Höhenunterschied.',
   'ui.tool.road': '🛣 Straße (R)',
