@@ -25,7 +25,9 @@ export function gift(cmd: Extract<Cmd, { t: 'gift' }>, ctx: CommandContext): Cmd
 export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;
   const { sim, map, co, who } = ctx;
-  const amount = Number(cmd.amount ?? 0);
+  // Only a real number is accepted: anything else would turn cash and debt into NaN
+  const amount: unknown = cmd.amount ?? 0;
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return fail(tr('不正な値です'));
   const assets = assetValueFor(sim, who);
   if (cmd.op === 'payout') {
     if (![0, 0.2, 0.4].includes(amount)) return fail(tr('不正な値です'));

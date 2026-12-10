@@ -7,7 +7,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-export type AdminRun = (action: string, who: string, text: string) => Promise<{ ok: boolean; msg: string; data?: unknown }>;
+export type AdminRun = (action: string, who: string, text: string, ip?: string) => Promise<{ ok: boolean; msg: string; data?: unknown }>;
 
 /** Wrong keys allowed per address within a minute */
 const MAX_FAILURES = 10;
@@ -58,7 +58,7 @@ const sameKey = (a: string, b: string): boolean => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-export function createAdminConsole(key: string, run: AdminRun): Server {
+export function createAdminConsole(key: string, run: AdminRun, denied: (ip: string) => void = () => {}): Server {
   const failures = new Map<string, number[]>();
   const recent = (ip: string) => (failures.get(ip) ?? []).filter((t) => Date.now() - t < 60000);
   return createServer(async (req, res) => {
@@ -74,10 +74,11 @@ export function createAdminConsole(key: string, run: AdminRun): Server {
       if (recent(ip).length >= MAX_FAILURES) return json(res, 429, { ok: false, msg: '鍵の間違いが続いたので、1分ほど待ってください' });
       if (!key || !sameKey(String(req.headers['x-admin-key'] ?? ''), key)) {
         failures.set(ip, [...recent(ip), Date.now()]);
+        denied(ip);
         return json(res, 403, { ok: false, msg: '鍵が違います' });
       }
       const b = await readJson(req);
-      return json(res, 200, await run(String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? '')));
+      return json(res, 200, await run(String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? ''), ip));
     } catch {
       if (!res.destroyed) json(res, 400, { ok: false, msg: '不正なリクエスト' });
     }

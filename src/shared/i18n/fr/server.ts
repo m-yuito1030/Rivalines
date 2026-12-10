@@ -131,6 +131,7 @@ export const FR_SERVER: Catalog = {
   'ja:資金が足りません(バス停 {PRICES})': 'Fonds insuffisants (arrêt de bus {PRICES}).',
   'ja:駅の設定がありません': 'Aucun réglage de gare.',
   'ja:資金が足りません(駅 {cost})': 'Fonds insuffisants (gare {cost}).',
+  'ja:駅の設定が正しくありません': 'Les réglages de la gare ne sont pas valides.',
   'ja:駅を置けません: {reason}': 'Impossible de poser la gare : {reason}',
   'ja:{name}を設置しました({tracks}番線・ホーム長{len}・{cost})。両端の線路を自分でつなぎます':
     '{name} posée ({tracks} voies, quais de {len}, {cost}). Raccordez vous-même les voies aux deux extrémités.',

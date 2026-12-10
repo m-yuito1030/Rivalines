@@ -10,6 +10,7 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts } from './accounts';
 import { createAdminConsole } from './adminConsole';
+import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat } from './chat';
 import { AiPlanner } from './ai';
@@ -101,6 +102,8 @@ async function saveWorld(): Promise<void> {
 const governor = new Governor();
 const repl = new Replicator(sim, accounts);
 const clients = new Set<Client>();
+/** The password stamp each connection logged in with (see Accounts.sessionStamp) */
+const stamps = new WeakMap<Client, string>();
 /** Computer-run companies (0 = none). They run whenever the world runs, so they count as always online. See server/ai.ts */
 const ai = new AiPlanner(sim, Number(process.env.AI_COMPANIES ?? 0));
 ai.init();
@@ -197,14 +200,22 @@ const server = createServer(async (req, res) => {
       }
       const why = await accounts.setPassword(a.id, String(b.newPassword ?? ''));
       if (why) return json(res, 400, { ok: false, reason: L.tr(why) });
-      return json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
+      json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
+      // Everyone connected with the old password is cut at once (someone who stole it must not keep playing as this account)
+      kick(a.id, 4006);
+      return;
     }
     if (req.method === 'POST' && url === '/api/admin') {
       // Operator API (needs the key; nginx never routes this path from outside)
       if (!ADMIN_KEY) return json(res, 404, { ok: false });
       const b = await readBody(req);
-      if (throttled(`admin:${clientIp(req)}`) || !sameCode(String(req.headers['x-admin-key'] ?? ''), ADMIN_KEY)) return json(res, 403, { ok: false, reason: '鍵が違います' });
-      return json(res, 200, await admin(String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? '')));
+      const from: AdminSource = { via: 'api', ip: clientIp(req) };
+      const limited = throttled(`admin:${from.ip}`);
+      if (limited || !sameCode(String(req.headers['x-admin-key'] ?? ''), ADMIN_KEY)) {
+        if (!limited) recordAdmin(ADMIN_LOG, from, String(b.action ?? ''), '', '', 'wrong-key');
+        return json(res, 403, { ok: false, reason: '鍵が違います' });
+      }
+      return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? '')));
     }
     json(res, 404, { ok: false });
   } catch {
@@ -212,21 +223,47 @@ const server = createServer(async (req, res) => {
   }
 });
 
-/** Disconnect an account (with a close code so the connection does not linger: 4001 = disconnected, 4005 = suspended or left) */
+/**
+ * Cut one connection. It stops counting (and its messages stop being handled) at once, without waiting for the other side:
+ * a client that ignores the close request would otherwise keep a seat, and could keep acting
+ */
+function disconnect(c: Client, code: number, reason: string): void {
+  if (!clients.delete(c)) return;
+  c.ws.close(code, reason);
+  setTimeout(() => c.ws.terminate(), 2000).unref();
+}
+/** Disconnect an account (close codes: 4001 = disconnected, 4005 = suspended or left, 4006 = password changed) */
 function kick(id: number, code: number): boolean {
   let any = false;
-  for (const c of clients) if (c.id === id) ((any = true), c.ws.close(code, code === 4005 ? 'banned' : 'kicked'));
+  for (const c of [...clients])
+    if (c.id === id) {
+      any = true;
+      disconnect(c, code, code === 4005 ? 'banned' : code === 4006 ? 'password changed' : 'kicked');
+    }
+  if (any) afterLeave();
   return any;
+}
+/** Bookkeeping after connections have gone */
+function afterLeave(): void {
+  syncOnline();
+  accounts.flush();
+  if (clients.size === 0) void saveWorld(); // when the last player leaves, save and idle
 }
 /** Delete an account and its company (facilities, routes, vehicles, pacts, ...) */
 function removeAccount(id: number): void {
   kick(id, 4005);
-  for (const c of [...clients]) if (c.id === id) clients.delete(c);
   sim.removePlayer(id);
   accounts.remove(id);
   reports.dismiss({ target: id });
   chat.forget(id);
   syncOnline();
+}
+const ADMIN_LOG = `${DATA}/admin.jsonl`;
+/** Run an operator action and put it on record */
+async function adminLogged(from: AdminSource, action: string, who: string, text: string) {
+  const r = await admin(action, who, text);
+  recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
+  return r;
 }
 /** An operator action. `who` is a name or #ID */
 async function admin(action: string, who: string, text: string): Promise<{ ok: boolean; msg: string; data?: unknown }> {
@@ -328,9 +365,16 @@ server.on('upgrade', (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     return socket.destroy();
   }
-  const token = new URL(req.url ?? '', 'http://x').searchParams.get('token') ?? '';
-  const a = accounts.fromToken(token);
-  const langParam = new URL(req.url ?? '', 'http://x').searchParams.get('lang');
+  let params: URLSearchParams;
+  try {
+    params = new URL(req.url ?? '', 'http://x').searchParams;
+  } catch {
+    // A request line that is not a valid address
+    socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+    return socket.destroy();
+  }
+  const a = accounts.fromToken(params.get('token') ?? '');
+  const langParam = params.get('lang');
   const lang: LangCode = isLangCode(langParam) ? langParam : 'ja';
   if (!a) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -340,8 +384,8 @@ server.on('upgrade', (req, socket, head) => {
     // Concurrent-connection cap (an account re-joining replaces its old connection, so it is not counted)
     const rejoin = [...clients].some((c) => c.id === a.id);
     if (!rejoin && clients.size >= MAX_ONLINE) return void ws.close(4003, 'full');
-    // A second connection from the same account closes the older one
-    for (const c of clients) if (c.id === a.id) c.ws.close(4000, 'other login');
+    // A second connection from the same account closes the older one (one account never holds more than one seat)
+    for (const c of [...clients]) if (c.id === a.id) disconnect(c, 4000, 'other login');
     // Count everything sent on this connection (there are several places that send, so wrap send itself)
     const rawSend = ws.send.bind(ws) as (...a: unknown[]) => void;
     ws.send = ((data: string | Buffer, ...rest: unknown[]) => {
@@ -352,6 +396,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('pong', () => ((ws as typeof ws & { alive?: boolean }).alive = true));
     const c = repl.newClient(ws, a.id, a.name);
     clients.add(c);
+    stamps.set(c, accounts.sessionStamp(a.id));
     sim.playerCompany(a.id);
     syncOnline();
     ws.send(
@@ -376,7 +421,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('message', (data) => {
       traffic.received((data as Buffer).byteLength ?? 0);
       // Every message type is capped per second (excess is dropped; far too many closes the connection)
-      if (!accounts.byId(c.id)) return; // drop actions that arrive after the account was deleted but before the socket closed (so the company is not recreated)
+      if (!clients.has(c) || !accounts.byId(c.id)) return; // drop actions that arrive after the account was deleted but before the socket closed (so the company is not recreated)
       const verdict = limit();
       if (verdict === 'drop') return;
       if (verdict === 'close') return void ws.terminate(); // a flood is cut at once, without waiting for the close handshake
@@ -450,11 +495,7 @@ server.on('upgrade', (req, socket, head) => {
       }
     });
     const drop = () => {
-      if (clients.delete(c)) {
-        syncOnline();
-        accounts.flush();
-        if (clients.size === 0) void saveWorld(); // when the last player leaves, save and idle
-      }
+      if (clients.delete(c)) afterLeave();
     };
     ws.on('close', drop);
     ws.on('error', drop);
@@ -521,8 +562,12 @@ process.on('uncaughtException', (e) => console.error('[fatal?] 未処理の例�
 process.on('unhandledRejection', (e) => console.error('[fatal?] 未処理の失敗:', e));
 // A ban made on the live side must also reach players already connected to this world (the next version reads the live accounts, so it never sees the kick).
 // Check every 10 s and disconnect anyone whose account is now suspended (only the explicit ban flag counts, never a missing account)
+// The same for a password changed on the live side
 setInterval(() => {
-  for (const c of [...clients]) if (accounts.byId(c.id)?.banned) kick(c.id, 4005);
+  for (const c of [...clients]) {
+    if (accounts.byId(c.id)?.banned) kick(c.id, 4005);
+    else if (accounts.byId(c.id) && accounts.sessionStamp(c.id) !== stamps.get(c)) kick(c.id, 4006);
+  }
 }, 10_000).unref();
 // Detect dead connections (clean up sockets that went silent, e.g. after a phone switched networks)
 setInterval(() => {
@@ -546,7 +591,11 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
 /** The operator's screen in a browser, on its own port (off unless ADMIN_UI_PORT and ADMIN_KEY are set). It listens only on this machine unless ADMIN_UI_HOST says otherwise */
 const ADMIN_UI_PORT = Number(process.env.ADMIN_UI_PORT ?? 0);
 if (ADMIN_UI_PORT && ADMIN_KEY) {
-  const ui = createAdminConsole(ADMIN_KEY, admin);
+  const ui = createAdminConsole(
+    ADMIN_KEY,
+    (action, who, text, ip = '') => adminLogged({ via: 'ui', ip }, action, who, text),
+    (ip) => recordAdmin(ADMIN_LOG, { via: 'ui', ip }, 'login', '', '', 'wrong-key'),
+  );
   ui.on('error', (e) => console.error('[admin] 管理画面を開けません:', e.message));
   ui.listen(ADMIN_UI_PORT, process.env.ADMIN_UI_HOST ?? '127.0.0.1', () => console.log(`[admin] 管理画面 :${ADMIN_UI_PORT}`));
 }

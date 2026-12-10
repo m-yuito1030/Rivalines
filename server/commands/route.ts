@@ -1,6 +1,6 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
-import { MAX_ORDERS_PER_ROUTE, MAX_ROUTES_PER_PLAYER, MINT, clampName, fail } from './util';
+import { MAX_ORDERS_PER_ROUTE, MAX_ROUTES_PER_PLAYER, MINT, clampName, fail, finite } from './util';
 import { refundStock } from './fleet';
 import { clampCars, modelOf } from '../../src/shared/data/models';
 import { TX_METHODS } from '../../src/shared/protocol';
@@ -200,7 +200,7 @@ export function routeClone(cmd: Extract<Cmd, { t: 'routeClone' }>, ctx: CommandC
   if (!mine(src)) return fail(tr('自社の路線ではありません'));
   const full = routeLimit(ctx);
   if (full) return full;
-  const copy = t.cloneRoute(src.id, !!cmd.reverse, Math.round(Number(cmd.shiftMin) || 0) * MINT);
+  const copy = t.cloneRoute(src.id, !!cmd.reverse, Math.round(finite(cmd.shiftMin)) * MINT);
   return copy ? { ok: true, id: copy.id, msg: tr('「{name}」を作りました。車両は車両基地から購入してください', { name: copy.name }) } : fail(tr('複製できません'));
 }
 
@@ -216,7 +216,7 @@ export function routeRank(cmd: Extract<Cmd, { t: 'routeRank' }>, ctx: CommandCon
   if (cmd.copy) {
     const full = routeLimit(ctx);
     if (full) return full;
-    target = t.cloneRoute(src.id, false, Math.round(Number(cmd.shiftMin ?? 5)) * MINT);
+    target = t.cloneRoute(src.id, false, Math.round(finite(cmd.shiftMin ?? 5, 5)) * MINT);
     if (!target) return fail(tr('複製できません'));
     target.name = `${src.name.replace(/\((複製|\+\d+分)\)$/, '')}(${RANKS[rank].name})`;
   }
@@ -239,7 +239,7 @@ export function orderShift(cmd: Extract<Cmd, { t: 'orderShift' }>, ctx: CommandC
   const r = t.routes.get(cmd.routeId);
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   if (!Number.isSafeInteger(cmd.from)) return fail(tr('不正な操作です'));
-  const delta = Math.round(Number(cmd.delta) || 0);
+  const delta = Math.round(finite(cmd.delta));
   for (let i = Math.max(0, cmd.from); i < r.orders.length; i++) {
     const o = r.orders[i];
     if (o.kind === 'timed') o.departTod = (((o.departTod + delta) % DAY_TICKS) + DAY_TICKS) % DAY_TICKS;
@@ -258,7 +258,7 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   const interval = Math.round(Number(cmd.intervalMin));
   if (!(interval >= 1)) return fail(tr('間隔(分)を指定してください'));
-  if (!r.orders.some((o) => o.kind === 'timed') && !t.autoTimetable(r.id, (Math.round(Number(cmd.firstMin) || 0) % 1440) * MINT))
+  if (!r.orders.some((o) => o.kind === 'timed') && !t.autoTimetable(r.id, (Math.round(finite(cmd.firstMin)) % 1440) * MINT))
     return fail(tr('時刻表を作れません(経路が見つからない区間があります)'));
   const P = r.period;
   const n = Math.max(1, Math.min(24, Math.round(P / (interval * MINT))));

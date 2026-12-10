@@ -8,6 +8,7 @@ import { MAX_ORDERS_PER_ROUTE, MAX_ROUTES_PER_PLAYER } from './commands/util';
 import { Governor, MSG_PER_SEC, isHeavy, messageLimit, originAllowed } from './limits';
 import { Replicator } from './replicate';
 import { Accounts } from './accounts';
+import { Company } from '../src/shared/sim/economy/economy';
 import type { Cmd } from '../src/shared/protocol';
 
 const world = () => {
@@ -290,5 +291,43 @@ describe('セキュリティ: WebSocket の接続元(Origin)', () => {
       'https://rivalines.com:8443',
     ])
       expect(originAllowed(bad, 'rivalines.com', undefined), bad).toBe(false);
+  });
+});
+
+describe('セキュリティ: お金の操作の金額', () => {
+  it('数でない金額・無限大・負の金額は断り、現金と借入は壊れない', () => {
+    const sim = world();
+    const co = sim.playerCompany(1);
+    expect(execute(sim, 1, { t: 'fin', op: 'borrow', amount: 1_000_000 }).ok).toBe(true);
+    const before = [co.cash, co.loan];
+    for (const op of ['borrow', 'repay'] as const)
+      for (const amount of ['abc', NaN, Infinity, -1_000_000, {}, [], 1e15]) {
+        const r = execute(sim, 1, { t: 'fin', op, amount: amount as never });
+        if (op === 'borrow') expect(r.ok, `${op} ${String(amount)}`).toBe(false);
+        expect(Number.isFinite(co.cash) && Number.isFinite(co.loan)).toBe(true);
+      }
+    expect(co.loan).toBeLessThanOrEqual(before[1]);
+  });
+
+  it('壊れた値で保存された会社は、読み込むときに 0 に直る', () => {
+    const co = Company.from({ ...new Company().toJSON(), cash: null as never, loan: null as never });
+    expect(co.cash).toBe(0);
+    expect(co.loan).toBe(0);
+  });
+});
+
+describe('セキュリティ: 駅の大きさ', () => {
+  it('範囲外のホーム長・番線数は断り、現金は変わらず、駅もできない', () => {
+    const sim = world();
+    const cash = sim.playerCompany(1).cash;
+    const good = { axis: 1, len: 4, tracks: 1, design: 0 };
+    for (const bad of [{ len: -1_000_000 }, { len: 0 }, { len: 16 }, { len: 'x' }, { len: 2.5 }, { tracks: -1 }, { tracks: 5 }, { axis: 7 }])
+      for (const tool of ['station', 'substation'] as const) {
+        const r = execute(sim, 1, { t: 'place', tool, x: 20, y: 20, opts: { ...good, ...bad } as never });
+        expect(r.ok, `${tool} ${JSON.stringify(bad)}`).toBe(false);
+      }
+    expect(sim.playerCompany(1).cash).toBe(cash);
+    expect(sim.transit.stops.size).toBe(0);
+    expect(execute(sim, 1, { t: 'place', tool: 'station', x: 20, y: 20, opts: good as never }).ok).toBe(true);
   });
 });
