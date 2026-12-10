@@ -206,7 +206,31 @@ export interface ChatMsg {
   at: number;
 }
 
+/** A company as shown to people watching without logging in */
+export interface WatchCompany {
+  id: number;
+  name: string;
+  color: number;
+  vehicles: number;
+  online: boolean;
+  ai: boolean;
+}
+
+/** Where the watch camera is: on a vehicle, or (when there is none) on a place */
+export interface WatchShot {
+  x: number;
+  y: number;
+  vehicle: number | null;
+  company: number | null;
+  route: string | null;
+  town: string | null;
+}
+
 export type ServerMsg =
+  /** First message to a watcher (no account) */
+  | { type: 'watchinit'; world: { size: number; seed: number }; version: string }
+  /** About once a second to a watcher. players = people playing now (0 = the world is standing still) */
+  | { type: 'watch'; tick: number; shot: WatchShot; pick: number | null; companies: WatchCompany[]; players: number }
   | { type: 'chat'; msg: ChatMsg }
   /** On connect, the recent messages (newest last) */
   | { type: 'chatlog'; list: ChatMsg[] }

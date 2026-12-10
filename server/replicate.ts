@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws';
+import type { Facility } from '../src/shared/world/facilities';
 import { aiProfile } from '../src/shared/sim/economy/aiCompanies';
 import type { Simulation } from '../src/shared/sim/simulation';
 import type { FlightMsg, MyVeh, PlayerInfo, ServerMsg, TileRec, VehMsg } from '../src/shared/protocol';
@@ -20,6 +21,8 @@ const MAX_SENT_CHUNKS = 6000;
 
 export interface Client {
   ws: WebSocket;
+  /** Watching without an account: gets only what is drawn on the map, and changes nothing in the world */
+  watcher?: boolean;
   id: number;
   name: string;
   view: { x0: number; y0: number; x1: number; y1: number };
@@ -35,13 +38,27 @@ export interface Client {
   lastDiscover: number;
 }
 
+/** The structure without anything about money or ridership, for watchers */
+function publicStruct(msg: string): string {
+  const s = JSON.parse(msg) as { routes: Record<string, unknown>[]; grants: unknown[] };
+  for (const r of s.routes) for (const k of ['dayRevenue', 'dayToll', 'toll', 'income', 'profit', 'carried', 'fareMul', 'late', 'legMeasured']) delete r[k];
+  s.grants = [];
+  return JSON.stringify(s);
+}
+
+/** A facility without its business figures, for watchers */
+function publicFacility(f: Facility): Facility {
+  const { price: _p, elast: _e, rep: _r, visits: _v, dayIncome: _d, income: _i, ad: _a, listedDay: _l, ...shown } = f;
+  return shown;
+}
+
 /** Streams the server's world to each client for just its own view (differences only, in-view only) */
 export class Replicator {
   private dirty = new Set<number>();
   private pathIds = new WeakMap<Uint32Array, number>();
   private nextPathId = 1;
   private lastStructAt = 0;
-  private structCache: { ver: number; msg: string } | null = null;
+  private structCache: { ver: number; msg: string; public?: string } | null = null;
 
   constructor(
     private sim: Simulation,
@@ -252,7 +269,7 @@ export class Replicator {
       this.send(c, { type: 'frame', tick: sim.tick, veh, gone, tiles, ...(earn.length ? { earn } : {}), ...(facEarn.length ? { facEarn } : {}) });
       // Spawn towns around the view
       const now = Date.now();
-      if (now - c.lastDiscover > 1000) {
+      if (!c.watcher && now - c.lastDiscover > 1000) {
         c.lastDiscover = now;
         sim.discoverNear((x0 + x1) / 2, (y0 + y1) / 2, 1);
       }
@@ -288,11 +305,12 @@ export class Replicator {
             }),
           };
         }
-        if (c.ws.readyState === 1) c.ws.send(this.structCache.msg);
+        const cache = this.structCache;
+        if (c.ws.readyState === 1) c.ws.send(c.watcher ? (cache.public ??= publicStruct(cache.msg)) : cache.msg);
       }
       if (c.facVer !== sim.map.facilityVer) {
         c.facVer = sim.map.facilityVer;
-        this.send(c, { type: 'fac', facilities: sim.map.facilities });
+        this.send(c, { type: 'fac', facilities: c.watcher ? sim.map.facilities.map(publicFacility) : sim.map.facilities });
       }
       if (c.townCount !== sim.map.towns.length) {
         c.townCount = sim.map.towns.length;
