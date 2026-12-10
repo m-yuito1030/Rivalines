@@ -70,7 +70,7 @@ describe('検索エンジン対策(SEO)', () => {
   });
 
   it('トップの本文に、遊べること・特長(静的な文)があり、JavaScript なしでも検索エンジンが読める', () => {
-    const body = portal.slice(portal.indexOf('<body>'));
+    const body = portal.slice(portal.indexOf('<body'));
     for (const w of ['multiplayer', 'roads', 'free', 'browser']) expect(body.toLowerCase()).toContain(w);
     expect(portal).toContain('<a href="./ja.html" hreflang="ja">');
     expect(ja).toContain('href="/?lang=ja"');
