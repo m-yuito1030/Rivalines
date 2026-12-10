@@ -1,0 +1,24 @@
+name: rivalines-stream
+services:
+  stream:
+    build: .
+    container_name: rivalines-stream
+    restart: unless-stopped
+    # The graphics chip, for drawing and compressing the video
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-992}"
+      - "${VIDEO_GID:-44}"
+    # The stream key lives outside the repository (see set-key.sh)
+    env_file:
+      - path: ${STREAM_ENV:-${HOME}/.config/rivalines-stream.env}
+        required: false
+    environment:
+      SITE: "${SITE:-https://rivalines.com/live/}"
+    # Leave room for the other services on the same machine
+    cpus: 3
+    mem_limit: 2g
+    shm_size: 512m
+    logging:
+      options: { max-size: "5m", max-file: "2" }

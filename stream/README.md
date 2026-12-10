@@ -1,0 +1,37 @@
+# YouTube への配信
+
+自宅のサーバーで観戦ページを開き、その映像を YouTube に送り続ける。パソコンで OBS を開いておく必要はない。
+
+## 必要なもの
+- YouTube でライブ配信を有効にしてあること(初回は、有効になるまで最大24時間かかる)
+- 配信する世界のサーバーに、観戦ページがあること
+- docker と、映像の圧縮ができる GPU(Intel の内蔵 GPU で可。`/dev/dri/renderD128`)
+
+## 開始
+サーバーの端末で:
+
+```sh
+cd stream
+./set-key.sh
+```
+
+YouTube Studio の「ライブ配信」に表示されるストリーム キーを貼り付ける。キーは `~/.config/rivalines-stream.env` にだけ保存される。**キーは他人に見せない。**
+
+## 止める・再開する
+```sh
+docker stop rivalines-stream
+docker start rivalines-stream
+```
+
+サーバーを再起動しても、自分で止めていなければ配信は再開する。映す世界がメンテナンス中のときは、終わるまで待ってから再開する。
+
+## 調子が悪いとき
+```sh
+docker logs --tail 50 rivalines-stream
+```
+
+## 配信せずに試す
+```sh
+docker compose build
+docker compose run --rm -e TEST_FILE=/tmp/out/test.mp4 -e SITE=http://192.168.1.200:8092/next/ -v /tmp/stream-test:/tmp/out stream
+```

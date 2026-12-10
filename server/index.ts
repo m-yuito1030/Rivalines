@@ -548,11 +548,10 @@ setInterval(() => {
 }, 100);
 function tickLoop() {
   const now = performance.now();
-  // While nobody is logged in, the world (towns and AI companies included) does not advance
-  if (clients.size === 0) {
+  // The world stands still while nobody is logged in or watching. With only watchers it runs for the computer companies
+  // (players' companies are offline, so they stay frozen)
+  if (clients.size === 0 && watch.count === 0) {
     last = now;
-    // Watchers still need the map: send them the standing world, a few times a second
-    if (watch.count && ++frameN % 3 === 0) broadcast(watch.clients(), frameN % 15 === 0, false);
     return;
   }
   const tick0 = sim.tick;
@@ -576,7 +575,7 @@ function broadcast(all: Client[], structure: boolean, second: boolean): void {
   repl.frame(all);
   if (structure) repl.structure(all);
   if (second) repl.misc(clients);
-  if (second || (!clients.size && structure)) watch.report(undefined, clients.size);
+  if (second) watch.report(undefined, clients.size);
 }
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting
