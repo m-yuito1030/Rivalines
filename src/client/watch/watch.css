@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1a2b; }
 #nowName b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nowName i, #whoList i { width: 12px; height: 12px; flex: none; border: 1px solid #000; }
 #nowName i[hidden] { display: none; }
-#nowState { color: var(--muted); font-size: 12px; }
+#nowState { color: var(--muted); font-size: 12px; text-wrap: balance; }
 #who { right: 8px; top: 8px; width: 260px; max-height: calc(100% - 64px); display: flex; flex-direction: column; }
 #who[hidden] { display: none; }
 #who h2 { display: flex; justify-content: space-between; align-items: center; }
