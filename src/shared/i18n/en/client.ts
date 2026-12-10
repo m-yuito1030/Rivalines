@@ -3,6 +3,8 @@ import type { Catalog } from '../locale';
 /** 画面のプログラムが出す文の英訳(キーは `ja:` + 日本語の文) */
 export const EN_CLIENT: Catalog = {
   // ログイン・接続
+  'ja:警告': 'Warning',
+  'ja:お知らせ': 'Notice',
   'ja:⏭ 次の曲': '⏭ Next tune',
   'ja:🎵 音楽': '🎵 Music',
   'ja:⏮ 前の曲': '⏮ Previous',

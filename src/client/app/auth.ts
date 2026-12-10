@@ -220,7 +220,9 @@ export function initAuth(startGame: StartGame): void {
     }
     // On a network switch, a phone going to the background, a server restart, and so on: wait until it is back and rejoin automatically (the login is saved, so it just resumes)
     const bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:100;background:#b3261e;color:#fff;padding:10px;text-align:center;font-size:14px';
+    bar.id = 'netBar';
+    bar.setAttribute('role', 'alert');
+    bar.dataset.title = tr('警告');
     bar.textContent = tr('接続が切れました。再接続しています…');
     document.body.appendChild(bar);
     void (async () => {
