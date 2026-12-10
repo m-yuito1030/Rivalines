@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>更新情報 - Rivalines</title>
+<meta name="description" content="Rivalines の更新情報。リリースごとの新機能と、主な修正を紹介します。">
+<link rel="canonical" href="https://rivalines.com/whatsnew.html">
+<link rel="alternate" hreflang="en" href="https://rivalines.com/whatsnew.en.html">
+<link rel="alternate" hreflang="ja" href="https://rivalines.com/whatsnew.html">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./retro.css">
+<style>
+  .entry { margin: 14px 0 28px; }
+  .entry h2 { margin-bottom: 4px; }
+  .entry .date { font-size: 13px; color: var(--muted); font-weight: normal; margin-left: 8px; }
+  .entry .fixes { font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body class="retro">
+<main>
+<h1>Rivalines 更新情報</h1>
+<p class="muted">更新を新しい順に紹介します。まず新機能を、そのあとに主な修正を短く載せます(すべての変更は <a href="https://github.com/m-yuito1030/rivalines/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a> にあります)。</p>
+<nav class="top"><a href="./ja.html">紹介ページ</a> ・ <a href="./manual.html">マニュアル</a> ・ <a href="./whatsnew.en.html">English</a></nav>
+<p><a class="play" href="/?lang=ja">ゲームを始める(無料)</a></p>
+
+<div class="entry">
+<h2 id="v0-11-0">画面のデザインを一新<span class="date">2026年12月</span></h2>
+<p>ドット絵の地図に合わせて、画面全体をドット文字にし、昔のパソコンのようなウィンドウにしました。道具は画面の左、会社の情報は右上、メニューと時計は下の帯にまとまっています。入口・紹介ページ・マニュアルなど、公開ページの見た目もそろえました。</p>
+<ul>
+  <li>路線・施設・経営など、各パネルが角張ったウィンドウの見た目になりました。地図の雰囲気に合わせたレトロなパソコン風です。</li>
+  <li>文字はドットフォントになり、数字やメニューも読みやすいまま、世界観に合う見た目にしています。</li>
+</ul>
+<p class="fixes"><b>主な修正:</b> 融資の返済などで金額に文字を混ぜても資金が壊れないようにしました。パスワードを変えたとき、変える前の接続が残り続けないようにし、1つのアカウントで多数の接続を張って他の人が入れなくなる不具合も直しました。壊れた接続要求は断り、運営の操作(利用停止・削除など)は記録に残します。</p>
+</div>
+
+<div class="entry">
+<h2 id="v0-10-0">駅のホームと信号を作り直し<span class="date">2026年12月</span></h2>
+<p>駅のホームの絵と、敷いた線路・列車の位置がぴたりと合うようにしました。線路の色・枕木・信号も、駅の絵に合わせて作り直しています。</p>
+<ul>
+  <li>地下鉄の駅も、地上の駅と同じように、番線数・ホームの長さ・デザイン・深さを選んで置けます。</li>
+  <li>信号は、支柱・基礎・2灯の灯器・庇のある見た目になりました。</li>
+</ul>
+</div>
+
+<div class="entry">
+<h2 id="v0-9-0">音楽とダイヤの簡単設定<span class="date">2026年12月</span></h2>
+<p>ゲーム中にジャズ風のオリジナル曲(45曲)が流れるようにしました。実際の楽器を録音した音源を使っています。「音楽」の画面で、曲を選んで再生・停止・シャッフルできます。</p>
+<ul>
+  <li>ダイヤの設定が簡単になりました。「運行間隔」と「始発」を入れるだけで、ちょうどよい本数の車両が走り出します。</li>
+  <li>車両基地に「留置線」を追加しました。車両を先に買って並べておき、あとから路線へ出せます。</li>
+  <li>最初の資金を5,000万円に増やしました。</li>
+</ul>
+<p class="fixes"><b>主な修正:</b> スマホでメニューの下のほうが見えない不具合、別の画面から戻ったあと音楽が鳴らなくなる不具合を直しました。</p>
+</div>
+
+<div class="entry">
+<h2 id="v0-8-0">コンピューターが運営する会社・管理画面<span class="date">2026年12月</span></h2>
+<p>メインワールドにも、コンピューターが運営する会社を入れました。広いワールドでも、最初から街に活気があります。</p>
+<ul>
+  <li>運営(お店の管理者)向けに、ブラウザで開ける管理画面を用意しました。</li>
+  <li>入口のページに、15秒のプレイ映像を載せました。</li>
+</ul>
+</div>
+
+<p class="muted">これより前の更新は <a href="https://github.com/m-yuito1030/rivalines/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a> で見られます。</p>
+</main>
+</body>
+</html>
