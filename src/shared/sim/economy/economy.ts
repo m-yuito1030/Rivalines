@@ -300,9 +300,10 @@ export class Company {
 
   /** Borrow. Returns the reason if it cannot be borrowed */
   borrow(amount: number, credit: number, assets: number): string | null {
-    if (!(amount > 0)) return '金額を指定してください';
+    if (!(amount > 0) || !Number.isFinite(amount)) return '金額を指定してください';
     const limit = this.maxLoan(credit, assets);
-    if (this.loan + amount > limit) return `融資の上限(${limit.toLocaleString()}円)を超えます`;
+    // Written as "not within the limit" so that a broken number is refused, not let through
+    if (!(this.loan + amount <= limit)) return `融資の上限(${limit.toLocaleString()}円)を超えます`;
     this.loan += amount;
     this.cash += amount;
     return null;
@@ -310,6 +311,7 @@ export class Company {
 
   /** Repay (within cash; amount=Infinity for all). Returns the amount repaid */
   repay(amount: number): number {
+    if (!(amount > 0)) return 0;
     const pay = Math.max(0, Math.min(amount, this.loan, this.cash));
     this.loan -= pay;
     this.cash -= pay;
@@ -547,8 +549,9 @@ export class Company {
 
   static from(s: CompanyState): Company {
     const c = new Company();
-    c.cash = s.cash;
-    c.loan = s.loan;
+    // A save where these were broken (NaN is stored as null) is repaired to zero, so the company can operate again
+    c.cash = Number.isFinite(s.cash) ? s.cash : 0;
+    c.loan = Number.isFinite(s.loan) ? s.loan : 0;
     c.today = s.today ?? {};
     c.total = s.total ?? {};
     c.history = s.history ?? [];

@@ -8,7 +8,7 @@ afterEach(() => {
   for (const s of servers.splice(0)) s.close();
 });
 async function start(key = 'secret-key') {
-  const calls: string[][] = [];
+  const calls: (string | undefined)[][] = [];
   const s = createAdminConsole(key, async (...a) => (calls.push(a), { ok: true, msg: 'done' }));
   servers.push(s);
   await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
@@ -24,7 +24,7 @@ describe('管理画面', () => {
     expect((await post('wrong')).status).toBe(403);
     expect(calls).toEqual([]);
     expect((await post('secret-key')).status).toBe(200);
-    expect(calls).toEqual([['kick', '#1', '']]);
+    expect(calls).toEqual([['kick', '#1', '', '127.0.0.1']]);
   });
 
   it('鍵が空なら、何を送っても操作しない', async () => {

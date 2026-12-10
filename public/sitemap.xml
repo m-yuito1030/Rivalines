@@ -22,4 +22,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://rivalines.com/manual.en.html" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://rivalines.com/manual.html" />
   </url>
+  <url>
+    <loc>https://rivalines.com/whatsnew.en.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rivalines.com/whatsnew.en.html" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://rivalines.com/whatsnew.html" />
+  </url>
+  <url>
+    <loc>https://rivalines.com/whatsnew.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rivalines.com/whatsnew.en.html" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://rivalines.com/whatsnew.html" />
+  </url>
 </urlset>

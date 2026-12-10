@@ -9,6 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./retro.css" />
     <link rel="stylesheet" href="./portal.css" />
     <title>Rivalines – Free Multiplayer Railway &amp; City Builder Game</title>
     <meta name="description" content="Build roads, rails and bus routes, grow towns and compete with rival companies in a free multiplayer browser game. No download, no email needed." />
@@ -53,11 +54,13 @@
       }
     </script>
   </head>
-  <body>
+  <body class="retro">
     <main>
       <h1>Rivalines</h1>
       <p class="tag" data-i18n="tag">Build transit. Grow cities. Outplay your rivals.</p>
       <p class="lang"><label for="lang" class="sr" data-i18n="lang">Language</label> <select id="lang" aria-label="Language"></select></p>
+
+      <p id="watchRow" class="watch" hidden><a href="./live/watch.html" data-i18n="watch">Watch the world being played (no account needed)</a></p>
 
       <section id="auth" hidden>
         <video class="demo" src="./demo.mp4" poster="./demo.jpg" width="960" height="540" autoplay muted loop playsinline controls preload="metadata" aria-label="Rivalines gameplay: a coastal town with roads, buses and a railway station"></video>
@@ -128,7 +131,7 @@
         <p class="muted" data-i18n="aboutP2">Available in English, Japanese, German and French. All names in the game are fictional.</p>
       </section>
 
-      <p class="muted foot"><a href="./manual.en.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="manual">Manual</a> ・ <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a> ・ <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="licenses">Licenses</a> ・ <a href="./ja.html" hreflang="ja">日本語</a> ・ <a href="https://x.com/rivalines_" target="_blank" rel="noopener me">X @rivalines_</a></p>
+      <p class="muted foot"><a href="./manual.en.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="manual">Manual</a> ・ <a href="./whatsnew.en.html" data-legal="whatsnew" target="_blank" rel="noopener" data-i18n="whatsnew">What's New</a> ・ <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a> ・ <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="licenses">Licenses</a> ・ <a href="./ja.html" hreflang="ja">日本語</a> ・ <a href="https://x.com/rivalines_" target="_blank" rel="noopener me">X @rivalines_</a></p>
     </main>
     <script src="./portal.js"></script>
   </body>

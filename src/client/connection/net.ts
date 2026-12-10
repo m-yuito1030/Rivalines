@@ -173,8 +173,21 @@ export class Net {
     });
   }
 
+  /** While this screen is changing the password: resolves to whether it worked. The server cuts every connection then, this one included */
+  changingPassword: Promise<boolean> | null = null;
+
   /** Change the password / leave (both are confirmed with the current password) */
-  async account(kind: 'password' | 'leave', name: string, password: string, newPassword = ''): Promise<{ ok: boolean; reason?: string }> {
+  account(kind: 'password' | 'leave', name: string, password: string, newPassword = ''): Promise<{ ok: boolean; reason?: string }> {
+    const done = this.sendAccount(kind, name, password, newPassword);
+    if (kind === 'password')
+      this.changingPassword = done.then(
+        (r) => r.ok,
+        () => false,
+      );
+    return done;
+  }
+
+  private async sendAccount(kind: 'password' | 'leave', name: string, password: string, newPassword: string): Promise<{ ok: boolean; reason?: string }> {
     const r = await fetch(`${BASE}api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, password, newPassword }) });
     const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
     if (j.ok && kind === 'password') localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));

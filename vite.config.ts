@@ -7,7 +7,13 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
-  build: { target: 'es2022' },
+  // Two pages: the game, and the watch page (no login)
+  build: {
+    target: 'es2022',
+    // Never inline fonts as data: URLs, the content security policy (security-headers.conf) blocks them
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    rolldownOptions: { input: { main: 'index.html', watch: 'watch.html' } },
+  },
   server: { proxy: { '/api': 'http://localhost:8091', '/ws': { target: 'ws://localhost:8091', ws: true } } },
   worker: { format: 'es' },
   test: { testTimeout: 30000 },

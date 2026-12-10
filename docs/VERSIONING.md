@@ -11,9 +11,10 @@
 
 ## リリースの手順
 1. 通常の変更は、ブランチ → PR(宛先は `develop`)→ CI → スカッシュマージ。**番号は上げない。** その代わり、`CHANGELOG.md` の先頭の `## [未リリース]` の欄に、変更を 1 行足す(複数のエージェントが同時に作業するときの衝突を減らすため。[MULTI_AGENT.md](MULTI_AGENT.md))。
-2. リリースするときだけ、「版を上げる PR」を 1 つ出す(宛先は `develop`)。変えるのは次の 2 つ。
+2. リリースするときだけ、「版を上げる PR」を 1 つ出す(宛先は `develop`)。変えるのは次の 3 つ。
    - `package.json` の `version`
    - `CHANGELOG.md` の `## [未リリース]` を、`## [新しい版] - 日付` に書き換える(そのあとに、空の `## [未リリース]` を残す)
+   - `public/whatsnew.html` と `whatsnew.en.html` の先頭に、この版の項目を 1 つ足す。プレイヤー向けの文章で、新機能を先に、主な修正はそのあとに短く書く(CHANGELOG のような細かい列挙はしない)。`npm run check:ja` で日本語を確かめる
 3. マージしたら、リリースの PR(`develop` → `main`、Create a merge commit)で `main` に取り込み、`main` に Git のタグ(`v0.3.0` のような名前)を付けて push し、GitHub の Releases に CHANGELOG の内容を貼る。手順は [WORKFLOW.md](WORKFLOW.md) の §5。
 4. 本稼働・次期バージョンへの反映は、そのタグを使う(`scripts/release.sh` / `scripts/live-checkout.sh v0.3.0`)。
 

@@ -9,36 +9,13 @@
 <link rel="alternate" hreflang="en" href="https://rivalines.com/manual.en.html">
 <link rel="alternate" hreflang="ja" href="https://rivalines.com/manual.html">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1b2d; color: #e6edf5; margin: 0; line-height: 1.75; }
-  main { max-width: 820px; margin: 0 auto; padding: 24px 18px 80px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 20px; margin: 44px 0 8px; border-left: 4px solid #3a6ea5; padding-left: 10px; scroll-margin-top: 12px; }
-  h3 { font-size: 16px; margin: 26px 0 4px; color: #bcd6f2; }
-  h4 { font-size: 15px; margin: 18px 0 4px; color: #a9c8e8; }
-  p, li { font-size: 15px; }
-  ul, ol { padding-left: 22px; }
-  li { margin: 4px 0; }
-  a { color: #8cf; }
-  nav.top { margin: 12px 0; font-size: 13px; }
-  .muted { color: #9ab; font-size: 13px; }
-  .box { background: #15283f; border-radius: 10px; padding: 10px 16px; margin: 12px 0; }
-  .tip { background: #17341f; border-left: 4px solid #4caf6a; border-radius: 6px; padding: 8px 14px; margin: 12px 0; }
-  .toc { columns: 2; column-gap: 28px; font-size: 14px; }
-  .toc a { display: block; padding: 2px 0; }
-  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
-  th, td { border: 1px solid #2c4561; padding: 6px 10px; text-align: left; vertical-align: top; }
-  th { background: #15283f; }
-  kbd { background: #26384f; border: 1px solid #456; border-radius: 4px; padding: 0 6px; font-size: 13px; }
-  .play { display: inline-block; margin: 12px 0; padding: 10px 20px; border-radius: 10px; background: #2f7dd1; color: #fff; font-weight: 700; text-decoration: none; border: 1px solid #8cf; }
-  @media (max-width: 640px) { .toc { columns: 1; } }
-</style>
+<link rel="stylesheet" href="./retro.css">
 </head>
-<body>
+<body class="retro">
 <main>
 <h1>Rivalines — How to Play</h1>
 <p class="muted">A manual for first-time players that explains every feature. Numbers are the values of this version of the game and may change in updates.</p>
-<nav class="top"><a href="./">Home</a> ・ <a href="./terms.en.html">Terms of Service</a> ・ <a href="./privacy.en.html">Privacy Policy</a> ・ <a href="./manual.html">日本語</a></nav>
+<nav class="top"><a href="./">Home</a> ・ <a href="./whatsnew.en.html">What's New</a> ・ <a href="./terms.en.html">Terms of Service</a> ・ <a href="./privacy.en.html">Privacy Policy</a> ・ <a href="./manual.html">日本語</a></nav>
 <p><a class="play" href="/?lang=en">Start playing (free)</a></p>
 
 <div class="box toc">
@@ -84,7 +61,7 @@
   <li><b>Place a depot.</b> With "Depot", click on a road.</li>
   <li><b>Make a route.</b> In the "Routes" panel on the right, press "＋ (bus)", click the bus stops in order, and press "Confirm (Enter)".</li>
   <li><b>Buy a bus.</b> Click the depot you placed, choose a model and the route, and press "Buy" (you can also buy with "＋Vehicle" in the Routes panel).</li>
-  <li><b>Watch.</b> The bus starts running and passengers get on and off. If your cash at the top goes up, it works. Income floats above the screen as a green "+".</li>
+  <li><b>Watch.</b> The bus starts running and passengers get on and off. If your cash in the "Company" window goes up, it works. Income floats above the screen as a green "+".</li>
 </ol>
 <div class="tip">If it does not work, see "14. Troubleshooting". Most "the bus does not move" and "no passengers" problems are: a stop is off the road, a route has fewer than two stops, or the depot is not connected.</div>
 <h3>Next steps</h3>
@@ -98,8 +75,9 @@
 <h2 id="screen">3. The screen</h2>
 <table>
 <tr><th>Where</th><th>What it is</th></tr>
-<tr><td>Toolbar (top)</td><td>"Pan", "Road ▾", "Rail ▾", "Terrain ▾", "Facilities ▾", "Demolish", and "Menu ▾". Choose a tool, then drag or click on the map to build.</td></tr>
-<tr><td>Top right</td><td>The clock (in-game date, time, weekday, weather, fiscal period and quarter), <b>cash</b> (click for Finance), <b>rank</b> (click for Rankings), and <b>company rating</b> (click for Statistics).</td></tr>
+<tr><td>Tools (left side on a computer, bottom on a phone)</td><td>"Pan", "Road ▾", "Rail ▾", "Terrain ▾", "Facilities ▾", "Demolish" and so on. "Menu ▾" is on the bar along the bottom. Choose a tool, then drag or click on the map to build.</td></tr>
+<tr><td>Clock (bottom right on a computer, top right on a phone)</td><td>In-game date, time, weekday, weather, fiscal period and quarter.</td></tr>
+<tr><td>Company window (top right)</td><td><b>Cash</b> (click for Finance), <b>rank</b> (click for Rankings), and <b>company rating</b> (click for Statistics).</td></tr>
 <tr><td>"Government" indicator</td><td>Shows this month's national policy. Click it for details and next month's policy (chapter 10).</td></tr>
 <tr><td>"Routes" panel (right)</td><td>Create and edit routes and buy vehicles. Close it with ✕ and reopen it from "Menu → Routes".</td></tr>
 <tr><td>Info panel</td><td>Opens when you click a station, stop, depot, vehicle, town or facility on the map.</td></tr>

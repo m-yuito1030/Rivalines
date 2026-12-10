@@ -9,37 +9,13 @@
 <link rel="alternate" hreflang="en" href="https://rivalines.com/manual.en.html">
 <link rel="alternate" hreflang="ja" href="https://rivalines.com/manual.html">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<style>
-  body { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; background: #0f1b2d; color: #e6edf5; margin: 0; line-height: 1.85; }
-  main { max-width: 820px; margin: 0 auto; padding: 24px 18px 80px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 20px; margin: 44px 0 8px; border-left: 4px solid #3a6ea5; padding-left: 10px; scroll-margin-top: 12px; }
-  h3 { font-size: 16px; margin: 26px 0 4px; color: #bcd6f2; }
-  h4 { font-size: 15px; margin: 18px 0 4px; color: #a9c8e8; }
-  p, li { font-size: 15px; }
-  ul, ol { padding-left: 22px; }
-  li { margin: 4px 0; }
-  a { color: #8cf; }
-  nav.top { margin: 12px 0; font-size: 13px; }
-  .muted { color: #9ab; font-size: 13px; }
-  .box { background: #15283f; border-radius: 10px; padding: 10px 16px; margin: 12px 0; }
-  .tip { background: #17341f; border-left: 4px solid #4caf6a; border-radius: 6px; padding: 8px 14px; margin: 12px 0; }
-  .warn { background: #3a2a14; border-left: 4px solid #e0a040; border-radius: 6px; padding: 8px 14px; margin: 12px 0; }
-  .toc { columns: 2; column-gap: 28px; font-size: 14px; }
-  .toc a { display: block; padding: 2px 0; }
-  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
-  th, td { border: 1px solid #2c4561; padding: 6px 10px; text-align: left; vertical-align: top; }
-  th { background: #15283f; }
-  kbd { background: #26384f; border: 1px solid #456; border-radius: 4px; padding: 0 6px; font-size: 13px; }
-  .play { display: inline-block; margin: 12px 0; padding: 10px 20px; border-radius: 10px; background: #2f7dd1; color: #fff; font-weight: 700; text-decoration: none; border: 1px solid #8cf; }
-  @media (max-width: 640px) { .toc { columns: 1; } }
-</style>
+<link rel="stylesheet" href="./retro.css">
 </head>
-<body>
+<body class="retro">
 <main>
 <h1>Rivalines 遊び方マニュアル</h1>
 <p class="muted">はじめて遊ぶ人向けに、ゲームのすべての機能を説明します。数字は、この版のゲームの値です(今後の更新で変わることがあります)。</p>
-<nav class="top"><a href="./ja.html">紹介ページ</a> ・ <a href="./terms.html">利用規約</a> ・ <a href="./privacy.html">プライバシーポリシー</a> ・ <a href="./manual.en.html">English</a></nav>
+<nav class="top"><a href="./ja.html">紹介ページ</a> ・ <a href="./whatsnew.html">更新情報</a> ・ <a href="./terms.html">利用規約</a> ・ <a href="./privacy.html">プライバシーポリシー</a> ・ <a href="./manual.en.html">English</a></nav>
 <p><a class="play" href="/?lang=ja">ゲームを始める(無料)</a></p>
 
 <div class="box toc">
@@ -85,7 +61,7 @@
   <li><b>車両基地を置く。</b>「車両基地」で、道路の上をクリックします。</li>
   <li><b>路線を作る。</b>右の「路線」パネルで「＋(バス)」を押し、バス停を順にクリックして、「確定 (Enter)」を押します。</li>
   <li><b>バスを買う。</b>置いた車両基地をクリックして、車種と路線を選び、「購入」を押します(「路線」パネルの「＋車両」でも買えます)。</li>
-  <li><b>見守る。</b>バスが走り出し、乗客が乗り降りします。上の現金が増えていけば成功です。収入は、画面の上に緑の「+」で浮かびます。</li>
+  <li><b>見守る。</b>バスが走り出し、乗客が乗り降りします。「会社の情報」の現金が増えていけば成功です。収入は、画面の上に緑の「+」で浮かびます。</li>
 </ol>
 <div class="tip">うまくいかないときは、「14. 困ったとき」を見てください。「バスが動かない」「乗客がいない」の多くは、バス停が道路から外れている、路線の停留所が2つ未満、車両基地が遠い、のどれかです。</div>
 <h3>次の一歩</h3>
@@ -99,8 +75,9 @@
 <h2 id="screen">3. 画面の見かた</h2>
 <table>
 <tr><th>場所</th><th>内容</th></tr>
-<tr><td>画面上部の道具(ツールバー)</td><td>「移動」「道路 ▾」「鉄道 ▾」「地形 ▾」「施設 ▾」「撤去」と、「メニュー ▾」。選んだ道具で、マップをドラッグ・クリックして建設します。</td></tr>
-<tr><td>右上</td><td>時計(ゲーム内の日付・時刻・曜日・天気・期と四半期)、<b>現金</b>(クリックで経営画面)、<b>順位</b>(クリックでランキング)、<b>会社の評価</b>(クリックで統計)。</td></tr>
+<tr><td>道具(パソコンは画面の左、スマホは画面の下)</td><td>「移動」「道路 ▾」「鉄道 ▾」「地形 ▾」「施設 ▾」「撤去」などが並びます。「メニュー ▾」は画面の下の帯にあります。選んだ道具で、マップをドラッグ・クリックして建設します。</td></tr>
+<tr><td>時計(パソコンは右下、スマホは右上)</td><td>ゲーム内の日付・時刻・曜日・天気・期と四半期が出ます。</td></tr>
+<tr><td>会社の情報(右上)</td><td><b>現金</b>(クリックで経営画面)、<b>順位</b>(クリックでランキング)、<b>会社の評価</b>(クリックで統計)。</td></tr>
 <tr><td>「政府」の表示</td><td>今月の国策が出ます。クリックすると、詳しい説明と、来月の国策が見られます(10章)。</td></tr>
 <tr><td>「路線」パネル(右)</td><td>路線の作成・編集・車両の購入。閉じるボタン(✕)で閉じ、「メニュー → 路線」で開き直せます。</td></tr>
 <tr><td>情報パネル</td><td>地図の上の駅・バス停・車両基地・車両・街・施設をクリックすると開きます。</td></tr>

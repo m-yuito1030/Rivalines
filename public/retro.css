@@ -1,0 +1,55 @@
+/*
+ * The look of the public pages (entrance, introduction, terms, privacy, manual): the same early-2000s desktop and pixel font as the game
+ * (src/client/ui/xp.css; keep the colours in step). A page uses it with <body class="retro"> and puts its content in <main>, whose <h1> becomes the title bar.
+ * The font files are DotGothic16 (SIL Open Font License; see THIRD_PARTY_NOTICES.txt).
+ */
+@font-face { font-family: 'RetroDot'; src: url('./fonts/dotgothic16-latin.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: 'RetroDot'; src: url('./fonts/dotgothic16-latin-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'RetroDot'; src: url('./fonts/dotgothic16-japanese.woff2') format('woff2'); font-display: swap; unicode-range: U+3000-30FF, U+3190-9FFF, U+F900-FAFF, U+FF00-FFEF, U+2190-21FF, U+2460-24FF, U+25A0-26FF; }
+
+:root {
+  color-scheme: light;
+  --face: #ece9d8;
+  --ink: #000;
+  --muted: #5c5a4e;
+  --head: #0a3d9e;
+  --link: #0645ad;
+  --bad: #b00000;
+  --good: #1d6b30;
+  --line: #aca899;
+  --field: #7f9db9;
+  --frame: #0855dd;
+  --bar: linear-gradient(#3c9bff 0, #0a62ea 12%, #0453d8 55%, #0a6cf5 82%, #0346b8);
+  --font: 'RetroDot', 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+}
+body.retro { margin: 0; min-height: 100vh; background: #3a5fc4 linear-gradient(#5a7edc, #3a5fc4 60%, #2c4aa8) fixed; color: var(--ink); font: 15px/1.85 var(--font); font-synthesis: none; }
+.retro * { box-sizing: border-box; }
+.retro main { max-width: 820px; margin: 24px auto 40px; padding: 0 22px 28px; background: var(--face); border: 3px solid var(--frame); border-radius: 8px 8px 0 0; box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.4); }
+.retro main > h1 { margin: 0 -22px 14px; padding: 8px 14px; background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-size: 20px; font-weight: normal; letter-spacing: 0.04em; line-height: 1.5; border-radius: 4px 4px 0 0; }
+.retro h2 { font-size: 18px; font-weight: normal; color: var(--head); margin: 34px 0 8px; padding-bottom: 3px; border-bottom: 2px solid var(--line); scroll-margin-top: 12px; }
+.retro h3 { font-size: 16px; font-weight: normal; color: var(--head); margin: 24px 0 4px; }
+.retro h4 { font-size: 15px; font-weight: normal; color: var(--head); margin: 16px 0 4px; }
+/* The pixel font has one weight, so emphasis is shown by colour */
+.retro b, .retro strong { font-weight: normal; color: var(--head); }
+.retro ul, .retro ol { padding-left: 22px; }
+.retro li { margin: 4px 0; }
+.retro a { color: var(--link); }
+.retro .muted { color: var(--muted); font-size: 13px; }
+.retro nav { margin: 12px 0; font-size: 13px; }
+.retro .box { background: #fff; border: 1px solid var(--field); padding: 10px 16px; margin: 12px 0; }
+.retro .tip { background: #e6f3dd; border: 1px solid #6b9a5a; padding: 8px 14px; margin: 12px 0; }
+.retro .warn { background: #fff4cc; border: 1px solid #c9a227; padding: 8px 14px; margin: 12px 0; }
+.retro .toc { columns: 2; column-gap: 28px; font-size: 14px; }
+.retro .toc a { display: block; padding: 2px 0; }
+.retro table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; background: #fff; }
+.retro th, .retro td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.retro th { background: #dfdbc6; font-weight: normal; }
+.retro code, .retro kbd { background: #fff; border: 1px solid var(--line); padding: 0 6px; font-family: var(--font); font-size: 13px; }
+.retro img, .retro video { max-width: 100%; height: auto; border: 1px solid var(--field); }
+.retro .play { display: inline-block; margin: 12px 0 6px; padding: 10px 22px; border-radius: 4px; background: linear-gradient(#6cc66a 0, #3a9a38 20%, #37923a 80%, #256b27); color: #fff; text-shadow: 1px 1px 1px #123d12; text-decoration: none; border: 1px solid #1c551e; font-size: 16px; }
+.retro .play:hover { filter: brightness(1.1); }
+@media (max-width: 640px) {
+  .retro main { margin: 6px 6px 20px; padding: 0 12px 20px; }
+  .retro main > h1 { margin: 0 -12px 12px; font-size: 17px; }
+  .retro .toc { columns: 1; }
+}

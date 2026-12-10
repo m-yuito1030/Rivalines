@@ -59,7 +59,7 @@ export function collect(): Item[] {
       items.push({ where: `portal/${m[1]}`, text: stripTags(m[3].replace(/\\'/g, "'")), kind: m[1].startsWith('about') || m[1].startsWith('feat') ? 'prose' : 'ui' });
   }
   // 3. The Japanese site and manual (the legal pages are not checked here: their wording is confirmed with the owner before it changes)
-  for (const f of ['public/ja.html', 'public/manual.html']) {
+  for (const f of ['public/ja.html', 'public/manual.html', 'public/whatsnew.html']) {
     read(f)
       .split('\n')
       .forEach((line, i) => {

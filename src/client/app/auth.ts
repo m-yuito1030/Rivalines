@@ -197,6 +197,16 @@ export function initAuth(startGame: StartGame): void {
       .then((r) => r.status === 503 && r.headers.has('x-maintenance'))
       .catch(() => false);
   net.onClose = (code) => {
+    if (code === 4006) {
+      // This screen changed the password: the new login is already saved, so just come back in. Any other screen must log in again
+      void (net.changingPassword ?? Promise.resolve(false)).then((mine) => {
+        if (mine) return location.reload();
+        alert(tr('パスワードが変更されたため、切断されました。新しいパスワードでログインしてください'));
+        net.logout();
+        toLoginScreen();
+      });
+      return;
+    }
     if (code === 4000) {
       alert(tr('別の場所でログインされたため切断されました'));
       location.reload();
@@ -210,7 +220,9 @@ export function initAuth(startGame: StartGame): void {
     }
     // On a network switch, a phone going to the background, a server restart, and so on: wait until it is back and rejoin automatically (the login is saved, so it just resumes)
     const bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:100;background:#b3261e;color:#fff;padding:10px;text-align:center;font-size:14px';
+    bar.id = 'netBar';
+    bar.setAttribute('role', 'alert');
+    bar.dataset.title = tr('警告');
     bar.textContent = tr('接続が切れました。再接続しています…');
     document.body.appendChild(bar);
     void (async () => {
