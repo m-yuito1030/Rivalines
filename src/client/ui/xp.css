@@ -96,6 +96,10 @@ body .ddmenu .ddhead { color: var(--head); border-bottom: 1px solid var(--line);
 body #start { background: linear-gradient(#5a7edc, #3a5fc4 60%, #2c4aa8); }
 body #startForm h1 { margin: -24px -24px 0; padding: 8px 12px; background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; font-weight: normal; letter-spacing: 0.08em; }
 
+body #startForm p { margin: 0; }
+body #startForm p:empty, body #startForm #cfGame:empty { display: none; }
+body #startForm #err { color: var(--bad); }
+
 /* Elements only shown by the desktop layout */
 .wintitle, #taskbar { display: none; }
 
