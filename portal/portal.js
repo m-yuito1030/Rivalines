@@ -48,6 +48,7 @@
       pwMismatch: 'The passwords do not match.',
       logout: 'Log out',
       licenses: 'Licenses',
+      watch: 'Watch the world being played (no account needed)',
       aboutTitle: 'What is Rivalines?',
       aboutP1:
         'Rivalines is a free multiplayer transit and city-building game that runs in your browser. Lay roads and railways, open bus, train and air routes, and watch towns grow around your stations — while other players do the same in the same world.',
@@ -107,6 +108,7 @@
       pwMismatch: 'Die Passwörter stimmen nicht überein.',
       logout: 'Abmelden',
       licenses: 'Lizenzen',
+      watch: 'Der laufenden Welt zuschauen (ohne Konto)',
       aboutTitle: 'Was ist Rivalines?',
       aboutP1:
         'Rivalines ist ein kostenloses Multiplayer-Spiel im Browser rund um Verkehr und Stadtbau. Verlege Straßen und Schienen, eröffne Bus-, Bahn- und Fluglinien und sieh zu, wie Städte um deine Bahnhöfe wachsen – während andere Spieler in derselben Welt dasselbe tun.',
@@ -166,6 +168,7 @@
       pwMismatch: 'Les mots de passe ne correspondent pas.',
       logout: 'Se déconnecter',
       licenses: 'Licences',
+      watch: 'Regarder le monde en direct (sans compte)',
       aboutTitle: "Qu'est-ce que Rivalines ?",
       aboutP1:
         "Rivalines est un jeu multijoueur gratuit de transports et de construction de villes, qui se joue dans le navigateur. Posez routes et voies ferrées, ouvrez des lignes de bus, de train et d'avion, et regardez les villes grandir autour de vos gares — pendant que d'autres joueurs font de même dans le même monde.",
@@ -225,6 +228,7 @@
       pwMismatch: 'パスワードが一致しません',
       logout: 'ログアウト',
       licenses: 'ライセンス',
+      watch: 'いまのプレイ画面を見る(登録なしで見られます)',
       aboutTitle: 'Rivalines とは',
       aboutP1:
         'Rivalines は、ブラウザ上で手軽に遊べる、無料のマルチプレイ対応・交通経営シミュレーションゲームです。<br><br>道路や線路を敷設し、バス・鉄道・航空路線を運営しながら、自分だけの交通網を築き上げましょう。<br><br>あなたの路線が街を発展させ、駅や停留所の周辺には新たな建物や人々が集まっていきます。<br>同じワールドでは、ほかのプレイヤーもそれぞれの会社を経営し、独自の交通網を発展させています。',
@@ -304,7 +308,14 @@
     }
   };
 
+  /** Offer the watch page when the main world's server has it (an older server does not) */
+  async function offerWatch() {
+    const s = await status('live');
+    $('watchRow').hidden = !(s && s.watch);
+  }
+
   function show() {
+    void offerWatch();
     const s = saved();
     $('auth').hidden = !!s;
     if (!s) void captchaMount('cfAuth');

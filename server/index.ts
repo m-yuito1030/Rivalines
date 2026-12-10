@@ -17,6 +17,7 @@ import { AiPlanner } from './ai';
 import { Announcements } from './announcements';
 import { execute } from './commands/index';
 import { Replicator, type Client } from './replicate';
+import { WatchHub } from './watch';
 import type { ClientMsg } from '../src/shared/protocol';
 import { captchaConfig, verifyCaptcha } from './captcha';
 import { Governor, WindowLimiter, isHeavy, messageLimit, originAllowed } from './limits';
@@ -102,6 +103,8 @@ async function saveWorld(): Promise<void> {
 const governor = new Governor();
 const repl = new Replicator(sim, accounts);
 const clients = new Set<Client>();
+/** People watching without logging in (0 = the watch page is off). They do not make the world advance */
+const watch = new WatchHub(sim, accounts, repl, Number(process.env.MAX_WATCH ?? 30));
 /** The password stamp each connection logged in with (see Accounts.sessionStamp) */
 const stamps = new WeakMap<Client, string>();
 /** Computer-run companies (0 = none). They run whenever the world runs, so they count as always online. See server/ai.ts */
@@ -373,6 +376,22 @@ server.on('upgrade', (req, socket, head) => {
     socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
     return socket.destroy();
   }
+  // Count everything sent on this connection (there are several places that send, so wrap send itself)
+  const meter = (ws: import('ws').WebSocket) => {
+    const rawSend = ws.send.bind(ws) as (...a: unknown[]) => void;
+    ws.send = ((data: string | Buffer, ...rest: unknown[]) => {
+      traffic.sent(data);
+      return rawSend(data, ...rest);
+    }) as typeof ws.send;
+    (ws as typeof ws & { alive?: boolean }).alive = true;
+    ws.on('pong', () => ((ws as typeof ws & { alive?: boolean }).alive = true));
+  };
+  if (params.get('watch') === '1' && watch.max > 0) {
+    return wss.handleUpgrade(req, socket, head, (ws) => {
+      meter(ws);
+      watch.add(ws, { size: SIZE, seed: SEED }, GAME_VERSION, clients.size);
+    });
+  }
   const a = accounts.fromToken(params.get('token') ?? '');
   const langParam = params.get('lang');
   const lang: LangCode = isLangCode(langParam) ? langParam : 'ja';
@@ -386,14 +405,7 @@ server.on('upgrade', (req, socket, head) => {
     if (!rejoin && clients.size >= MAX_ONLINE) return void ws.close(4003, 'full');
     // A second connection from the same account closes the older one (one account never holds more than one seat)
     for (const c of [...clients]) if (c.id === a.id) disconnect(c, 4000, 'other login');
-    // Count everything sent on this connection (there are several places that send, so wrap send itself)
-    const rawSend = ws.send.bind(ws) as (...a: unknown[]) => void;
-    ws.send = ((data: string | Buffer, ...rest: unknown[]) => {
-      traffic.sent(data);
-      return rawSend(data, ...rest);
-    }) as typeof ws.send;
-    (ws as typeof ws & { alive?: boolean }).alive = true;
-    ws.on('pong', () => ((ws as typeof ws & { alive?: boolean }).alive = true));
+    meter(ws);
     const c = repl.newClient(ws, a.id, a.name);
     clients.add(c);
     stamps.set(c, accounts.sessionStamp(a.id));
@@ -516,6 +528,7 @@ function status() {
     accounts: accounts.count,
     online: clients.size, // the count only (no names)
     maxOnline: MAX_ONLINE,
+    watch: watch.max > 0,
     perf: { simMs: +perf.sim.toFixed(1), replMs: +perf.repl.toFixed(1), loopMs: +perf.loop.toFixed(1), throttled: sim.throttled },
   };
 }
@@ -538,6 +551,8 @@ function tickLoop() {
   // While nobody is logged in, the world (towns and AI companies included) does not advance
   if (clients.size === 0) {
     last = now;
+    // Watchers still need the map: send them the standing world, a few times a second
+    if (watch.count && ++frameN % 3 === 0) broadcast(watch.clients(), frameN % 15 === 0, false);
     return;
   }
   const tick0 = sim.tick;
@@ -548,13 +563,20 @@ function tickLoop() {
   // "stalled" and "jumped" stretches, so vehicles look jerky (with game speed 0.5, every other 100 ms loop does not advance)
   if (sim.tick === tick0) return;
   const t1 = performance.now();
-  repl.frame(clients);
-  if (++frameN % 5 === 0) repl.structure(clients);
-  if (frameN % 10 === 0) repl.misc(clients);
+  ++frameN;
+  broadcast([...clients, ...watch.clients()], frameN % 5 === 0, frameN % 10 === 0);
   const t2 = performance.now();
   perf.sim = perf.sim * 0.9 + (t1 - now) * 0.1;
   perf.repl = perf.repl * 0.9 + (t2 - t1) * 0.1;
   perf.loop = perf.loop * 0.9 + (t2 - now) * 0.1;
+}
+/** Send one frame to players and watchers; every so often also the structure, and once a second the figures */
+function broadcast(all: Client[], structure: boolean, second: boolean): void {
+  watch.aim();
+  repl.frame(all);
+  if (structure) repl.structure(all);
+  if (second) repl.misc(clients);
+  if (second || (!clients.size && structure)) watch.report(undefined, clients.size);
 }
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting
