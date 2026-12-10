@@ -197,6 +197,16 @@ export function initAuth(startGame: StartGame): void {
       .then((r) => r.status === 503 && r.headers.has('x-maintenance'))
       .catch(() => false);
   net.onClose = (code) => {
+    if (code === 4006) {
+      // This screen changed the password: the new login is already saved, so just come back in. Any other screen must log in again
+      void (net.changingPassword ?? Promise.resolve(false)).then((mine) => {
+        if (mine) return location.reload();
+        alert(tr('パスワードが変更されたため、切断されました。新しいパスワードでログインしてください'));
+        net.logout();
+        toLoginScreen();
+      });
+      return;
+    }
     if (code === 4000) {
       alert(tr('別の場所でログインされたため切断されました'));
       location.reload();

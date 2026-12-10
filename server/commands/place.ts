@@ -4,7 +4,7 @@ import { fail } from './util';
 import { blockingRight } from '../../src/shared/sim/economy/auctions';
 import { placeAirport } from '../../src/shared/world/airports';
 import { AIRPORT_DESIGNS, AIRPORT_NAMES, AIRPORT_SIZES, type AirportSize, airportFootprint } from '../../src/shared/world/airportLayout';
-import { subStationDigCost } from '../../src/shared/world/stations';
+import { subStationDigCost, validStationOptions } from '../../src/shared/world/stations';
 import { STATIONMALL_RANGE, nearRailStop } from '../../src/shared/world/facilities';
 import { DESIGN_COUNT, FACILITY_SPECS, FACILITY_TYPES, SPRITE_TYPES, facilityCost, facilityDims, placeFacility, planFacility } from '../../src/shared/world/facilities';
 import type { FacilitySize, FacilityType } from '../../src/shared/world/facilities';
@@ -25,6 +25,7 @@ function stopWhy(ctx: CommandContext, x: number, y: number, kind: 'road' | 'rail
 export function ensureStop(cmd: Extract<Cmd, { t: 'ensureStop' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;
   const { t, co, who } = ctx;
+  if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y) || !['road', 'rail', 'air'].includes(cmd.kind)) return fail(tr('不正な操作です'));
   {
     const ex = t.stopAtTile(cmd.x, cmd.y, cmd.kind);
     if (ex && !t.mayUse(ex, who)) return fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと使えません', { name: ex.name }));
@@ -46,6 +47,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
   const tr = ctx.tr;
   const { sim, map, t, co, who, facOcc, charge } = ctx;
   const { tool, x, y } = cmd;
+  if (!Number.isInteger(x) || !Number.isInteger(y)) return fail(tr('不正な操作です'));
   if (tool === 'stop') {
     const had = !!t.stopAtTile(x, y, 'road');
     if (!had && !co.afford(PRICES.stop)) return fail(tr('資金が足りません(バス停 {PRICES})', { PRICES: yen(PRICES.stop) }));
@@ -67,6 +69,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
   if (tool === 'substation' && cmd.opts) {
     // An underground station like a surface one: platform tracks and length, and a design. Tiles without subway track are dug at the chosen depth
     const o = cmd.opts;
+    if (!validStationOptions(o)) return fail(tr('駅の設定が正しくありません'));
     const depth = Number(cmd.z) || 1;
     const plan = t.planUnder(x, y, o, depth);
     if (!plan.ok) return fail(tr('駅を置けません: {reason}', { reason: tr(plan.reason ?? '') }));
@@ -112,6 +115,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
   if (tool === 'station') {
     const o = cmd.opts;
     if (!o) return fail(tr('駅の設定がありません'));
+    if (!validStationOptions(o)) return fail(tr('駅の設定が正しくありません'));
     const cost = PRICES.stationBase + PRICES.stationTile * o.len * o.tracks;
     if (!co.afford(cost)) return fail(tr('資金が足りません(駅 {cost})', { cost: yen(cost) }));
     const r = t.addStation(x, y, o);

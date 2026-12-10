@@ -134,6 +134,14 @@ export function layStationTracks(map: GameMap, s: StationInfo): void {
   }
 }
 
+/** Whether station options sent by a player are within the allowed ranges (the plan functions clamp, but the price must never be worked out from raw input) */
+export function validStationOptions(o: unknown): o is StationOptions {
+  if (!o || typeof o !== 'object') return false;
+  const s = o as Record<string, unknown>;
+  const within = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+  return within(s.len, 1, MAX_PLATFORM_LEN) && within(s.tracks, 1, MAX_TRACKS) && (s.axis === 0 || s.axis === 1) && within(s.design, 0, STATION_DESIGN_MAX - 1);
+}
+
 /** The plan of an underground station: the tiles, the depth of its tracks, and how many of the tiles are new digging (those are paid for) */
 export interface SubStationPlan extends StationPlan {
   depth: number;

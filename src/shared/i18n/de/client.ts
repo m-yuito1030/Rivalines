@@ -27,6 +27,8 @@ export const DE_CLIENT: Catalog = {
   'ja:サーバーに接続できません。しばらくしてから再読み込みしてください': 'Verbindung zum Server nicht möglich. Bitte lade die Seite in Kürze neu.',
   'ja:別の場所でログインされたため切断されました': 'Du wurdest getrennt, weil du dich anderswo angemeldet hast.',
   'ja:利用停止または退会により、切断されました': 'Du wurdest getrennt, weil dein Konto gesperrt oder gelöscht wurde.',
+  'ja:パスワードが変更されたため、切断されました。新しいパスワードでログインしてください':
+    'Die Verbindung wurde getrennt, weil das Passwort geändert wurde. Bitte melde dich mit dem neuen Passwort an.',
   'ja:運営により切断されました(パスワードの変更を含む)。もう一度ログインしてください':
     'Du wurdest vom Betreiber getrennt (auch bei einer Passwortänderung). Bitte melde dich erneut an.',
   'ja:接続が切れました。再接続しています…': 'Verbindung getrennt. Verbindung wird neu aufgebaut …',

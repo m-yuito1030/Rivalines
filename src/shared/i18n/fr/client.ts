@@ -27,6 +27,8 @@ export const FR_CLIENT: Catalog = {
   'ja:サーバーに接続できません。しばらくしてから再読み込みしてください': 'Impossible de se connecter au serveur. Rechargez la page dans un moment.',
   'ja:別の場所でログインされたため切断されました': 'Vous avez été déconnecté, car vous vous êtes connecté ailleurs.',
   'ja:利用停止または退会により、切断されました': 'Vous avez été déconnecté, car votre compte a été suspendu ou supprimé.',
+  'ja:パスワードが変更されたため、切断されました。新しいパスワードでログインしてください':
+    'Vous avez été déconnecté car le mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.',
   'ja:運営により切断されました(パスワードの変更を含む)。もう一度ログインしてください':
     'Vous avez été déconnecté par les opérateurs (y compris après un changement de mot de passe). Veuillez vous reconnecter.',
   'ja:接続が切れました。再接続しています…': 'Connexion perdue. Reconnexion…',

@@ -278,6 +278,13 @@ export class Accounts {
   }
 
   /** Login token (account ID, expiry, signature). The server keeps no state, so it stays valid across restarts */
+  /** A value that changes when the password changes. A connection remembers it and is cut once it no longer matches */
+  sessionStamp(id: number): string {
+    const a = this.byId(id);
+    if (!a) return '';
+    return (this.followDir ? a.nk : a.hash?.slice(0, 16)) ?? '';
+  }
+
   issueToken(id: number): string {
     const a = this.byId(id);
     if (!a || this.followDir) return '';

@@ -120,7 +120,9 @@ export function pact(cmd: Extract<Cmd, { t: 'pact' }>, ctx: CommandContext): Cmd
   if (cmd.op === 'propose') {
     const to = Number(cmd.to);
     if (!sim.players.has(to)) return fail(tr('相手が見つかりません'));
-    const err = pa.propose(who, to, Number(cmd.discount));
+    const discount = Number(cmd.discount);
+    if (!Number.isFinite(discount)) return fail(tr('不正な操作です'));
+    const err = pa.propose(who, to, discount);
     return err ? fail(err) : { ok: true, msg: tr('提携を申し込みました。相手の承諾を待ちます') };
   }
   const id = Number(cmd.id);

@@ -6,7 +6,7 @@ import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { Simulation } from '../../src/shared/sim/simulation';
 import { LOCALES, type LangCode } from '../../src/shared/i18n';
 import { CommandContext } from './context';
-import { fail } from './util';
+import { fail, saneNumbers } from './util';
 import { bulldoze, build, signalLine } from './build';
 import { ensureStop, place } from './place';
 import { orderSet, orderShift, routeBulk, routeClone, routeCreate, routeRank, routeReplace, routeSet, tx } from './route';
@@ -63,7 +63,7 @@ function touchChanged(cmd: Cmd, ctx: CommandContext): void {
 /** Validate and run player `who`'s action */
 export function execute(sim: Simulation, who: number, cmd: Cmd, lang: LangCode = 'ja'): CmdResult {
   const handler = cmd && Object.hasOwn(handlers, cmd.t) ? (handlers[cmd.t] as (c: Cmd, x: CommandContext) => CmdResult) : null;
-  if (!handler) return fail(LOCALES[lang].tr('不正な操作です'));
+  if (!handler || !saneNumbers(cmd)) return fail(LOCALES[lang].tr('不正な操作です'));
   const ctx = new CommandContext(sim, who, lang);
   ctx.t.actor = who; // TODO: pass "who acted" to Transit as an argument and remove this write
   try {
