@@ -6,7 +6,7 @@
 #guide ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 #guide li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; }
 #guide li .mark { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); text-align: center; line-height: 14px; font-size: 11px; }
-#guide li.done .mark { background: #2e9d5b; border-color: #2e9d5b; color: var(--ink); }
+#guide li.done .mark { background: #2e9d5b; border-color: #2e9d5b; color: #fff; }
 #guide li.done .t { color: var(--good); text-decoration: line-through; }
 #guide li.now .t { color: var(--ink); font-weight: 600; }
 #guide li .t { color: #444; }

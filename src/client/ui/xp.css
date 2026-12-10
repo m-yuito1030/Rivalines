@@ -100,6 +100,19 @@ body #startForm p { margin: 0; }
 body #startForm p:empty, body #startForm #cfGame:empty { display: none; }
 body #startForm #err { color: var(--bad); }
 
+/* ---- Messages: small message windows with a title bar and an icon ---- */
+body #toast, body #netBar {
+  box-sizing: border-box; width: max-content; max-width: min(460px, 92vw); padding: 0 14px 10px 52px; position: fixed;
+  background: var(--face); color: var(--ink); border: 3px solid var(--frame); border-radius: 8px 8px 0 0; box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4); font-size: 13px; line-height: 1.6; text-align: left;
+}
+body #toast::before, body #netBar::before { content: attr(data-title); display: block; margin: 0 -14px 9px -52px; padding: 2px 10px; background: var(--bar); color: #fff; text-shadow: 1px 1px 0 #08246b; }
+/* The icon, drawn in CSS: a blue "i" for a notice, a yellow "!" triangle for a warning */
+body #toast::after, body #netBar::after { content: 'i'; position: absolute; left: 12px; bottom: calc(50% - 25px); width: 28px; height: 28px; border-radius: 50%; background: #2a6fe0; color: #fff; font-size: 19px; line-height: 28px; text-align: center; }
+body #toast.error::after, body #netBar::after { content: '!'; border-radius: 0; background: #ffcc00; color: #000; clip-path: polygon(50% 0, 100% 100%, 0 100%); line-height: 34px; font-size: 17px; }
+body #toast.error::before, body #netBar::before { background: linear-gradient(#f0806a 0, #d23b1f 14%, #c02f14 80%, #8f1f0a); text-shadow: 1px 1px 0 #5a1000; }
+body #toast.error, body #netBar { border-color: #c02f14; }
+body #netBar { left: 50%; top: 16px; transform: translateX(-50%); z-index: 100; }
+
 /* Elements only shown by the desktop layout */
 .wintitle, #taskbar { display: none; }
 

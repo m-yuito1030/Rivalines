@@ -3,6 +3,8 @@ import type { Catalog } from '../locale';
 /** Deutsch: Texte, die das Programm der Oberfläche erzeugt (Schlüssel: `ja:` + japanischer Satz) */
 export const DE_CLIENT: Catalog = {
   // Anmeldung / Verbindung
+  'ja:警告': 'Warnung',
+  'ja:お知らせ': 'Hinweis',
   'ja:⏭ 次の曲': '⏭ Nächstes Stück',
   'ja:🎵 音楽': '🎵 Musik',
   'ja:⏮ 前の曲': '⏮ Zurück',
