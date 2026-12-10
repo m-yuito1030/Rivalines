@@ -1,0 +1,13 @@
+# Opens the watch page in a browser on a virtual screen and sends the picture to YouTube
+FROM debian:trixie-slim
+# The "non-free" Intel driver is needed to send video at a steady bit rate on older chips (the free one cannot)
+RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends \
+    chromium xvfb xauth ffmpeg curl ca-certificates fonts-noto-cjk \
+    libgl1-mesa-dri libegl1 intel-media-va-driver-non-free \
+  && rm -rf /var/lib/apt/lists/*
+RUN useradd --create-home streamer
+COPY run.sh /usr/local/bin/run.sh
+USER streamer
+CMD ["bash", "/usr/local/bin/run.sh"]

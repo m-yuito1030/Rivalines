@@ -26,10 +26,15 @@ import { initI18n, lang, tr } from '../i18n';
 type Watch = Extract<ServerMsg, { type: 'watch' }>;
 
 initI18n();
+/** `?stream=1`: the picture sent to a video stream. No buttons, and an address to come and play instead */
+const stream = new URLSearchParams(location.search).get('stream') === '1';
+document.body.classList.toggle('stream', stream);
 document.title = `Rivalines – ${tr('いまのプレイ画面')}`;
 $('nowTitle').textContent = tr('いまのプレイ画面');
 $('whoTitle').textContent = tr('見る会社');
-$('barNote').textContent = tr('見るだけのページです。ログインすると、自分の会社を作って遊べます');
+$('barNote').textContent = stream
+  ? tr('Rivalines はブラウザで無料で遊べます → {url}', { url: location.host })
+  : tr('見るだけのページです。ログインすると、自分の会社を作って遊べます');
 const play = $<HTMLAnchorElement>('play');
 play.textContent = tr('ゲームを始める');
 // With the entrance (/live/ or /next/) you log in one level up; a single-world setup has its login form on the game page
@@ -63,6 +68,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   const app = new Application();
   await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
   $('game').append(app.canvas);
+  if (stream) app.ticker.maxFPS = 30; // the video is 30 frames a second
 
   const chunks = new ChunkRenderer(map, { lowMem: small });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
@@ -94,7 +100,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     if (company) $('nowColor').style.background = `#${company.color.toString(16).padStart(6, '0')}`;
     $('nowName').querySelector('b')!.textContent = company?.name ?? s.shot.town ?? '';
     $('nowSub').textContent = s.shot.route ? tr('「{name}」を追いかけています', { name: s.shot.route }) : '';
-    $('nowState').textContent = s.players > 0 ? tr('いま{n}人がプレイ中です', { n: s.players }) : tr('いまは誰もプレイしていないので、街は止まっています');
+    $('nowState').textContent = s.players > 0 ? tr('いま{n}人がプレイ中です', { n: s.players }) : tr('いまはコンピューターの会社が動いています');
   };
 
   const list = (s: Watch) => {
@@ -192,6 +198,17 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   };
 }
 
+/** Reload only once the server answers: during maintenance a reload would land on an error page that never comes back (a stream runs unattended) */
+async function reloadWhenUp(): Promise<void> {
+  try {
+    const r = await fetch(`${BASE}api/status`, { cache: 'no-store' });
+    if (r.ok && ((await r.json()) as { watch?: boolean }).watch) return location.reload();
+  } catch {
+    // not up yet
+  }
+  setTimeout(() => void reloadWhenUp(), 15_000);
+}
+
 function connect(): void {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${proto}://${location.host}${BASE}ws?watch=1&lang=${lang()}`);
@@ -210,7 +227,7 @@ function connect(): void {
   ws.onclose = (e) => {
     say(e.code === 4003 ? tr('いまは見ている人が多いため、表示できません。しばらくしてからもう一度お試しください') : tr('接続が切れました。もう一度つなぎ直します…'));
     // Start over from a clean page (the world may have been restarted)
-    setTimeout(() => location.reload(), e.code === 4003 ? 60_000 : 10_000);
+    setTimeout(() => void reloadWhenUp(), e.code === 4003 ? 60_000 : 10_000);
   };
 }
 connect();
