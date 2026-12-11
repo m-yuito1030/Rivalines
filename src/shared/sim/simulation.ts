@@ -1,3 +1,4 @@
+import { isTrainUnder } from '../world/subway';
 import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
@@ -191,10 +192,11 @@ export class Simulation {
     this.transit.speedMul = (owner) => (this.multi && owner ? this.playerCompany(owner) : this.company).staffMul;
     this.transit.onVisit = (stop, n, tick) => this.company.visits(this.map, stop, n, tick, this.multi ? (f) => (f.playerId ? this.playerCompany(f.playerId) : null) : undefined);
     // Running over another company's infrastructure costs a toll (sharing tracks and roads)
-    this.transit.onTile = (_v, route, tile) => {
+    this.transit.onTile = (v, route, tile) => {
       if (!this.multi || !route.owner) return;
-      // A subway tile (no surface rail on it) belongs to whoever dug it
-      const own = this.map.subwayVer !== 0 && this.map.subway.get(tile) && !this.map.rail.get(tile) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
+      // A subway tile belongs to whoever dug it. Where it passes under a surface rail, the way the train is going tells which of the two it is on
+      const under = isTrainUnder(this.map, tile, v.pi > 0 ? v.path[v.pi - 1] : -1);
+      const own = under ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
       if (!own || own === route.owner) return;
       const toll = (this.map.railAt(tile) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
       route.dayToll = (route.dayToll ?? 0) + toll;

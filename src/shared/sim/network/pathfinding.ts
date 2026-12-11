@@ -85,8 +85,14 @@ export function findPath(
       const rev: number[] = [cur];
       let c = cur;
       while (c !== from) {
-        c = prev.get(c)!;
-        rev.push(c);
+        const p = prev.get(c)!;
+        // A step may have jumped over crossing tiles (see below): fill them back in
+        const dx = Math.sign((p % s) - (c % s));
+        const dy = Math.sign(Math.floor(p / s) - Math.floor(c / s));
+        while (c !== p) {
+          c += dy * s + dx;
+          rev.push(c);
+        }
       }
       return Uint32Array.from(rev.reverse());
     }
@@ -97,16 +103,27 @@ export function findPath(
     const r = layer.get(cur);
     for (let d = 0; d < nd; d++) {
       if (!(r & (rail ? CONN(d) : OUT(d)))) continue;
-      const nx = cx + DX8[d];
-      const ny = cy + DY8[d];
+      let nx = cx + DX8[d];
+      let ny = cy + DY8[d];
       if (nx < 0 || ny < 0 || nx >= s || ny >= s) continue;
-      const ni = ny * s + nx;
+      let ni = ny * s + nx;
       if (!(layer.get(ni) & CONN(opposite8(d)))) continue;
+      let ng = cg + (d < 4 ? 10 : 14);
+      // Where a subway passes under a surface rail there is no turning, so such a tile is crossed in one step and is never a node of its own
+      let blocked = false;
+      while (rail && ni !== to && map.isRailCrossing(ni)) {
+        nx += DX8[d];
+        ny += DY8[d];
+        blocked = !(layer.get(ni) & CONN(d)) || nx < 0 || ny < 0 || nx >= s || ny >= s || !(layer.get(ny * s + nx) & CONN(opposite8(d)));
+        if (blocked) break;
+        ni = ny * s + nx;
+        ng += d < 4 ? 10 : 14;
+      }
+      if (blocked) continue;
       if (signalMask) {
         const mk = signalMask(ni);
         if (mk && !(mk & (1 << d))) continue;
       }
-      const ng = cg + (d < 4 ? 10 : 14);
       const old = g.get(ni);
       if (old !== undefined && old <= ng) continue;
       g.set(ni, ng);

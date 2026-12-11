@@ -37,7 +37,8 @@ export class GameMap {
 
   /**
    * The rail connections of a tile as the simulation sees them: the surface rail, plus the subway (bits 0-3) where there is one.
-   * Surface rail and subway never share a tile (the build rules forbid it), so the union cannot let a train change layers by mistake.
+   * The two share a tile only where a subway crosses under a surface rail (isRailCrossing); there a train must go straight on (railPasses),
+   * so the union cannot let it change layers by mistake.
    * Cheap when there is no subway yet (subwayVer is still 0).
    */
   railAt(i: number): number {
@@ -47,6 +48,16 @@ export class GameMap {
     // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
     return s & 0x80 ? r | (s & 15) | (((s >> 8) & 15) << 4) : r;
   }
+  /** Whether a subway passes under a surface rail on this tile (both are straight, in different directions) */
+  isRailCrossing(i: number): boolean {
+    return this.subwayVer !== 0 && this.rail.get(i) !== 0 && (this.subway.get(i) & 0x80) !== 0;
+  }
+
+  /** Whether a train that came from tile `prev` may go on from `cur` to `next`: on a crossing it can only go straight (prev < 0: not known) */
+  railPasses(prev: number, cur: number, next: number): boolean {
+    return prev < 0 || !this.isRailCrossing(cur) || next - cur === cur - prev;
+  }
+
   /** Building under construction: 1 = under construction (the building is placed but not yet usable). Saves are restored from SimState.sites */
   readonly construction: TileLayer;
   /** Server: tiles under construction (index) -> the tick they finish */

@@ -169,7 +169,7 @@ export const EN_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Remove subway Drag to remove your own underground track, stations, and depots in the area. The surface is left alone.',
   'ui.ugBtn': '👁 Underground',
   'ui.ugBtn.title':
-    'Switch between the surface and the underground (PageDown: underground / PageUp: surface). In the underground view the surface turns into a see-through grey ghost and the subway is shown clearly in colour.',
+    'Switch between the surface and the underground (PageDown: underground / PageUp: surface). In the underground view the surface disappears and you see only the underground track, stations, and trains.',
   'ui.subwayLegend': 'Depth colours (shallow → deep)',
   'ui.subwayHow': '🚇 How to build a subway',
   'ui.subwayHow.t1': 'With "Lay track", pick the depth and drag on the ground (diagonals work too)',
