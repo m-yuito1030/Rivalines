@@ -1,3 +1,4 @@
+import { DX8, DY8, opposite8 } from './directions';
 import { levelOf } from './constants';
 import type { Town } from './town';
 import type { Facility } from './facilities';
@@ -35,27 +36,65 @@ export class GameMap {
   /** Increases whenever any subway tile changes (so the underground view knows to redraw) */
   subwayVer = 0;
 
-  /**
-   * The rail connections of a tile as the simulation sees them: the surface rail, plus the subway (bits 0-3) where there is one.
-   * The two share a tile only where a subway crosses under a surface rail (isRailCrossing); there a train must go straight on (railPasses),
-   * so the union cannot let it change layers by mistake.
-   * Cheap when there is no subway yet (subwayVer is still 0).
-   */
-  railAt(i: number): number {
-    const r = this.rail.get(i);
-    if (this.subwayVer === 0) return r;
-    const s = this.subway.get(i);
-    // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
-    return s & 0x80 ? r | (s & 15) | (((s >> 8) & 15) << 4) : r;
-  }
-  /** Whether a subway passes under a surface rail on this tile (both are straight, in different directions) */
-  isRailCrossing(i: number): boolean {
-    return this.subwayVer !== 0 && this.rail.get(i) !== 0 && (this.subway.get(i) & 0x80) !== 0;
+  // ---------------------------------------------------------------- Rail nodes
+  // The surface rail and the subway are two separate networks, even where they are on the same tile. A "rail node" says which one:
+  // the surface node of a tile is the tile index itself, and the subway node is the tile index plus size*size.
+  // Everything that follows the track (paths, trains, reservations, signals, where stations and depots are) uses nodes.
+  // Nodes of a huge map do not fit in 32 bits, so keep them in plain numbers or Float64Array.
+
+  /** The node of a tile on the surface (under = false) or in the subway */
+  node(i: number, under: boolean): number {
+    return under ? i + this.size * this.size : i;
   }
 
-  /** Whether a train that came from tile `prev` may go on from `cur` to `next`: on a crossing it can only go straight (prev < 0: not known) */
-  railPasses(prev: number, cur: number, next: number): boolean {
-    return prev < 0 || !this.isRailCrossing(cur) || next - cur === cur - prev;
+  isUnderNode(n: number): boolean {
+    return n >= this.size * this.size;
+  }
+
+  /** The tile index of a node */
+  tileOf(n: number): number {
+    const base = this.size * this.size;
+    return n >= base ? n - base : n;
+  }
+
+  /** x of a node or tile index */
+  xOf(n: number): number {
+    return n % this.size;
+  }
+
+  /** y of a node or tile index */
+  yOf(n: number): number {
+    return Math.floor(n / this.size) % this.size;
+  }
+
+  /** The rail connections (bit d = direction d, 0-7) of a node */
+  railAt(n: number): number {
+    const base = this.size * this.size;
+    if (n < base) return this.rail.get(n);
+    const s = this.subway.get(n - base);
+    // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
+    return s & 0x80 ? (s & 15) | (((s >> 8) & 15) << 4) : 0;
+  }
+
+  /** Whether a bridge or tunnel is at this node (they exist only on the surface) */
+  spanAt(n: number): number {
+    return this.isUnderNode(n) ? 0 : this.span.get(n);
+  }
+
+  /**
+   * The node reached by leaving node n in direction d, or -1 when the track does not go on that way.
+   * It stays in its own network; the only way between the two is a portal, where one side has no track of that network to join.
+   */
+  railNext(n: number, d: number): number {
+    if (!(this.railAt(n) & (1 << d))) return -1;
+    const x = this.xOf(n) + DX8[d];
+    const y = this.yOf(n) + DY8[d];
+    if (!this.inBounds(x, y)) return -1;
+    const under = this.isUnderNode(n);
+    const i = this.idx(x, y);
+    const back = 1 << opposite8(d);
+    if (this.railAt(this.node(i, under)) & back) return this.node(i, under);
+    return this.railAt(this.node(i, !under)) & back ? this.node(i, !under) : -1;
   }
 
   /** Building under construction: 1 = under construction (the building is placed but not yet usable). Saves are restored from SimState.sites */

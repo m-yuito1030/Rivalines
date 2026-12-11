@@ -15,9 +15,9 @@ export class Schedule {
     const speed = modelOf(route.modelId).speed;
     if (route.mode === 'air') return Math.hypot(a.x - b.x, a.y - b.y) / speed + 40; // plus takeoff and landing
     // A path through waypoints: a -> waypoints... -> b
-    const tiles = [a.idx];
-    for (let k = (i + 1) % route.orders.length; k !== j; k = (k + 1) % route.orders.length) tiles.push(this.t.stops.get(route.orders[k].stopId)!.idx);
-    tiles.push(b.idx);
+    const tiles = [this.t.nodeOf(a)];
+    for (let k = (i + 1) % route.orders.length; k !== j; k = (k + 1) % route.orders.length) tiles.push(this.t.nodeOf(this.t.stops.get(route.orders[k].stopId)!));
+    tiles.push(this.t.nodeOf(b));
     let len = 0;
     for (let q = 0; q + 1 < tiles.length; q++) {
       const p = this.t.route(tiles[q], tiles[q + 1], route.mode === 'rail');
@@ -183,17 +183,17 @@ export class Schedule {
     for (let k = 0; k < maxLegs && total < 4000; k++) {
       const from = this.t.stops.get(route.orders[cur]?.stopId);
       if (!from) break;
-      const tiles = [from.idx];
+      const tiles = [this.t.nodeOf(from)];
       let next = (cur + 1) % n;
       for (let g = 0; g < n; g++) {
         const w = this.t.stops.get(route.orders[next].stopId);
         if (!w || !this.t.isWay(route, next)) break;
-        if (v.mode === 'rail') tiles.push(w.idx);
+        if (v.mode === 'rail') tiles.push(this.t.nodeOf(w));
         next = (next + 1) % n;
       }
       const dest = this.t.stops.get(route.orders[next].stopId);
       if (!dest || next === cur) break;
-      tiles.push(dest.idx);
+      tiles.push(this.t.nodeOf(dest));
       const leg: number[] = [];
       let ok = true;
       for (let q = 0; q + 1 < tiles.length; q++) {

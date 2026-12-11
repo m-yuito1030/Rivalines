@@ -49,6 +49,7 @@ class MinHeap {
 
 /**
  * Shortest path over the road graph (one-way streets respected). Returns a list of tile indexes (including start and end).
+ * For rail, from, to, and the result are rail nodes (see GameMap.node), so the surface and the subway are searched as separate networks.
  * Null if none is found or the search limit is exceeded.
  */
 export function findPath(
@@ -59,13 +60,11 @@ export function findPath(
   maxNodes = 300000,
   /** Rail: a tile's signal direction bits. Entering from a direction whose bit is not set is forbidden as one-way */
   signalMask?: (idx: number) => number,
-): Uint32Array | null {
-  // Rail searches see the surface rail and the subway together (see GameMap.railAt)
-  const layer = rail ? { get: (i: number) => map.railAt(i) } : map.road;
-  if (from === to) return Uint32Array.of(from);
+): Float64Array | null {
+  if (from === to) return Float64Array.of(from);
   const s = map.size;
-  const tx = to % s;
-  const ty = Math.floor(to / s);
+  const tx = map.xOf(to);
+  const ty = map.yOf(to);
   // Cost: 10 straight, 14 diagonal. The heuristic is Manhattan for roads, octile for rails (admissible)
   const h = (x: number, y: number) => {
     const ax = Math.abs(x - tx);
@@ -77,7 +76,7 @@ export function findPath(
   const prev = new Map<number, number>();
   const open = new MinHeap();
   g.set(from, 0);
-  open.push(h(from % s, Math.floor(from / s)), from);
+  open.push(h(map.xOf(from), map.yOf(from)), from);
   let expanded = 0;
   while (open.size > 0) {
     const cur = open.pop();
@@ -85,45 +84,28 @@ export function findPath(
       const rev: number[] = [cur];
       let c = cur;
       while (c !== from) {
-        const p = prev.get(c)!;
-        // A step may have jumped over crossing tiles (see below): fill them back in
-        const dx = Math.sign((p % s) - (c % s));
-        const dy = Math.sign(Math.floor(p / s) - Math.floor(c / s));
-        while (c !== p) {
-          c += dy * s + dx;
-          rev.push(c);
-        }
+        c = prev.get(c)!;
+        rev.push(c);
       }
-      return Uint32Array.from(rev.reverse());
+      return Float64Array.from(rev.reverse());
     }
     if (++expanded > maxNodes) return null;
     const cg = g.get(cur)!;
-    const cx = cur % s;
-    const cy = Math.floor(cur / s);
-    const r = layer.get(cur);
+    const cx = map.xOf(cur);
+    const cy = map.yOf(cur);
+    const r = rail ? map.railAt(cur) : map.road.get(cur);
     for (let d = 0; d < nd; d++) {
       if (!(r & (rail ? CONN(d) : OUT(d)))) continue;
-      let nx = cx + DX8[d];
-      let ny = cy + DY8[d];
+      const nx = cx + DX8[d];
+      const ny = cy + DY8[d];
       if (nx < 0 || ny < 0 || nx >= s || ny >= s) continue;
-      let ni = ny * s + nx;
-      if (!(layer.get(ni) & CONN(opposite8(d)))) continue;
-      let ng = cg + (d < 4 ? 10 : 14);
-      // Where a subway passes under a surface rail there is no turning, so such a tile is crossed in one step and is never a node of its own
-      let blocked = false;
-      while (rail && ni !== to && map.isRailCrossing(ni)) {
-        nx += DX8[d];
-        ny += DY8[d];
-        blocked = !(layer.get(ni) & CONN(d)) || nx < 0 || ny < 0 || nx >= s || ny >= s || !(layer.get(ny * s + nx) & CONN(opposite8(d)));
-        if (blocked) break;
-        ni = ny * s + nx;
-        ng += d < 4 ? 10 : 14;
-      }
-      if (blocked) continue;
+      const ni = rail ? map.railNext(cur, d) : ny * s + nx;
+      if (ni < 0 || (!rail && !(map.road.get(ni) & CONN(opposite8(d))))) continue;
       if (signalMask) {
         const mk = signalMask(ni);
         if (mk && !(mk & (1 << d))) continue;
       }
+      const ng = cg + (d < 4 ? 10 : 14);
       const old = g.get(ni);
       if (old !== undefined && old <= ng) continue;
       g.set(ni, ng);

@@ -61,10 +61,13 @@ export type Cmd =
       /** For an underground station: the depth (1-4) used where no subway track exists yet */
       z?: number;
       /** For depots: which kind when the tile could be either (a street above a subway) */ kind?: Mode;
+      /** For depots, waypoints, and signals: in the subway (true) or on the surface (false). Left out: the surface if there is rail there */
+      under?: boolean;
       fac?: { design: number; size: 'S' | 'M' | 'L' };
       air?: { size: 'S' | 'M' | 'L' | 'H'; axis: 'x' | 'y'; design?: number };
     }
-  | { t: 'ensureStop'; x: number; y: number; kind: Mode }
+  /** under: for a rail stop, whether the player is looking at the subway (a tile can have a station on each) */
+  | { t: 'ensureStop'; x: number; y: number; kind: Mode; under?: boolean }
   | { t: 'routeCreate'; stops: number[] }
   | { t: 'tx'; m: TxMethod; a: number[] }
   | { t: 'routeSet'; routeId: number; patch: { name?: string; modelId?: string; cars?: number; period?: number; fareMul?: number } }
@@ -97,7 +100,7 @@ export type Cmd =
   /** Pacts (through-running agreements): propose, accept, refuse, dissolve (withdraw) */
   | { t: 'pact'; op: 'propose' | 'accept' | 'reject' | 'cancel'; to?: number; id?: number; discount?: number }
   /** Lay signals: on a straight track from start to end, place one-way signals in the drag direction every `interval` tiles */
-  | { t: 'signalLine'; a: Pt; b: Pt; interval: number }
+  | { t: 'signalLine'; a: Pt; b: Pt; interval: number; under?: boolean }
   /** Replace all of a route's vehicles with the route's default model and car count (old vehicles are traded in at 50% of valuation) */
   | { t: 'routeReplace'; routeId: number }
   /** The planned path ahead of a vehicle (for display; read-only) */

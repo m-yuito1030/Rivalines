@@ -113,9 +113,9 @@ export const EN_SERVER: Catalog = {
   'ja:地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': 'Subway station {name} placed ({cost}). Place two or more, then link them with a route.',
   'ja:地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます':
     'Subway station {name} placed ({tracks} tracks, platform length {len}, depth {depth}, {cost}). Connect the subway track at both ends yourself.',
-  'ja:地上の線路と同じ場所には造れません': 'Cannot be built where there is surface rail.',
-  'ja:地上の線路の下は、まっすぐ横切るときだけ通れます(線路に沿う所と、駅・車両基地・信号・分岐の下は通れません)':
-    'You can only pass under a surface rail by going straight across it (not along it, and not under a station, depot, signal, or junction).',
+  'ja:出入口の真下には造れません': 'Cannot be built right under a portal.',
+  'ja:出入口の真上には造れません': 'Cannot be built right over a portal.',
+  'ja:地上の線路の真下は、出入口にできません': 'A portal cannot be made right under a surface rail.',
   'ja:地下鉄の線路が、駅の向きにまっすぐではありません': "The subway track there is not straight along the station's direction.",
   'ja:地下鉄の深さがそろっていません': 'The subway track there is not all at one depth.',
   'ja:マップの外です': 'That is outside the map.',

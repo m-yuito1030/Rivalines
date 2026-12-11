@@ -26,7 +26,7 @@ export class Dispatcher {
     for (let g = 0; g < n; g++) {
       const w = this.t.stops.get(route.orders[next].stopId);
       if (!w || !this.t.isWay(route, next)) break;
-      if (v.mode === 'rail') vias.push(w.idx); // rail passes through skipped stations and waypoint tiles in order (road and air just skip them)
+      if (v.mode === 'rail') vias.push(this.t.nodeOf(w)); // rail passes through skipped stations and waypoint tiles in order (road and air just skip them)
       next = (next + 1) % n;
     }
     const dest = this.t.stops.get(route.orders[next].stopId);
@@ -70,7 +70,7 @@ export class Dispatcher {
     if (!cands.length) return this.blocked(v, tick, 30);
     // Reserve the block ahead (the whole path if there are no signals; so trains neither collide nor meet head-on). Try the free platform tracks in turn
     for (const c of cands) {
-      v.path = Uint32Array.from(c);
+      v.path = Float64Array.from(c);
       v.resTo = 0;
       if (!this.t.signalsSys.extendReservation(v)) continue;
       v.pi = 0;
@@ -81,7 +81,7 @@ export class Dispatcher {
       if (v.path.length === 1) this.t.motion.arrive(v, route, tick);
       return;
     }
-    v.path = Uint32Array.of(v.trail[0]);
+    v.path = Float64Array.of(v.trail[0]);
     this.blocked(v, tick, 10);
   }
 

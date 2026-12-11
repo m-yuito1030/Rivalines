@@ -1,7 +1,7 @@
 import { CONN } from './directions';
 import type { GameMap } from './gameMap';
 import { crossingOk } from './tileRules';
-import { hasSub, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
+import { hasSub, isPortalRail, isPortalSubway, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
 import kit from '../data/stationKit.json';
 
 /**
@@ -111,7 +111,7 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
     if (map.levelAt(x, y) !== lv || lv === 0) return fail('全タイルを同じ高さの陸地にしてください');
     const i = map.idx(x, y);
     if (map.building.get(i) || map.road.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・空港・橋があります');
-    if (map.subway.get(i)) return fail('地下鉄の線路の上には造れません');
+    if (isPortalSubway(map, i)) return fail('出入口の真上には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const r = map.rail.get(i);
     if (r !== 0 && (r & ~ab) !== 0) return fail('既存の線路が分岐・交差しています(直線の線路のみ可)');
@@ -149,7 +149,7 @@ export interface SubStationPlan extends StationPlan {
 }
 
 /**
- * Whether an underground station can be placed with (x0,y0) at the top left. Every tile must be land with no surface rail; a subway track already there must run straight along the axis,
+ * Whether an underground station can be placed with (x0,y0) at the top left. Every tile must be land (surface rail above is fine); a subway track already there must run straight along the axis,
  * and all the existing tracks must be at one depth (new tiles are dug at that depth, or at `depth` when nothing exists yet). Buildings, roads and bridges above do not matter.
  */
 export function planSubStation(map: GameMap, x0: number, y0: number, o: StationOptions, depth: number, occupied: (idx: number) => boolean): SubStationPlan {
@@ -165,7 +165,7 @@ export function planSubStation(map: GameMap, x0: number, y0: number, o: StationO
     if (!map.inBounds(x, y)) return fail('マップの範囲外です');
     if (map.levelAt(x, y) === 0) return fail('水の下には造れません');
     const i = map.idx(x, y);
-    if (map.rail.get(i)) return fail('地上の線路と同じ場所には造れません');
+    if (isPortalRail(map, i)) return fail('出入口の真下には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const v = map.subway.get(i);
     if (!hasSub(v)) {

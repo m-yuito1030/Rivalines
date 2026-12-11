@@ -55,7 +55,7 @@ function publicFacility(f: Facility): Facility {
 /** Streams the server's world to each client for just its own view (differences only, in-view only) */
 export class Replicator {
   private dirty = new Set<number>();
-  private pathIds = new WeakMap<Uint32Array, number>();
+  private pathIds = new WeakMap<Float64Array, number>();
   private nextPathId = 1;
   private lastStructAt = 0;
   private structCache: { ver: number; msg: string; public?: string } | null = null;
@@ -209,8 +209,8 @@ export class Replicator {
       return bx1 >= x0 && bx0 <= x1 && by1 >= y0 && by0 <= y1;
     }
     const t = v.path[Math.min(v.pi, v.path.length - 1)];
-    const x = t % m.size;
-    const y = (t - x) / m.size;
+    const x = m.xOf(t);
+    const y = m.yOf(t);
     return x >= x0 && x <= x1 && y >= y0 && y <= y1;
   }
 
@@ -336,8 +336,7 @@ export class Replicator {
       if (v.mode === 'air') pos = sim.transit.planePos(v);
       else {
         const i = v.path[Math.min(v.pi, v.path.length - 1)];
-        const x = i % sim.map.size;
-        pos = { x, y: (i - x) / sim.map.size };
+        pos = { x: sim.map.xOf(i), y: sim.map.yOf(i) };
       }
       let l = mine.get(owner);
       if (!l) mine.set(owner, (l = []));

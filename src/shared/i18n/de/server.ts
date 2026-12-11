@@ -114,9 +114,9 @@ export const DE_SERVER: Catalog = {
   'ja:地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': 'U-Bahn-Bahnhof {name} gesetzt ({cost}). Setze zwei oder mehr und verbinde sie mit einer Linie.',
   'ja:地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます':
     'U-Bahn-Bahnhof {name} gesetzt ({tracks} Gleise, Bahnsteiglänge {len}, Tiefe {depth}, {cost}). Verbinde die U-Bahn-Gleise an beiden Enden selbst.',
-  'ja:地上の線路と同じ場所には造れません': 'Dort, wo ein oberirdisches Gleis liegt, nicht möglich.',
-  'ja:地上の線路の下は、まっすぐ横切るときだけ通れます(線路に沿う所と、駅・車両基地・信号・分岐の下は通れません)':
-    'Unter einem oberirdischen Gleis kommt man nur geradeaus quer hindurch (nicht daran entlang und nicht unter Bahnhof, Depot, Signal oder Weiche).',
+  'ja:出入口の真下には造れません': 'Direkt unter einem Tunnelportal nicht möglich.',
+  'ja:出入口の真上には造れません': 'Direkt über einem Tunnelportal nicht möglich.',
+  'ja:地上の線路の真下は、出入口にできません': 'Direkt unter einem oberirdischen Gleis kann kein Portal gebaut werden.',
   'ja:地下鉄の線路が、駅の向きにまっすぐではありません': 'Das U-Bahn-Gleis dort verläuft nicht gerade in Richtung des Bahnhofs.',
   'ja:地下鉄の深さがそろっていません': 'Das U-Bahn-Gleis dort liegt nicht durchgehend in einer Tiefe.',
   'ja:マップの外です': 'Das liegt außerhalb der Karte.',
