@@ -730,7 +730,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     constructionFx.draw(view, performance.now());
     // The underground is shown while a subway tool is selected, and also while a rail route is being made (so its subway stations can be clicked)
     const routeRail = panel.building?.kind === 'rail';
-    // Portals and rail routes need both worlds, so the surface stays visible as a ghost for them. Otherwise only the underground is drawn
+    // Portals and rail routes need both worlds, so surface stations and trains are drawn for them too. Otherwise only the underground ones are
     underground.mode = !(subwayToolOn || routeRail || manualUnderground) ? 'off' : tools.tool === 'portal' || (routeRail && !subwayToolOn) ? 'ghost' : 'solid';
     constructionFx.g.visible = !underground.active;
     transitLayer.underground = underground.active;

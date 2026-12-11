@@ -171,7 +171,7 @@ export const DE_UI: Catalog = {
   'ui.tool.subwaydel.title': 'U-Bahn entfernen Ziehen, um deine eigenen unterirdischen Gleise, Bahnhöfe und Depots im Bereich zu entfernen. Die Oberfläche bleibt unberührt.',
   'ui.ugBtn': '👁 Untergrund',
   'ui.ugBtn.title':
-    'Wechselt zwischen Oberfläche und Untergrund (PageDown: Untergrund / PageUp: Oberfläche). In der Untergrundansicht verschwindet die Oberfläche und man sieht nur Gleise, Bahnhöfe und Züge unter der Erde.',
+    'Wechselt zwischen Oberfläche und Untergrund (PageDown: Untergrund / PageUp: Oberfläche). In der Untergrundansicht scheint die Oberfläche schwach durch, darüber sind Gleise, Bahnhöfe und Züge unter der Erde zu sehen.',
   'ui.subwayLegend': 'Tiefenfarben (flach → tief)',
   'ui.subwayHow': '🚇 So baust du eine U-Bahn',
   'ui.subwayHow.t1': 'Mit „Gleis bauen“ die Tiefe wählen und über den Boden ziehen (auch diagonal)',
