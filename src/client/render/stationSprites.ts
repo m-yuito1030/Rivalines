@@ -34,6 +34,31 @@ export async function loadStationSprites(): Promise<void> {
 /** If the image is loaded, it can be drawn with the new design (sprites) */
 export const stationSpritesReady = (): boolean => images.every((i) => i !== null);
 
+/** The same atlas with the grass turned into bare concrete, for stations underground (made once per atlas) */
+const concrete = new Map<HTMLImageElement, HTMLCanvasElement>();
+function withoutGrass(img: HTMLImageElement): HTMLCanvasElement {
+  let c = concrete.get(img);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    if (g <= r + 4 || g <= b + 8) continue; // not grass green
+    const l = (r + g + b) / 3;
+    px[i] = l * 0.95;
+    px[i + 1] = l;
+    px[i + 2] = l * 1.08;
+  }
+  ctx.putImageData(data, 0, 0);
+  concrete.set(img, c);
+  return c;
+}
+
 /** One tile's part of a station: the position i along the length and j across the width (platform track), and the piece name placed there */
 export interface StationCell {
   i: number;
@@ -100,18 +125,18 @@ export class StationSprites {
     this.end();
   }
 
-  private texture(c: { img: HTMLImageElement; sx: number; sy: number }): Texture {
-    const key = `${c.img.src}|${c.sx}|${c.sy}`;
+  private texture(c: { img: HTMLImageElement; sx: number; sy: number }, under: boolean): Texture {
+    const key = `${c.img.src}|${c.sx}|${c.sy}|${under ? 'u' : ''}`;
     let t = this.frames.get(key);
     if (!t) {
-      t = new Texture({ source: Texture.from(c.img).source, frame: new Rectangle(c.sx, c.sy, TILE, TILE) });
+      t = new Texture({ source: Texture.from(under ? withoutGrass(c.img) : c.img).source, frame: new Rectangle(c.sx, c.sy, TILE, TILE) });
       this.frames.set(key, t);
     }
     return t;
   }
 
-  /** Place the sprites for one station. lvl is the station's level; if selected, the ground is tinted orange */
-  add(info: StationInfo, lvl: number, selected: boolean): void {
+  /** Place the sprites for one station. lvl is the station's level; if selected, the ground is tinted orange. under: drawn without grass */
+  add(info: StationInfo, lvl: number, selected: boolean, under = false): void {
     for (const c of stationLayout(info)) {
       for (const layer of [0, 1] as const) {
         const src = cell(info.design, info.axis, c.piece, layer);
@@ -125,7 +150,7 @@ export class StationSprites {
         }
         this.used[layer]++;
         sp.visible = true;
-        sp.texture = this.texture(src);
+        sp.texture = this.texture(src, under);
         sp.position.set((c.x - c.y) * 32 - TILE / 2, (c.x + c.y) * 16 - lvl * LEVEL_PX - GROUND_TOP);
         sp.zIndex = c.x + c.y;
         sp.tint = selected && layer === 0 ? 0xffc890 : 0xffffff;

@@ -264,10 +264,17 @@ export class Transit {
     return stop;
   }
 
+  /** Whether a station, depot or signal stands on the surface rail of a tile (a subway cannot be dug under those) */
+  occupiesRail(idx: number): boolean {
+    const x = idx % this.map.size;
+    return this.signals.has(idx) || this.depotAt.has(idx) || !!this.stopAtTile(x, (idx - x) / this.map.size, 'rail');
+  }
+
   tileValid(kind: Mode, idx: number): boolean {
     const m = this.map;
     if (m.span.get(idx)) return false;
-    return kind === 'road' ? m.road.get(idx) !== 0 : kind === 'rail' ? (m.railAt(idx) & 0xf) !== 0 && (m.railAt(idx) & 0xf0) === 0 : m.air.get(idx) === 3;
+    if (kind === 'rail') return (m.railAt(idx) & 0xf) !== 0 && (m.railAt(idx) & 0xf0) === 0 && !m.isRailCrossing(idx);
+    return kind === 'road' ? m.road.get(idx) !== 0 : m.air.get(idx) === 3;
   }
 
   addStop(x: number, y: number, kind: Mode = 'road'): Stop | null {
@@ -563,7 +570,7 @@ export class Transit {
       let cur = first;
       for (let n = 0; n < 40; n++) {
         if (!plain(cur)) return { tiles, dead: false };
-        const next = nbrs(cur).filter((x) => x !== prev);
+        const next = nbrs(cur).filter((x) => x !== prev && (!rail || m.railPasses(prev, cur, x)));
         tiles.push(cur);
         if (next.length === 0) return { tiles, dead: true };
         if (next.length > 1) {
@@ -707,7 +714,7 @@ export class Transit {
       for (let d = 0; d < 8 && next < 0; d++) {
         if (!(m.railAt(cur) & CONN(d))) continue;
         const n = (Math.floor(cur / s) + DY8[d]) * s + (cur % s) + DX8[d];
-        if (!trail.includes(n) && !this.reserved.has(n)) next = n;
+        if (!trail.includes(n) && !this.reserved.has(n) && m.railPasses(trail[trail.length - 2] ?? -1, cur, n)) next = n;
       }
       if (next < 0) break;
       trail.push(next);

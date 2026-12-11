@@ -13,12 +13,12 @@ export class TrainOps {
   }
 
   /** An unreserved adjacent tile that the track allows moving to from `tile` (not part of the trail) */
-  freeNeighbor(tile: number, avoid: Set<number>): number {
+  freeNeighbor(tile: number, avoid: Set<number>, prev = -1): number {
     const s = this.t.map.size;
     for (let d = 0; d < 8; d++) {
       if (!(this.t.map.railAt(tile) & CONN(d))) continue;
       const n = (Math.floor(tile / s) + DY8[d]) * s + (tile % s) + DX8[d];
-      if (!avoid.has(n) && !this.t.reserved.has(n)) return n;
+      if (!avoid.has(n) && !this.t.reserved.has(n) && this.t.map.railPasses(prev, tile, n)) return n;
     }
     return -1;
   }
@@ -39,7 +39,8 @@ export class TrainOps {
     // If there is not enough track behind, extend further back (unreserved track only)
     while (trailB.length < lenB) {
       const last = trailB.length ? trailB[trailB.length - 1] : trailA[trailA.length - 1];
-      const n = this.freeNeighbor(last, used);
+      const whole = [...trailA, ...trailB];
+      const n = this.freeNeighbor(last, used, whole[whole.length - 2] ?? -1);
       if (n < 0) break;
       trailB.push(n);
       used.add(n);

@@ -158,6 +158,14 @@ export class PathPlanner {
     let cur = v.trail[0];
     let prev = v.trail.length > 1 ? v.trail[1] : -1;
     const base: number[] = [cur];
+    // A train standing where a subway passes under a rail has to go straight on before any path can be searched
+    while (prev >= 0 && this.t.map.isRailCrossing(cur)) {
+      const next = 2 * cur - prev;
+      if (!this.t.map.railAt(next)) break;
+      base.push(next);
+      prev = cur;
+      cur = next;
+    }
     for (const w of vias) {
       if (w === cur) continue;
       const seg = this.route(cur, w, true);

@@ -34,6 +34,8 @@ export interface BuildIO {
   msg: (m: string) => void;
   /** Multiplayer: the owner (company) of the tiles laid. Demolition only works on the company's own (or unowned) tiles */
   owner?: number;
+  /** The subway tool: whether a station, depot or signal stands on the surface rail of a tile */
+  occupied?: (i: number) => boolean;
   /** The subway tool: the depth at the start and at the end of the line (1-4; the depth changes evenly along it, as a slope) */
   z?: [number, number];
   /** Report tiles where track or road changed (to narrow down which paths need searching again) */

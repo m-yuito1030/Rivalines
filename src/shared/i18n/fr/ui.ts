@@ -173,7 +173,7 @@ export const FR_UI: Catalog = {
   'ui.tool.subwaydel.title': "Retirer le métro Faites glisser pour supprimer vos voies, stations et dépôts souterrains de la zone. La surface n'est pas touchée.",
   'ui.ugBtn': '👁 Souterrain',
   'ui.ugBtn.title':
-    'Basculer entre la surface et le souterrain (Page suivante : souterrain / Page précédente : surface). En vue souterraine, la surface devient un fantôme gris transparent et le métro apparaît clairement en couleur.',
+    'Bascule entre la surface et le sous-sol (PageDown : sous-sol / PageUp : surface). En vue souterraine, la surface disparaît et seuls les voies, les gares et les trains souterrains sont visibles.',
   'ui.subwayLegend': 'Couleurs de profondeur (peu profond → profond)',
   'ui.subwayHow': '🚇 Comment construire un métro',
   'ui.subwayHow.t1': 'Avec « Poser la voie », choisissez la profondeur et faites glisser sur le sol (les diagonales marchent aussi)',

@@ -7,6 +7,7 @@ import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { CONN, DX8, DY8 } from '../../shared/world/directions';
 import { designParts, isKitDesign } from '../../shared/world/stations';
+import { isSubwayWay } from '../../shared/world/subway';
 import type { View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
@@ -73,6 +74,13 @@ export class TransitLayer {
   private isUnder(idx: number): boolean {
     return idx >= 0 && this.map.subwayVer !== 0 && (this.map.subway.get(idx) & 0x80) !== 0 && this.map.rail.get(idx) === 0;
   }
+  /** Whether a car at tile (x,y), heading (dx,dy), is in the subway. Where a subway passes under a surface rail, the heading tells */
+  private carUnder(x: number, y: number, dx: number, dy: number): boolean {
+    if (!this.map.inBounds(x, y)) return false;
+    const i = this.map.idx(x, y);
+    return this.isUnder(i) || (this.map.isRailCrossing(i) && isSubwayWay(this.map, i, dx, dy));
+  }
+
   /** For each stop, the number of people currently drawn (they increase and decrease smoothly to follow the waiting count) */
   private shown = new Map<number, number>();
   private shownAt = 0;
@@ -370,7 +378,7 @@ export class TransitLayer {
     // New designs (100+) are sprites. If not loaded, substitute the earlier drawing method
     const kitMode = isKitDesign(info.design) && stationSpritesReady();
     const { roof, palette, building } = designParts(isKitDesign(info.design) ? info.design % 100 : info.design);
-    if (kitMode) this.stations.add(info, lvl, selected);
+    if (kitMode) this.stations.add(info, lvl, selected, this.isUnder(s.idx));
     const col = selected ? 0xff9a2f : palette.roof;
     const ax = axis === 1 ? 1 : 0;
     const ay = axis === 1 ? 0 : 1;
@@ -453,6 +461,8 @@ export class TransitLayer {
     // The buildings redrawn in front of stations and depots belong to the surface: in the underground view (where the surface is a grey ghost) they
     // would show up in full colour around every station, so they are hidden there
     this.front.container.visible = !this.underground;
+    // Underground, station roofs are see-through, so that the trains standing at the platforms can be seen
+    this.stations.objects.alpha = this.roofG.alpha = this.underground ? 0.55 : 1;
     setVehicleSmoothing(view.zoom);
     if (view.zoom < 0.12) {
       this.infra.clear();
@@ -688,8 +698,8 @@ export class TransitLayer {
     for (const v of this.transit.vehicles) {
       const route = this.transit.routes.get(v.routeId);
       if (!route) continue;
-      // Underground view: only trains on subway tiles. Normal view: everything except those
-      if (!this.showAll && this.isUnder(v.mode === 'air' ? -1 : v.path[Math.min(v.pi, v.path.length - 1)]) !== this.underground) continue;
+      // Underground view: only what is underground. Trains are sorted car by car (see drawCars), as one may be half way into the tunnel
+      if (v.mode !== 'rail' && !this.showAll && this.underground) continue;
       if (v.mode === 'road') this.drawBus(v, m, inView);
       else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);
@@ -795,7 +805,10 @@ export class TransitLayer {
     this.drawCars(model, cars, centers, m, inView);
     if (v.stuck > 20) {
       const h = centers[0];
-      this.putStuck(h[0], h[1], m.surfaceLevel(Math.floor(h[0]), Math.floor(h[1])));
+      const tx = Math.floor(h[0]);
+      const ty = Math.floor(h[1]);
+      const p = this.pointAt(centers, 0);
+      if (this.showAll || this.carUnder(tx, ty, p.dx, p.dy) === this.underground) this.putStuck(h[0], h[1], m.surfaceLevel(tx, ty));
     }
   }
 
@@ -806,6 +819,7 @@ export class TransitLayer {
       const tx = Math.floor(p.x);
       const ty = Math.floor(p.y);
       if (m.inBounds(tx, ty) && m.span.get(m.idx(tx, ty)) & 32) continue; // inside a tunnel
+      if (!this.showAll && this.carUnder(tx, ty, p.dx, p.dy) !== this.underground) continue; // in the other world
       if (!inView(this.wx(p.x, p.y), this.wy(p.x, p.y, 0))) continue;
       const lvl = m.smoothLevel(tx, ty, p.x - tx, p.y - ty);
       const role = (k === 0 ? 1 : 0) | (k === cars - 1 ? 2 : 0) | (k % 3 === 1 ? 4 : 0);

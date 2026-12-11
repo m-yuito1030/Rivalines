@@ -5,7 +5,7 @@ import { yen } from '../sim/economy/economy';
 
 /**
  * Subway tracks. Below the ground there are 4 depth levels (1 = shallowest, 4 = deepest). A subway tile is stored in its own layer (`map.subway`),
- * so it can lie under buildings, roads, and surface rails without conflicting with them.
+ * so it can lie under buildings and roads, and can cross under a surface rail (see canCrossUnder), without conflicting with them.
  *
  * Value of a subway tile (16 bits): bits 0-3 = connections N,E,S,W, bits 4-5 = depth - 1, bit 7 = a subway tile is here (a tile with no connection yet still counts),
  * bits 8-11 = the diagonal connections NE,SE,SW,NW (directions 4-7, the same as the surface rail). Tracks may run diagonally, as the surface rail does.
@@ -35,6 +35,8 @@ export interface SubwayIO {
   msg: (m: string) => void;
   /** Multiplayer: the company that owns the new tiles. Demolition only works on its own (or unowned) tiles */
   owner?: number;
+  /** Whether a station, depot or signal stands on the surface rail of a tile (a subway cannot cross under those) */
+  occupied?: (i: number) => boolean;
 }
 
 const clampDepth = (z: unknown): number => Math.max(1, Math.min(SUB_DEPTH_MAX, Math.round(Number(z)) || 1));
@@ -55,17 +57,44 @@ export function subwayLine(a: Tile, b: Tile, z0: number, z1: number): { x: numbe
 /** Whether a subway tile can be at (x,y): inside the map and on land (not under the sea or a lake) */
 export const canDigAt = (map: GameMap, x: number, y: number): boolean => map.inBounds(x, y) && map.levelAt(x, y) > 0 && map.rail.get(map.idx(x, y)) === 0;
 
+/**
+ * Whether tile k of a new line may pass under the surface rail that is there. Only a plain straight rail can be crossed, the line has to go
+ * right through (it cannot start or end there, nor run along the rail), and nothing may stand on the rail (occupied: a station, depot or signal).
+ */
+export function canCrossUnder(map: GameMap, line: { x: number; y: number; d: number }[], k: number, occupied?: (i: number) => boolean): boolean {
+  if (k <= 0 || k >= line.length - 1) return false;
+  const i = map.idx(line[k].x, line[k].y);
+  const d = line[k].d;
+  const r = map.rail.get(i);
+  const straight = [0, 1, 4, 5].some((a) => r === (CONN(a) | CONN(opposite8(a))));
+  const way = CONN(d) | CONN(opposite8(d));
+  return straight && (r & way) === 0 && (subConn(map.subway.get(i)) & ~way) === 0 && !map.span.get(i) && !occupied?.(i);
+}
+
+/** Whether tile k of a new subway line can be built (land, and either no surface rail or one that can be crossed under) */
+export function canLaySubway(map: GameMap, line: { x: number; y: number; d: number }[], k: number, occupied?: (i: number) => boolean): boolean {
+  const { x, y } = line[k];
+  if (!map.inBounds(x, y) || map.levelAt(x, y) <= 0) return false;
+  return map.rail.get(map.idx(x, y)) === 0 || canCrossUnder(map, line, k, occupied);
+}
+
 /** Lay a subway line (see subwayLine). A tile that already has subway keeps its depth (so joining an existing line just meets it). Stops with a message at the first problem */
 export function layNewSubway(map: GameMap, a: Tile, b: Tile, z0: number, z1: number, io: SubwayIO): void {
   const line = subwayLine(a, b, z0, z1);
   if (!line) return void io.msg('距離が短すぎて、その深さの差にはできません(1タイルで深さは1段まで)');
   let prev: { x: number; y: number; depth: number } | null = null;
   let spent = 0;
-  for (const t of line) {
-    if (!canDigAt(map, t.x, t.y)) {
-      const why = map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0 ? '地上の線路と同じ場所には造れません(地上の線路とは出入口でつなぎます)' : '水の下には造れません';
+  for (const [k, t] of line.entries()) {
+    if (!canLaySubway(map, line, k, io.occupied)) {
+      const why =
+        map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0
+          ? '地上の線路の下は、まっすぐ横切るときだけ通れます(線路に沿う所と、駅・車両基地・信号・分岐の下は通れません)'
+          : '水の下には造れません';
       return void io.msg(spent > 0 ? `${why}。ここまでで ${yen(spent)}` : why);
     }
+    // Do not stop halfway under a rail: going under it needs the money for the tile on the far side too
+    if (map.inBounds(t.x, t.y) && map.rail.get(map.idx(t.x, t.y)) && !io.afford(subwayCost(t.depth) + subwayCost(line[k + 1].depth)))
+      return void io.msg(`資金が足りません(地下鉄は1タイル ${yen(subwayCost(t.depth))}〜)。ここまでで ${yen(spent)}`);
     const i = map.idx(t.x, t.y);
     let v = map.subway.get(i);
     const depth = hasSub(v) ? subDepth(v) : t.depth;
@@ -131,6 +160,22 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
 
 /** Whether the tile holds subway track and no surface rail (a tile whose rail is underground) */
 export const isUnderTile = (map: GameMap, i: number): boolean => hasSub(map.subway.get(i)) && map.rail.get(i) === 0;
+
+/** Whether a train on tile i, having come from tile `from`, is in the subway (on a crossing: it is, if it is going the subway's way) */
+export function isTrainUnder(map: GameMap, i: number, from: number): boolean {
+  if (map.subwayVer === 0 || !hasSub(map.subway.get(i))) return false;
+  if (map.rail.get(i) === 0) return true;
+  if (from < 0) return false;
+  const s = map.size;
+  return isSubwayWay(map, i, (from % s) - (i % s), Math.floor(from / s) - Math.floor(i / s));
+}
+
+/** Whether the subway of tile i runs along the direction (dx, dy), either way */
+export function isSubwayWay(map: GameMap, i: number, dx: number, dy: number): boolean {
+  const conn = subConn(map.subway.get(i));
+  const len = Math.hypot(dx, dy) || 1;
+  return DX8.some((x, d) => (conn & CONN(d)) !== 0 && Math.abs(x * dx + DY8[d] * dy) / (len * Math.hypot(x, DY8[d])) > 0.9);
+}
 
 /**
  * Remove the subway track of one tile (the links to the neighbours, and the portal link to a surface rail, go too). The caller checks who owns it.

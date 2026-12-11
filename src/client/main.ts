@@ -200,6 +200,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     else void run({ t: 'build', tool, a, b, ...(tool === 'subway' ? { z: [...tools.subwayZ] as [number, number] } : {}) });
   };
   tools.onMessage = (msg) => toast.show(msg);
+  tools.occupied = (i) => transit.occupiesRail(i);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
   tools.airportSel = airportPicker;
   tools.stationPlanner = (x, y) =>
@@ -722,7 +723,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     constructionFx.draw(view, performance.now());
     // The underground is shown while a subway tool is selected, and also while a rail route is being made (so its subway stations can be clicked)
     const routeRail = panel.building?.kind === 'rail';
-    underground.active = subwayToolOn || routeRail || manualUnderground;
+    // Portals and rail routes need both worlds, so the surface stays visible as a ghost for them. Otherwise only the underground is drawn
+    underground.mode = !(subwayToolOn || routeRail || manualUnderground) ? 'off' : tools.tool === 'portal' || (routeRail && !subwayToolOn) ? 'ghost' : 'solid';
+    constructionFx.g.visible = !underground.active;
     transitLayer.underground = underground.active;
     transitLayer.showAll = routeRail && !subwayToolOn;
     underground.draw(view);
