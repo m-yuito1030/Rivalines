@@ -1,3 +1,4 @@
+import type { CenterShape } from '../../world/vehicleCenter';
 import { DX8, DY8 } from '../../world/directions';
 import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
@@ -165,6 +166,8 @@ export interface Vehicle {
   cars: number;
   /** Rail: held (a train split off; does not move until told to depart) */
   hold: boolean;
+  /** Told to go back to this vehicle center: it is parked there when it reaches its next station */
+  home?: number;
   /** Rail: index of the last path tile already reserved as a block section */
   resTo: number;
   /** The stop it last stopped at (for fare distance) */
@@ -186,6 +189,8 @@ export interface Depot {
   owner?: number;
   /** Vehicles bought and parked in the depot's siding (not on any route yet). Only depots with a siding hold stock */
   stock?: StockVehicle[];
+  /** A vehicle center (parallel sidings, one train each). (x,y) is its entrance */
+  center?: CenterShape;
 }
 
 /** A vehicle parked in a depot: it has no route yet (it becomes a real Vehicle when assigned to one) */
@@ -193,6 +198,8 @@ export interface StockVehicle {
   id: number;
   modelId: string;
   cars: number;
+  /** Vehicle center: which track it is on (0-based) */
+  slot?: number;
 }
 
 export interface Departure {

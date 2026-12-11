@@ -1,3 +1,4 @@
+import { centerCost } from '../../world/vehicleCenter';
 import { formatMoney } from '../../i18n/currency';
 import { demandMul, elasticity, priceMul } from '../facility/pricing';
 import { gradeOf as facilityGrade, gradeSpendMul, repMul, repOf } from '../../world/facilityQuality';
@@ -599,7 +600,8 @@ export function assetValue(map: GameMap, transit: Transit, rivals: Rival[] = [],
   for (const f of map.facilities) if ((f.owner ?? 'player') === 'player' && (all || f.playerId === ownerId)) a += facilityValue(f) * 0.7;
   for (const v of transit.vehicles) if (all || transit.routes.get(v.routeId)?.owner === ownerId) a += vehiclePrice(modelOf(v.modelId), v.cars) * 0.5;
   for (const d of transit.depots.values())
-    if (all || d.owner === ownerId) a += (d.kind === 'road' ? PRICES.depotRoad : d.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir) * 0.5;
+    if (all || d.owner === ownerId)
+      a += (d.center ? centerCost(d.center, !!d.under) : d.kind === 'road' ? PRICES.depotRoad : d.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir) * 0.5;
   return Math.round(a);
 }
 

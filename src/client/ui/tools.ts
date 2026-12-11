@@ -38,7 +38,8 @@ export type Tool =
   | 'subwaydel'
   | 'portal'
   | 'substation'
-  | 'subdepot'
+  | 'subcenter'
+  | 'center'
   | 'signal'
   | 'waypoint'
   | 'depot'
@@ -67,7 +68,8 @@ const BUILD: Tool[] = [
   'subway',
   'portal',
   'substation',
-  'subdepot',
+  'subcenter',
+  'center',
   'signal',
   'waypoint',
   'stop',
@@ -84,7 +86,8 @@ const SINGLE: Tool[] = [
   'stop',
   'route',
   'substation',
-  'subdepot',
+  'subcenter',
+  'center',
   'station',
   'airport',
   'signal',
@@ -114,6 +117,8 @@ export class ToolController {
   canBuild: () => boolean = () => true;
   /** Checking the placement area of the station tool (set by main) */
   stationPlanner: ((x: number, y: number) => StationPlan) | null = null;
+  /** The vehicle center tool: the chosen place (null: follow the pointer) and the outline there (set by main) */
+  centerTool: { pos: Tile | null; plan: (x: number, y: number) => { tiles: [number, number][]; ok: boolean } } | null = null;
   /** The chosen airport size and direction, and where its top-left tile is for a click at (x,y) (the airport is centred on the click) */
   airportSel: { sel: { size: AirportSize; axis: AirportAxis; design: number }; origin: (x: number, y: number) => { x: number; y: number } } | null = null;
   /** Checking the placement area of large facilities (set by main) */
@@ -200,8 +205,10 @@ export class ToolController {
   draw(): void {
     const g = this.overlay;
     g.clear();
-    if (this.tool === 'pan' || !this.hover) return;
+    if (this.tool === 'pan') return;
     const w = 2.5 / this.camera.zoom;
+    if ((this.tool === 'center' || this.tool === 'subcenter') && this.centerTool) return this.drawCenterPreview(g, w);
+    if (!this.hover) return;
     if (RECT.includes(this.tool)) {
       const tl = this.start ? this.rect(this.start, this.hover) : [this.hover];
       const col = this.tool === 'raise' ? 0xffd24a : this.tool === 'lower' ? 0x9a7cff : this.tool === 'bulldoze' || this.tool === 'subwaydel' ? 0xff8844 : 0x66ddff;
@@ -267,6 +274,22 @@ export class ToolController {
         .fill({ color, alpha: 0.25 })
         .stroke({ width: w, color, alpha: 0.9 });
     }
+  }
+
+  /** Outline of a vehicle center: its tracks, with the entrance (where the player joins the line) in yellow */
+  private drawCenterPreview(g: Graphics, w: number): void {
+    const at = this.centerTool!.pos ?? this.hover;
+    if (!at) return;
+    const plan = this.centerTool!.plan(at.x, at.y);
+    plan.tiles.forEach(([x, y], i) => {
+      const lvl = this.map.inBounds(x, y) ? this.map.levelAt(x, y) : 0;
+      const wx = (x - y) * 32;
+      const wy = (x + y) * 16 - lvl * LEVEL_PX;
+      const color = !plan.ok ? 0xff4455 : i === 0 ? 0xffd400 : 0x66ff99;
+      g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
+        .fill({ color, alpha: i === 0 ? 0.75 : 0.35 })
+        .stroke({ width: w, color, alpha: 0.9 });
+    });
   }
 
   /** Preview of a subway line: tiles take the colour of their depth (red if the line cannot be built) */

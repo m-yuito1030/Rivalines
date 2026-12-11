@@ -8,6 +8,7 @@ import { initAuth } from './app/auth';
 import { initI18n, locale, onLangChange, tr } from './i18n';
 import { Toast } from './app/toast';
 import { StationPicker } from './app/stationPicker';
+import { CenterPicker } from './app/centerPicker';
 import { BulldozeOptions } from './app/bulldozeOptions';
 import { MoneyFloat, type ToScreen } from './app/moneyFloat';
 import { PaxBadges } from './app/paxBadges';
@@ -139,6 +140,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   );
   const facOcc = (i: number) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)) || !!transit.depotAtTile(i % map.size, Math.floor(i / map.size));
   const stationPicker = new StationPicker();
+  const centerPicker = new CenterPicker();
   const bulldozeOptions = new BulldozeOptions();
   const facilityPicker = new FacilityPicker();
   const airportPicker = new AirportPicker();
@@ -171,7 +173,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: b.kind, under: layer() }).then((r) => {
         if (r.ok && r.id !== undefined && b.stops[b.stops.length - 1] !== r.id) panel.addToBuild(r.id);
       });
-    } else if (tool === 'subdepot') void run({ t: 'place', tool: 'depot', x: tile.x, y: tile.y, kind: 'rail', under: true });
+    } else if (tool === 'center' || tool === 'subcenter') centerPicker.choose(tile);
+    else if (tool === 'depot' && !map.road.get(map.idx(tile.x, tile.y)) && map.rail.get(map.idx(tile.x, tile.y)))
+      toast.show(tr('電車の車庫は、「鉄道」の「車両センター」で建てます'));
     else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
     else if (tool === 'substation') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth });
     else if (tool !== 'route' && tool !== 'pan')
@@ -203,6 +207,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   tools.onMessage = (msg) => toast.show(msg);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
   tools.airportSel = airportPicker;
+  centerPicker.check = (x, y) => transit.centers.blocked(x, y, centerPicker.shape, centerPicker.under);
+  centerPicker.onBuild = (at) =>
+    void run({ t: 'buildCenter', x: at.x, y: at.y, shape: { ...centerPicker.shape }, under: centerPicker.under, z: centerPicker.depth }).then((r) => {
+      if (r.ok) setTool('pan');
+    });
+  tools.centerTool = centerPicker;
   tools.stationPlanner = (x, y) =>
     stationPicker.isUnder
       ? transit.planUnder(x, y, stationPicker.opts, stationPicker.depth)
@@ -334,11 +344,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     tools.setTool(t);
     stationPicker.setVisible(t === 'station' || t === 'substation', t === 'substation');
     facilityPicker.setTool(t);
+    centerPicker.setVisible(t === 'center' || t === 'subcenter', t === 'subcenter');
     airportPicker.setVisible(t === 'airport');
     $('signalOpts').hidden = t !== 'signalline';
     // Every subway tool shows the underground (and the how-to panel)
-    const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subdepot';
-    $('subwayOpts').hidden = !subwayTool || t === 'substation';
+    const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subcenter';
+    $('subwayOpts').hidden = !subwayTool || t === 'substation' || t === 'subcenter';
     subwayToolOn = subwayTool;
     bulldozeOptions.setVisible(t === 'bulldoze');
     toolbar.highlight(t);

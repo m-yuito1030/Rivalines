@@ -37,7 +37,7 @@ a { color: var(--link); }
 
 /* ---- Windows ---- */
 body #routes, body #info, body #chat, body #guide, body #music, body #govInfo,
-body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts,
+body #centerOpts, body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts,
 body #menu .box, body #players-modal .box, body #news-modal .box, body #stats-modal .box, body #fin-modal .box, body #rank-modal .box,
 body #list-modal .box, body #dia-modal .box, body #analysis-modal .box, body #auction-modal .box, body #sale-modal .box, body #consult-modal .box,
 body .register-modal .box, body .confirm-modal .box, body #startForm, body #resuming {
@@ -71,7 +71,7 @@ body h2 .xbtn, body #menuX, body .optx, body #chatClose, body #govInfo .gx, body
   background: linear-gradient(135deg, #f29a78, #c8361a); color: #fff; border: 1px solid #fff; border-radius: 3px; font-size: 13px;
 }
 /* The tool option windows have no heading of their own: the frame's thick top is their title bar, with the close button on it */
-body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { border-top-width: 28px; padding-right: 10px; }
+body #centerOpts, body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { border-top-width: 28px; padding-right: 10px; }
 body .optx { top: -25px; right: 3px; }
 
 /* ---- Contents ---- */
@@ -157,7 +157,7 @@ body #resuming .spin::before { content: ''; position: absolute; top: 2px; bottom
   body #minimap { right: 8px; bottom: calc(var(--taskh) + 8px); border: 3px solid var(--frame); border-radius: 0; }
   body #ugBtn { right: 8px; bottom: calc(var(--taskh) + 220px); }
   body #govInfo { top: 168px; }
-  body #info, body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { left: 118px; top: 8px; }
+  body #info, body #centerOpts, body #stationOpts, body #facilityOpts, body #bulldozeOpts, body #signalOpts, body #subwayOpts, body #airportOpts { left: 118px; top: 8px; }
   body #info { max-height: calc(100% - 120px); }
   body #music { left: 118px; top: 8px; }
   body #chat { left: 118px; bottom: calc(var(--taskh) + 8px); }
@@ -205,3 +205,14 @@ body #subwayOpts .subhelp summary { cursor: pointer; padding: 4px 0; }
 body #subwayOpts .subhelp[open] { max-height: 40vh; overflow-y: auto; }
 body #subwayOpts .subhelp > span { display: block; margin: 4px 0; }
 body #subwayOpts { width: max-content; max-width: min(250px, calc(100vw - 16px)); }
+
+/* Vehicle center tool: big buttons for fingers, in a small window */
+body #centerOpts { width: min(250px, calc(100vw - 16px)); }
+body #centerOpts .crow { display: grid; grid-template-columns: 1fr 44px 48px 44px; align-items: center; gap: 4px; text-align: center; }
+body #centerOpts .crow > span { text-align: left; }
+body #centerOpts .crow2 { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+body #centerOpts .crow2 > button { flex: 1; }
+body #centerOpts button:not(.optx) { min-height: 30px; }
+@media (pointer: coarse), (max-width: 820px) { body #centerOpts { width: auto; } }
+/* On a phone nothing may cover "Build here" (the underground button and the first-steps chip sit in the same corner) */
+@media (pointer: coarse), (max-width: 820px) { body:has(#centerOpts:not([hidden])) :is(#ugBtn, #guide) { display: none; } }

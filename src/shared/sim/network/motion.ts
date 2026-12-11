@@ -186,6 +186,11 @@ export class Motion {
       v.cargo.clear();
       v.load = 0;
     }
+    // Told to go back to a vehicle center: after letting passengers off, it leaves the line
+    if (v.home !== undefined && stop && this.t.centers.park(v)) {
+      this.t.removeVehicle(v.id);
+      return;
+    }
     let until = tick + order.dwell;
     if (order.kind === 'timed') {
       // Timetable with period P: the scheduled departures are departTod + k*P; take the one closest to the arrival time

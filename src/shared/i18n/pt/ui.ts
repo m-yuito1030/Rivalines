@@ -19,7 +19,8 @@ export const PT_UI: Catalog = {
   'ui.tool.twoway': '⇄ Mão dupla (T)',
   'ui.tool.stop.title': 'Ponto de ônibus (B) Clique em uma rua para colocar um.',
   'ui.tool.stop': '🚏 Ponto de ônibus (B)',
-  'ui.tool.depot.title': 'Garagem. Clique em uma rua, trilho reto, ou hangar (ou terminal) de aeroporto para colocar uma. Depois clique na garagem para comprar veículos.',
+  'ui.tool.depot.title':
+    'Garagem. Clique em uma rua ou em um hangar (ou terminal) de aeroporto. Depois clique na garagem para comprar veículos. Para trens, use o "Pátio de trens".',
   'ui.tool.depot': '🏭 Garagem',
   'ui.tool.roadspan.title': 'Ponte / túnel de rua (Y) Arraste entre as duas extremidades.',
   'ui.tool.roadspan': '🌉 Ponte / túnel (Y)',
@@ -31,8 +32,6 @@ export const PT_UI: Catalog = {
   'ui.tool.waypoint.title':
     'Ponto de passagem. Clique em um trilho reto para colocar um. Adicione-o a uma linha e os trens passarão por ele. Use-o para escolher um trilho ou um desvio de ultrapassagem.',
   'ui.tool.waypoint': '📍 Ponto de passagem',
-  'ui.tool.depot.title_2': 'Garagem. Clique em um trilho reto para colocar uma. Depois clique na garagem para comprar veículos.',
-  'ui.tool.depot_2': '🏭 Garagem',
   'ui.tool.railauto.title':
     'Construir trilho automaticamente. Arraste do início ao fim e ele os conecta pelo caminho mais curto, reutilizando trilho existente e evitando obstáculos e diferenças de altura.',
   'ui.tool.railauto': '🪄 Construir trilho automaticamente',
@@ -162,8 +161,6 @@ export const PT_UI: Catalog = {
   'ui.tool.substation': '🚇 Estação',
   'ui.tool.substation.title':
     'Estação de metrô Defina as vias da plataforma, o comprimento e o design como numa estação de superfície, depois clique para colocá-la. Blocos sem trilho de metrô são escavados na profundidade escolhida. Coloque duas ou mais, depois ligue-as com uma linha no painel de linhas.',
-  'ui.tool.subdepot': '🚇 Garagem',
-  'ui.tool.subdepot.title': 'Garagem do metrô Clique em um trilho de metrô para colocá-la. Depois compre trens com "+ veículo" no painel de linhas.',
   'ui.tool.portal': '🚇 Portal',
   'ui.tool.portal.title':
     'Portal Une o fim de uma linha de metrô de profundidade 1 ao final de um trilho de superfície vizinho. Necessário apenas quando se quer ligar a um trilho de superfície.',
@@ -176,7 +173,7 @@ export const PT_UI: Catalog = {
   'ui.subwayHow': '🚇 Como construir um metrô',
   'ui.subwayHow.t1': 'Com "Construir trilho", escolha a profundidade e arraste no terreno (diagonais também funcionam)',
   'ui.subwayHow.t2': 'Coloque duas ou mais "Estações" em trilho reto',
-  'ui.subwayHow.t3': 'Coloque uma "Garagem" no trilho',
+  'ui.subwayHow.t3': 'Construa um "Pátio" e ligue a entrada ao trilho',
   'ui.subwayHow.t4': 'No painel de linhas, aperte "+🚆", clique nas estações em ordem, depois aperte Enter',
   'ui.subwayHow.t5': 'Compre trens do tipo "Metrô" com "+ veículo"',
   'ui.subwayHow.t6': '"Portal" é só para unir a um trilho de superfície',
