@@ -114,9 +114,9 @@ export const PT_SERVER: Catalog = {
   'ja:地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': 'Estação de metrô {name} colocada ({cost}). Coloque duas ou mais e conecte-as com uma linha.',
   'ja:地下鉄の{name}を設置しました({tracks}番線・ホーム長{len}・深さ{depth}・{cost})。両端の地下鉄の線路を自分でつなぎます':
     'Estação de metrô {name} colocada ({tracks} vias, comprimento da plataforma {len}, profundidade {depth}, {cost}). Conecte o trilho do metrô em ambas as extremidades.',
-  'ja:地上の線路と同じ場所には造れません': 'Não pode ser construído onde já há trilho de superfície.',
-  'ja:地上の線路の下は、まっすぐ横切るときだけ通れます(線路に沿う所と、駅・車両基地・信号・分岐の下は通れません)':
-    'Só é possível passar sob um trilho de superfície cruzando em linha reta (não ao longo dele, e não sob estações, garagens, sinais ou bifurcações).',
+  'ja:出入口の真下には造れません': 'Não pode ser construído bem abaixo de um portal.',
+  'ja:出入口の真上には造れません': 'Não pode ser construído bem acima de um portal.',
+  'ja:地上の線路の真下は、出入口にできません': 'Não é possível fazer um portal bem abaixo de um trilho de superfície.',
   'ja:地下鉄の線路が、駅の向きにまっすぐではありません': 'O trilho do metrô ali não está reto na direção da estação.',
   'ja:地下鉄の深さがそろっていません': 'O trilho do metrô ali não está todo na mesma profundidade.',
   'ja:マップの外です': 'Isso está fora do mapa.',
