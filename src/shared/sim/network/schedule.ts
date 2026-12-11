@@ -1,3 +1,4 @@
+import { stationTrackCount } from '../../world/stations';
 import { modelOf } from '../../data/models';
 import { DAY_TICKS, Departure, PERIOD_OPTIONS, RANKS, ROUTE_COLORS, Route, dirBetween, todOf } from './types';
 import type { Transit } from './transit';
@@ -149,7 +150,7 @@ export class Schedule {
     const mid = ids.filter((id) => !must.has(id));
     const score = (id: number) => {
       const s = this.t.stops.get(id)!;
-      return s.pop + (s.fpop ?? 0) + (s.station && s.station.tracks >= 2 ? 100000 : 0);
+      return s.pop + (s.fpop ?? 0) + (stationTrackCount(s) >= 2 ? 100000 : 0);
     };
     const keepN = rank === 0 ? mid.length : Math.ceil(mid.length * RANKS[rank].keep);
     const keep = new Set([...mid].sort((a, b) => score(b) - score(a)).slice(0, keepN));

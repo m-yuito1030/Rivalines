@@ -1,3 +1,4 @@
+import { stationTileCount } from '../../world/stations';
 import { centerCost } from '../../world/vehicleCenter';
 import { formatMoney } from '../../i18n/currency';
 import { demandMul, elasticity, priceMul } from '../facility/pricing';
@@ -584,7 +585,7 @@ export function stopUpkeep(s: Stop): number {
   if (s.waypoint) return 0;
   if (s.kind === 'road') return 300;
   if (s.kind === 'air') return 20_000;
-  return s.station ? 2000 + s.station.len * s.station.tracks * 300 : 1500;
+  return s.station ? 2000 + stationTileCount(s) * 300 : 1500;
 }
 
 /** Facility valuation (a guide for acquisition and sale): 90% of construction cost + 60 days of the latest daily earnings */

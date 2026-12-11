@@ -216,3 +216,12 @@ body #centerOpts button:not(.optx) { min-height: 30px; }
 @media (pointer: coarse), (max-width: 820px) { body #centerOpts { width: auto; } }
 /* On a phone nothing may cover "Build here" (the underground button and the first-steps chip sit in the same corner) */
 @media (pointer: coarse), (max-width: 820px) { body:has(#centerOpts:not([hidden])) :is(#ugBtn, #guide) { display: none; } }
+/* Station tool: the choice for a station built near one of the company's own */
+body #stationOpts .join { display: grid; gap: 3px; }
+body #stationOpts .join label { display: flex; justify-content: flex-start; gap: 6px; align-items: center; }
+/* On a phone the station window must leave the map in view: a short preview, the rest scrolls, and nothing sits on top of it */
+@media (pointer: coarse), (max-width: 820px) {
+  body #stationOpts { max-height: 46vh; overflow-y: auto; }
+  body #stationOpts #stPreview { height: 72px; width: auto; max-width: 100%; justify-self: center; }
+  body:has(#stationOpts:not([hidden])) :is(#ugBtn, #guide) { display: none; }
+}

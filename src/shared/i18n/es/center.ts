@@ -58,4 +58,13 @@ export const ES_CENTER: Catalog = {
   'ja:番線がいっぱいです。番線を増やすか、電車を路線に出してください': 'Todas las vías están ocupadas. Añade una o saca un tren.',
   'ja:{n}両': '{n} coches',
   'ja:{name}を購入し、番線に入れました({price})': '{name} comprado y dejado en una vía ({price})',
+  'ui.stationOpts.near': 'Cuando hay una estación tuya cerca',
+  'ui.stationOpts.nearNew': 'Nueva estación',
+  'ui.stationOpts.nearJoin': 'Parte de esa estación',
+  'ja:「{name}」に隣り合うので、増築(同じ駅)になります': 'Toca «{name}», así que amplía esa estación.',
+  'ja:近くの「{name}」(あと{gap}マス)の一部になります': 'Será parte de la cercana «{name}» (a {gap} casillas).',
+  'ja:近くに「{name}」がありますが、新しい駅になります': '«{name}» está cerca, pero esta será una estación nueva.',
+  'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'Una estación de {n} grupos de andenes (ampliada).',
+  'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
+    '{name} ampliada ({tracks} vías, andén de {len}, {cost}). Se recalculó su zona de influencia.',
 };

@@ -265,4 +265,7 @@ export const JA_UI: Catalog = {
   'ui.centerOpts.reverse': '出入口を反対に',
   'ui.centerOpts.price': '建設費',
   'ui.centerOpts.build': 'ここに建てる',
+  'ui.stationOpts.near': '近くに自社の駅があるとき',
+  'ui.stationOpts.nearNew': '新しい駅にする',
+  'ui.stationOpts.nearJoin': '近くの駅の一部にする',
 };

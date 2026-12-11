@@ -1,3 +1,4 @@
+import { stationParts, stationRect } from '../../world/stations';
 import { modelOf } from '../../data/models';
 import { MAX_CARS, Vehicle, dirBetween, trainLen } from './types';
 import type { Transit } from './transit';
@@ -154,11 +155,7 @@ export class TrainOps {
   trainsNear(stopId: number, r = 9): Vehicle[] {
     const s = this.t.stops.get(stopId);
     if (!s) return [];
-    const st = s.station;
-    const x0 = st ? st.x0 : s.x;
-    const y0 = st ? st.y0 : s.y;
-    const x1 = st ? st.x0 + (st.axis === 1 ? st.len : st.tracks) - 1 : s.x;
-    const y1 = st ? st.y0 + (st.axis === 1 ? st.tracks : st.len) - 1 : s.y;
+    const rects = s.station ? stationParts(s).map(stationRect) : [{ x0: s.x, y0: s.y, x1: s.x, y1: s.y }];
     return this.t.vehicles.filter(
       (v) =>
         v.mode === 'rail' &&
@@ -167,7 +164,7 @@ export class TrainOps {
           if (this.t.map.isUnderNode(t) !== !!s.under) return false;
           const tx = this.t.map.xOf(t);
           const ty = this.t.map.yOf(t);
-          return tx >= x0 - r && tx <= x1 + r && ty >= y0 - r && ty <= y1 + r;
+          return rects.some((q) => tx >= q.x0 - r && tx <= q.x1 + r && ty >= q.y0 - r && ty <= q.y1 + r);
         }),
     );
   }

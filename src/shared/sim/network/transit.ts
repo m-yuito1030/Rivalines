@@ -12,7 +12,20 @@ import { airportAt, findTerminal } from '../../world/airports';
 import { airportTakes } from '../../world/airportLayout';
 import { disconnectRail } from '../../world/rails';
 import { makeRng } from '../../world/towns';
-import { type StationOptions, layStationTracks, layUnderStationTracks, planStation, planSubStation, stationTile, stationTiles } from '../../world/stations';
+import {
+  JOIN_RANGE,
+  type StationInfo,
+  type StationOptions,
+  allStationTiles,
+  layStationTracks,
+  layUnderStationTracks,
+  planStation,
+  planSubStation,
+  stationGap,
+  stationParts,
+  stationTile,
+  stationTiles,
+} from '../../world/stations';
 import { removeSubwayTile } from '../../world/subway';
 import { Router } from './routing';
 import {
@@ -160,28 +173,114 @@ export class Transit {
 
   /** The nodes a stop occupies (every tile of a multi-tile station) */
   stopTiles(s: Stop): number[] {
-    return s.station ? stationTiles(s.station).map(([x, y]) => this.map.node(this.map.idx(x, y), !!s.under)) : [this.nodeOf(s)];
+    return s.station ? allStationTiles(s).map(([x, y]) => this.map.node(this.map.idx(x, y), !!s.under)) : [this.nodeOf(s)];
   }
 
   stopValid(s: Stop): boolean {
     if (!s.station) return this.tileValid(s.kind, this.nodeOf(s));
-    // If even one tile of a multi-tile station is destroyed, the whole station is invalid (it is removed entirely)
-    return this.stopTiles(s).every((i) => (this.map.railAt(i) & 0xf) !== 0 && (this.map.railAt(i) & 0xf0) === 0);
+    // If even one tile of a platform group is destroyed, that group goes; the station goes when none is left
+    const ok = (p: StationInfo) =>
+      stationTiles(p).every(([x, y]) => {
+        const r = this.map.railAt(this.map.node(this.map.idx(x, y), !!s.under));
+        return (r & 0xf) !== 0 && (r & 0xf0) === 0;
+      });
+    const parts = stationParts(s);
+    if (parts.every(ok)) return true;
+    const good = parts.filter(ok);
+    if (!good.length) return false;
+    const lost = parts.filter((p) => !good.includes(p));
+    this.setParts(s, good);
+    for (const p of lost) for (const [x, y] of stationTiles(p)) this.dropStopAt(s, x, y);
+    this.version++;
+    return true;
+  }
+
+  /** Give a station these platform groups (the first is the main one, which sets its position) */
+  private setParts(s: Stop, parts: StationInfo[]): void {
+    const info = parts[0];
+    const [cx, cy] = stationTile(info, info.tracks >> 1, info.len >> 1);
+    const [fx, fy] = stationTile(info, 0, 0);
+    s.station = info;
+    s.parts = parts.length > 1 ? parts.slice(1) : undefined;
+    s.x = cx;
+    s.y = cy;
+    s.idx = this.map.idx(fx, fy);
+    this.flow.refreshCatchment(s);
+  }
+
+  private dropStopAt(s: Stop, x: number, y: number): void {
+    const key = this.map.node(this.map.idx(x, y), !!s.under) * 3 + KIND_INDEX.rail;
+    if (this.stopAt.get(key) === s.id) this.stopAt.delete(key);
+  }
+
+  /** Take up the tracks of one platform group */
+  private clearPart(p: StationInfo, under: boolean): void {
+    for (const [x, y] of stationTiles(p)) {
+      if (under) removeSubwayTile(this.map, x, y);
+      else {
+        for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
+        this.map.touch(x, y);
+      }
+    }
+  }
+
+  /**
+   * Remove what stands on one tile of a station: only the platform group on it when the station has several, otherwise the whole station.
+   * Returns whether the whole station is gone.
+   */
+  removeStationAt(s: Stop, x: number, y: number): boolean {
+    const parts = stationParts(s);
+    const hit = parts.find((p) => stationTiles(p).some(([tx, ty]) => tx === x && ty === y));
+    if (parts.length < 2 || !hit) {
+      this.removeStop(s.id);
+      return true;
+    }
+    this.clearPart(hit, !!s.under);
+    for (const [tx, ty] of stationTiles(hit)) this.dropStopAt(s, tx, ty);
+    this.setParts(
+      s,
+      parts.filter((p) => p !== hit),
+    );
+    this.version++;
+    return false;
+  }
+
+  /** Stations a new platform group at `info` could belong to: the owner's rail stations in the same world within JOIN_RANGE tiles, nearest first */
+  nearStations(info: StationInfo, under: boolean, who: number | undefined = this.actor || undefined): { stop: Stop; gap: number }[] {
+    const out: { stop: Stop; gap: number }[] = [];
+    for (const s of this.stops.values()) {
+      if (!s.station || s.waypoint || s.kind !== 'rail' || !!s.under !== under) continue;
+      if (s.owner && s.owner !== who) continue;
+      const gap = Math.min(...stationParts(s).map((p) => stationGap(info, p)));
+      if (gap <= JOIN_RANGE) out.push({ stop: s, gap });
+    }
+    return out.sort((a, b) => a.gap - b.gap || a.stop.id - b.stop.id);
+  }
+
+  /**
+   * The station a new platform group joins: the one it touches (always), or else the one the player chose among the near ones.
+   * null: it is a new station.
+   */
+  joinTarget(info: StationInfo, under: boolean, choice?: number): Stop | null {
+    const near = this.nearStations(info, under);
+    if (near[0]?.gap === 0) return near[0].stop;
+    return (choice !== undefined && near.find((n) => n.stop.id === choice)?.stop) || null;
   }
 
   /** Candidate "stopping positions" of a station: both end tiles of each platform track. A one-tile station is its own */
   docks(s: Stop, trainTiles = 1): { a: number; b: number }[] {
     if (!s.station) return [{ a: this.nodeOf(s), b: this.nodeOf(s) }];
-    const st = s.station;
-    // Stops with the middle of the train at the middle of the platform (to the end if the train is longer than the platform).
-    // b: head position when stopping while moving in the direction of increasing index, a: head position when moving in the decreasing direction (symmetric)
-    const hi = Math.min(st.len - 1, Math.max(0, Math.round((st.len - 1) / 2 + (trainTiles - 1) / 2)));
-    const lo = st.len - 1 - hi;
     const out: { a: number; b: number }[] = [];
-    for (let t = 0; t < st.tracks; t++) {
-      const [ax, ay] = stationTile(st, t, lo);
-      const [bx, by] = stationTile(st, t, hi);
-      out.push({ a: this.map.node(this.map.idx(ax, ay), !!s.under), b: this.map.node(this.map.idx(bx, by), !!s.under) });
+    for (const st of stationParts(s)) {
+      // Stops with the middle of the train at the middle of the platform (to the end if the train is longer than the platform).
+      // b: head position when stopping while moving in the direction of increasing index, a: head position when moving in the decreasing direction (symmetric)
+      const hi = Math.min(st.len - 1, Math.max(0, Math.round((st.len - 1) / 2 + (trainTiles - 1) / 2)));
+      const lo = st.len - 1 - hi;
+      for (let t = 0; t < st.tracks; t++) {
+        const [ax, ay] = stationTile(st, t, lo);
+        const [bx, by] = stationTile(st, t, hi);
+        out.push({ a: this.map.node(this.map.idx(ax, ay), !!s.under), b: this.map.node(this.map.idx(bx, by), !!s.under) });
+      }
     }
     return out;
   }
@@ -203,7 +302,7 @@ export class Transit {
    * Build a new station: lay track over platforms x platform length with (x0,y0) at the top left, forming one stop.
    * If it cannot be placed, returns the reason.
    */
-  addStation(x0: number, y0: number, opts: StationOptions, under?: number): { stop?: Stop; reason?: string } {
+  addStation(x0: number, y0: number, opts: StationOptions, under?: number, join?: number): { stop?: Stop; reason?: string; joined?: boolean } {
     const m = this.map;
     const plan =
       under === undefined
@@ -213,6 +312,16 @@ export class Transit {
     if (under === undefined) layStationTracks(m, plan.info);
     else layUnderStationTracks(m, plan.info, this.actor || 0);
     const info = plan.info;
+    const target = this.joinTarget(info, under !== undefined, join);
+    if (target) {
+      // An extension: the new platforms become part of that station, and its catchment is counted again
+      target.parts = [...(target.parts ?? []), info];
+      for (const i of stationTiles(info).map(([x, y]) => this.map.node(this.map.idx(x, y), !!target.under))) this.stopAt.set(i * 3 + KIND_INDEX.rail, target.id);
+      this.flow.refreshCatchment(target);
+      this.touchRect(info);
+      this.version++;
+      return { stop: target, joined: true };
+    }
     const [cx, cy] = stationTile(info, info.tracks >> 1, info.len >> 1);
     const [fx, fy] = stationTile(info, 0, 0);
     const id = this.nextId++;
@@ -237,9 +346,13 @@ export class Transit {
     stop.name = `${town ? town.name : '郊外'}駅${id}`;
     this.stops.set(id, stop);
     for (const i of this.stopTiles(stop)) this.stopAt.set(i * 3 + KIND_INDEX.rail, id);
-    this.planner.touchNetwork(info.x0, info.y0, info.x0 + (info.axis === 1 ? info.len : info.tracks) - 1, info.y0 + (info.axis === 1 ? info.tracks : info.len) - 1);
+    this.touchRect(info);
     this.version++;
     return { stop };
+  }
+
+  private touchRect(info: StationInfo): void {
+    this.planner.touchNetwork(info.x0, info.y0, info.x0 + (info.axis === 1 ? info.len : info.tracks) - 1, info.y0 + (info.axis === 1 ? info.tracks : info.len) - 1);
   }
 
   /** Plan an underground station (the depth is used when no subway track is there yet) */
@@ -319,16 +432,8 @@ export class Transit {
   removeStop(id: number): void {
     const s = this.stops.get(id);
     if (!s) return;
-    if (s.station) {
-      // A station is removed together with all its platform tracks
-      for (const [x, y] of stationTiles(s.station)) {
-        if (s.station.under) removeSubwayTile(this.map, x, y);
-        else {
-          for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
-          this.map.touch(x, y);
-        }
-      }
-    }
+    // A station is removed together with all its platform tracks
+    for (const p of stationParts(s)) this.clearPart(p, !!s.under || !!p.under);
     this.stops.delete(id);
     for (const i of this.stopTiles(s)) this.stopAt.delete(i * 3 + KIND_INDEX[s.kind]);
     for (const r of this.routes.values()) {
