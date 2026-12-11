@@ -68,6 +68,7 @@ export function tx(cmd: Extract<Cmd, { t: 'tx' }>, ctx: CommandContext): CmdResu
     case 'removeDepot': {
       const d = t.depots.get(a[0]);
       if (!d || d.owner !== who) return fail(tr('自社の車両基地ではありません'));
+      if (d.center && d.stock?.length) return fail(tr('電車が止まっている車両センターは撤去できません。先に電車を路線に出してください'));
       refundStock(d, ctx);
       t.removeDepot(a[0]);
       return { ok: true };

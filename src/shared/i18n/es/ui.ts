@@ -19,8 +19,7 @@ export const ES_UI: Catalog = {
   'ui.tool.twoway': '⇄ Doble sentido (T)',
   'ui.tool.stop.title': 'Parada de autobús (B) Haz clic en una carretera para colocarla.',
   'ui.tool.stop': '🚏 Parada de autobús (B)',
-  'ui.tool.depot.title':
-    'Cochera. Haz clic en una carretera, una vía recta o un hangar de aeropuerto (o terminal) para colocarla. Luego haz clic en la cochera para comprar vehículos.',
+  'ui.tool.depot.title': 'Depósito. Haz clic en una calle o en un hangar (o terminal) de aeropuerto. Luego haz clic en él para comprar vehículos. Para trenes, usa las «Cocheras».',
   'ui.tool.depot': '🏭 Cochera',
   'ui.tool.roadspan.title': 'Puente / túnel de carretera (Y) Arrastra entre ambos extremos.',
   'ui.tool.roadspan': '🌉 Puente / túnel (Y)',
@@ -32,8 +31,6 @@ export const ES_UI: Catalog = {
   'ui.tool.waypoint.title':
     'Punto de paso. Haz clic en una vía recta para colocarlo. Añádelo a una línea y los trenes pasarán por él. Úsalo para elegir una vía o una vía de apartado.',
   'ui.tool.waypoint': '📍 Punto de paso',
-  'ui.tool.depot.title_2': 'Cochera. Haz clic en una vía recta para colocarla. Luego haz clic en la cochera para comprar vehículos.',
-  'ui.tool.depot_2': '🏭 Cochera',
   'ui.tool.railauto.title':
     'Tender vía automáticamente. Arrastra desde el inicio hasta el final y los conecta por el camino más corto, reutilizando vías existentes y evitando obstáculos y diferencias de altura.',
   'ui.tool.railauto': '🪄 Tender vía automática',
@@ -164,8 +161,6 @@ export const ES_UI: Catalog = {
   'ui.tool.substation': '🚇 Estación',
   'ui.tool.substation.title':
     'Estación de metro Establece las vías del andén, la longitud y el diseño como en una estación de superficie, luego haz clic para colocarla. Las casillas sin vía de metro se excavan a la profundidad elegida. Coloca dos o más y conéctalas con una línea en el panel de Líneas.',
-  'ui.tool.subdepot': '🚇 Cochera',
-  'ui.tool.subdepot.title': 'Cochera de metro Haz clic en una vía de metro para colocarla. Luego compra trenes con «+ vehículo» en el panel de Líneas.',
   'ui.tool.portal': '🚇 Portal',
   'ui.tool.portal.title':
     'Portal Une el extremo de una línea de metro de profundidad 1 con el final sin salida de una vía de superficie contigua. Solo se necesita cuando quieres conectarlo con una vía de superficie.',
@@ -178,7 +173,7 @@ export const ES_UI: Catalog = {
   'ui.subwayHow': '🚇 Cómo construir un metro',
   'ui.subwayHow.t1': 'Con «Tender vía», elige la profundidad y arrastra sobre el terreno (también funciona en diagonal)',
   'ui.subwayHow.t2': 'Coloca dos o más «Estaciones» en vía recta',
-  'ui.subwayHow.t3': 'Coloca una «Cochera» en la vía',
+  'ui.subwayHow.t3': 'Construye unas «Cocheras» y une la entrada a la vía',
   'ui.subwayHow.t4': 'En el panel de Líneas pulsa «+🚆», haz clic en las estaciones en orden y luego pulsa Intro',
   'ui.subwayHow.t5': 'Compra trenes del tipo «Metro» con «+ vehículo»',
   'ui.subwayHow.t6': 'El «Portal» solo es para conectar con una vía de superficie',

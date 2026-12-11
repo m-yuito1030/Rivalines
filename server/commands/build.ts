@@ -60,6 +60,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
   const under = cmd.under === true;
   const count = { road: 0, rail: 0, signal: 0, stop: 0, depot: 0, waypoint: 0, span: 0, building: 0, airport: 0, subway: 0 };
   const changed: [number, number][] = [];
+  let parkedCenter = false;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = map.idx(x, y);
@@ -74,7 +75,8 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         hit = true;
         hitInfra = true;
       }
-      if (!under && k.rail && mineInfra && map.rail.get(i)) {
+      // A vehicle center's tracks are removed only together with the center (and not while trains are parked there)
+      if (!under && k.rail && mineInfra && map.rail.get(i) && !t.depotAtTile(x, y, false)?.center) {
         for (let d = 0; d < 8; d++) disconnectRail(map, x, y, d);
         count.rail++;
         hit = true;
@@ -96,10 +98,11 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
       }
       if (k.depot) {
         const d = t.depotAtTile(x, y, layer);
-        if (d && (!d.owner || d.owner === who)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
+        if (d && (!d.owner || d.owner === who) && !(d.center && d.stock?.length)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
+        else if (d?.center && d.stock?.length && d.owner === who) parkedCenter = true;
       }
       // Subway track: only the company's own (or unowned)
-      if (k.subway && map.subway.get(i) & 0x80) {
+      if (k.subway && map.subway.get(i) & 0x80 && !t.depotAtTile(x, y, true)?.center) {
         const sown = map.subwayOwner.get(i);
         if ((!sown || sown === who) && removeSubwayTile(map, x, y)) (count.subway++, (hit = true));
       }
@@ -129,6 +132,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
     ['subway', tr('地下鉄の線路')],
   ];
   const parts = names.filter(([key]) => count[key] > 0).map(([key, label]) => `${label}${count[key]}`);
+  if (parkedCenter && !parts.length) return fail(tr('電車が止まっている車両センターは撤去できません。先に電車を路線に出してください'));
   return { ok: true, msg: parts.length ? tr('撤去しました: {parts}', { parts: parts.join(tr('・')) }) : tr('選んだ種類の要素はありませんでした') };
 }
 

@@ -142,7 +142,8 @@
 <tr><td>Bus stop</td><td>¥10,000</td></tr>
 <tr><td>Station</td><td>¥50,000 + ¥15,000 per platform tile</td></tr>
 <tr><td>Waypoint / signal</td><td>¥500 / ¥8,000</td></tr>
-<tr><td>Depot (road / rail / air)</td><td>¥100,000 / ¥150,000 / ¥400,000</td></tr>
+<tr><td>Depot (road / air)</td><td>¥100,000 / ¥400,000</td></tr>
+<tr><td>Train yard</td><td>¥200,000 plus, for each track, cars × ¥15,000 (4 tracks of 10 cars: ¥800,000). Twice that underground</td></tr>
 <tr><td>Airport (small / medium / large / hub)</td><td>¥6,000,000 / ¥20,000,000 / ¥70,000,000 / ¥250,000,000</td></tr>
 <tr><td>Terraforming</td><td>¥800 per tile per level</td></tr>
 </table>
@@ -153,7 +154,7 @@
   <li><b>One-way (O):</b> makes a road passable only in the direction you drag. <b>Back to two-way (T)</b> removes it.</li>
   <li><b>Bridge / tunnel (Y):</b> drag across a river or a hill and the stretch that can be spanned is chosen automatically (it is shown in colour; the rest of the drag is dimmed). A bridge joins the two banks of a river or sea, a tunnel joins the feet of a hill on both sides, always on land of the same height. The maximum length is 12 tiles. Over a hill it becomes a <b>tunnel</b>, over water a <b>bridge</b> (flat tiles of the same height in the middle are fine).</li>
   <li><b>Bus stop (B):</b> click on a road to place it.</li>
-  <li><b>Depot:</b> click on a road, a straight track, or an airport hangar (or terminal). This is where you buy vehicles.</li>
+  <li><b>Depot:</b> click on a road, or an airport hangar (or terminal). This is where you buy buses and planes. For trains, use the "Train yard" below.</li>
 </ul>
 <h3>Tracks and stations</h3>
 <ul>
@@ -163,14 +164,17 @@
   <li><b>Waypoint:</b> place on a straight track. Add it to a route and trains pass along that track. It is also used to specify which platform to use or where to wait for another train.</li>
   <li><b>Signal (N)</b> and <b>Signal line:</b> signals divide track into sections (blocks) so trains do not get too close. "Signal line" drags along track and places one-way signals at regular intervals.</li>
   <li><b>Bridge / tunnel (H):</b> for rail.</li>
-  <li><b>Depot (rail):</b> place on a straight track.</li>
+  <li><b>Train yard:</b> a depot that holds many trains. Choose the <b>number of tracks (1–20)</b> and their <b>length (4–20 cars)</b>, tap the map to choose the place, then press "Build here". "Rotate" turns it. It needs flat ground with no buildings or roads. Then <b>lay track from the entrance (shown in yellow) to your line</b>.</li>
+  <li>Click the yard to buy trains onto its tracks and "Send out" onto a route. Each track holds one train. You can add tracks later (there must be room beside it) and remove empty ones.</li>
+  <li>To bring a train back, click it and choose "Send to yard": at its next station it goes onto a free track.</li>
+  <li>A yard can be removed when no train is parked there. One-tile rail depots built earlier keep working.</li>
 </ul>
 <h3>Subway</h3>
 <p>Lay underground track beneath roads, rails, and buildings, and run trains on it. The surface and its passengers carry on as usual. Switch between the surface and the underground with the <b>"Underground" button at the bottom right (PageDown for underground, PageUp for surface)</b>. In the underground view <b>the surface shows faintly, so you can still see where the town is, and the underground track, stations, and trains are drawn clearly on top</b>. The colour of the tunnel edges shows the depth (while you use the portal tool or make a rail route, surface stations and trains are shown too). A subway tool turns it on automatically. The tools are grouped under "Subway ▾".</p>
 <ol>
   <li><b>Lay track:</b> pick the <b>depth (1-4)</b> at the start and at the end, then drag on the ground. <b>Drag at about 45 degrees to lay it diagonally</b>, as with rail. Between two different depths the track slopes (at most one level per tile). Deeper costs more: ¥16,000 per tile at depth 1 up to ¥28,000 at depth 4. It cannot go under water. <b>The surface and the underground are separate, so it can run right under surface rails and stations</b>, across them or along them, and a subway station can sit directly below a surface station. The one exception is the two tiles of a portal: nothing can be stacked over or under them.</li>
   <li><b>Station:</b> click on a straight subway track to place a station (not on a curve, a junction, or a diagonal). Place <b>two or more</b>. On the surface a <b>station entrance</b> (stairs under a blue canopy, with a sign) appears.</li>
-  <li><b>Depot:</b> click on the subway track to place one. Even with a road above, it becomes an underground depot.</li>
+  <li><b>Train yard:</b> choose "Train yard" in the Subway menu, with the number of tracks, their length and the depth. It can go under buildings and roads. Join its entrance to your subway track. It works the same as on the surface.</li>
   <li><b>Make a route:</b> press "+ (rail)" in the Routes panel, click the subway stations in order, then press Enter.</li>
   <li><b>Buy trains:</b> use "+ vehicle" on the route and pick a train of the "Subway" kind (subways have their own 30 designs).</li>
 </ol>

@@ -5,7 +5,8 @@ import { GRADE_MAX, fairPrice, freshness, gradeCapMul, gradeOf, gradeSpendMul, g
 import { PRICE_LEVELS, bestLevel, demandMul, elasticity, priceLevel, revenueIndex } from '../../shared/sim/facility/pricing';
 import { TIERS, townTier } from '../../shared/world/town';
 import { AD_COOLDOWN_DAYS, AD_TYPES, type AdKind, VISITOR_TYPES, adActive, adAvailable, adCost } from '../../shared/sim/facility/facilityVisitors';
-import { DAY_TICKS, type Stop, type Transit, todOf, trainLen } from '../../shared/sim/network/transit';
+import { DAY_TICKS, type Depot, type Route, type Stop, type Transit, todOf, trainLen } from '../../shared/sim/network/transit';
+import { CENTER_MAX_TRACKS, trackCost } from '../../shared/world/vehicleCenter';
 import type { GameMap } from '../../shared/world/gameMap';
 import { designName } from '../../shared/world/stations';
 import { type Company, facilityValue, vehiclePrice, yen } from '../../shared/sim/economy/economy';
@@ -270,13 +271,21 @@ export class InfoPanel {
       if (!d) return;
       if (!rid) return this.onMessage(tr('出庫する路線を選んでください'));
       say(net.cmd({ t: 'assignStock', depotId: d.id, stockId: Number(b.dataset.sid), routeId: rid }));
-    } else if (act === 'rmdepot' && this.sel?.kind === 'depot') {
+    } else if ((act === 'addtrack' || act === 'deltrack') && this.sel?.kind === 'depot') {
+      say(net.cmd({ t: 'centerTracks', depotId: this.sel.id, delta: act === 'addtrack' ? 1 : -1 }));
+    } else if (act === 'todepot') say(net.cmd({ t: 'toDepot', vehicleId: vid }));
+    else if (act === 'rmdepot' && this.sel?.kind === 'depot') {
       const sel = this.sel;
       const d = this.transit.depots.get(sel.id);
-      void confirmDialog(tr('車両基地「{name}」を撤去します。元に戻せません。よろしいですか？', { name: d?.name ?? '' })).then((ok) => {
+      const ask = d?.center
+        ? tr('車両センター「{name}」を撤去します。元に戻せません。よろしいですか？', { name: d.name })
+        : tr('車両基地「{name}」を撤去します。元に戻せません。よろしいですか？', { name: d?.name ?? '' });
+      void confirmDialog(ask).then((ok) => {
         if (!ok) return;
-        void net.cmd({ t: 'tx', m: 'removeDepot', a: [sel.id] }).then((r) => !r.ok && r.msg && this.onMessage(r.msg));
-        this.close();
+        void net.cmd({ t: 'tx', m: 'removeDepot', a: [sel.id] }).then((r) => {
+          if (r.ok) this.close();
+          else if (r.msg) this.onMessage(r.msg);
+        });
       });
       return;
     } else if (act === 'split') say(net.cmd({ t: 'tx', m: 'splitTrain', a: [vid, this.splitCount.get(vid) ?? 1] }), tr('編成 #{vid} を分割しました(待機中)', { vid }));
@@ -373,7 +382,7 @@ export class InfoPanel {
   private parkInit = new Set<number>();
 
   private buyState(mode: Mode) {
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode);
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && r.owner === net.id);
     let st = this.buy[mode];
     const kinds = kindsFor(mode);
     if (!st) {
@@ -411,7 +420,7 @@ export class InfoPanel {
     const d = this.transit.depots.get(id);
     if (!d) return null;
     const st = this.buyState(d.kind);
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind);
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && r.owner === net.id);
     const model = modelOf(st.modelId);
     const kinds = kindsFor(d.kind)
       .map((k) => `<option value="${esc(k)}" ${k === model.kind ? 'selected' : ''}>${esc(k)}</option>`)
@@ -437,7 +446,7 @@ export class InfoPanel {
       st.routeId = 0;
     }
     const routeOpts =
-      (yard ? `<option value="0" ${st.routeId === 0 ? 'selected' : ''}>${tr('決めない(留置線に置く)')}</option>` : '') +
+      (yard ? `<option value="0" ${st.routeId === 0 ? 'selected' : ''}>${d.center ? tr('決めない(番線に置く)') : tr('決めない(留置線に置く)')}</option>` : '') +
       routes
         .map(
           (r) =>
@@ -451,9 +460,11 @@ export class InfoPanel {
           `<div class="im">${tr('この種類の路線がありません。先に路線パネルで路線を作成してください。')}</div><div class="ib"><button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>`,
       ];
     const price = vehiclePrice(model, d.kind === 'rail' ? cars : 1);
-    const buyLabel = st.routeId === 0 ? tr('購入して留置線へ') : tr('購入して路線へ');
+    const buyLabel = st.routeId !== 0 ? tr('購入して路線へ') : d.center ? tr('購入して番線へ') : tr('購入して留置線へ');
     let yardHtml = '';
-    if (yard) {
+    if (d.center) {
+      yardHtml = this.tracksHtml(d, routes);
+    } else if (yard) {
       const stock = d.stock ?? [];
       const used = stock.reduce((a, x) => a + (d.kind === 'rail' ? trainLen(x.cars) : 0.5), 0);
       const aid = this.assignRoute.get(d.kind) ?? 0;
@@ -471,18 +482,43 @@ export class InfoPanel {
     } else {
       yardHtml = `<div class="im muted">${tr('行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。')}</div>`;
     }
-    return [
-      head +
-        `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>
-      <div class="ib"><div class="ibt">${tr('車両を購入')}</div>
+    const intro = d.center
+      ? ''
+      : `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>`;
+    const removeLabel = d.center ? tr('車両センターを撤去') : tr('車両基地を撤去');
+    const buyBox = `<div class="ib"><div class="ibt">${d.center ? tr('電車を買う') : tr('車両を購入')}</div>
         <div>${tr('種別')} <select data-buy="kind">${kinds}</select></div>
         <div>${tr('車種')} <select data-buy="model">${models}</select></div>
         ${carsHtml}
         <div>${tr('配属する路線')} <select data-buy="route">${routeOpts}</select></div>
         <div class="im">${tr('価格')} <b>${yen(price)}</b>${this.company() ? ` ${tr('/ 現金 {this}', { this: yen(this.company()!.cash) })}` : ''}</div>
-        <div><button data-act="buy">${buyLabel}</button> <button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>
-      </div>${yardHtml}`,
-    ];
+        <div><button data-act="buy">${buyLabel}</button> <button data-act="rmdepot">${removeLabel}</button></div>
+      </div>`;
+    // A vehicle center shows its tracks first, then the shop
+    return [head + intro + (d.center ? yardHtml + buyBox : buyBox + yardHtml)];
+  }
+
+  /** Vehicle center: what is on each track, sending trains out, and adding or taking up tracks */
+  private tracksHtml(d: Depot, routes: Route[]): string {
+    const c = d.center!;
+    const stock = d.stock ?? [];
+    const chosen = this.assignRoute.get('rail');
+    const aid = routes.some((r) => r.id === chosen) ? chosen! : (routes[0]?.id ?? 0);
+    this.assignRoute.set('rail', aid);
+    const aopts = routes.map((r) => `<option value="${r.id}" ${r.id === aid ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+    const rows = Array.from({ length: c.tracks }, (_, k) => {
+      const x = stock.find((s) => s.slot === k);
+      const what = x
+        ? `${esc(modelOf(x.modelId).name)}${tr('({cars}両)', { cars: x.cars })} <button data-act="assign" data-sid="${x.id}" ${aid ? '' : 'disabled'}>${tr('路線に出す')}</button>`
+        : `<span class="muted">${tr('空き')}</span>`;
+      return `<div class="im">${tr('{n}番線', { n: k + 1 })} ${what}</div>`;
+    }).join('');
+    const joined = this.map.railAt(this.transit.nodeOf(d)) & ~(1 << c.rot);
+    return `<div class="ib"><div class="ibt">${tr('止まっている電車 {used}/{all}(1本は{cars}両まで)', { used: stock.length, all: c.tracks, cars: c.cars })}</div>
+      ${joined ? '' : `<div class="im"><b>${tr('出入口が線路につながっていません。本線まで線路を引いてください。')}</b></div>`}
+      ${stock.length ? (routes.length ? `<div>${tr('出す路線')} <select data-buy="aroute">${aopts}</select></div>` : `<div class="im muted">${tr('電車の路線がありません。先に路線を作成してください。')}</div>`) : ''}
+      <div style="max-height:22vh;overflow-y:auto">${rows}</div>
+      <div class="im"><button data-act="addtrack" ${c.tracks >= CENTER_MAX_TRACKS ? 'disabled' : ''}>${tr('番線を増やす {cost}', { cost: yen(trackCost(c.cars, !!d.under)) })}</button> <button data-act="deltrack" ${c.tracks <= 1 || stock.length >= c.tracks ? 'disabled' : ''}>${tr('番線を減らす')}</button></div></div>`;
   }
 
   /** Vehicle info: route, state, load, and the upcoming stops. The path is shown with arrows on the map */
@@ -508,7 +544,7 @@ export class InfoPanel {
       <div class="im">${esc(m.name)}${v.mode === 'rail' ? ` ${tr('{cars}両', { cars: v.cars })}` : ''} ${tr('・ {state} ・ 積載 {pct}%({v}/{cap}人)', { state, pct, v: Math.floor(v.load), cap: v.cap })}</div>
       <div class="im">${tr('この先: {names}', { names: names.length ? names.join(' → ') : '-' })}</div>
       ${v.mode === 'rail' ? `<div class="im">${tr('閉塞:')} ${v.state !== 'move' ? '-' : v.resTo >= v.path.length - 1 ? tr('駅まで予約済み') : `${tr('前方 {v} タイルを予約済み', { v: Math.max(0, v.resTo - v.pi) })}${v.stuck > 20 ? ` ${tr('・')} <b>${tr('前方の信号が赤で待機中')}</b>` : ''}`}</div>` : ''}
-      <div class="im"><button data-follow="${v.id}">${this.followId === v.id ? tr('📍 追跡中(押して解除)') : tr('📍 追跡')}</button></div>
+      <div class="im"><button data-follow="${v.id}">${this.followId === v.id ? tr('📍 追跡中(押して解除)') : tr('📍 追跡')}</button>${v.mode === 'rail' && r?.owner === net.id && [...this.transit.depots.values()].some((d) => d.center && d.owner === net.id) ? ` <button data-act="todepot" data-v="${v.id}">${tr('車庫に戻す')}</button>` : ''}</div>
       <div class="im muted">${tr('進む経路を地図に矢印で表示しています(線が太い範囲が次の停車駅まで、細い範囲がその先の予定。緑の帯は予約済みの閉塞)')}</div>`,
     ];
   }

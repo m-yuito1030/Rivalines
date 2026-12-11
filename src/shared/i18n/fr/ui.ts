@@ -20,7 +20,7 @@ export const FR_UI: Catalog = {
   'ui.tool.stop.title': 'Arrêt de bus (B) Cliquez sur une route pour en poser un.',
   'ui.tool.stop': '🚏 Arrêt de bus (B)',
   'ui.tool.depot.title':
-    "Dépôt. Cliquez sur une route, une voie droite ou un hangar d'aéroport (ou le terminal) pour en poser un. Cliquez ensuite sur le dépôt pour acheter des véhicules.",
+    'Dépôt. Cliquez sur une route, ou sur un hangar (ou terminal) d’aéroport. Cliquez ensuite sur le dépôt pour acheter des véhicules. Pour les trains, utilisez le « Centre de remisage ».',
   'ui.tool.depot': '🏭 Dépôt',
   'ui.tool.roadspan.title': 'Pont / tunnel routier (Y) Faites glisser entre les deux extrémités.',
   'ui.tool.roadspan': '🌉 Pont / tunnel (Y)',
@@ -32,8 +32,6 @@ export const FR_UI: Catalog = {
   'ui.tool.waypoint.title':
     "Point de passage. Cliquez sur une voie droite pour en poser un. Ajoutez-le à une ligne et les trains y passeront. Utile pour choisir une voie ou une boucle d'évitement.",
   'ui.tool.waypoint': '📍 Point de passage',
-  'ui.tool.depot.title_2': 'Dépôt. Cliquez sur une voie droite pour en poser un. Cliquez ensuite sur le dépôt pour acheter des véhicules.',
-  'ui.tool.depot_2': '🏭 Dépôt',
   'ui.tool.railauto.title':
     "Pose automatique de voies. Faites glisser du départ à l'arrivée : il les relie par le chemin le plus court, en réutilisant les voies existantes et en évitant obstacles et dénivelés.",
   'ui.tool.railauto': '🪄 Pose automatique',
@@ -164,8 +162,6 @@ export const FR_UI: Catalog = {
   'ui.tool.substation': '🚇 Station',
   'ui.tool.substation.title':
     'Station de métro Réglez les voies, la longueur et le style comme pour une gare en surface, puis cliquez pour la poser. Les cases sans voie de métro sont creusées à la profondeur choisie. Placez-en deux ou plus, puis reliez-les par une ligne.',
-  'ui.tool.subdepot': '🚇 Dépôt',
-  'ui.tool.subdepot.title': 'Dépôt de métro Cliquez sur une voie de métro pour le placer. Achetez ensuite des rames avec « + véhicule » dans le panneau des lignes.',
   'ui.tool.portal': '🚇 Portail',
   'ui.tool.portal.title':
     "Portail Relie le bout d'une ligne de métro de profondeur 1 au cul-de-sac d'une voie de surface voisine. Utile seulement pour raccorder une voie de surface.",
@@ -178,7 +174,7 @@ export const FR_UI: Catalog = {
   'ui.subwayHow': '🚇 Comment construire un métro',
   'ui.subwayHow.t1': 'Avec « Poser la voie », choisissez la profondeur et faites glisser sur le sol (les diagonales marchent aussi)',
   'ui.subwayHow.t2': 'Placez deux « Stations » ou plus sur une voie droite',
-  'ui.subwayHow.t3': 'Placez un « Dépôt » sur la voie',
+  'ui.subwayHow.t3': 'Construisez un « Remisage » et reliez son entrée à la voie',
   'ui.subwayHow.t4': "Dans le panneau des lignes, appuyez sur « ＋🚆 », cliquez sur les stations dans l'ordre, puis Entrée",
   'ui.subwayHow.t5': 'Achetez des rames du type « Métro » avec « + véhicule »',
   'ui.subwayHow.t6': "Le « Portail » ne sert qu'à raccorder une voie de surface",

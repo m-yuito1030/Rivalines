@@ -1,3 +1,5 @@
+import { CenterOps } from './centerOps';
+import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
@@ -470,6 +472,7 @@ export class Transit {
   /** Depot: placed on a road, rail, or airport tile; buy vehicles there and assign them to a route (= shared orders) */
   depots = new Map<number, Depot>();
   depotAt = new Map<number, number>();
+  readonly centers = new CenterOps(this);
 
   /** The depot on a tile (`under` picks the surface or the subway one; without it the surface one comes first) */
   depotAtTile(x: number, y: number, under?: boolean): Depot | undefined {
@@ -478,6 +481,8 @@ export class Transit {
     for (const u of under === undefined ? [false, true] : [under]) {
       const id = this.depotAt.get(this.map.node(i, u));
       if (id !== undefined) return this.depots.get(id);
+      const center = this.centers.at(this.map.node(i, u)); // a center covers many tiles
+      if (center) return center;
     }
     return undefined;
   }
@@ -508,8 +513,8 @@ export class Transit {
   }
 
   /** Depots are numbered per company, with the lowest free number (ids are shared with stops and routes, so they would skip) */
-  private depotName(kind: Mode): string {
-    const base = kind === 'air' ? '格納基地' : '車両基地';
+  depotName(kind: Mode | 'center'): string {
+    const base = kind === 'air' ? '格納基地' : kind === 'center' ? '車両センター' : '車両基地';
     const used = new Set([...this.depots.values()].filter((d) => d.owner === (this.actor || undefined)).map((d) => d.name));
     let n = 1;
     while (used.has(`${base}${n}`)) n++;
@@ -521,6 +526,18 @@ export class Transit {
     if (!d) return;
     this.depots.delete(id);
     this.depotAt.delete(this.nodeOf(d));
+    if (d.center) {
+      // The center's tracks go with it
+      this.centers.changed();
+      this.removeTrackTiles(centerTiles(d.x, d.y, d.center), !!d.under);
+    }
+    this.version++;
+  }
+
+  /** Take up the track on these tiles and make trains look for their paths again */
+  removeTrackTiles(tiles: [number, number][], under: boolean): void {
+    removeCenterTiles(this.map, tiles, under);
+    this.touchNetworkTiles(tiles);
     this.version++;
   }
 
@@ -567,6 +584,11 @@ export class Transit {
   yardOf(d: Depot): number[] | null {
     if (d.kind === 'air') return null;
     const m = this.map;
+    if (d.center) {
+      // Trains leave from the entrance, their tails in the first track
+      const [x, y] = centerTile(d.x, d.y, d.center.rot, 1, 0);
+      return [this.nodeOf(d), m.node(m.idx(x, y), !!d.under)];
+    }
     const s = m.size;
     const rail = d.kind === 'rail';
     const home = this.nodeOf(d);
@@ -626,6 +648,7 @@ export class Transit {
 
   /** Whether another vehicle fits in the siding */
   stockFits(d: Depot, cars: number): boolean {
+    if (d.center) return this.centers.fits(d, cars);
     const yard = this.yardOf(d);
     if (!yard) return false;
     const used = (d.stock ?? []).reduce((a, x) => a + this.slotLen(d, x.cars), 0);
@@ -640,8 +663,11 @@ export class Transit {
     if (model.mode !== d.kind) return { reason: '車両基地と車種の種類が一致しません' };
     if (!this.yardOf(d)) return { reason: 'この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください' };
     const n = d.kind === 'rail' ? clampCars(model, cars) : 1;
+    if (d.center && n > d.center.cars) return { reason: 'この車両センターの番線には長すぎます。両数を減らしてください' };
+    if (d.center && !this.stockFits(d, n)) return { reason: '番線がいっぱいです。番線を増やすか、電車を路線に出してください' };
     if (!this.stockFits(d, n)) return { reason: '留置線がいっぱいです。線路・道路を延ばすか、車両を路線へ出してください' };
     const stock: StockVehicle = { id: this.nextId++, modelId: model.id, cars: n };
+    if (d.center) stock.slot = this.centers.freeSlot(d);
     (d.stock ??= []).push(stock);
     this.version++;
     return { stock };

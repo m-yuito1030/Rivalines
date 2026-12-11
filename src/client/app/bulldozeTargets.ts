@@ -24,7 +24,7 @@ export function bulldozeTargets(
   const y1 = Math.min(map.size - 1, Math.max(a.y, b.y));
   let stop = 0;
   let waypoint = 0;
-  let depot = 0;
+  const depots = new Set<number>(); // a vehicle center covers many tiles
   let airport = 0;
   const facs = new Set<number>();
   const grid = kinds.building ? facilityTileMap(map) : null;
@@ -44,7 +44,7 @@ export function bulldozeTargets(
       }
       if (kinds.depot) {
         const d = transit.depotAtTile(x, y, layer);
-        if (d && (!d.owner || d.owner === me)) depot++;
+        if (d && (!d.owner || d.owner === me)) depots.add(d.id);
       }
       if (kinds.airport && map.air.get(map.idx(x, y))) airport++;
       if (grid && map.building.get(map.idx(x, y)) === FACILITY_TILE) {
@@ -56,7 +56,7 @@ export function bulldozeTargets(
   const out: string[] = [];
   if (stop) out.push(`${tr('停留所・駅')}${stop}`);
   if (waypoint) out.push(`${tr('経由点')}${waypoint}`);
-  if (depot) out.push(`${tr('基地')}${depot}`);
+  if (depots.size) out.push(`${tr('基地')}${depots.size}`);
   if (facs.size) out.push(`${tr('施設')}${facs.size}`);
   if (airport) out.push(`${tr('空港')}${airport}`);
   return out;

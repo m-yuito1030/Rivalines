@@ -19,7 +19,8 @@ export const DE_UI: Catalog = {
   'ui.tool.twoway': '⇄ Zweirichtung (T)',
   'ui.tool.stop.title': 'Bushaltestelle (B) Auf eine Straße klicken, um eine zu setzen.',
   'ui.tool.stop': '🚏 Haltestelle (B)',
-  'ui.tool.depot.title': 'Depot. Auf eine Straße, ein gerades Gleis oder einen Flughafen-Hangar (oder das Terminal) klicken. Dann das Depot anklicken, um Fahrzeuge zu kaufen.',
+  'ui.tool.depot.title':
+    'Depot. Auf eine Straße oder einen Flughafen-Hangar (oder das Terminal) klicken. Dann das Depot anklicken, um Fahrzeuge zu kaufen. Für Züge gibt es den „Betriebshof“.',
   'ui.tool.depot': '🏭 Depot',
   'ui.tool.roadspan.title': 'Straßenbrücke / Tunnel (Y) Zwischen beiden Enden ziehen.',
   'ui.tool.roadspan': '🌉 Brücke / Tunnel (Y)',
@@ -31,8 +32,6 @@ export const DE_UI: Catalog = {
   'ui.tool.waypoint.title':
     'Wegpunkt. Auf ein gerades Gleis klicken. Füge ihn einer Linie hinzu, und die Züge fahren hindurch. Nutze ihn, um ein Gleis oder eine Überholschleife zu wählen.',
   'ui.tool.waypoint': '📍 Wegpunkt',
-  'ui.tool.depot.title_2': 'Depot. Auf ein gerades Gleis klicken. Dann das Depot anklicken, um Fahrzeuge zu kaufen.',
-  'ui.tool.depot_2': '🏭 Depot',
   'ui.tool.railauto.title':
     'Gleise automatisch verlegen. Vom Start zum Ziel ziehen: Es verbindet beide auf dem kürzesten Weg, nutzt vorhandene Gleise und meidet Hindernisse und Höhenunterschiede.',
   'ui.tool.railauto': '🪄 Gleise automatisch',
@@ -162,8 +161,6 @@ export const DE_UI: Catalog = {
   'ui.tool.substation': '🚇 Bahnhof',
   'ui.tool.substation.title':
     'U-Bahn-Bahnhof Stelle Gleise, Länge und Aussehen wie bei einem oberirdischen Bahnhof ein und klicke zum Setzen. Felder ohne U-Bahn-Gleis werden in der gewählten Tiefe gegraben. Setze zwei oder mehr und verbinde sie mit einer Linie.',
-  'ui.tool.subdepot': '🚇 Depot',
-  'ui.tool.subdepot.title': 'U-Bahn-Depot Klicke auf ein U-Bahn-Gleis, um es zu setzen. Kaufe danach Züge mit „+ Fahrzeug“ im Linienfenster.',
   'ui.tool.portal': '🚇 Portal',
   'ui.tool.portal.title':
     'Portal Verbindet das Ende einer U-Bahn-Strecke in Tiefe 1 mit dem Stumpfende eines benachbarten Oberflächengleises. Nur nötig, wenn du ein Oberflächengleis anschließen willst.',
@@ -176,7 +173,7 @@ export const DE_UI: Catalog = {
   'ui.subwayHow': '🚇 So baust du eine U-Bahn',
   'ui.subwayHow.t1': 'Mit „Gleis bauen“ die Tiefe wählen und über den Boden ziehen (auch diagonal)',
   'ui.subwayHow.t2': 'Zwei oder mehr „Bahnhöfe“ auf gerade Gleise setzen',
-  'ui.subwayHow.t3': 'Ein „Depot“ auf das Gleis setzen',
+  'ui.subwayHow.t3': 'Einen „Betriebshof“ bauen und die Einfahrt ans Gleis anschließen',
   'ui.subwayHow.t4': 'Im Linienfenster „＋🚆“ drücken, die Bahnhöfe der Reihe nach anklicken, dann Enter',
   'ui.subwayHow.t5': 'Mit „+ Fahrzeug“ Züge der Art „U-Bahn“ kaufen',
   'ui.subwayHow.t6': 'Das „Portal“ brauchst du nur, um ein Oberflächengleis anzuschließen',

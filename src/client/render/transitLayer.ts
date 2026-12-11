@@ -1,3 +1,4 @@
+import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
 import { FrontOverlay } from './frontOverlay';
 import { StationSprites, stationSpritesReady } from './stationSprites';
 import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
@@ -555,6 +556,10 @@ export class TransitLayer {
     // Depots: draw a garage beside the road/rail/airport tile
     for (const d of this.transit.depots.values()) {
       if (!this.showAll && !!d.under !== this.underground) continue;
+      if (d.center) {
+        this.drawCenter(d, m, inView, highlight.has(-d.id));
+        continue;
+      }
       if (!inView(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
       const lvl = m.surfaceLevel(d.x, d.y);
       const sel = highlight.has(-d.id);
@@ -837,6 +842,35 @@ export class TransitLayer {
     }
   }
 
+  /** A vehicle center: the ground of its tracks is tinted, each track ends at a red buffer stop, and an office stands by the entrance */
+  private drawCenter(d: import('../../shared/sim/network/transit').Depot, m: GameMap, inView: (x: number, y: number) => boolean, sel: boolean): void {
+    const c = d.center!;
+    for (const [x, y] of centerTiles(d.x, d.y, c)) {
+      if (!inView(this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, 0))) continue;
+      const lvl = m.surfaceLevel(x, y);
+      const corners = [
+        [x, y],
+        [x + 1, y],
+        [x + 1, y + 1],
+        [x, y + 1],
+      ].flatMap(([u, v]) => [this.wx(u, v), this.wy(u, v, lvl)]);
+      this.gfx.poly(corners).fill({ color: sel ? 0xff9a2f : 0x8fb4d9, alpha: sel ? 0.4 : 0.22 });
+    }
+    for (let k = 0; k < c.tracks; k++) {
+      const end = sidingTiles(d.x, d.y, c, k).at(-1)!;
+      if (!inView(this.wx(end[0] + 0.5, end[1] + 0.5), this.wy(end[0] + 0.5, end[1] + 0.5, 0))) continue;
+      const [ax, ay] = centerTile(0, 0, c.rot, 1, 0);
+      this.box(end[0] + 0.5 + ax * 0.3, end[1] + 0.5 + ay * 0.3, m.surfaceLevel(end[0], end[1]), Math.abs(ay), Math.abs(ax), 0.36, 0.1, 5, 0xc0392b);
+    }
+    // The office: on the empty corner beside the entrance (only when nothing else stands there)
+    const [ox, oy] = centerTile(d.x, d.y, c.rot, 0, 1);
+    if (c.tracks < 2 || !m.inBounds(ox, oy) || (!d.under && (m.building.get(m.idx(ox, oy)) || m.road.get(m.idx(ox, oy)) || m.rail.get(m.idx(ox, oy))))) return;
+    if (!inView(this.wx(ox + 0.5, oy + 0.5), this.wy(ox + 0.5, oy + 0.5, 0))) return;
+    const lvl = m.surfaceLevel(ox, oy);
+    this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.6, 0.5, 13, 0xd6cfc0);
+    this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.68, 0.58, 3, sel ? 0xff9a2f : 0x5d7a99, 13);
+  }
+
   /** The siding of a depot (cached for a second: it is found by walking the map) */
   private yardCache = new Map<number, { at: number; ver: number; yard: number[] | null }>();
   private yardFor(d: import('../../shared/sim/network/transit').Depot): number[] | null {
@@ -854,6 +888,16 @@ export class TransitLayer {
       if (!d.stock?.length) continue;
       // (each car of a parked train is sorted by layer in drawCars; a bus depot is always on the surface)
       if (!this.showAll && d.kind !== 'rail' && this.underground) continue;
+      if (d.center) {
+        // One train per track, its tail against the dead end
+        for (const sv of d.stock) {
+          if (sv.slot === undefined || sv.slot >= d.center.tracks) continue;
+          const tiles = sidingTiles(d.x, d.y, d.center, sv.slot).slice(-trainLen(sv.cars));
+          const cars = tiles.map(([x, y]): [number, number, boolean] => [x + 0.5, y + 0.5, !!d.under]);
+          this.drawCars(modelOf(sv.modelId), sv.cars, cars, m, inView);
+        }
+        continue;
+      }
       const yard = this.yardFor(d);
       if (!yard) continue;
       const c = yard.map((i): [number, number, boolean] => [m.xOf(i) + 0.5, m.yOf(i) + 0.5, m.isUnderNode(i)]);
