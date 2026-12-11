@@ -16,7 +16,7 @@ export class MirrorSync {
     this.t.routes = new Map(d.routes.map((r) => [r.id, r]));
     this.t.signals = new Map(d.signals);
     this.t.depots = new Map(d.depots.map((x) => [x.id, x]));
-    this.t.depotAt = new Map(d.depots.map((x) => [x.idx, x.id]));
+    this.t.depotAt = new Map(d.depots.map((x) => [this.t.nodeOf(x), x.id]));
     this.t.version++;
   }
 
@@ -39,7 +39,7 @@ export class MirrorSync {
     let changed = false;
     for (const m of list) {
       const prev = this.t.mirrorVeh.get(m.id);
-      const path = m.path ? Uint32Array.from(m.path) : prev?.path;
+      const path = m.path ? Float64Array.from(m.path) : prev?.path;
       if (!path) continue; // the path has not arrived yet (normally does not happen)
       // An aircraft's path arrives once (when it changes); afterwards only how far it has gone
       const fm = m.flight as unknown as { id: number; done: number; dist?: number; pts?: number[]; sp?: number[] } | null;

@@ -35,13 +35,16 @@ export type Selection =
   { kind: 'vehicle'; id: number } | { kind: 'stop'; id: number } | { kind: 'town'; id: number } | { kind: 'depot'; id: number } | { kind: 'facility'; id: number };
 
 /** If there is a stop at the tapped place, that; otherwise find the town (the building's owner town) */
-export function findSelection(map: GameMap, transit: Transit, x: number, y: number): Selection | null {
-  const exact = transit.depotAtTile(x, y);
+export function findSelection(map: GameMap, transit: Transit, x: number, y: number, under = false): Selection | null {
+  // In the underground view, what is underground comes first (a tile can have a station or depot on both)
+  const depotAt = (tx: number, ty: number) => (under ? transit.depotAtTile(tx, ty, true) : undefined) ?? transit.depotAtTile(tx, ty);
+  const stopAt = (tx: number, ty: number) => (under ? transit.stopAtTile(tx, ty, 'rail', true) : undefined) ?? transit.stopAtTile(tx, ty);
+  const exact = depotAt(x, y);
   if (exact) return { kind: 'depot', id: exact.id };
   let best: { s: Stop; d: number } | null = null;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      const s = transit.stopAtTile(x + dx, y + dy);
+      const s = stopAt(x + dx, y + dy);
       if (!s) continue;
       const d = Math.abs(dx) + Math.abs(dy);
       if (!best || d < best.d) best = { s, d };
@@ -50,7 +53,7 @@ export function findSelection(map: GameMap, transit: Transit, x: number, y: numb
   if (best) return { kind: 'stop', id: best.s.id };
   for (let dy = -1; dy <= 1; dy++)
     for (let dx = -1; dx <= 1; dx++) {
-      const dp = transit.depotAtTile(x + dx, y + dy);
+      const dp = depotAt(x + dx, y + dy);
       if (dp) return { kind: 'depot', id: dp.id };
     }
   const fac = facilityAt(map, x, y);

@@ -1,5 +1,4 @@
 import { modelOf } from '../../data/models';
-import { CONN, DX8, DY8, opposite8 } from '../../world/directions';
 import { MAX_CARS, Vehicle, dirBetween, trainLen } from './types';
 import type { Transit } from './transit';
 
@@ -12,13 +11,11 @@ export class TrainOps {
     return modelOf(v.modelId).cap; // for rail, the capacity per car
   }
 
-  /** An unreserved adjacent tile that the track allows moving to from `tile` (not part of the trail) */
-  freeNeighbor(tile: number, avoid: Set<number>, prev = -1): number {
-    const s = this.t.map.size;
+  /** An unreserved adjacent node that the track allows moving to from `from` (not part of the trail) */
+  freeNeighbor(from: number, avoid: Set<number>): number {
     for (let d = 0; d < 8; d++) {
-      if (!(this.t.map.railAt(tile) & CONN(d))) continue;
-      const n = (Math.floor(tile / s) + DY8[d]) * s + (tile % s) + DX8[d];
-      if (!avoid.has(n) && !this.t.reserved.has(n) && this.t.map.railPasses(prev, tile, n)) return n;
+      const n = this.t.map.railNext(from, d);
+      if (n >= 0 && !avoid.has(n) && !this.t.reserved.has(n)) return n;
     }
     return -1;
   }
@@ -39,8 +36,7 @@ export class TrainOps {
     // If there is not enough track behind, extend further back (unreserved track only)
     while (trailB.length < lenB) {
       const last = trailB.length ? trailB[trailB.length - 1] : trailA[trailA.length - 1];
-      const whole = [...trailA, ...trailB];
-      const n = this.freeNeighbor(last, used, whole[whole.length - 2] ?? -1);
+      const n = this.freeNeighbor(last, used);
       if (n < 0) break;
       trailB.push(n);
       used.add(n);
@@ -61,7 +57,7 @@ export class TrainOps {
     const b: Vehicle = {
       ...v,
       id: this.t.nextId++,
-      path: Uint32Array.of(trailB[0]),
+      path: Float64Array.of(trailB[0]),
       pi: 0,
       t: 0,
       state: 'load',
@@ -106,7 +102,7 @@ export class TrainOps {
     const s = m.size;
     const adj = (p: number, q: number) => {
       const d = dirBetween(p, q, s);
-      return d >= 0 && (m.railAt(p) & CONN(d)) !== 0 && (m.railAt(q) & CONN(opposite8(d))) !== 0;
+      return d >= 0 && m.railNext(p, d) === q;
     };
     const aEnds: [number, boolean][] = [
       [a.trail[a.trail.length - 1], false],
@@ -158,7 +154,6 @@ export class TrainOps {
   trainsNear(stopId: number, r = 9): Vehicle[] {
     const s = this.t.stops.get(stopId);
     if (!s) return [];
-    const size = this.t.map.size;
     const st = s.station;
     const x0 = st ? st.x0 : s.x;
     const y0 = st ? st.y0 : s.y;
@@ -169,8 +164,9 @@ export class TrainOps {
         v.mode === 'rail' &&
         v.state === 'load' &&
         v.trail.some((t) => {
-          const tx = t % size;
-          const ty = Math.floor(t / size);
+          if (this.t.map.isUnderNode(t) !== !!s.under) return false;
+          const tx = this.t.map.xOf(t);
+          const ty = this.t.map.yOf(t);
           return tx >= x0 - r && tx <= x1 + r && ty >= y0 - r && ty <= y1 + r;
         }),
     );

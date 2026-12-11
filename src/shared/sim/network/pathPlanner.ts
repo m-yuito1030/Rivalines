@@ -49,10 +49,10 @@ export class PathPlanner {
       if (v.mode === 'air' || v.state !== 'move') continue;
       for (let i = v.pi; i < v.path.length; i++) {
         const idx = v.path[i];
-        let hit = points.has(idx);
+        let hit = points.has(this.t.map.tileOf(idx));
         if (!hit && wide.length) {
-          const x = idx % s;
-          const y = (idx - x) / s;
+          const x = this.t.map.xOf(idx);
+          const y = this.t.map.yOf(idx);
           hit = wide.some((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
         }
         if (hit) {
@@ -85,7 +85,7 @@ export class PathPlanner {
   }
 
   /** Path search (the result is cached; on use, each edge is checked to still be passable, and the search is redone if not) */
-  route(from: number, to: number, rail: boolean): Uint32Array | null {
+  route(from: number, to: number, rail: boolean): Float64Array | null {
     const m = this.t.map;
     const s = m.size;
     const key = `${from}:${to}`;
@@ -97,10 +97,9 @@ export class PathPlanner {
       }
       const c = ce.p;
       let ok = true;
-      const layer = rail ? { get: (i: number) => m.railAt(i) } : m.road;
       for (let i = 0; i + 1 < c.length && ok; i++) {
         const d = dirBetween(c[i], c[i + 1], s);
-        ok = d >= 0 && (layer.get(c[i]) & (rail ? CONN(d) : OUT(d))) !== 0 && (layer.get(c[i + 1]) & CONN(opposite8(d))) !== 0;
+        ok = d >= 0 && (rail ? m.railNext(c[i], d) === c[i + 1] : (m.road.get(c[i]) & OUT(d)) !== 0 && (m.road.get(c[i + 1]) & CONN(opposite8(d))) !== 0);
         if (ok && rail && this.t.signals.size && d < 8) {
           const mk = this.t.signalsSys.signalMask(c[i + 1]);
           if (mk && !(mk & (1 << d))) ok = false; // a path that runs the wrong way through a one-way signal is invalid
@@ -114,18 +113,18 @@ export class PathPlanner {
       }
     }
     const p = findPath(m, from, to, rail, 300000, rail && this.t.signals.size ? (i) => this.t.signalsSys.signalMask(i) : undefined);
-    const fx = from % s;
-    const fy = Math.floor(from / s);
-    const tx = to % s;
-    const ty = Math.floor(to / s);
+    const fx = m.xOf(from);
+    const fy = m.yOf(from);
+    const tx = m.xOf(to);
+    const ty = m.yOf(to);
     let bx0 = Math.min(fx, tx);
     let by0 = Math.min(fy, ty);
     let bx1 = Math.max(fx, tx);
     let by1 = Math.max(fy, ty);
     if (p) {
       for (let i = 0; i < p.length; i++) {
-        const x = p[i] % s;
-        const y = Math.floor(p[i] / s);
+        const x = m.xOf(p[i]);
+        const y = m.yOf(p[i]);
         if (x < bx0) bx0 = x;
         if (x > bx1) bx1 = x;
         if (y < by0) by0 = y;
@@ -158,14 +157,6 @@ export class PathPlanner {
     let cur = v.trail[0];
     let prev = v.trail.length > 1 ? v.trail[1] : -1;
     const base: number[] = [cur];
-    // A train standing where a subway passes under a rail has to go straight on before any path can be searched
-    while (prev >= 0 && this.t.map.isRailCrossing(cur)) {
-      const next = 2 * cur - prev;
-      if (!this.t.map.railAt(next)) break;
-      base.push(next);
-      prev = cur;
-      cur = next;
-    }
     for (const w of vias) {
       if (w === cur) continue;
       const seg = this.route(cur, w, true);
@@ -176,13 +167,13 @@ export class PathPlanner {
     }
     const out: number[][] = [];
     for (const { a, b } of this.t.docks(dest, v.len)) {
-      const toward = (to: number): Uint32Array | null => {
-        const p = to === cur ? Uint32Array.of(cur) : this.route(cur, to, true);
+      const toward = (to: number): Float64Array | null => {
+        const p = to === cur ? Float64Array.of(cur) : this.route(cur, to, true);
         return p && !(p.length > 1 && p[1] === prev) ? p : null;
       };
       const pa = toward(a);
       const pb = a === b ? pa : toward(b);
-      let pick: Uint32Array | null;
+      let pick: Float64Array | null;
       if (pa && pb && a !== b) pick = pb.includes(a) ? pb : pa.includes(b) ? pa : pa.length <= pb.length ? pa : pb;
       else pick = pa ?? pb;
       if (pick) out.push([...base.slice(0, -1), ...pick]);

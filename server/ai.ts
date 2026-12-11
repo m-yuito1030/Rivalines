@@ -353,7 +353,7 @@ export class AiPlanner {
     if (!have) {
       let ok = false;
       for (let i = from; i < Math.min(upTo, tiles.length) && !ok; i++)
-        ok = execute(this.sim, s.id, { t: 'place', tool: 'depot', x: tiles[i].x, y: tiles[i].y, ...(kind === 'rail' ? { kind } : {}) }).ok;
+        ok = execute(this.sim, s.id, { t: 'place', tool: 'depot', x: tiles[i].x, y: tiles[i].y, ...(kind === 'rail' ? { kind, under: p.type === 'rail' && !!p.sub } : {}) }).ok;
       if (!ok) return this.giveUp(s, p);
     }
     p.stage = 'route';
@@ -483,7 +483,7 @@ export class AiPlanner {
     if (p.cursor >= p.edges.length) {
       const ids: number[] = [];
       for (const t of [sub[1], sub[sub.length - 2]]) {
-        const r = execute(this.sim, s.id, { t: 'ensureStop', x: t.x, y: t.y, kind: 'rail' });
+        const r = execute(this.sim, s.id, { t: 'ensureStop', x: t.x, y: t.y, kind: 'rail', under: true });
         if (!r.ok || r.id === undefined) return this.giveUp(s, p);
         ids.push(r.id);
       }

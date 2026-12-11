@@ -8,7 +8,7 @@ import { disconnectRail, railLineTiles } from '../../src/shared/world/rails';
 import { disconnect, removeBuilding } from '../../src/shared/world/roads';
 import { FACILITY_TILE, facilityAt } from '../../src/shared/world/facilities';
 import { removeSpansAround } from '../../src/shared/world/spans';
-import { isUnderTile, removeSubwayTile } from '../../src/shared/world/subway';
+import { removeSubwayTile } from '../../src/shared/world/subway';
 import { PRICES, yen } from '../economyApi';
 
 /** build */
@@ -31,7 +31,6 @@ export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): C
     pay: (c) => co.spend('build', c),
     msg: (m) => msgs.push(m),
     owner: who,
-    occupied: (i) => t.occupiesRail(i),
     z: Array.isArray(cmd.z) && cmd.z.length === 2 && cmd.z.every((n) => Number.isInteger(n) && n >= 1 && n <= 4) ? (cmd.z as [number, number]) : undefined,
     touched: (x, y) => changed.push([x, y]),
   });
@@ -82,12 +81,13 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         hitInfra = true;
       }
       if (!under && k.signal && mineInfra && t.signals.has(i)) (t.signals.delete(i), t.version++, count.signal++, (hit = true));
-      const underHere = isUnderTile(map, i); // taken before the track below is removed
+      // Underground demolition takes only what is in the subway; otherwise the surface one goes first (and then an underground one, by its entrance)
+      const layer = under ? true : undefined;
       if (k.stop) {
         for (const kind of ['road', 'rail', 'air'] as const) {
           if (under && kind !== 'rail') continue; // underground: only the (rail) stations, never the bus stop on the street above
-          const s = t.stopAtTile(x, y, kind);
-          if (s && !s.waypoint && (!s.owner || s.owner === who) && (!under || underHere)) (t.removeStop(s.id), count.stop++, (hit = true));
+          const s = t.stopAtTile(x, y, kind, layer);
+          if (s && !s.waypoint && (!s.owner || s.owner === who)) (t.removeStop(s.id), count.stop++, (hit = true));
         }
       }
       if (!under && k.waypoint) {
@@ -95,8 +95,8 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         if (w?.waypoint && (!w.owner || w.owner === who)) (t.removeStop(w.id), count.waypoint++, (hit = true));
       }
       if (k.depot) {
-        const d = t.depotAtTile(x, y);
-        if (d && (!d.owner || d.owner === who) && (!under || underHere)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
+        const d = t.depotAtTile(x, y, layer);
+        if (d && (!d.owner || d.owner === who)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
       }
       // Subway track: only the company's own (or unowned)
       if (k.subway && map.subway.get(i) & 0x80) {
@@ -145,12 +145,13 @@ export function signalLine(cmd: Extract<Cmd, { t: 'signalLine' }>, ctx: CommandC
   for (let i = 0; i < tiles.length - 1 && placed < 200; i += step) {
     const tl = tiles[i];
     const idx = map.idx(tl.x, tl.y);
-    const had = t.signalMask(idx);
+    const below = t.railLayer(idx, cmd.under);
+    const had = t.signalMask(map.node(idx, below));
     if (had === 1 << tl.d) continue;
     if (!co.afford(PRICES.signal)) {
       return { ok: true, msg: tr('資金が足りません。{placed}か所に信号を置きました({cost})', { placed, cost: yen(cost) }) };
     }
-    if (t.setSignal(tl.x, tl.y, 1 << tl.d)) {
+    if (t.setSignal(tl.x, tl.y, 1 << tl.d, below)) {
       if (!had) {
         co.spend('build', PRICES.signal);
         cost += PRICES.signal;

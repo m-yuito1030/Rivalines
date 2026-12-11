@@ -30,10 +30,10 @@ describe('underground station', () => {
     }
   });
 
-  it('is refused on surface rail, overlapping stops, and mixed depths', () => {
+  it('fits under surface rail, and is refused on overlapping stops and mixed depths', () => {
     const m = land();
     m.rail.set(m.idx(5, 4), 0b1010);
-    expect(planSubStation(m, 4, 4, opts, 1, free).ok).toBe(false);
+    expect(planSubStation(m, 4, 4, opts, 1, free).ok).toBe(true);
     expect(planSubStation(land(), 4, 4, opts, 1, () => true).ok).toBe(false);
     const n = land();
     const a = planSubStation(n, 4, 4, { ...opts, tracks: 1 }, 1, free);

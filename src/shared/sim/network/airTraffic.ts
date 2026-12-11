@@ -183,7 +183,7 @@ export class AirTraffic {
       // Not on the ground network (e.g. put on the terminal by an old save): move it onto a free stand first
       const st = this.pickStand(oa, from, v.id);
       if (!st) return this.t.dispatch.blocked(v, tick, 20);
-      v.path = Uint32Array.of(st.stand);
+      v.path = Float64Array.of(st.stand);
       this.standOwner.set(st.stand, v.id);
       from = st.stand;
     }
@@ -324,11 +324,11 @@ export class AirTraffic {
     this.standOwner.set(park, v.id);
     if (!isTaxiable(this.t.map.air.get(from))) {
       // Not on the ground network (e.g. loaded from an old save): just put it on the stand
-      v.path = Uint32Array.of(park);
+      v.path = Float64Array.of(park);
       return this.t.motion.arrive(v, route, tick);
     }
     if (stand.path.length < 2) {
-      v.path = Uint32Array.of(park);
+      v.path = Float64Array.of(park);
       return this.t.motion.arrive(v, route, tick);
     }
     this.state.set(v.id, { stage: 'taxiHome', park });
@@ -373,7 +373,7 @@ export class AirTraffic {
     // Parked (landed and taxied in / taxied home / reached an old airport)
     v.flight = null;
     const dest = this.t.stops.get(route.orders[v.order].stopId);
-    v.path = Uint32Array.of(st && st.park >= 0 ? st.park : dest ? dest.idx : v.path[0]);
+    v.path = Float64Array.of(st && st.park >= 0 ? st.park : dest ? dest.idx : v.path[0]);
     this.state.delete(v.id);
     this.t.motion.arrive(v, route, tick);
   }
@@ -385,7 +385,7 @@ export class AirTraffic {
     if (!dest || !da || da.size === 'legacy') {
       // The airport changed under it (removed or an old one): land straight on the terminal
       v.flight = null;
-      v.path = Uint32Array.of(dest ? dest.idx : v.path[0]);
+      v.path = Float64Array.of(dest ? dest.idx : v.path[0]);
       this.state.delete(v.id);
       return this.t.motion.arrive(v, route, tick);
     }
@@ -491,7 +491,7 @@ export class AirTraffic {
         // The path is gone or in the old format: put it on the ground at the stop it was heading for (it takes a stand when it next departs)
         v.flight = null;
         const stop = this.t.stops.get(this.t.routes.get(v.routeId)?.orders[v.order]?.stopId ?? -1);
-        if (stop) v.path = Uint32Array.of(stop.idx);
+        if (stop) v.path = Float64Array.of(stop.idx);
         v.state = 'noroute';
         v.retryAt = 0;
       }

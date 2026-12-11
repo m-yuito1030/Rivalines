@@ -2,7 +2,6 @@ import type { BulldozeKinds } from '../../shared/protocol';
 import type { GameMap } from '../../shared/world/gameMap';
 import type { Transit } from '../../shared/sim/network/transit';
 import { FACILITY_TILE, facilityTileMap } from '../../shared/world/facilities';
-import { isUnderTile } from '../../shared/world/subway';
 import { tr } from '../i18n';
 
 /**
@@ -29,13 +28,14 @@ export function bulldozeTargets(
   let airport = 0;
   const facs = new Set<number>();
   const grid = kinds.building ? facilityTileMap(map) : null;
+  const layer = under ? true : undefined;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (kinds.stop) {
         for (const k of ['road', 'rail', 'air'] as const) {
           if (under && k !== 'rail') continue;
-          const s = transit.stopAtTile(x, y, k);
-          if (s && !s.waypoint && (!s.owner || s.owner === me) && (!under || isUnderTile(map, s.idx))) stop++;
+          const s = transit.stopAtTile(x, y, k, layer);
+          if (s && !s.waypoint && (!s.owner || s.owner === me)) stop++;
         }
       }
       if (kinds.waypoint) {
@@ -43,8 +43,8 @@ export function bulldozeTargets(
         if (w?.waypoint && (!w.owner || w.owner === me)) waypoint++;
       }
       if (kinds.depot) {
-        const d = transit.depotAtTile(x, y);
-        if (d && (!d.owner || d.owner === me) && (!under || isUnderTile(map, d.idx))) depot++;
+        const d = transit.depotAtTile(x, y, layer);
+        if (d && (!d.owner || d.owner === me)) depot++;
       }
       if (kinds.airport && map.air.get(map.idx(x, y))) airport++;
       if (grid && map.building.get(map.idx(x, y)) === FACILITY_TILE) {

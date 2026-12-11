@@ -5,7 +5,7 @@ import { yen } from '../sim/economy/economy';
 
 /**
  * Subway tracks. Below the ground there are 4 depth levels (1 = shallowest, 4 = deepest). A subway tile is stored in its own layer (`map.subway`),
- * so it can lie under buildings and roads, and can cross under a surface rail (see canCrossUnder), without conflicting with them.
+ * so it can lie under buildings, roads, and surface rails (along them or across), as a network of its own (see GameMap.node).
  *
  * Value of a subway tile (16 bits): bits 0-3 = connections N,E,S,W, bits 4-5 = depth - 1, bit 7 = a subway tile is here (a tile with no connection yet still counts),
  * bits 8-11 = the diagonal connections NE,SE,SW,NW (directions 4-7, the same as the surface rail). Tracks may run diagonally, as the surface rail does.
@@ -35,8 +35,6 @@ export interface SubwayIO {
   msg: (m: string) => void;
   /** Multiplayer: the company that owns the new tiles. Demolition only works on its own (or unowned) tiles */
   owner?: number;
-  /** Whether a station, depot or signal stands on the surface rail of a tile (a subway cannot cross under those) */
-  occupied?: (i: number) => boolean;
 }
 
 const clampDepth = (z: unknown): number => Math.max(1, Math.min(SUB_DEPTH_MAX, Math.round(Number(z)) || 1));
@@ -54,29 +52,32 @@ export function subwayLine(a: Tile, b: Tile, z0: number, z1: number): { x: numbe
   return tiles.map((t, i) => ({ ...t, depth: n === 0 ? d0 : Math.round(d0 + ((d1 - d0) * i) / n) }));
 }
 
-/** Whether a subway tile can be at (x,y): inside the map and on land (not under the sea or a lake) */
-export const canDigAt = (map: GameMap, x: number, y: number): boolean => map.inBounds(x, y) && map.levelAt(x, y) > 0 && map.rail.get(map.idx(x, y)) === 0;
-
 /**
- * Whether tile k of a new line may pass under the surface rail that is there. Only a plain straight rail can be crossed, the line has to go
- * right through (it cannot start or end there, nor run along the rail), and nothing may stand on the rail (occupied: a station, depot or signal).
+ * Whether the surface rail of tile i leads into a portal. No subway can be dug under such a tile (nor surface rail laid on the
+ * subway side of the portal): there would be two ways to go on from the other side, and trains could not tell which one is the portal.
  */
-export function canCrossUnder(map: GameMap, line: { x: number; y: number; d: number }[], k: number, occupied?: (i: number) => boolean): boolean {
-  if (k <= 0 || k >= line.length - 1) return false;
-  const i = map.idx(line[k].x, line[k].y);
-  const d = line[k].d;
-  const r = map.rail.get(i);
-  const straight = [0, 1, 4, 5].some((a) => r === (CONN(a) | CONN(opposite8(a))));
-  const way = CONN(d) | CONN(opposite8(d));
-  return straight && (r & way) === 0 && (subConn(map.subway.get(i)) & ~way) === 0 && !map.span.get(i) && !occupied?.(i);
+export function isPortalRail(map: GameMap, i: number): boolean {
+  return portalLink(map, i, false);
 }
 
-/** Whether tile k of a new subway line can be built (land, and either no surface rail or one that can be crossed under) */
-export function canLaySubway(map: GameMap, line: { x: number; y: number; d: number }[], k: number, occupied?: (i: number) => boolean): boolean {
-  const { x, y } = line[k];
-  if (!map.inBounds(x, y) || map.levelAt(x, y) <= 0) return false;
-  return map.rail.get(map.idx(x, y)) === 0 || canCrossUnder(map, line, k, occupied);
+/** Whether the subway track of tile i leads out of a portal */
+export function isPortalSubway(map: GameMap, i: number): boolean {
+  return portalLink(map, i, true);
 }
+
+/** Whether a track of one network on tile i is joined to the other network on a neighbouring tile */
+function portalLink(map: GameMap, i: number, under: boolean): boolean {
+  if (map.subwayVer === 0) return false;
+  const n = map.node(i, under);
+  for (let d = 0; d < 8; d++) {
+    const next = map.railNext(n, d);
+    if (next >= 0 && map.isUnderNode(next) !== under) return true;
+  }
+  return false;
+}
+
+/** Whether a subway tile can be at (x,y): inside the map, on land (not under the sea or a lake), and not under the mouth of a portal */
+export const canDigAt = (map: GameMap, x: number, y: number): boolean => map.inBounds(x, y) && map.levelAt(x, y) > 0 && !isPortalRail(map, map.idx(x, y));
 
 /** Lay a subway line (see subwayLine). A tile that already has subway keeps its depth (so joining an existing line just meets it). Stops with a message at the first problem */
 export function layNewSubway(map: GameMap, a: Tile, b: Tile, z0: number, z1: number, io: SubwayIO): void {
@@ -84,17 +85,11 @@ export function layNewSubway(map: GameMap, a: Tile, b: Tile, z0: number, z1: num
   if (!line) return void io.msg('距離が短すぎて、その深さの差にはできません(1タイルで深さは1段まで)');
   let prev: { x: number; y: number; depth: number } | null = null;
   let spent = 0;
-  for (const [k, t] of line.entries()) {
-    if (!canLaySubway(map, line, k, io.occupied)) {
-      const why =
-        map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0
-          ? '地上の線路の下は、まっすぐ横切るときだけ通れます(線路に沿う所と、駅・車両基地・信号・分岐の下は通れません)'
-          : '水の下には造れません';
+  for (const t of line) {
+    if (!canDigAt(map, t.x, t.y)) {
+      const why = map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0 ? '出入口の真下には造れません' : '水の下には造れません';
       return void io.msg(spent > 0 ? `${why}。ここまでで ${yen(spent)}` : why);
     }
-    // Do not stop halfway under a rail: going under it needs the money for the tile on the far side too
-    if (map.inBounds(t.x, t.y) && map.rail.get(map.idx(t.x, t.y)) && !io.afford(subwayCost(t.depth) + subwayCost(line[k + 1].depth)))
-      return void io.msg(`資金が足りません(地下鉄は1タイル ${yen(subwayCost(t.depth))}〜)。ここまでで ${yen(spent)}`);
     const i = map.idx(t.x, t.y);
     let v = map.subway.get(i);
     const depth = hasSub(v) ? subDepth(v) : t.depth;
@@ -134,6 +129,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
   const i = map.idx(p.x, p.y);
   const v = map.subway.get(i);
   if (!hasSub(v)) return void io.msg('地下鉄の線路の上をクリックしてください');
+  if (map.rail.get(i)) return void io.msg('地上の線路の真下は、出入口にできません');
   if (subDepth(v) !== 1) return void io.msg('出入口にできるのは、いちばん浅い(深さ1)線路のはしだけです');
   const conn = subConn(v);
   if (conn === 0 || (conn & (conn - 1)) !== 0) return void io.msg('出入口にできるのは、線路のはし(つながりが1つだけの所)です');
@@ -145,7 +141,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
     const ni = map.idx(nx, ny);
     const r = map.rail.get(ni);
     // A surface rail that ends here: one connection, straight directions only, and no span (bridge / tunnel)
-    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.span.get(ni)) continue;
+    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.span.get(ni) || hasSub(map.subway.get(ni))) continue;
     if (!io.afford(PORTAL_COST) || !io.pay(PORTAL_COST)) return void io.msg(`資金が足りません(出入口は ${yen(PORTAL_COST)})`);
     map.rail.set(ni, r | CONN(opposite(d)));
     map.subway.set(i, v | subBit(d));
@@ -156,25 +152,6 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
     return;
   }
   io.msg('となりに、そこで終わっている地上の線路がありません(線路のはしにつなぎます)');
-}
-
-/** Whether the tile holds subway track and no surface rail (a tile whose rail is underground) */
-export const isUnderTile = (map: GameMap, i: number): boolean => hasSub(map.subway.get(i)) && map.rail.get(i) === 0;
-
-/** Whether a train on tile i, having come from tile `from`, is in the subway (on a crossing: it is, if it is going the subway's way) */
-export function isTrainUnder(map: GameMap, i: number, from: number): boolean {
-  if (map.subwayVer === 0 || !hasSub(map.subway.get(i))) return false;
-  if (map.rail.get(i) === 0) return true;
-  if (from < 0) return false;
-  const s = map.size;
-  return isSubwayWay(map, i, (from % s) - (i % s), Math.floor(from / s) - Math.floor(i / s));
-}
-
-/** Whether the subway of tile i runs along the direction (dx, dy), either way */
-export function isSubwayWay(map: GameMap, i: number, dx: number, dy: number): boolean {
-  const conn = subConn(map.subway.get(i));
-  const len = Math.hypot(dx, dy) || 1;
-  return DX8.some((x, d) => (conn & CONN(d)) !== 0 && Math.abs(x * dx + DY8[d] * dy) / (len * Math.hypot(x, DY8[d])) > 0.9);
 }
 
 /**

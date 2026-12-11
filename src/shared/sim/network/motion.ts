@@ -1,4 +1,4 @@
-import { CONN, OUT, opposite8 } from '../../world/directions';
+import { CONN, OUT } from '../../world/directions';
 import { FARE, fareMulOf } from './fares';
 import { DECEL_TILES, Route, Stop, Vehicle, dirBetween, nearestDiff, todOf } from './types';
 import { flightAt, speedAt } from './flightPath';
@@ -58,7 +58,7 @@ export class Motion {
         const nxt = v.path[v.pi + 1];
         const d = dirBetween(cur, nxt, s);
         if (d < 0 || !(m.road.get(cur) & OUT(d)) || !(m.road.get(nxt) & CONN((d + 2) & 3)) || this.t.dispatch.takeReplan(v, route)) {
-          v.path = Uint32Array.of(cur);
+          v.path = Float64Array.of(cur);
           v.pi = 0;
           v.t = 0;
           this.t.dispatch.depart(v, route, tick, false);
@@ -117,10 +117,10 @@ export class Motion {
       if (v.pi < v.path.length - 1) {
         const nxt = v.path[v.pi + 1];
         const d = dirBetween(cur, nxt, s);
-        if (d < 0 || !(m.railAt(cur) & CONN(d)) || !(m.railAt(nxt) & CONN(opposite8(d))) || this.t.dispatch.takeReplan(v, route)) {
+        if (d < 0 || m.railNext(cur, d) !== nxt || this.t.dispatch.takeReplan(v, route)) {
           // The track ahead broke / a track on the path changed: release reservations and search again
           for (let i = v.pi + 1; i < v.path.length; i++) if (this.t.reserved.get(v.path[i]) === v.id && !v.trail.includes(v.path[i])) this.t.reserved.delete(v.path[i]);
-          v.path = Uint32Array.of(cur);
+          v.path = Float64Array.of(cur);
           v.pi = 0;
           v.t = 0;
           this.t.dispatch.depart(v, route, tick, false);
@@ -200,34 +200,37 @@ export class Motion {
 
   /** Draw position (tile coordinates) and heading of a road vehicle */
   position(v: Vehicle): { x: number; y: number; dx: number; dy: number } {
-    const s = this.t.map.size;
+    const m = this.t.map;
     const i = v.path[Math.min(v.pi, v.path.length - 1)];
-    const x0 = i % s;
-    const y0 = Math.floor(i / s);
+    const x0 = m.xOf(i);
+    const y0 = m.yOf(i);
     if (v.state !== 'move' || v.pi >= v.path.length - 1) {
       const prev = v.pi > 0 ? v.path[v.pi - 1] : i;
-      const dx = Math.sign(x0 - (prev % s));
-      const dy = Math.sign(y0 - Math.floor(prev / s));
+      const dx = Math.sign(x0 - m.xOf(prev));
+      const dy = Math.sign(y0 - m.yOf(prev));
       return { x: x0, y: y0, dx: dx || (dy ? 0 : 1), dy };
     }
     const n = v.path[v.pi + 1];
-    const dx = (n % s) - x0;
-    const dy = Math.floor(n / s) - y0;
+    const dx = m.xOf(n) - x0;
+    const dy = m.yOf(n) - y0;
     return { x: x0 + dx * v.t, y: y0 + dy * v.t, dx, dy };
   }
 
-  /** Rail: the polyline from head to tail (tile coordinates). While moving it includes an interpolated point ahead of the head */
-  trainPoints(v: Vehicle): [number, number][] {
-    const s = this.t.map.size;
-    const pts: [number, number][] = [];
+  /**
+   * Rail: the polyline from head to tail (tile coordinates, and whether that point is in the subway: a train may be half way through a portal).
+   * While moving it includes an interpolated point ahead of the head
+   */
+  trainPoints(v: Vehicle): [number, number, boolean][] {
+    const m = this.t.map;
+    const pts: [number, number, boolean][] = [];
     if (v.state === 'move' && v.pi < v.path.length - 1 && v.trail.length) {
       const h = v.trail[0];
       const n = v.path[v.pi + 1];
-      const hx = h % s;
-      const hy = Math.floor(h / s);
-      pts.push([hx + ((n % s) - hx) * v.t, hy + (Math.floor(n / s) - hy) * v.t]);
+      const hx = m.xOf(h);
+      const hy = m.yOf(h);
+      pts.push([hx + (m.xOf(n) - hx) * v.t, hy + (m.yOf(n) - hy) * v.t, m.isUnderNode(v.t < 0.5 ? h : n)]);
     }
-    for (const t of v.trail) pts.push([t % s, Math.floor(t / s)]);
+    for (const t of v.trail) pts.push([m.xOf(t), m.yOf(t), m.isUnderNode(t)]);
     return pts;
   }
 

@@ -11,7 +11,7 @@ import { airportTileOk, canPlaceAirport } from '../../shared/world/airports';
 import { AIR_COLORS_HEX } from '../render/airColors';
 import { type AirportAxis, type AirportSize, buildLayout } from '../../shared/world/airportLayout';
 import { planSpan } from '../../shared/world/spans';
-import { canLaySubway, subwayLine } from '../../shared/world/subway';
+import { canDigAt, subwayLine } from '../../shared/world/subway';
 import { DEPTH_COLORS } from '../render/undergroundView';
 import type { StationPlan } from '../../shared/world/stations';
 import { FACILITY_TYPES, NEW_FACILITY_TYPES, type FacilityPlan, type FacilityType, type NewFacilityType } from '../../shared/world/facilities';
@@ -114,8 +114,6 @@ export class ToolController {
   canBuild: () => boolean = () => true;
   /** Checking the placement area of the station tool (set by main) */
   stationPlanner: ((x: number, y: number) => StationPlan) | null = null;
-  /** Whether a station, depot or signal stands on the surface rail of a tile (set by main; used by the subway preview) */
-  occupied: ((i: number) => boolean) | null = null;
   /** The chosen airport size and direction, and where its top-left tile is for a click at (x,y) (the airport is centred on the click) */
   airportSel: { sel: { size: AirportSize; axis: AirportAxis; design: number }; origin: (x: number, y: number) => { x: number; y: number } } | null = null;
   /** Checking the placement area of large facilities (set by main) */
@@ -192,7 +190,6 @@ export class ToolController {
     if (this.remoteBuild) return this.remoteBuild(this.tool as DragTool, a, b);
     applyBuild(this.map, this.tool as DragTool, a, b, {
       z: this.subwayZ,
-      occupied: this.occupied ?? undefined,
       afford: (c) => this.afford(c),
       pay: (c) => this.pay(c),
       msg: (m) => this.onMessage?.(m),
@@ -284,7 +281,7 @@ export class ToolController {
       const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
       const wx = (t.x - t.y) * 32;
       const wy = (t.x + t.y) * 16 - lvl * LEVEL_PX;
-      const ok = this.map.inBounds(t.x, t.y) && (del || (!!line && canLaySubway(this.map, line, i, this.occupied ?? undefined)));
+      const ok = this.map.inBounds(t.x, t.y) && (del || canDigAt(this.map, t.x, t.y));
       const depth = line?.[i]?.depth ?? this.subwayZ[0];
       const color = del ? 0xff8844 : !this.start ? DEPTH_COLORS[depth - 1] : line && ok ? DEPTH_COLORS[depth - 1] : 0xff4455;
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])

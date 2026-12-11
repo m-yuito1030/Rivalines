@@ -26,17 +26,16 @@ export function ensureStop(cmd: Extract<Cmd, { t: 'ensureStop' }>, ctx: CommandC
   const tr = ctx.tr;
   const { t, co, who } = ctx;
   if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y) || !['road', 'rail', 'air'].includes(cmd.kind)) return fail(tr('不正な操作です'));
-  {
-    const ex = t.stopAtTile(cmd.x, cmd.y, cmd.kind);
-    if (ex && !t.mayUse(ex, who)) return fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと使えません', { name: ex.name }));
-  }
-  if (t.stopAtTile(cmd.x, cmd.y, cmd.kind)) {
-    const st = t.addStop(cmd.x, cmd.y, cmd.kind);
-    return st ? { ok: true, id: st.id } : fail(tr('停留所を置けません'));
-  }
+  if (!ctx.map.inBounds(cmd.x, cmd.y)) return fail(tr('マップの外です'));
+  const under = typeof cmd.under === 'boolean' ? cmd.under : undefined;
+  // The station on the side the player is looking at, or else the one on the other side
+  const ex = t.stopAtTile(cmd.x, cmd.y, cmd.kind, under) ?? t.stopAtTile(cmd.x, cmd.y, cmd.kind);
+  if (ex) return t.mayUse(ex, who) ? { ok: true, id: ex.id } : fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと使えません', { name: ex.name }));
+  // A new one goes on that side if there is track there
+  const side = under !== undefined && ctx.map.railAt(ctx.map.node(ctx.map.idx(cmd.x, cmd.y), under)) ? under : undefined;
   const cost = cmd.kind === 'rail' ? PRICES.stationBase + PRICES.stationTile : PRICES.stop;
   if (!co.afford(cost)) return fail(tr('資金が足りません(新しい停留所 {cost})', { cost: yen(cost) }));
-  const st = t.addStop(cmd.x, cmd.y, cmd.kind);
+  const st = t.addStop(cmd.x, cmd.y, cmd.kind, side);
   if (!st) return fail(stopWhy(ctx, cmd.x, cmd.y, cmd.kind));
   co.spend('build', cost);
   return { ok: true, id: st.id, msg: tr('{name}を置きました({cost})', { name: st.name, cost: yen(cost) }) };
@@ -92,16 +91,16 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     };
   }
   if (tool === 'substation') {
-    // An underground station: one tile on a straight subway track (there is no surface rail on the tile)
+    // An underground station: one tile on a straight subway track
     if (!map.inBounds(x, y)) return fail(tr('マップの外です'));
     const i = map.idx(x, y);
-    if (!(map.subway.get(i) & 0x80) || map.rail.get(i)) return fail(tr('地下鉄の駅は、地下鉄の線路の上に置きます。先に「🚇 地下鉄」の「線路を引く」で線路を引いてください'));
-    const r = map.railAt(i);
+    if (!(map.subway.get(i) & 0x80)) return fail(tr('地下鉄の駅は、地下鉄の線路の上に置きます。先に「🚇 地下鉄」の「線路を引く」で線路を引いてください'));
+    const r = map.railAt(map.node(i, true));
     if ((r & 0xf0) !== 0 || ((r & 15) !== 5 && (r & 15) !== 10)) return fail(tr('駅は、まっすぐな線路の上に置きます(曲がり角・分かれ道・斜めの所には置けません)'));
-    const had = !!t.stopAtTile(x, y, 'rail');
+    const had = !!t.stopAtTile(x, y, 'rail', true);
     const cost = PRICES.stationBase + PRICES.stationTile;
     if (!had && !co.afford(cost)) return fail(tr('資金が足りません(駅 {cost})', { cost: yen(cost) }));
-    const st = t.addStop(x, y, 'rail');
+    const st = t.addStop(x, y, 'rail', true);
     if (!st) return fail(tr('停留所を置けません'));
     if (!had) co.spend('build', cost);
     return {
@@ -154,7 +153,7 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     return { ok: true, msg: tr('{name}を建設しました({cost})。{desc}', { name: f.name, cost: yen(cost), desc: spec.desc }) };
   }
   if (tool === 'depot') {
-    const r = t.addDepot(x, y, cmd.kind);
+    const r = t.addDepot(x, y, cmd.kind, typeof cmd.under === 'boolean' ? cmd.under : undefined);
     if (!r.depot) return fail(tr('車両基地を置けません: {reason}', { reason: tr(r.reason ?? '') }));
     const cost = r.depot.kind === 'road' ? PRICES.depotRoad : r.depot.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir;
     if (!co.spend('build', cost)) {
@@ -165,15 +164,17 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
   }
   if (tool === 'waypoint') {
     if (!co.afford(PRICES.waypoint)) return fail(tr('資金が足りません'));
-    const w = t.addWaypoint(x, y);
+    const w = t.addWaypoint(x, y, typeof cmd.under === 'boolean' ? cmd.under : undefined);
     if (!w) return fail(tr('経由点は直線の線路(駅・他の経由点以外)にだけ置けます'));
     co.spend('build', PRICES.waypoint);
     return { ok: true, id: w.id, msg: tr('{name}を設置しました。路線作成中にクリックすると経路に追加できます', { name: w.name }) };
   }
   if (tool === 'signal') {
-    const before = t.signalMask(map.idx(x, y));
+    if (!map.inBounds(x, y)) return fail(tr('マップの外です'));
+    const below = t.railLayer(map.idx(x, y), typeof cmd.under === 'boolean' ? cmd.under : undefined);
+    const before = t.signalMask(map.node(map.idx(x, y), below));
     if (before === 0 && !co.afford(PRICES.signal)) return fail(tr('資金が足りません(信号 {PRICES})', { PRICES: yen(PRICES.signal) }));
-    const mk = t.cycleSignal(x, y);
+    const mk = t.cycleSignal(x, y, below);
     if (mk === null) return fail(tr('信号は直線の線路(駅・橋以外)にだけ置けます'));
     if (before === 0) co.spend('build', PRICES.signal);
     const names = [tr('北向き'), tr('東向き'), tr('南向き'), tr('西向き'), tr('北東向き'), tr('南東向き'), tr('南西向き'), tr('北西向き')];

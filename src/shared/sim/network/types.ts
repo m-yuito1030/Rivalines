@@ -10,7 +10,10 @@ export interface Stop {
   id: number;
   name: string;
   kind: Mode;
+  /** Tile index */
   idx: number;
+  /** Rail: it is in the subway, not on the surface (a tile can have one of each) */
+  under?: boolean;
   x: number;
   y: number;
   /** Total number of people waiting */
@@ -124,7 +127,8 @@ export interface Vehicle {
   modelId: string;
   mode: Mode;
   order: number; // the order it is at / heading to
-  path: Uint32Array;
+  /** Tile indexes (road, air) or rail nodes (rail: see GameMap.node) */
+  path: Float64Array;
   pi: number; // current position along path
   t: number; // progress from pi to pi+1, 0..1
   state: VehicleState;
@@ -136,7 +140,7 @@ export interface Vehicle {
   cargo: Map<number, number>;
   cap: number;
   speed: number;
-  /** Rail: the tiles from head to tail, and the number of tiles needed */
+  /** Rail: the nodes from head to tail, and the number of tiles needed */
   trail: number[];
   len: number;
   /** Air: the leg being flown */
@@ -174,6 +178,8 @@ export interface Depot {
   id: number;
   kind: Mode;
   idx: number;
+  /** Rail: it is in the subway, not on the surface */
+  under?: boolean;
   x: number;
   y: number;
   name: string;
@@ -202,6 +208,8 @@ export interface Departure {
 }
 
 export interface TransitSave {
+  /** 1 = rail positions are nodes (surface and subway apart). Absent in older saves */
+  layers?: number;
   nextId: number;
   delivered: number;
   transfers: number;
@@ -236,7 +244,7 @@ export interface MirrorState {
   fid?: number;
 }
 export interface MirrorSnap {
-  path: Uint32Array;
+  path: Float64Array;
   prev: MirrorState | null;
   cur: MirrorState;
   prevAt: number;
@@ -246,7 +254,7 @@ export const NET_LOG_MAX = 4000;
 export const PATH_MARGIN = 24;
 
 export interface PathEntry {
-  p: Uint32Array | null;
+  p: Float64Array | null;
   gen: number;
   /** Bounding rectangle of start, end, and path */
   bx0: number;
@@ -306,8 +314,9 @@ export const KIND_INDEX: Record<Mode, number> = { road: 0, rail: 1, air: 2 };
 export const KIND_NAME: Record<Mode, string> = { road: 'バス停', rail: '駅', air: '空港' };
 
 export function dirBetween(a: number, b: number, size: number): number {
+  // a and b may be rail nodes (see GameMap.node): only their tiles matter here
   const dx = (b % size) - (a % size);
-  const dy = Math.floor(b / size) - Math.floor(a / size);
+  const dy = (Math.floor(b / size) % size) - (Math.floor(a / size) % size);
   for (let d = 0; d < 8; d++) if (DX8[d] === dx && DY8[d] === dy) return d;
   return -1;
 }
