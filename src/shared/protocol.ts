@@ -58,6 +58,8 @@ export type Cmd =
       x: number;
       y: number;
       opts?: StationOptions;
+      /** For stations: the id of a nearby station of the company that the new platforms become part of (a station they touch is always joined) */
+      join?: number;
       /** For an underground station: the depth (1-4) used where no subway track exists yet */
       z?: number;
       /** For depots: which kind when the tile could be either (a street above a subway) */ kind?: Mode;

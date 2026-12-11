@@ -27,6 +27,8 @@ export interface Stop {
   townId: number;
   /** Rail: a multi-tile station (platform count, length, design). Absent for a simple one-tile station */
   station?: StationInfo;
+  /** Rail: further platform groups that belong to this station (built later, beside or near it) */
+  parts?: StationInfo[];
   /** Rail: a waypoint (no boarding; only for specifying the path) */
   waypoint?: boolean;
   /** Demand of large facilities in the catchment (total in population terms) and their facility IDs */

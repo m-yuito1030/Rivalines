@@ -49,7 +49,7 @@ export function designName(design: number): string {
   return `${ROOF_STYLES[roof]}・${palette.name}・${BUILDING_STYLES[building]}`;
 }
 export const MAX_PLATFORM_LEN = 15;
-export const MAX_TRACKS = 4;
+export const MAX_TRACKS = 20;
 
 /** The shape of a station (a group of platforms). design is 0..99 (above). Axis axis: 0 = north-south (long in +y) 1 = east-west (long in +x) */
 export interface StationInfo {
@@ -73,9 +73,43 @@ export interface StationOptions {
   design: number;
 }
 
+/** A station with several platform groups: the main one (`station`) and the ones added to it later (`parts`) */
+export interface HasStation {
+  station?: StationInfo;
+  parts?: StationInfo[];
+}
+/** Every platform group of a station (empty for a one-tile station) */
+export const stationParts = (s: HasStation): StationInfo[] => (s.station ? [s.station, ...(s.parts ?? [])] : []);
+/** Number of platform tracks of a station, counting all its groups */
+export const stationTrackCount = (s: HasStation): number => stationParts(s).reduce((a, p) => a + p.tracks, 0);
+/** Number of platform tiles of a station, counting all its groups */
+export const stationTileCount = (s: HasStation): number => stationParts(s).reduce((a, p) => a + p.tracks * p.len, 0);
+
+/** The tiles a platform group covers, as a rectangle (inclusive corners) */
+export function stationRect(s: StationInfo): { x0: number; y0: number; x1: number; y1: number } {
+  return { x0: s.x0, y0: s.y0, x1: s.x0 + (s.axis === 1 ? s.len : s.tracks) - 1, y1: s.y0 + (s.axis === 1 ? s.tracks : s.len) - 1 };
+}
+
+/** How many empty tiles lie between two platform groups (0: they touch, edge to edge or at a corner) */
+export function stationGap(a: StationInfo, b: StationInfo): number {
+  const p = stationRect(a);
+  const q = stationRect(b);
+  const dx = Math.max(0, q.x0 - p.x1 - 1, p.x0 - q.x1 - 1);
+  const dy = Math.max(0, q.y0 - p.y1 - 1, p.y0 - q.y1 - 1);
+  return Math.max(dx, dy);
+}
+
+/** A new platform group this close (in empty tiles) to a station can be made part of it */
+export const JOIN_RANGE = 4;
+
 /** Tile coordinates of the i-th tile of track t */
 export function stationTile(s: StationInfo, t: number, i: number): [number, number] {
   return s.axis === 1 ? [s.x0 + i, s.y0 + t] : [s.x0 + t, s.y0 + i];
+}
+
+/** Every tile of a station, all its groups */
+export function allStationTiles(s: HasStation): [number, number][] {
+  return stationParts(s).flatMap(stationTiles);
 }
 
 export function stationTiles(s: StationInfo): [number, number][] {

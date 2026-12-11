@@ -146,7 +146,6 @@ body.debug #stats { display: block; }
 #stationOpts select, #stationOpts input { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 #stationOpts input[type=range] { flex: 1; }
 #stationOpts small { color: var(--muted); }
-@media (pointer: coarse), (max-width: 820px) { #stationOpts, #centerOpts { top: auto; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); width: auto; font-size: 13px; } }
 #stationOpts .row { display: flex; gap: 4px; align-items: center; }
 #stationOpts select#optDesign { max-width: 150px; }
 #stationOpts button { cursor: pointer; }
@@ -414,6 +413,28 @@ body.debug #stats { display: block; }
 
 
 @media (max-width: 700px) { #ugBtn { bottom: 186px; right: 6px; } }
+/* On a phone, the tool-option windows (station, facility, airport, demolish, signal, subway depth) become a sheet rising from the toolbar instead of a corner box, capped in height so part of the map stays visible and tappable above them (the window scrolls if its content is taller) */
+@media (pointer: coarse), (max-width: 820px) {
+  #stationOpts, #centerOpts, #facilityOpts, #bulldozeOpts, #signalOpts, #subwayOpts, #airportOpts {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 46vh;
+    overflow-y: auto;
+    font-size: 13px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140, 180, 230, 0.7) transparent;
+  }
+  #stationOpts::-webkit-scrollbar, #centerOpts::-webkit-scrollbar, #facilityOpts::-webkit-scrollbar, #bulldozeOpts::-webkit-scrollbar, #signalOpts::-webkit-scrollbar, #subwayOpts::-webkit-scrollbar, #airportOpts::-webkit-scrollbar {
+    width: 6px;
+  }
+  #stationOpts::-webkit-scrollbar-thumb, #centerOpts::-webkit-scrollbar-thumb, #facilityOpts::-webkit-scrollbar-thumb, #bulldozeOpts::-webkit-scrollbar-thumb, #signalOpts::-webkit-scrollbar-thumb, #subwayOpts::-webkit-scrollbar-thumb, #airportOpts::-webkit-scrollbar-thumb {
+    background: rgba(140, 180, 230, 0.7);
+    border-radius: 3px;
+  }
+}
 /* The close button of the full-screen windows: a small square ✕ (the same look as the other close buttons) */
 #fin-modal h2 .xbtn, #rank-modal h2 .xbtn, #list-modal h2 .xbtn, #dia-modal h2 .xbtn, #analysis-modal h2 .xbtn, #sale-modal h2 .xbtn, #consult-modal h2 .xbtn, #auction-modal h2 .xbtn, #stats-modal h2 .xbtn { width: 28px; height: 28px; padding: 0; line-height: 1; font-size: 14px; flex: none; cursor: pointer; }
 @media (pointer: coarse), (max-width: 820px) { #fin-modal h2 .xbtn, #rank-modal h2 .xbtn, #list-modal h2 .xbtn, #dia-modal h2 .xbtn, #analysis-modal h2 .xbtn, #sale-modal h2 .xbtn, #consult-modal h2 .xbtn, #auction-modal h2 .xbtn, #stats-modal h2 .xbtn { width: 36px; height: 36px; } }

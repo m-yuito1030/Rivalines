@@ -321,7 +321,7 @@ describe('セキュリティ: 駅の大きさ', () => {
     const sim = world();
     const cash = sim.playerCompany(1).cash;
     const good = { axis: 1, len: 4, tracks: 1, design: 0 };
-    for (const bad of [{ len: -1_000_000 }, { len: 0 }, { len: 16 }, { len: 'x' }, { len: 2.5 }, { tracks: -1 }, { tracks: 5 }, { axis: 7 }])
+    for (const bad of [{ len: -1_000_000 }, { len: 0 }, { len: 16 }, { len: 'x' }, { len: 2.5 }, { tracks: -1 }, { tracks: 21 }, { axis: 7 }])
       for (const tool of ['station', 'substation'] as const) {
         const r = execute(sim, 1, { t: 'place', tool, x: 20, y: 20, opts: { ...good, ...bad } as never });
         expect(r.ok, `${tool} ${JSON.stringify(bad)}`).toBe(false);

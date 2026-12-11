@@ -176,8 +176,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     } else if (tool === 'center' || tool === 'subcenter') centerPicker.choose(tile);
     else if (tool === 'depot' && !map.road.get(map.idx(tile.x, tile.y)) && map.rail.get(map.idx(tile.x, tile.y)))
       toast.show(tr('電車の車庫は、「鉄道」の「車両センター」で建てます'));
-    else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
-    else if (tool === 'substation') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth });
+    else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, join: joinChoice(tile.x, tile.y, false) });
+    else if (tool === 'substation')
+      void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth, join: joinChoice(tile.x, tile.y, true) });
     else if (tool !== 'route' && tool !== 'pan')
       void run({
         t: 'place',
@@ -213,13 +214,42 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       if (r.ok) setTool('pan');
     });
   tools.centerTool = centerPicker;
-  tools.stationPlanner = (x, y) =>
-    stationPicker.isUnder
+  /** The nearest station of the company that a new station at (x,y) could be part of, and how close it is */
+  const nearStation = (x: number, y: number, under: boolean) => {
+    const plan = under
       ? transit.planUnder(x, y, stationPicker.opts, stationPicker.depth)
-      : stationPicker.plan(map, x, y, (i) => {
-          const [sx, sy] = [map.xOf(i), map.yOf(i)];
-          return !!(transit.stopAtTile(sx, sy, 'road') || transit.stopAtTile(sx, sy, 'rail', false) || transit.stopAtTile(sx, sy, 'air'));
-        });
+      : stationPicker.plan(
+          map,
+          x,
+          y,
+          (i) =>
+            !!(
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'road') ||
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'rail', false) ||
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'air')
+            ),
+        );
+    return { plan, near: plan.ok ? transit.nearStations(plan.info, under, net.id)[0] : undefined };
+  };
+  /** The station the player wants the new platforms to join: only one that does not touch (a touching one is joined anyway) */
+  const joinChoice = (x: number, y: number, under: boolean): number | undefined => {
+    const n = nearStation(x, y, under).near;
+    return stationPicker.joinNear && n && n.gap > 0 ? n.stop.id : undefined;
+  };
+  tools.stationPlanner = (x, y) => {
+    const under = stationPicker.isUnder;
+    const { plan, near } = nearStation(x, y, under);
+    stationPicker.setNote(
+      !near
+        ? ''
+        : near.gap === 0
+          ? tr('「{name}」に隣り合うので、増築(同じ駅)になります', { name: near.stop.name })
+          : stationPicker.joinNear
+            ? tr('近くの「{name}」(あと{gap}マス)の一部になります', { name: near.stop.name, gap: near.gap })
+            : tr('近くに「{name}」がありますが、新しい駅になります', { name: near.stop.name }),
+    );
+    return plan;
+  };
   const underground = new UndergroundView(map, chunks.container);
   let manualUnderground = false;
   let subwayToolOn = false;

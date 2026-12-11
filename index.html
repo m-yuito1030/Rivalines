@@ -207,13 +207,17 @@
       </div>
       <div id="stationOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.stationOpts.t1.title">✕</button>
         <b data-i18n="ui.stationOpts.t2">🚉 駅の設置</b>
-        <label><span data-i18n="ui.stationOpts.t3">番線数</span> <select id="optTracks"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label><span data-i18n="ui.stationOpts.t3">番線数</span> <select id="optTracks"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
         <label><span data-i18n="ui.stationOpts.t4">ホームの長さ</span> <input id="optLen" type="range" min="1" max="15" value="4"><span id="optLenVal">4</span><span data-i18n="ui.stationOpts.t5">タイル</span></label>
         <label><span data-i18n="ui.stationOpts.t6">デザイン</span> <span class="row"><select id="optDesign"></select><button id="optRand" type="button" title="ランダム" data-i18n-title="ui.optRand.title">🎲</button></span></label>
         <canvas id="stPreview" width="220" height="150"></canvas>
         <small id="optDesignInfo"></small>
         <label id="optDepthRow" hidden><span data-i18n="ui.stationOpts.depth">深さ</span> <select id="optStDepth"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
         <label><span data-i18n="ui.stationOpts.t7">向き</span> <select id="optAxis"><option value="1" selected data-i18n="ui.optAxis.t1">東西</option><option value="0" data-i18n="ui.optAxis.t2">南北</option></select></label>
+        <div class="join"><span data-i18n="ui.stationOpts.near">近くに自社の駅があるとき</span>
+          <label><input type="radio" name="stJoin" value="new" checked> <span data-i18n="ui.stationOpts.nearNew">新しい駅にする</span></label>
+          <label><input type="radio" name="stJoin" value="near"> <span data-i18n="ui.stationOpts.nearJoin">近くの駅の一部にする</span></label>
+          <small id="stJoinNote"></small></div>
         <small data-i18n="ui.stationOpts.t8">クリックした位置を左上として設置します。範囲内には線路が自動で敷かれます。駅の外側の線路は、別途接続してください。</small>
       </div>
       <div id="info" hidden></div>

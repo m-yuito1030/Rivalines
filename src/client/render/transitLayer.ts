@@ -7,7 +7,7 @@ import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { CONN, DX8, DY8 } from '../../shared/world/directions';
-import { designParts, isKitDesign, stationTiles } from '../../shared/world/stations';
+import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
 import type { View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
@@ -75,7 +75,7 @@ export class TransitLayer {
     const m = this.map;
     const free = ([x, y]: [number, number]) => !m.rail.get(m.idx(x, y));
     if (free([s.x, s.y])) return [s.x, s.y];
-    return (s.station ? stationTiles(s.station).find(free) : undefined) ?? null;
+    return (s.station ? allStationTiles(s).find(free) : undefined) ?? null;
   }
 
   /** For each stop, the number of people currently drawn (they increase and decrease smoothly to follow the waiting count) */
@@ -364,8 +364,15 @@ export class TransitLayer {
    * Design (0..99) = 5 roofs x 5 color schemes x 4 station buildings (designParts in world/stations.ts)
    */
   private drawStation(s: import('../../shared/sim/network/transit').Stop, lvl: number, selected: boolean): void {
+    const parts = stationParts(s);
+    if (!parts.length) return this.drawStationPart(s, undefined, lvl, selected, true);
+    // Each platform group is drawn on its own; the people waiting are drawn in the main one only
+    parts.forEach((p, i) => this.drawStationPart(s, p, i === 0 ? lvl : this.map.surfaceLevel(p.x0, p.y0), selected, i === 0));
+  }
+
+  private drawStationPart(s: import('../../shared/sim/network/transit').Stop, part: StationInfo | undefined, lvl: number, selected: boolean, crowd: boolean): void {
     const m = this.map;
-    let info = s.station;
+    let info = part;
     if (!info) {
       const alongX = !!(m.railAt(this.transit.nodeOf(s)) & (CONN(1) | CONN(3)));
       info = { axis: alongX ? 1 : 0, len: 1, tracks: 1, design: 6, x0: s.x, y0: s.y };
@@ -396,7 +403,7 @@ export class TransitLayer {
       }
     }
     // People waiting on the platform: increase and decrease with the waiting count (scattered along the length by the golden ratio)
-    if (this.shownDt >= 0 && s.waiting >= 0) {
+    if (crowd && this.shownDt >= 0 && s.waiting >= 0) {
       const n = this.crowdShown(s, this.crowdTarget(s, Math.max(6, len * (tracks + 1) * 3), 6), this.shownDt);
       for (let i = 0; i < n; i++) {
         const w = i % (tracks + 1);

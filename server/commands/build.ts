@@ -89,7 +89,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         for (const kind of ['road', 'rail', 'air'] as const) {
           if (under && kind !== 'rail') continue; // underground: only the (rail) stations, never the bus stop on the street above
           const s = t.stopAtTile(x, y, kind, layer);
-          if (s && !s.waypoint && (!s.owner || s.owner === who)) (t.removeStop(s.id), count.stop++, (hit = true));
+          if (s && !s.waypoint && (!s.owner || s.owner === who)) (s.station ? t.removeStationAt(s, x, y) : t.removeStop(s.id), count.stop++, (hit = true));
         }
       }
       if (!under && k.waypoint) {

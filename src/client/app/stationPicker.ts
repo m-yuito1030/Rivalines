@@ -7,6 +7,8 @@ import { drawStationPreview, loadStationSprites } from '../render/stationSprites
 /** Inputs for the station placement options (platform tracks, platform length, design, orientation) */
 export class StationPicker {
   readonly opts: StationOptions = { axis: 1, len: 4, tracks: 1, design: STATION_KIT_BASE + 12 };
+  /** What to do when a new station is near one of the company's own (not touching it: a touching one is always extended): false = a new station */
+  joinNear = false;
   /** Depth (1-4) of an underground station, used where no subway track exists yet */
   depth = 1;
   private under = false;
@@ -56,6 +58,7 @@ export class StationPicker {
       preview();
     });
     bindOpt('optStDepth', (v) => (this.depth = v));
+    document.querySelectorAll<HTMLInputElement>('input[name=stJoin]').forEach((r) => r.addEventListener('change', () => r.checked && (this.joinNear = r.value === 'near')));
     bindOpt('optAxis', (v) => ((opts.axis = v as 0 | 1), preview()));
     // When the language changes, rebuild the list of design names and the description
     onLangChange(() => {
@@ -76,6 +79,12 @@ export class StationPicker {
   /** Whether the panel is in underground mode */
   get isUnder(): boolean {
     return this.under;
+  }
+
+  /** The line under the choice: what would happen at the pointer (empty: nothing is near) */
+  setNote(text: string): void {
+    const el = $('stJoinNote');
+    if (el.textContent !== text) el.textContent = text;
   }
 
   /** Whether it can be placed at (x,y) (for the preview) */

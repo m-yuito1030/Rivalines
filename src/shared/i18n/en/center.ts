@@ -58,4 +58,13 @@ export const EN_CENTER: Catalog = {
   'ja:番線がいっぱいです。番線を増やすか、電車を路線に出してください': 'All tracks are full. Add a track or send a train out.',
   'ja:{n}両': '{n} cars',
   'ja:{name}を購入し、番線に入れました({price})': 'Bought {name} and parked it on a track ({price})',
+  'ui.stationOpts.near': 'When one of your stations is near',
+  'ui.stationOpts.nearNew': 'Make a new station',
+  'ui.stationOpts.nearJoin': 'Make it part of that station',
+  'ja:「{name}」に隣り合うので、増築(同じ駅)になります': 'It touches "{name}", so it extends that station.',
+  'ja:近くの「{name}」(あと{gap}マス)の一部になります': 'It becomes part of the nearby "{name}" ({gap} tiles away).',
+  'ja:近くに「{name}」がありますが、新しい駅になります': '"{name}" is near, but this will be a new station.',
+  'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'A station made of {n} groups of platforms (extended).',
+  'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
+    'Extended {name} ({tracks} tracks, platform length {len}, {cost}). Its catchment was counted again.',
 };

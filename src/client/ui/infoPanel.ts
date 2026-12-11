@@ -8,7 +8,7 @@ import { AD_COOLDOWN_DAYS, AD_TYPES, type AdKind, VISITOR_TYPES, adActive, adAva
 import { DAY_TICKS, type Depot, type Route, type Stop, type Transit, todOf, trainLen } from '../../shared/sim/network/transit';
 import { CENTER_MAX_TRACKS, trackCost } from '../../shared/world/vehicleCenter';
 import type { GameMap } from '../../shared/world/gameMap';
-import { designName } from '../../shared/world/stations';
+import { designName, stationParts, stationTrackCount } from '../../shared/world/stations';
 import { type Company, facilityValue, vehiclePrice, yen } from '../../shared/sim/economy/economy';
 import { DESIGN_COUNT, FACILITY_SPECS, facilityAt, facilityBuildCost, facilityUpkeep, redesignCost, redesignRule } from '../../shared/world/facilities';
 import { LISTING_DAYS, askingPrice, isForSale, listingLeft } from '../../shared/sim/facility/listings';
@@ -339,7 +339,8 @@ export class InfoPanel {
     const tt = t.timetable(id, tick);
     let h = `<div class="ih"><b>${MODE_ICON[s.kind]} <input data-rename="stop" data-id="${id}" type="text" maxlength="24" value="${esc(s.name)}" style="width:9em"> <small>ID:${id}</small></b><span><button data-focus data-x="${s.x}" data-y="${s.y}" title="${tr('この場所へ移動')}">⌖</button><button data-close>✕</button></span></div>`;
     if (s.station)
-      h += `<div class="im">${tr('{tracks}番線 ・ ホーム長{len}タイル ・ {design}', { tracks: s.station.tracks, len: s.station.len, design: designName(s.station.design) })}</div>`;
+      h += `<div class="im">${tr('{tracks}番線 ・ ホーム長{len}タイル ・ {design}', { tracks: stationTrackCount(s), len: s.station.len, design: designName(s.station.design) })}</div>`;
+    if (s.parts?.length) h += `<div class="im muted">${tr('{n}か所のホームの集まりでできている駅です(増築した駅)', { n: stationParts(s).length })}</div>`;
     h += `<div class="im">${tr('{tr}集客圏人口 {s} ・ 待ち', { tr: town ? esc(town.name) + tr(' ・ ') : '', s: Math.floor(s.pop) })} <b>${Math.floor(s.waiting)}</b>${tr('人')}</div>`;
     if (dests.length) h += `<div class="im">${tr('行き先別:')} ${dests.map(([d, n]) => `${esc(this.transit.stops.get(d)?.name ?? '?')} ${Math.floor(n)}`).join(' / ')}</div>`;
     h += `<div class="ib"><div class="ibt">${tr('発車案内')}</div>`;
