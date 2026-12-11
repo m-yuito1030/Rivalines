@@ -6,6 +6,8 @@ import { JA } from '../src/shared/i18n/ja';
 import { EN } from '../src/shared/i18n/en';
 import { DE } from '../src/shared/i18n/de';
 import { FR } from '../src/shared/i18n/fr';
+import { ES } from '../src/shared/i18n/es';
+import { PT } from '../src/shared/i18n/pt';
 
 const ROOT = join(__dirname, '..');
 const walk = (dir: string): string[] =>
@@ -18,12 +20,14 @@ describe('言語の決め方', () => {
   it('本人が選んだ言語が最優先。なければブラウザの言語の順。どれにも当てはまらなければ英語', () => {
     expect(detectLang('en', ['ja-JP'])).toBe('en');
     expect(detectLang(null, ['ja-JP', 'en-US'])).toBe('ja');
-    expect(detectLang(null, ['es-ES', 'en-GB', 'ja'])).toBe('en'); // 対応していない言語は飛ばして、次の言語を見る
+    expect(detectLang(null, ['it-IT', 'en-GB', 'ja'])).toBe('en'); // 対応していない言語は飛ばして、次の言語を見る
     expect(detectLang(null, ['de-DE', 'en'])).toBe('de');
     expect(detectLang(null, ['fr-CA'])).toBe('fr');
-    expect(detectLang(null, ['it', 'es'])).toBe(DEFAULT_LANG);
+    expect(detectLang(null, ['es-MX', 'de'])).toBe('es');
+    expect(detectLang(null, ['pt-BR', 'fr'])).toBe('pt');
+    expect(detectLang(null, ['it', 'nl'])).toBe(DEFAULT_LANG);
     expect(detectLang(undefined, ['ja_JP'])).toBe('ja');
-    expect(detectLang(null, ['es-ES', 'it'])).toBe(DEFAULT_LANG);
+    expect(detectLang(null, ['it-IT', 'nl'])).toBe(DEFAULT_LANG);
     expect(detectLang('xx', [])).toBe(DEFAULT_LANG);
     expect(detectLang('', [])).toBe(DEFAULT_LANG);
   });
@@ -117,11 +121,13 @@ describe('サーバーの返事は、接続した言語で返る', () => {
   });
 });
 
-describe('ドイツ語・フランス語', () => {
+describe('ドイツ語・フランス語・スペイン語・ポルトガル語', () => {
   const names = (s: string) => (s.match(/\{(\w+)\}/g) ?? []).sort().join(',');
   for (const [label, cat, code] of [
     ['ドイツ語', DE, 'de'],
     ['フランス語', FR, 'fr'],
+    ['スペイン語', ES, 'es'],
+    ['ポルトガル語', PT, 'pt'],
   ] as const) {
     it(`${label}: 英語を継承し、訳がない文は英語→日本語で補う。日付の書き方が違う`, () => {
       const l = LOCALES[code];
