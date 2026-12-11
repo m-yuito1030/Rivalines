@@ -197,3 +197,11 @@ body #music .mu-title { color: var(--head); }
 
 /* The sign-in window fits narrow phones, border and padding included */
 body #startForm, body #resuming { box-sizing: border-box; max-width: calc(100vw - 16px); }
+
+/* Subway tool window: just the depth, so the map stays free to draw on (phones especially). The how-to is folded away */
+body #subwayOpts .subz { display: flex; flex-direction: row; gap: 10px; }
+body #subwayOpts .subz label { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+body #subwayOpts .subhelp summary { cursor: pointer; padding: 4px 0; }
+body #subwayOpts .subhelp[open] { max-height: 40vh; overflow-y: auto; }
+body #subwayOpts .subhelp > span { display: block; margin: 4px 0; }
+body #subwayOpts { width: max-content; max-width: min(250px, calc(100vw - 16px)); }

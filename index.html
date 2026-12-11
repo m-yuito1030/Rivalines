@@ -174,12 +174,11 @@
       </div>
       <div id="signalOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.signalOpts.t1.title">✕</button><span data-i18n="ui.signalOpts">🚦 信号の間隔</span> <input id="optSigInt" type="number" min="1" max="20" value="3" style="width:3.5em"> <span data-i18n="ui.signalOpts_2">タイル間隔(ドラッグした方向に一方向ずつ設置)</span></div>
       <div id="subwayOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.subwayOpts.t1.title">✕</button><span data-i18n="ui.subwayOpts">🚇 地下鉄の深さ</span>
-        <label><span data-i18n="ui.subwayOpts.start">始点</span> <select id="optSubZ0"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-        <label><span data-i18n="ui.subwayOpts.end">終点</span> <select id="optSubZ1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <span class="subz"><label><span data-i18n="ui.subwayOpts.start">始点</span> <select id="optSubZ0"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label> <label><span data-i18n="ui.subwayOpts.end">終点</span> <select id="optSubZ1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label></span>
+        <details class="subhelp"><summary data-i18n="ui.subwayHow">🚇 地下鉄のつくりかた</summary>
         <span data-i18n="ui.subwayOpts.note">深いほど費用が高くなります。1タイルで深さは1段まで変えられます。</span>
         <span class="sublegend"><span data-i18n="ui.subwayLegend">深さの色(浅い → 深い)</span> <i style="background:#5fd3ff">1</i><i style="background:#4aa3ff">2</i><i style="background:#8a7cff">3</i><i style="background:#c45cff">4</i></span>
-        <b data-i18n="ui.subwayHow">🚇 地下鉄のつくりかた</b>
-        <ol class="subhow"><li data-i18n="ui.subwayHow.t1">「線路を引く」で、深さを選んで、地面をドラッグ(斜めもOK)</li><li data-i18n="ui.subwayHow.t2">「駅」を、まっすぐな線路の上に2つ以上置く</li><li data-i18n="ui.subwayHow.t3">「車両基地」を、線路の上に1つ置く</li><li data-i18n="ui.subwayHow.t4">路線パネルの「＋🚆」で、駅を順にクリックして Enter</li><li data-i18n="ui.subwayHow.t5">「＋車両」で、車種「地下鉄」の電車を買う</li><li data-i18n="ui.subwayHow.t6">「出入口」は、地上の線路とつなぎたいときだけ</li></ol></div>
+        <ol class="subhow"><li data-i18n="ui.subwayHow.t1">「線路を引く」で、深さを選んで、地面をドラッグ(斜めもOK)</li><li data-i18n="ui.subwayHow.t2">「駅」を、まっすぐな線路の上に2つ以上置く</li><li data-i18n="ui.subwayHow.t3">「車両基地」を、線路の上に1つ置く</li><li data-i18n="ui.subwayHow.t4">路線パネルの「＋🚆」で、駅を順にクリックして Enter</li><li data-i18n="ui.subwayHow.t5">「＋車両」で、車種「地下鉄」の電車を買う</li><li data-i18n="ui.subwayHow.t6">「出入口」は、地上の線路とつなぎたいときだけ</li></ol></details></div>
       <div id="facilityOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.facilityOpts.t1.title">✕</button>
         <b id="facTitle">施設</b>
         <div class="row" id="facSizes"><button type="button" data-fsize="S" data-i18n="ui.facility.size.S">小</button><button type="button" data-fsize="M" data-i18n="ui.facility.size.M">中</button><button type="button" data-fsize="L" data-i18n="ui.facility.size.L">大</button></div>
@@ -210,7 +209,7 @@
       </div>
       <div id="info" hidden></div>
       <div id="routes"></div>
-      <button id="ugBtn" type="button" title="地上と地下を切り替えます(PageDown: 地下 / PageUp: 地上)。地下表示では、地上のものは消えて、地下の線路・駅・電車だけが見えます。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
+      <button id="ugBtn" type="button" title="地上と地下を切り替えます(PageDown: 地下 / PageUp: 地上)。地下表示では、地上がうっすら見えて、その上に地下の線路・駅・電車が表示されます。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
       <canvas id="minimap"></canvas>
       <div id="chat" hidden>
         <div class="ch-head"><span id="chatTitle">チャット</span><button type="button" id="chatClose" title="閉じる">✕</button></div>

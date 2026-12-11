@@ -173,7 +173,7 @@ export const ES_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Eliminar metro Arrastra para eliminar tus propias vías, estaciones y cocheras subterráneas en la zona. La superficie no se ve afectada.',
   'ui.ugBtn': '👁 Subsuelo',
   'ui.ugBtn.title':
-    'Cambia entre la superficie y el subsuelo (RePág: subsuelo / AvPág: superficie). En la vista subterránea, la superficie desaparece y solo ves las vías, estaciones y trenes subterráneos.',
+    'Cambia entre la superficie y el subsuelo (RePág: subsuelo / AvPág: superficie). En la vista subterránea, la superficie se ve tenuemente y encima aparecen las vías, estaciones y trenes subterráneos.',
   'ui.subwayLegend': 'Colores de profundidad (superficial → profundo)',
   'ui.subwayHow': '🚇 Cómo construir un metro',
   'ui.subwayHow.t1': 'Con «Tender vía», elige la profundidad y arrastra sobre el terreno (también funciona en diagonal)',

@@ -171,7 +171,7 @@ export const PT_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Remover metrô Arraste para remover seu próprio trilho, estações e garagens subterrâneas na área. A superfície permanece intacta.',
   'ui.ugBtn': '👁 Subsolo',
   'ui.ugBtn.title':
-    'Alternar entre a superfície e o subsolo (Page Down: subsolo / Page Up: superfície). Na visão do subsolo, a superfície desaparece e você vê apenas o trilho, as estações e os trens subterrâneos.',
+    'Alternar entre a superfície e o subsolo (Page Down: subsolo / Page Up: superfície). Na visão do subsolo, a superfície aparece bem fraca, com o trilho, as estações e os trens subterrâneos por cima.',
   'ui.subwayLegend': 'Cores de profundidade (raso → profundo)',
   'ui.subwayHow': '🚇 Como construir um metrô',
   'ui.subwayHow.t1': 'Com "Construir trilho", escolha a profundidade e arraste no terreno (diagonais também funcionam)',
