@@ -49,6 +49,8 @@
       logout: 'Log out',
       licenses: 'Licenses',
       watch: 'Watch the world being played (no account needed)',
+      liveBtn: 'Watch the live stream (Twitch)',
+      liveNote: 'Pressing this opens a Twitch player, and Twitch receives your connection details.',
       aboutTitle: 'What is Rivalines?',
       aboutP1:
         'Rivalines is a free multiplayer transit and city-building game that runs in your browser. Lay roads and railways, open bus, train and air routes, and watch towns grow around your stations — while other players do the same in the same world.',
@@ -109,6 +111,8 @@
       logout: 'Abmelden',
       licenses: 'Lizenzen',
       watch: 'Der laufenden Welt zuschauen (ohne Konto)',
+      liveBtn: 'Live-Stream ansehen (Twitch)',
+      liveNote: 'Beim Drücken öffnet sich ein Twitch-Player, und Twitch erhält deine Verbindungsdaten.',
       aboutTitle: 'Was ist Rivalines?',
       aboutP1:
         'Rivalines ist ein kostenloses Multiplayer-Spiel im Browser rund um Verkehr und Stadtbau. Verlege Straßen und Schienen, eröffne Bus-, Bahn- und Fluglinien und sieh zu, wie Städte um deine Bahnhöfe wachsen – während andere Spieler in derselben Welt dasselbe tun.',
@@ -170,6 +174,8 @@
       logout: 'Se déconnecter',
       licenses: 'Licences',
       watch: 'Regarder le monde en direct (sans compte)',
+      liveBtn: 'Voir le direct (Twitch)',
+      liveNote: 'Le bouton ouvre un lecteur Twitch, et Twitch reçoit vos informations de connexion.',
       aboutTitle: "Qu'est-ce que Rivalines ?",
       aboutP1:
         "Rivalines est un jeu multijoueur gratuit de transports et de construction de villes, qui se joue dans le navigateur. Posez routes et voies ferrées, ouvrez des lignes de bus, de train et d'avion, et regardez les villes grandir autour de vos gares — pendant que d'autres joueurs font de même dans le même monde.",
@@ -231,6 +237,8 @@
       logout: 'Cerrar sesión',
       licenses: 'Licencias',
       watch: 'Ver la partida en directo (sin necesidad de cuenta)',
+      liveBtn: 'Ver el directo (Twitch)',
+      liveNote: 'Al pulsarlo se abre un reproductor de Twitch, y Twitch recibe los datos de tu conexión.',
       aboutTitle: '¿Qué es Rivalines?',
       aboutP1:
         'Rivalines es un juego multijugador gratuito de transporte y construcción de ciudades que se juega en el navegador. Traza carreteras y vías, abre líneas de autobús, tren y avión, y observa cómo crecen las ciudades alrededor de tus estaciones, mientras otros jugadores hacen lo mismo en el mismo mundo.',
@@ -292,6 +300,8 @@
       logout: 'Sair',
       licenses: 'Licenças',
       watch: 'Assistir à partida em andamento (sem necessidade de conta)',
+      liveBtn: 'Ver a transmissão ao vivo (Twitch)',
+      liveNote: 'Ao tocar, abre-se um player da Twitch, e a Twitch recebe os dados da sua conexão.',
       aboutTitle: 'O que é o Rivalines?',
       aboutP1:
         'Rivalines é um jogo multijogador gratuito de transporte e construção de cidades, jogado no navegador. Trace ruas e trilhos, abra linhas de ônibus, trem e avião, e veja as cidades crescerem ao redor das suas estações, enquanto outros jogadores fazem o mesmo no mesmo mundo.',
@@ -353,6 +363,8 @@
       logout: 'ログアウト',
       licenses: 'ライセンス',
       watch: 'いまのプレイ画面を見る(登録なしで見られます)',
+      liveBtn: 'いまの配信を見る(Twitch)',
+      liveNote: '押すと Twitch の再生画面が開き、Twitch にも接続情報が送られます。',
       aboutTitle: 'Rivalines とは',
       aboutP1:
         'Rivalines は、ブラウザ上で手軽に遊べる、無料のマルチプレイ対応・交通経営シミュレーションゲームです。<br><br>道路や線路を敷設し、バス・鉄道・航空路線を運営しながら、自分だけの交通網を築き上げましょう。<br><br>あなたの路線が街を発展させ、駅や停留所の周辺には新たな建物や人々が集まっていきます。<br>同じワールドでは、ほかのプレイヤーもそれぞれの会社を経営し、独自の交通網を発展させています。',
@@ -439,6 +451,23 @@
   async function offerWatch() {
     const s = await status('live');
     $('watchRow').hidden = !(s && s.watch);
+  }
+
+  /** The Twitch player is loaded only after a click: before that, nothing is sent to Twitch */
+  function setupLive() {
+    const btn = $('liveBtn');
+    btn.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.className = 'live-frame';
+      f.src = `https://player.twitch.tv/?channel=Rivalines&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true`;
+      f.allow = 'autoplay; fullscreen';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'origin';
+      f.title = 'Rivalines live stream';
+      $('demoBox').replaceChildren(f);
+      $('liveNote').hidden = true;
+    });
+    $('liveNote').hidden = false;
   }
 
   function show() {
@@ -613,5 +642,6 @@
   }
   setInterval(() => !$('choose').hidden && refresh(), 15000);
   applyDom();
+  setupLive();
   show();
 })();
