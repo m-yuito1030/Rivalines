@@ -32,6 +32,7 @@ services:
       MAX_ONLINE: "100" # max concurrent connections (there is no cap on the number of accounts)
       REGISTER_PER_HOUR: "300" # server-wide cap on new registrations per hour (against bots)
       ADMIN_KEY: "${ADMIN_KEY:-}"
+      USAGE_WEBHOOK_URL: "${USAGE_WEBHOOK_URL:-}" # Discord webhook for the usage totals (a secret; empty = not sent)
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
