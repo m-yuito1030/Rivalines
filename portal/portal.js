@@ -477,7 +477,7 @@
     btn.addEventListener('click', () => {
       const f = document.createElement('iframe');
       f.className = 'live-frame';
-      f.src = `https://player.twitch.tv/?channel=Rivalines&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true`;
+      f.src = `https://player.twitch.tv/?channel=rivalines_live&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true`;
       f.allow = 'autoplay; fullscreen';
       f.allowFullscreen = true;
       f.referrerPolicy = 'origin';
@@ -495,7 +495,7 @@
     if (box.firstChild) return;
     const f = document.createElement('iframe');
     f.className = 'live-frame';
-    f.src = `https://player.twitch.tv/?channel=Rivalines&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true`;
+    f.src = `https://player.twitch.tv/?channel=rivalines_live&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true`;
     f.allow = 'autoplay; fullscreen';
     f.allowFullscreen = true;
     f.loading = 'lazy';
