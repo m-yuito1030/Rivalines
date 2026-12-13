@@ -119,6 +119,7 @@ export const FR_UI: Catalog = {
   'ui.musicBtn': '🎵 Musique',
   'ui.newsBtn': '📰 Actualités',
   'ui.newsBtn.title': "Annonces de l'exploitant et actualités des villes",
+  'ui.chatBtn.title': 'Discussion',
   'ui.playersBtn': '👥 Joueurs',
   'ui.playersBtn.title': "Liste des autres entreprises. Envoyer de l'argent, signaler et autoriser toutes les gares.",
   'ui.news.title': 'Actualités',

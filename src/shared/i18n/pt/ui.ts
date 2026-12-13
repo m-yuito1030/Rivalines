@@ -118,6 +118,7 @@ export const PT_UI: Catalog = {
   'ui.musicBtn': '🎵 Música',
   'ui.newsBtn': '📰 Notícias',
   'ui.newsBtn.title': 'Anúncios da administração e notícias da cidade',
+  'ui.chatBtn.title': 'Chat',
   'ui.playersBtn': '👥 Jogadores',
   'ui.playersBtn.title': 'Lista de outras empresas. Você pode enviar dinheiro, denunciar e permitir o uso de todas as estações.',
   'ui.news.title': 'Notícias',
