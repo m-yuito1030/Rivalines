@@ -351,3 +351,14 @@ describe('月ごとの更新', () => {
     expect(mine.rate).toBe(r);
   });
 });
+
+describe('置き場所(種をいくつか変えても)', () => {
+  it('街のある区画には、鉱山・製鋼所・工場がそろう', () => {
+    for (const seed of [777, 11, 23]) {
+      const map = new GameMap(1024, seed, generateTerrain({ size: 1024, seed }));
+      const sim = new Simulation(map, undefined, { multi: true, industry: true });
+      const kinds = new Set(sim.industry!.list.map((i) => i.kind));
+      expect([seed, [...kinds].sort()]).toEqual([seed, ['factory', 'mill', 'mine']]);
+    }
+  });
+});

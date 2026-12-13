@@ -65,12 +65,20 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
   const townDist = (x: number, y: number) => mine.reduce((d, t) => Math.min(d, Math.hypot(t.x - x, t.y - y)), Infinity);
   const spaced = (x: number, y: number, more: [number, number][] = []) => [...placed, ...more].every(([px, py]) => Math.hypot(px - x, py - y) >= IND_SPACING);
   const sample = (): [number, number] => [x0 + edge + ((rng() * (w - 2 * edge - IND_SIZE)) | 0), y0 + edge + ((rng() * (h - 2 * edge - IND_SIZE)) | 0)];
+  /** A random spot within `r` tiles of (cx, cy), kept inside the region (so a search near a town or mine does not waste its tries far away) */
+  const around = (cx: number, cy: number, r: number) => (): [number, number] => {
+    const a = rng() * Math.PI * 2;
+    const d = Math.sqrt(rng()) * r;
+    const clampX = (v: number) => Math.max(x0 + edge, Math.min(x0 + w - edge - IND_SIZE, Math.round(v)));
+    const clampY = (v: number) => Math.max(y0 + edge, Math.min(y0 + h - edge - IND_SIZE, Math.round(v)));
+    return [clampX(cx + Math.cos(a) * d), clampY(cy + Math.sin(a) * d)];
+  };
   /** The best of `tries` random spots that pass `ok`, by `score` (higher is better) */
-  const best = (tries: number, ok: (x: number, y: number) => boolean, score: (x: number, y: number) => number): [number, number] | null => {
+  const best = (tries: number, ok: (x: number, y: number) => boolean, score: (x: number, y: number) => number, from: () => [number, number] = sample): [number, number] | null => {
     let pick: [number, number] | null = null;
     let top = -Infinity;
     for (let n = 0; n < tries; n++) {
-      const [x, y] = sample();
+      const [x, y] = from();
       if (!ok(x, y)) continue;
       const s = score(x, y);
       if (s > top) {
@@ -110,6 +118,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
       200,
       (x, y) => land(x, y) && townDist(x, y) >= AWAY_FROM_TOWN && spaced(x, y) && Math.hypot(x - anchor.x, y - anchor.y) <= MILL_NEAR_MINE,
       (x, y) => -Math.abs(Math.hypot(x - anchor.x, y - anchor.y) - 70),
+      around(anchor.x, anchor.y, MILL_NEAR_MINE),
     );
     if (!p) continue;
     mill = newIndustry(nextId(), 'mill', p[0], p[1]);
@@ -126,6 +135,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
         return land(x, y) && d >= FACTORY_TOWN_MIN && d <= FACTORY_TOWN_MAX && townDist(x, y) >= FACTORY_TOWN_MIN && spaced(x, y);
       },
       (x, y) => (mill ? -Math.hypot(mill.x - x, mill.y - y) : 0),
+      around(big.x, big.y, FACTORY_TOWN_MAX),
     );
     if (!p) continue;
     out.push(newIndustry(nextId(), 'factory', p[0], p[1]));
