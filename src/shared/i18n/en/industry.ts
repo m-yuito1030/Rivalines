@@ -1,0 +1,31 @@
+import type { Catalog } from '../locale';
+
+/** English: industry (phase 1: the iron chain, freight buses, cargo at stops). Keys are `ja:` + the Japanese sentence */
+export const EN_INDUSTRY: Catalog = {
+  'ja:鉄鉱山': 'Iron ore mine',
+  'ja:製鋼所': 'Steel mill',
+  'ja:工場': 'Factory',
+  'ja:鉄鉱石': 'Iron ore',
+  'ja:鋼材': 'Steel',
+  'ja:商品': 'Goods',
+  'ja:貨物バス': 'Freight bus',
+  'ja:このワールドでは貨物を運べません': 'This world does not carry freight.',
+  'ja:貨物の路線は、いまはバス停だけで作れます': 'Freight routes can only use bus stops for now.',
+  'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します': 'Made the freight route "{name}". Buy a freight bus with "+ Vehicle" and it starts running.',
+  'ja:貨物の路線には、貨物バスだけを走らせられます': 'Only freight buses can run on a freight route.',
+  'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Freight buses can only run on freight routes.',
+  'ja:掘りつくしました': 'Worked out',
+  'ja:稼働率 {rate}%': 'Working {rate}%',
+  'ja:停止中({input}が届いていません)': 'Stopped (no {input} delivered)',
+  'ja:近くの産業:': 'Industries nearby:',
+  'ja:{name}({status})': '{name} ({status})',
+  'ja:貨物の待ち:': 'Cargo waiting:',
+  'ja:{cargo} {n}トン': '{cargo} {n} t',
+  'ja:受けとる貨物:': 'Takes:',
+  'ja:貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)': 'Make a freight route (freight buses carry the cargo of industries)',
+  'ja:＋貨物': '+ Freight',
+  'ja:貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします': 'Freight route: click a bus stop near an industry, then a stop that takes its cargo.',
+  'ja:貨物の待ち': 'Cargo waiting ',
+  'ja:トン': 't',
+  'ja:積載{cap}トン': 'Carries {cap} t',
+};

@@ -8,9 +8,10 @@ import { ES_UI } from './es/ui';
 import { ES_CENTER } from './es/center';
 import { ES_SOCIAL } from './es/social';
 import { ES_GOVERNMENT } from './es/government';
+import { ES_INDUSTRY } from './es/industry';
 
 /** Español. Los textos que faltan (p. ej. los nombres de los diseños de instalaciones) se completan con el inglés y luego con el japonés */
-export const ES: Catalog = { ...ES_UI, ...ES_RULES, ...ES_CLIENT, ...ES_SERVER, ...ES_PANELS, ...ES_SOCIAL, ...ES_GOVERNMENT, ...ES_CENTER };
+export const ES: Catalog = { ...ES_UI, ...ES_RULES, ...ES_CLIENT, ...ES_SERVER, ...ES_PANELS, ...ES_SOCIAL, ...ES_GOVERNMENT, ...ES_INDUSTRY, ...ES_CENTER };
 
 export class Es extends En {
   override readonly code: LangCode = 'es';

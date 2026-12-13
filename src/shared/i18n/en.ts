@@ -9,9 +9,10 @@ import { EN_UI } from './en/ui';
 import { EN_CENTER } from './en/center';
 import { EN_SOCIAL } from './en/social';
 import { EN_GOVERNMENT } from './en/government';
+import { EN_INDUSTRY } from './en/industry';
 
 /** 英語。訳した文だけを持ち、足りない文は日本語(継承元)で補う */
-export const EN: Catalog = { ...EN_UI, ...EN_RULES, ...EN_CLIENT, ...EN_SERVER, ...EN_PANELS, ...EN_NAMES, ...EN_SOCIAL, ...EN_GOVERNMENT, ...EN_CENTER };
+export const EN: Catalog = { ...EN_UI, ...EN_RULES, ...EN_CLIENT, ...EN_SERVER, ...EN_PANELS, ...EN_NAMES, ...EN_SOCIAL, ...EN_GOVERNMENT, ...EN_INDUSTRY, ...EN_CENTER };
 
 export class En extends Ja {
   override readonly code: LangCode = 'en';
