@@ -10,6 +10,7 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts } from './accounts';
 import { Usage } from './usage';
+import { startUsageReport } from './usageReport';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
@@ -57,6 +58,8 @@ const SHARED_EXPORT_DIR = process.env.SHARED_EXPORT_DIR || undefined;
 mkdirSync(DATA, { recursive: true });
 /** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
+/** Every 10 minutes, the daily totals go to the operator's Discord as a CSV file (off unless USAGE_WEBHOOK_URL is set) */
+startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat();
