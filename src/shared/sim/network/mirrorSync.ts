@@ -2,6 +2,8 @@ import { Depot, Flight, KIND_INDEX, Route, Stop, Vehicle } from './types';
 import { cumulative } from './flightPath';
 import type { Transit } from './transit';
 
+const STALL_GLIDE = 600;
+
 /** Client: apply the structure, waiting counts, and vehicles that arrived from the server, and animate them smoothly */
 export class MirrorSync {
   constructor(private readonly t: Transit) {}
@@ -78,10 +80,12 @@ export class MirrorSync {
     for (const [id, v] of this.t.mirrorVeh) {
       const sn = this.t.snaps.get(id);
       if (!sn || !sn.prev) continue;
-      const dt = sn.curAt - sn.prevAt;
-      if (dt <= 0 || dt > 600) continue;
-      const delay = Math.min(250, Math.max(60, dt));
-      const a = Math.max(0, Math.min(1.25, (now - delay - sn.prevAt) / dt));
+      if (sn.curAt <= sn.prevAt) continue;
+      // After a stall (a hidden tab, a slow connection) the newest state is far ahead of what is on screen: glide to it over STALL_GLIDE ms,
+      // starting from the moment it arrived, instead of jumping
+      const dt = Math.min(STALL_GLIDE, sn.curAt - sn.prevAt);
+      const delay = Math.max(60, dt);
+      const a = Math.max(0, Math.min(1.25, (now - delay - (sn.curAt - dt)) / dt));
       const { prev, cur, path } = sn;
       if (v.flight) {
         const f = v.flight as Flight;

@@ -116,4 +116,27 @@ describe('クライアントの補間(なめらかに動かす)', () => {
     t.mirrorVehicles([], [1]);
     expect(t.vehicles).toHaveLength(0);
   });
+  it('通信が止まって次の更新が遅れても、新しい位置へ飛ばず、なめらかに追いつく', () => {
+    const t = new Transit(map());
+    const path = Array.from({ length: 30 }, (_, i) => 10 * 64 + 5 + i);
+    const realNow = performance.now;
+    let clock = 1000;
+    (performance as { now: () => number }).now = () => clock;
+    const ps: number[] = [];
+    try {
+      t.mirrorVehicles([snap(1, 4, 0, [path[4], path[3], path[2], path[1]], path)], []);
+      clock = 2500; // the next state arrives 1.5 s late, 10 tiles further on
+      t.mirrorVehicles([snap(1, 14, 0, [path[14], path[13], path[12], path[11]])], []);
+      for (let f = 0; f < 60; f++) {
+        clock = 2500 + f * 16;
+        t.smoothMirror(clock);
+        ps.push(t.vehicles[0].pi + t.vehicles[0].t);
+      }
+    } finally {
+      (performance as { now: () => number }).now = realNow;
+    }
+    const steps = ps.slice(1).map((p, i) => p - ps[i]);
+    expect(Math.max(...steps)).toBeLessThan(0.5);
+    expect(ps[0]).toBeLessThan(6);
+  });
 });
