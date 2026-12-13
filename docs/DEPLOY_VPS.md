@@ -43,6 +43,10 @@
     git pull
     docker compose -f docker-compose.vps.yml up -d --build
 
+別の Caddy に HTTPS を任せている VPS(上の 4b)では、**`-f docker-compose.proxy.yml` も必ず付ける**。付けないと、作り直した入口の部品が Caddy の通り道から外れて、サイトが 502 になる。
+
+    docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
+
 サーバーは終了の合図を受けると世界を保存してから止まる。
 
 ## 5b. 次期バージョンのお試し環境

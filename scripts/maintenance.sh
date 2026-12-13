@@ -33,6 +33,15 @@ detect_compose() {
   COMPOSE=(docker compose --project-directory "$REPO" -p "$PROJECT")
   IFS=',' read -ra list <<<"$files"
   for f in "${list[@]}"; do COMPOSE+=(-f "$f"); done
+  # A site that was recreated without docker-compose.proxy.yml and then joined the proxy's network by hand records the wrong files,
+  # and the next recreate would drop it from that network (the proxy would answer 502). If it is on that network now, add the file back.
+  local pn=${PROXY_NETWORK:-$(sed -n 's/^PROXY_NETWORK=//p' "$REPO/.env" 2>/dev/null | tail -1)}
+  pn=${pn:-trailpin_default}
+  if [ -f "$REPO/docker-compose.proxy.yml" ] && [[ "$files" != *docker-compose.proxy.yml* ]] \
+    && docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' rivalines-web | grep -qw -- "$pn"; then
+    log "rivalines-web は $pn につながっているので、docker-compose.proxy.yml を足します"
+    COMPOSE+=(-f "$REPO/docker-compose.proxy.yml")
+  fi
   if docker inspect rivalines-caddy >/dev/null 2>&1; then COMPOSE+=(--profile https); fi
 }
 
