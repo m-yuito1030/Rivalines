@@ -2,7 +2,7 @@
  * Operator commands (run from inside the server container).
  *   docker compose exec server npx tsx server/admin.ts reports
  *   docker compose exec server npx tsx server/admin.ts ban <name|#ID> [reason]
- * Actions: reports / traffic (traffic volume) / dismiss <report id> / players / chat / mute <name> [minutes] / announce <title> <body> / announcements / unannounce <id> / kick / ban / unban / clear / resetpw / delete
+ * Actions: reports / usage (daily totals) / accounts / traffic (traffic volume) / dismiss <report id> / players / chat / mute <name> [minutes] / announce <title> <body> / announcements / unannounce <id> / kick / ban / unban / clear / resetpw / delete
  * ADMIN_KEY is the same environment variable the server uses (the public nginx never forwards /api/admin)
  */
 const [action, who = '', ...rest] = process.argv.slice(2);
@@ -10,7 +10,7 @@ const key = process.env.ADMIN_KEY ?? '';
 const port = process.env.PORT ?? '8091';
 if (!action || !key) {
   console.error(
-    '使い方: admin <reports|traffic|dismiss|players|chat|mute|announce|announcements|unannounce|kick|ban|unban|clear|resetpw|delete> [名前|#ID|タイトル] [理由|本文]\n(環境変数 ADMIN_KEY が必要です)',
+    '使い方: admin <reports|usage|accounts|traffic|dismiss|players|chat|mute|announce|announcements|unannounce|kick|ban|unban|clear|resetpw|delete> [名前|#ID|タイトル] [理由|本文]\n(環境変数 ADMIN_KEY が必要です)',
   );
   process.exit(2);
 }
