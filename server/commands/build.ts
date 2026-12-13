@@ -8,7 +8,7 @@ import { disconnectRail, railLineTiles } from '../../src/shared/world/rails';
 import { disconnect, removeBuilding } from '../../src/shared/world/roads';
 import { FACILITY_TILE, facilityAt } from '../../src/shared/world/facilities';
 import { removeSpansAround } from '../../src/shared/world/spans';
-import { isUnderTile, removeSubwayTile } from '../../src/shared/world/subway';
+import { removeSubwayTile } from '../../src/shared/world/subway';
 import { PRICES, yen } from '../economyApi';
 
 /** build */
@@ -60,6 +60,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
   const under = cmd.under === true;
   const count = { road: 0, rail: 0, signal: 0, stop: 0, depot: 0, waypoint: 0, span: 0, building: 0, airport: 0, subway: 0 };
   const changed: [number, number][] = [];
+  let parkedCenter = false;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = map.idx(x, y);
@@ -74,19 +75,21 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         hit = true;
         hitInfra = true;
       }
-      if (!under && k.rail && mineInfra && map.rail.get(i)) {
+      // A vehicle center's tracks are removed only together with the center (and not while trains are parked there)
+      if (!under && k.rail && mineInfra && map.rail.get(i) && !t.depotAtTile(x, y, false)?.center) {
         for (let d = 0; d < 8; d++) disconnectRail(map, x, y, d);
         count.rail++;
         hit = true;
         hitInfra = true;
       }
       if (!under && k.signal && mineInfra && t.signals.has(i)) (t.signals.delete(i), t.version++, count.signal++, (hit = true));
-      const underHere = isUnderTile(map, i); // taken before the track below is removed
+      // Underground demolition takes only what is in the subway; otherwise the surface one goes first (and then an underground one, by its entrance)
+      const layer = under ? true : undefined;
       if (k.stop) {
         for (const kind of ['road', 'rail', 'air'] as const) {
           if (under && kind !== 'rail') continue; // underground: only the (rail) stations, never the bus stop on the street above
-          const s = t.stopAtTile(x, y, kind);
-          if (s && !s.waypoint && (!s.owner || s.owner === who) && (!under || underHere)) (t.removeStop(s.id), count.stop++, (hit = true));
+          const s = t.stopAtTile(x, y, kind, layer);
+          if (s && !s.waypoint && (!s.owner || s.owner === who)) (s.station ? t.removeStationAt(s, x, y) : t.removeStop(s.id), count.stop++, (hit = true));
         }
       }
       if (!under && k.waypoint) {
@@ -94,11 +97,12 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         if (w?.waypoint && (!w.owner || w.owner === who)) (t.removeStop(w.id), count.waypoint++, (hit = true));
       }
       if (k.depot) {
-        const d = t.depotAtTile(x, y);
-        if (d && (!d.owner || d.owner === who) && (!under || underHere)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
+        const d = t.depotAtTile(x, y, layer);
+        if (d && (!d.owner || d.owner === who) && !(d.center && d.stock?.length)) (refundStock(d, ctx), t.removeDepot(d.id), count.depot++, (hit = true));
+        else if (d?.center && d.stock?.length && d.owner === who) parkedCenter = true;
       }
       // Subway track: only the company's own (or unowned)
-      if (k.subway && map.subway.get(i) & 0x80) {
+      if (k.subway && map.subway.get(i) & 0x80 && !t.depotAtTile(x, y, true)?.center) {
         const sown = map.subwayOwner.get(i);
         if ((!sown || sown === who) && removeSubwayTile(map, x, y)) (count.subway++, (hit = true));
       }
@@ -128,6 +132,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
     ['subway', tr('地下鉄の線路')],
   ];
   const parts = names.filter(([key]) => count[key] > 0).map(([key, label]) => `${label}${count[key]}`);
+  if (parkedCenter && !parts.length) return fail(tr('電車が止まっている車両センターは撤去できません。先に電車を路線に出してください'));
   return { ok: true, msg: parts.length ? tr('撤去しました: {parts}', { parts: parts.join(tr('・')) }) : tr('選んだ種類の要素はありませんでした') };
 }
 
@@ -144,12 +149,13 @@ export function signalLine(cmd: Extract<Cmd, { t: 'signalLine' }>, ctx: CommandC
   for (let i = 0; i < tiles.length - 1 && placed < 200; i += step) {
     const tl = tiles[i];
     const idx = map.idx(tl.x, tl.y);
-    const had = t.signalMask(idx);
+    const below = t.railLayer(idx, cmd.under);
+    const had = t.signalMask(map.node(idx, below));
     if (had === 1 << tl.d) continue;
     if (!co.afford(PRICES.signal)) {
       return { ok: true, msg: tr('資金が足りません。{placed}か所に信号を置きました({cost})', { placed, cost: yen(cost) }) };
     }
-    if (t.setSignal(tl.x, tl.y, 1 << tl.d)) {
+    if (t.setSignal(tl.x, tl.y, 1 << tl.d, below)) {
       if (!had) {
         co.spend('build', PRICES.signal);
         cost += PRICES.signal;

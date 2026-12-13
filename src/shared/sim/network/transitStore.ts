@@ -8,6 +8,7 @@ export class TransitStore {
 
   save(): TransitSave {
     return {
+      layers: 1,
       nextId: this.t.nextId,
       delivered: this.t.delivered,
       transfers: this.t.transfers,
@@ -20,7 +21,39 @@ export class TransitStore {
     };
   }
 
-  restore(d: TransitSave): void {
+  /**
+   * Older saves kept one position per tile for both the surface rail and the subway (they could not share a tile, except where
+   * a subway crossed under a rail). Turn the positions of what was underground into subway nodes.
+   */
+  private splitLayers(d: TransitSave): TransitSave {
+    const m = this.t.map;
+    const hasSubway = (i: number) => (m.subway.get(i) & 0x80) !== 0;
+    const onlySubway = (i: number) => hasSubway(i) && !m.rail.get(i);
+    const under = <T extends { idx: number; kind: string }>(s: T): T => (s.kind === 'rail' && onlySubway(s.idx) ? { ...s, under: true } : s);
+    /** The tiles of a train, head to tail: where both are on a tile, it was on the one its neighbours are on */
+    const nodes = (tiles: number[]): number[] =>
+      tiles.map((i, k) => {
+        if (!hasSubway(i)) return i;
+        if (!m.rail.get(i)) return m.node(i, true);
+        for (let step = 1; step < tiles.length; step++) {
+          for (const j of [tiles[k - step], tiles[k + step]]) {
+            if (j === undefined || (hasSubway(j) && m.rail.get(j))) continue;
+            return m.node(i, onlySubway(j));
+          }
+        }
+        return i;
+      });
+    return {
+      ...d,
+      stops: d.stops.map(under),
+      depots: d.depots?.map(under),
+      signals: d.signals?.map(([i, mask]) => [m.node(i, onlySubway(i)), mask]),
+      vehicles: d.vehicles.map((v) => (v.mode === 'rail' ? { ...v, path: nodes(Array.from(v.path)), trail: nodes(v.trail) } : v)),
+    };
+  }
+
+  restore(saved: TransitSave): void {
+    const d = saved.layers ? saved : this.splitLayers(saved);
     this.t.nextId = d.nextId;
     this.t.delivered = d.delivered;
     this.t.transfers = d.transfers ?? 0;
@@ -30,10 +63,10 @@ export class TransitStore {
     this.t.signals = new Map(d.signals ?? []);
     this.t.grants = new Map((d.grants ?? []).map(([o, l]) => [o, new Set(l)]));
     this.t.depots = new Map((d.depots ?? []).map((x) => [x.id, x]));
-    this.t.depotAt = new Map((d.depots ?? []).map((x) => [x.idx, x.id]));
+    this.t.depotAt = new Map((d.depots ?? []).map((x) => [this.t.nodeOf(x), x.id]));
     this.t.vehicles = d.vehicles.map((v) => ({
       ...v,
-      path: Uint32Array.from(v.path),
+      path: Float64Array.from(v.path),
       cargo: new Map(v.cargo),
       cars: v.cars ?? legacyCarsOf(v.modelId) ?? modelOf(v.modelId).defaultCars,
       hold: v.hold ?? false,

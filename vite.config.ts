@@ -14,7 +14,7 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     rolldownOptions: { input: { main: 'index.html', watch: 'watch.html' } },
   },
-  server: { proxy: { '/api': 'http://localhost:8091', '/ws': { target: 'ws://localhost:8091', ws: true } } },
+  server: { proxy: { '/api': 'http://localhost:8191', '/ws': { target: 'ws://localhost:8191', ws: true } } },
   worker: { format: 'es' },
   test: { testTimeout: 30000 },
 });

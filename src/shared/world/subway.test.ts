@@ -67,7 +67,7 @@ describe('subway diagonals', () => {
     // Direction 5 (SE) and 7 (NW): the diagonal bits in the surface rail's layout
     expect(subConn(mid)).toBe((1 << 5) | (1 << 7));
     // The simulation sees the same connections through railAt
-    expect(m.railAt(m.idx(13, 13)) & 0xf0).toBe((1 << 5) | (1 << 7));
+    expect(m.railAt(m.node(m.idx(13, 13), true)) & 0xf0).toBe((1 << 5) | (1 << 7));
     expect(t.log).toEqual([]);
   });
 

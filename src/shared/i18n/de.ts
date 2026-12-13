@@ -5,11 +5,12 @@ import { DE_SERVER } from './de/server';
 import { DE_PANELS } from './de/panels';
 import { DE_RULES } from './de/rules';
 import { DE_UI } from './de/ui';
+import { DE_CENTER } from './de/center';
 import { DE_SOCIAL } from './de/social';
 import { DE_GOVERNMENT } from './de/government';
 
 /** Deutsch. Fehlende Texte (z. B. die Namen der Anlagen-Designs) werden aus dem Englischen ergänzt, danach aus dem Japanischen */
-export const DE: Catalog = { ...DE_UI, ...DE_RULES, ...DE_CLIENT, ...DE_SERVER, ...DE_PANELS, ...DE_SOCIAL, ...DE_GOVERNMENT };
+export const DE: Catalog = { ...DE_UI, ...DE_RULES, ...DE_CLIENT, ...DE_SERVER, ...DE_PANELS, ...DE_SOCIAL, ...DE_GOVERNMENT, ...DE_CENTER };
 
 export class De extends En {
   override readonly code: LangCode = 'de';

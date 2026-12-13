@@ -6,6 +6,8 @@ import { facilityDayMul } from '../world/events';
 import { DEV } from '../economy/development';
 import { CATCH, DAY_TICKS, GEN_EVERY, OrderCond, PAX_RATE, Route, START_TOD, Stop, Vehicle, WAIT_CAP, todOf } from './types';
 import type { Transit } from './transit';
+import type { Facility } from '../../world/facilities';
+import { stationTile } from '../../world/stations';
 
 /** Passenger generation, waiting counts, boarding/alighting, catchment areas, and facility demand */
 export class PassengerFlow {
@@ -19,27 +21,37 @@ export class PassengerFlow {
     let best = 0;
     let bestPop = 0;
     const byTown = new Map<number, number>();
-    for (let y = s.y - R; y <= s.y + R; y++) {
-      for (let x = s.x - R; x <= s.x + R; x++) {
-        if (!m.inBounds(x, y)) continue;
-        const i = m.idx(x, y);
-        const b = m.building.get(i);
-        if (!b || m.construction.get(i)) continue; // a building under construction is not used by anyone yet
-        const tid = m.owner.get(i);
-        const p = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(m.towns[tid - 1]);
-        pop += p;
-        const sum = (byTown.get(tid) ?? 0) + p;
-        byTown.set(tid, sum);
-        if (sum > bestPop) {
-          bestPop = sum;
-          best = tid;
+    // A station with several platform groups draws from around each group's middle (a tile near two of them counts once)
+    const centres: [number, number][] = [[s.x, s.y]];
+    for (const p of s.parts ?? []) centres.push(stationTile(p, p.tracks >> 1, p.len >> 1));
+    const seen = new Set<number>();
+    const facs = new Map<number, Facility>();
+    for (const [cx, cy] of centres) {
+      for (let y = cy - R; y <= cy + R; y++) {
+        for (let x = cx - R; x <= cx + R; x++) {
+          if (!m.inBounds(x, y)) continue;
+          const i = m.idx(x, y);
+          if (seen.has(i)) continue;
+          seen.add(i);
+          const b = m.building.get(i);
+          if (!b || m.construction.get(i)) continue; // a building under construction is not used by anyone yet
+          const tid = m.owner.get(i);
+          const p = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(m.towns[tid - 1]);
+          pop += p;
+          const sum = (byTown.get(tid) ?? 0) + p;
+          byTown.set(tid, sum);
+          if (sum > bestPop) {
+            bestPop = sum;
+            best = tid;
+          }
         }
       }
+      // Demand of large facilities (stadiums, amusement parks, etc.)
+      for (const f of facilitiesNear(m, cx, cy, R)) facs.set(f.id, f);
     }
     s.pop = pop;
     if (best) s.townId = best;
-    // Demand of large facilities (stadiums, amusement parks, etc.)
-    const near = facilitiesNear(m, s.x, s.y, R);
+    const near = [...facs.values()];
     s.facs = near.map((f) => f.id);
     s.fpop = near.reduce((a, f) => a + facilityAttract(f), 0);
   }

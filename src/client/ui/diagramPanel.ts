@@ -1,3 +1,4 @@
+import { stationTrackCount } from '../../shared/world/stations';
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import { DAY, MIN, type DiaRoute, type DiaStop, type Run, routeRuns, suggestPassing } from '../../shared/sim/network/diagram';
@@ -146,7 +147,7 @@ export class DiagramPanel extends ModalPanel {
 
   private diaStops(): Map<number, DiaStop> {
     const m = new Map<number, DiaStop>();
-    for (const s of this.transit.stops.values()) m.set(s.id, { id: s.id, name: s.name, x: s.x, y: s.y, tracks: s.station?.tracks ?? 1 });
+    for (const s of this.transit.stops.values()) m.set(s.id, { id: s.id, name: s.name, x: s.x, y: s.y, tracks: stationTrackCount(s) || 1 });
     return m;
   }
 

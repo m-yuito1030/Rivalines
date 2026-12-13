@@ -9,6 +9,7 @@ import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts } from './accounts';
+import { Usage } from './usage';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
@@ -54,6 +55,8 @@ const ACCOUNTS_FROM = process.env.ACCOUNTS_FROM || undefined;
 const SHARED_EXPORT_DIR = process.env.SHARED_EXPORT_DIR || undefined;
 
 mkdirSync(DATA, { recursive: true });
+/** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
+const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat();
@@ -156,6 +159,18 @@ const throttled = (ip: string) => {
   return l.length > AUTH_RATE;
 };
 
+/** Counting a page open is limited to a few per minute for one address, so a script cannot fill the totals */
+const hitTimes = new Map<string, number[]>();
+const hitAllowed = (ip: string): boolean => {
+  const now = Date.now();
+  const l = (hitTimes.get(ip) ?? []).filter((t) => now - t < 60000);
+  if (l.length >= 6) return false;
+  l.push(now);
+  hitTimes.set(ip, l);
+  if (hitTimes.size > 5000) for (const [k, v] of hitTimes) if (!v.some((t) => now - t < 60000)) hitTimes.delete(k);
+  return true;
+};
+
 const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -165,6 +180,15 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && url === '/api/announcements') return json(res, 200, { ok: true, list: news.list() });
     if (req.method === 'GET' && url === '/api/status') return json(res, 200, status());
+    if (req.method === 'POST' && url === '/api/hit') {
+      // A page open or a register-screen open, counted as a daily total. Nobody is identified: the address is used only to limit how fast one place can add to the count
+      const b = await readBody(req);
+      if (!hitAllowed(clientIp(req))) return json(res, 429, { ok: false });
+      if (b.kind === 'visit') usage.count('visits');
+      else if (b.kind === 'register') usage.count('registerOpens');
+      else return json(res, 400, { ok: false });
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'POST' && (url === '/api/register' || url === '/api/login')) {
       const b = await readBody(req);
       // The reasons are returned in the language the screen sends (lang). Unknown or missing means Japanese
@@ -183,6 +207,7 @@ const server = createServer(async (req, res) => {
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
+        usage.count('signups');
         return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
       }
       const a = await accounts.verify(name, password);
@@ -230,8 +255,16 @@ const server = createServer(async (req, res) => {
  * Cut one connection. It stops counting (and its messages stop being handled) at once, without waiting for the other side:
  * a client that ignores the close request would otherwise keep a seat, and could keep acting
  */
+/** An account's connection ended: stop counting its play time (once per connection, and not while it has another connection) */
+const leftUsage = new WeakSet<Client>();
+function usageLeave(c: Client): void {
+  if (leftUsage.has(c)) return;
+  leftUsage.add(c);
+  if (![...clients].some((o) => o.id === c.id)) usage.logout(c.id);
+}
 function disconnect(c: Client, code: number, reason: string): void {
   if (!clients.delete(c)) return;
+  usageLeave(c);
   c.ws.close(code, reason);
   setTimeout(() => c.ws.terminate(), 2000).unref();
 }
@@ -255,12 +288,18 @@ function afterLeave(): void {
 /** Delete an account and its company (facilities, routes, vehicles, pacts, ...) */
 function removeAccount(id: number): void {
   kick(id, 4005);
+  usage.forget(id);
   sim.removePlayer(id);
   accounts.remove(id);
   reports.dismiss({ target: id });
   chat.forget(id);
   syncOnline();
 }
+/** Whether a company has any stop or station */
+const ownsStop = (id: number): boolean => {
+  for (const s of sim.transit.stops.values()) if (s.owner === id) return true;
+  return false;
+};
 const ADMIN_LOG = `${DATA}/admin.jsonl`;
 /** Run an operator action and put it on record */
 async function adminLogged(from: AdminSource, action: string, who: string, text: string) {
@@ -285,11 +324,45 @@ async function admin(action: string, who: string, text: string): Promise<{ ok: b
     return { ok: true, msg: `起動してから: ${trafficTotal.summary(total)}\n直近(1時間ごとに区切り): ${trafficWindow.summary(hour)}`, data: { total, hour } };
   }
   if (action === 'overview') return { ok: true, msg: 'ok', data: { ...status(), reports: reports.all().length } };
+  if (action === 'usage') {
+    const days = usage.daily();
+    const sum = days.reduce(
+      (t, d) => ({ visits: t.visits + d.visits, registerOpens: t.registerOpens + d.registerOpens, signups: t.signups + d.signups, firstStops: t.firstStops + d.firstStops }),
+      { visits: 0, registerOpens: 0, signups: 0, firstStops: 0 },
+    );
+    return { ok: true, msg: `${days.length}日分`, data: { days, sum } };
+  }
   if (action === 'accounts') {
     const online = new Set([...clients].map((c) => c.id));
-    const data = accounts
-      .all()
-      .map((x) => ({ id: x.id, name: x.name, company: x.company ?? '', bio: x.bio ?? '', createdAt: x.createdAt, banned: x.banned?.reason ?? null, online: online.has(x.id) }));
+    // What each company has now (one pass over the world, not one per account)
+    const have = new Map<number, { stops: number; routes: number; vehicles: number }>();
+    const mine = (id: number) => have.get(id) ?? have.set(id, { stops: 0, routes: 0, vehicles: 0 }).get(id)!;
+    for (const st of sim.transit.stops.values()) if (st.owner) mine(st.owner).stops++;
+    for (const r of sim.transit.routes.values()) if (r.owner) mine(r.owner).routes++;
+    for (const v of sim.transit.vehicles) {
+      const o = sim.transit.routes.get(v.routeId)?.owner;
+      if (o) mine(o).vehicles++;
+    }
+    const data = accounts.all().map((x) => {
+      const u = usage.player(x.id);
+      const h = have.get(x.id);
+      const co = sim.players.get(x.id);
+      return {
+        id: x.id,
+        name: x.name,
+        company: x.company ?? '',
+        bio: x.bio ?? '',
+        createdAt: x.createdAt,
+        banned: x.banned?.reason ?? null,
+        online: online.has(x.id),
+        lastAt: u?.lastAt ?? null,
+        playSec: u?.playSec ?? null,
+        cash: co ? Math.round(co.cash) : null,
+        stops: h?.stops ?? 0,
+        routes: h?.routes ?? 0,
+        vehicles: h?.vehicles ?? 0,
+      };
+    });
     return { ok: true, msg: `${data.length}人`, data };
   }
   if (action === 'players')
@@ -408,6 +481,9 @@ server.on('upgrade', (req, socket, head) => {
     meter(ws);
     const c = repl.newClient(ws, a.id, a.name);
     clients.add(c);
+    usage.login(a.id);
+    // An account that already has a stop from before this record existed is not counted as a first stop
+    if (!usage.hasFirstStop(a.id) && ownsStop(a.id)) usage.firstStop(a.id, Date.now(), true);
     stamps.set(c, accounts.sessionStamp(a.id));
     sim.playerCompany(a.id);
     syncOnline();
@@ -497,6 +573,7 @@ server.on('upgrade', (req, socket, head) => {
           else {
             const t0 = performance.now();
             res = execute(sim, c.id, m.cmd, lang);
+            if (res.ok && (m.cmd.t === 'place' || m.cmd.t === 'ensureStop') && !usage.hasFirstStop(c.id) && ownsStop(c.id)) usage.firstStop(c.id);
             if (heavy) governor.used(performance.now() - t0);
           }
         } catch (e) {
@@ -507,7 +584,9 @@ server.on('upgrade', (req, socket, head) => {
       }
     });
     const drop = () => {
-      if (clients.delete(c)) afterLeave();
+      const was = clients.delete(c);
+      usageLeave(c);
+      if (was) afterLeave();
     };
     ws.on('close', drop);
     ws.on('error', drop);
@@ -548,11 +627,10 @@ setInterval(() => {
 }, 100);
 function tickLoop() {
   const now = performance.now();
-  // While nobody is logged in, the world (towns and AI companies included) does not advance
-  if (clients.size === 0) {
+  // The world stands still while nobody is logged in or watching. With only watchers it runs for the computer companies
+  // (players' companies are offline, so they stay frozen)
+  if (clients.size === 0 && watch.count === 0) {
     last = now;
-    // Watchers still need the map: send them the standing world, a few times a second
-    if (watch.count && ++frameN % 3 === 0) broadcast(watch.clients(), frameN % 15 === 0, false);
     return;
   }
   const tick0 = sim.tick;
@@ -576,7 +654,7 @@ function broadcast(all: Client[], structure: boolean, second: boolean): void {
   repl.frame(all);
   if (structure) repl.structure(all);
   if (second) repl.misc(clients);
-  if (second || (!clients.size && structure)) watch.report(undefined, clients.size);
+  if (second) watch.report(undefined, clients.size);
 }
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting
@@ -605,6 +683,7 @@ setInterval(() => {
 }, 30000);
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, () => {
+    usage.flush();
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
       .finally(() => process.exit(0));

@@ -1,3 +1,5 @@
+import { CenterOps } from './centerOps';
+import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
@@ -10,7 +12,20 @@ import { airportAt, findTerminal } from '../../world/airports';
 import { airportTakes } from '../../world/airportLayout';
 import { disconnectRail } from '../../world/rails';
 import { makeRng } from '../../world/towns';
-import { type StationOptions, layStationTracks, layUnderStationTracks, planStation, planSubStation, stationTile, stationTiles } from '../../world/stations';
+import {
+  JOIN_RANGE,
+  type StationInfo,
+  type StationOptions,
+  allStationTiles,
+  layStationTracks,
+  layUnderStationTracks,
+  planStation,
+  planSubStation,
+  stationGap,
+  stationParts,
+  stationTile,
+  stationTiles,
+} from '../../world/stations';
 import { removeSubwayTile } from '../../world/subway';
 import { Router } from './routing';
 import {
@@ -132,13 +147,21 @@ export class Transit {
   /** Client: each vehicle's last two server states (for interpolation, so motion is smooth) */
   snaps = new Map<number, MirrorSnap>();
 
-  stopAtTile(x: number, y: number, kind?: Mode): Stop | undefined {
+  /** The stop on a tile. Rail stops can be one on the surface and one in the subway: `under` picks one, and without it the surface one comes first */
+  stopAtTile(x: number, y: number, kind?: Mode, under?: boolean): Stop | undefined {
     const i = this.map.idx(x, y);
     for (const k of kind ? [kind] : (['road', 'rail', 'air'] as Mode[])) {
-      const id = this.stopAt.get(i * 3 + KIND_INDEX[k]);
-      if (id !== undefined) return this.stops.get(id);
+      for (const u of k !== 'rail' ? [false] : under === undefined ? [false, true] : [under]) {
+        const id = this.stopAt.get(this.map.node(i, u) * 3 + KIND_INDEX[k]);
+        if (id !== undefined) return this.stops.get(id);
+      }
     }
     return undefined;
+  }
+
+  /** Where a stop or depot is on the track: its rail node (for roads and airports this is just the tile index) */
+  nodeOf(s: { idx: number; under?: boolean }): number {
+    return this.map.node(s.idx, !!s.under);
   }
 
   /** Routes without waypoints (for the passenger route table) */
@@ -148,30 +171,116 @@ export class Transit {
     }
   }
 
-  /** Tiles a stop occupies (every tile of a multi-tile station) */
+  /** The nodes a stop occupies (every tile of a multi-tile station) */
   stopTiles(s: Stop): number[] {
-    return s.station ? stationTiles(s.station).map(([x, y]) => this.map.idx(x, y)) : [s.idx];
+    return s.station ? allStationTiles(s).map(([x, y]) => this.map.node(this.map.idx(x, y), !!s.under)) : [this.nodeOf(s)];
   }
 
   stopValid(s: Stop): boolean {
-    if (!s.station) return this.tileValid(s.kind, s.idx);
-    // If even one tile of a multi-tile station is destroyed, the whole station is invalid (it is removed entirely)
-    return this.stopTiles(s).every((i) => (this.map.railAt(i) & 0xf) !== 0 && (this.map.railAt(i) & 0xf0) === 0);
+    if (!s.station) return this.tileValid(s.kind, this.nodeOf(s));
+    // If even one tile of a platform group is destroyed, that group goes; the station goes when none is left
+    const ok = (p: StationInfo) =>
+      stationTiles(p).every(([x, y]) => {
+        const r = this.map.railAt(this.map.node(this.map.idx(x, y), !!s.under));
+        return (r & 0xf) !== 0 && (r & 0xf0) === 0;
+      });
+    const parts = stationParts(s);
+    if (parts.every(ok)) return true;
+    const good = parts.filter(ok);
+    if (!good.length) return false;
+    const lost = parts.filter((p) => !good.includes(p));
+    this.setParts(s, good);
+    for (const p of lost) for (const [x, y] of stationTiles(p)) this.dropStopAt(s, x, y);
+    this.version++;
+    return true;
+  }
+
+  /** Give a station these platform groups (the first is the main one, which sets its position) */
+  private setParts(s: Stop, parts: StationInfo[]): void {
+    const info = parts[0];
+    const [cx, cy] = stationTile(info, info.tracks >> 1, info.len >> 1);
+    const [fx, fy] = stationTile(info, 0, 0);
+    s.station = info;
+    s.parts = parts.length > 1 ? parts.slice(1) : undefined;
+    s.x = cx;
+    s.y = cy;
+    s.idx = this.map.idx(fx, fy);
+    this.flow.refreshCatchment(s);
+  }
+
+  private dropStopAt(s: Stop, x: number, y: number): void {
+    const key = this.map.node(this.map.idx(x, y), !!s.under) * 3 + KIND_INDEX.rail;
+    if (this.stopAt.get(key) === s.id) this.stopAt.delete(key);
+  }
+
+  /** Take up the tracks of one platform group */
+  private clearPart(p: StationInfo, under: boolean): void {
+    for (const [x, y] of stationTiles(p)) {
+      if (under) removeSubwayTile(this.map, x, y);
+      else {
+        for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
+        this.map.touch(x, y);
+      }
+    }
+  }
+
+  /**
+   * Remove what stands on one tile of a station: only the platform group on it when the station has several, otherwise the whole station.
+   * Returns whether the whole station is gone.
+   */
+  removeStationAt(s: Stop, x: number, y: number): boolean {
+    const parts = stationParts(s);
+    const hit = parts.find((p) => stationTiles(p).some(([tx, ty]) => tx === x && ty === y));
+    if (parts.length < 2 || !hit) {
+      this.removeStop(s.id);
+      return true;
+    }
+    this.clearPart(hit, !!s.under);
+    for (const [tx, ty] of stationTiles(hit)) this.dropStopAt(s, tx, ty);
+    this.setParts(
+      s,
+      parts.filter((p) => p !== hit),
+    );
+    this.version++;
+    return false;
+  }
+
+  /** Stations a new platform group at `info` could belong to: the owner's rail stations in the same world within JOIN_RANGE tiles, nearest first */
+  nearStations(info: StationInfo, under: boolean, who: number | undefined = this.actor || undefined): { stop: Stop; gap: number }[] {
+    const out: { stop: Stop; gap: number }[] = [];
+    for (const s of this.stops.values()) {
+      if (!s.station || s.waypoint || s.kind !== 'rail' || !!s.under !== under) continue;
+      if (s.owner && s.owner !== who) continue;
+      const gap = Math.min(...stationParts(s).map((p) => stationGap(info, p)));
+      if (gap <= JOIN_RANGE) out.push({ stop: s, gap });
+    }
+    return out.sort((a, b) => a.gap - b.gap || a.stop.id - b.stop.id);
+  }
+
+  /**
+   * The station a new platform group joins: the one it touches (always), or else the one the player chose among the near ones.
+   * null: it is a new station.
+   */
+  joinTarget(info: StationInfo, under: boolean, choice?: number): Stop | null {
+    const near = this.nearStations(info, under);
+    if (near[0]?.gap === 0) return near[0].stop;
+    return (choice !== undefined && near.find((n) => n.stop.id === choice)?.stop) || null;
   }
 
   /** Candidate "stopping positions" of a station: both end tiles of each platform track. A one-tile station is its own */
   docks(s: Stop, trainTiles = 1): { a: number; b: number }[] {
-    if (!s.station) return [{ a: s.idx, b: s.idx }];
-    const st = s.station;
-    // Stops with the middle of the train at the middle of the platform (to the end if the train is longer than the platform).
-    // b: head position when stopping while moving in the direction of increasing index, a: head position when moving in the decreasing direction (symmetric)
-    const hi = Math.min(st.len - 1, Math.max(0, Math.round((st.len - 1) / 2 + (trainTiles - 1) / 2)));
-    const lo = st.len - 1 - hi;
+    if (!s.station) return [{ a: this.nodeOf(s), b: this.nodeOf(s) }];
     const out: { a: number; b: number }[] = [];
-    for (let t = 0; t < st.tracks; t++) {
-      const [ax, ay] = stationTile(st, t, lo);
-      const [bx, by] = stationTile(st, t, hi);
-      out.push({ a: this.map.idx(ax, ay), b: this.map.idx(bx, by) });
+    for (const st of stationParts(s)) {
+      // Stops with the middle of the train at the middle of the platform (to the end if the train is longer than the platform).
+      // b: head position when stopping while moving in the direction of increasing index, a: head position when moving in the decreasing direction (symmetric)
+      const hi = Math.min(st.len - 1, Math.max(0, Math.round((st.len - 1) / 2 + (trainTiles - 1) / 2)));
+      const lo = st.len - 1 - hi;
+      for (let t = 0; t < st.tracks; t++) {
+        const [ax, ay] = stationTile(st, t, lo);
+        const [bx, by] = stationTile(st, t, hi);
+        out.push({ a: this.map.node(this.map.idx(ax, ay), !!s.under), b: this.map.node(this.map.idx(bx, by), !!s.under) });
+      }
     }
     return out;
   }
@@ -193,7 +302,7 @@ export class Transit {
    * Build a new station: lay track over platforms x platform length with (x0,y0) at the top left, forming one stop.
    * If it cannot be placed, returns the reason.
    */
-  addStation(x0: number, y0: number, opts: StationOptions, under?: number): { stop?: Stop; reason?: string } {
+  addStation(x0: number, y0: number, opts: StationOptions, under?: number, join?: number): { stop?: Stop; reason?: string; joined?: boolean } {
     const m = this.map;
     const plan =
       under === undefined
@@ -203,6 +312,16 @@ export class Transit {
     if (under === undefined) layStationTracks(m, plan.info);
     else layUnderStationTracks(m, plan.info, this.actor || 0);
     const info = plan.info;
+    const target = this.joinTarget(info, under !== undefined, join);
+    if (target) {
+      // An extension: the new platforms become part of that station, and its catchment is counted again
+      target.parts = [...(target.parts ?? []), info];
+      for (const i of stationTiles(info).map(([x, y]) => this.map.node(this.map.idx(x, y), !!target.under))) this.stopAt.set(i * 3 + KIND_INDEX.rail, target.id);
+      this.flow.refreshCatchment(target);
+      this.touchRect(info);
+      this.version++;
+      return { stop: target, joined: true };
+    }
     const [cx, cy] = stationTile(info, info.tracks >> 1, info.len >> 1);
     const [fx, fy] = stationTile(info, 0, 0);
     const id = this.nextId++;
@@ -220,34 +339,47 @@ export class Transit {
       townId: 0,
       station: info,
       owner: this.actor || undefined,
+      under: under === undefined ? undefined : true,
     };
     this.flow.refreshCatchment(stop);
     const town = m.towns[stop.townId - 1];
     stop.name = `${town ? town.name : '郊外'}駅${id}`;
     this.stops.set(id, stop);
     for (const i of this.stopTiles(stop)) this.stopAt.set(i * 3 + KIND_INDEX.rail, id);
-    this.planner.touchNetwork(info.x0, info.y0, info.x0 + (info.axis === 1 ? info.len : info.tracks) - 1, info.y0 + (info.axis === 1 ? info.tracks : info.len) - 1);
+    this.touchRect(info);
     this.version++;
     return { stop };
   }
 
+  private touchRect(info: StationInfo): void {
+    this.planner.touchNetwork(info.x0, info.y0, info.x0 + (info.axis === 1 ? info.len : info.tracks) - 1, info.y0 + (info.axis === 1 ? info.tracks : info.len) - 1);
+  }
+
   /** Plan an underground station (the depth is used when no subway track is there yet) */
   planUnder(x0: number, y0: number, opts: StationOptions, depth: number) {
-    return planSubStation(this.map, x0, y0, opts, depth, (i) => this.stopAt.has(i * 3 + KIND_INDEX.rail));
+    return planSubStation(this.map, x0, y0, opts, depth, (i) => this.stopAt.has(this.map.node(i, true) * 3 + KIND_INDEX.rail));
+  }
+
+  /** Which rail network a click on a tile means when it was not said: the surface if there is surface rail there, otherwise the subway */
+  railLayer(idx: number, under?: boolean): boolean {
+    return under ?? (!this.map.rail.get(idx) && !!this.map.railAt(this.map.node(idx, true)));
   }
 
   /** Place a waypoint (on a straight track; it must not overlap a station or another waypoint). null if it cannot be placed */
-  addWaypoint(x: number, y: number): Stop | null {
+  addWaypoint(x: number, y: number, under?: boolean): Stop | null {
     const m = this.map;
     if (!m.inBounds(x, y)) return null;
     const idx = m.idx(x, y);
-    if (!this.tileValid('rail', idx) || this.stopAtTile(x, y, 'rail')) return null;
+    const u = this.railLayer(idx, under);
+    const node = m.node(idx, u);
+    if (!this.tileValid('rail', node) || this.stopAtTile(x, y, 'rail', u)) return null;
     const id = this.nextId++;
     const stop: Stop = {
       id,
       name: `経由点${id}`,
       kind: 'rail',
       idx,
+      under: u || undefined,
       x,
       y,
       waiting: 0,
@@ -259,18 +391,19 @@ export class Transit {
       owner: this.actor || undefined,
     };
     this.stops.set(id, stop);
-    this.stopAt.set(idx * 3 + KIND_INDEX.rail, id);
+    this.stopAt.set(node * 3 + KIND_INDEX.rail, id);
     this.version++;
     return stop;
   }
 
-  tileValid(kind: Mode, idx: number): boolean {
+  tileValid(kind: Mode, node: number): boolean {
     const m = this.map;
-    if (m.span.get(idx)) return false;
-    return kind === 'road' ? m.road.get(idx) !== 0 : kind === 'rail' ? (m.railAt(idx) & 0xf) !== 0 && (m.railAt(idx) & 0xf0) === 0 : m.air.get(idx) === 3;
+    if (m.spanAt(node)) return false;
+    if (kind === 'rail') return (m.railAt(node) & 0xf) !== 0 && (m.railAt(node) & 0xf0) === 0;
+    return kind === 'road' ? m.road.get(node) !== 0 : m.air.get(node) === 3;
   }
 
-  addStop(x: number, y: number, kind: Mode = 'road'): Stop | null {
+  addStop(x: number, y: number, kind: Mode = 'road', under?: boolean): Stop | null {
     const m = this.map;
     if (!m.inBounds(x, y)) return null;
     if (kind === 'air') {
@@ -280,16 +413,18 @@ export class Transit {
       y = t.y;
     }
     const idx = m.idx(x, y);
-    if (!this.tileValid(kind, idx)) return null;
-    const ex = this.stopAtTile(x, y, kind);
+    const u = kind === 'rail' && this.railLayer(idx, under);
+    const node = m.node(idx, u);
+    if (!this.tileValid(kind, node)) return null;
+    const ex = this.stopAtTile(x, y, kind, u);
     if (ex) return ex;
     const id = this.nextId++;
-    const stop: Stop = { id, name: '', kind, idx, x, y, waiting: 0, wait: new Map(), frac: 0, pop: 0, townId: 0, owner: this.actor || undefined };
+    const stop: Stop = { id, name: '', kind, idx, under: u || undefined, x, y, waiting: 0, wait: new Map(), frac: 0, pop: 0, townId: 0, owner: this.actor || undefined };
     this.flow.refreshCatchment(stop);
     const town = m.towns[stop.townId - 1];
     stop.name = `${town ? town.name : '郊外'}${KIND_NAME[kind]}${id}`;
     this.stops.set(id, stop);
-    this.stopAt.set(idx * 3 + KIND_INDEX[kind], id);
+    this.stopAt.set(node * 3 + KIND_INDEX[kind], id);
     this.version++;
     return stop;
   }
@@ -297,16 +432,8 @@ export class Transit {
   removeStop(id: number): void {
     const s = this.stops.get(id);
     if (!s) return;
-    if (s.station) {
-      // A station is removed together with all its platform tracks
-      for (const [x, y] of stationTiles(s.station)) {
-        if (s.station.under) removeSubwayTile(this.map, x, y);
-        else {
-          for (let d = 0; d < 8; d++) disconnectRail(this.map, x, y, d);
-          this.map.touch(x, y);
-        }
-      }
-    }
+    // A station is removed together with all its platform tracks
+    for (const p of stationParts(s)) this.clearPart(p, !!s.under || !!p.under);
     this.stops.delete(id);
     for (const i of this.stopTiles(s)) this.stopAt.delete(i * 3 + KIND_INDEX[s.kind]);
     for (const r of this.routes.values()) {
@@ -391,7 +518,7 @@ export class Transit {
     const model = modelOf(opts.modelId ?? route.modelId);
     const cars = route.mode === 'rail' ? clampCars(model, opts.cars ?? route.cars ?? legacyCarsOf(route.modelId) ?? model.defaultCars) : 1;
     // Starting tile when leaving from a depot (the first stop if none)
-    const tile = opts.tile ?? stop.idx;
+    const tile = opts.tile ?? this.nodeOf(stop);
     const id = this.nextId++;
     const v: Vehicle = {
       id,
@@ -399,7 +526,7 @@ export class Transit {
       modelId: model.id,
       mode: route.mode,
       order: first,
-      path: Uint32Array.of(tile),
+      path: Float64Array.of(tile),
       pi: 0,
       t: 0,
       state: 'load',
@@ -450,38 +577,49 @@ export class Transit {
   /** Depot: placed on a road, rail, or airport tile; buy vehicles there and assign them to a route (= shared orders) */
   depots = new Map<number, Depot>();
   depotAt = new Map<number, number>();
+  readonly centers = new CenterOps(this);
 
-  depotAtTile(x: number, y: number): Depot | undefined {
+  /** The depot on a tile (`under` picks the surface or the subway one; without it the surface one comes first) */
+  depotAtTile(x: number, y: number, under?: boolean): Depot | undefined {
     if (!this.map.inBounds(x, y)) return undefined;
-    const id = this.depotAt.get(this.map.idx(x, y));
-    return id === undefined ? undefined : this.depots.get(id);
+    const i = this.map.idx(x, y);
+    for (const u of under === undefined ? [false, true] : [under]) {
+      const id = this.depotAt.get(this.map.node(i, u));
+      if (id !== undefined) return this.depots.get(id);
+      const center = this.centers.at(this.map.node(i, u)); // a center covers many tiles
+      if (center) return center;
+    }
+    return undefined;
   }
 
   /** The depot's kind is decided by the tile: road -> bus / straight rail -> train / airport terminal -> aircraft */
-  /** want: the kind to use when the tile could be more than one (a street above a subway) */
-  addDepot(x: number, y: number, want?: Mode): { depot?: Depot; reason?: string } {
+  /** want: the kind to use when the tile could be more than one. under: for a train depot, in the subway or on the surface */
+  addDepot(x: number, y: number, want?: Mode, under?: boolean): { depot?: Depot; reason?: string } {
     const m = this.map;
     if (!m.inBounds(x, y)) return { reason: '範囲外です' };
     const idx = m.idx(x, y);
-    if (this.depotAt.has(idx)) return { reason: 'すでに車両基地があります' };
-    if (m.span.get(idx)) return { reason: '橋・トンネルには置けません' };
+    const u = this.railLayer(idx, under);
+    const rail = m.railAt(m.node(idx, u));
     let kind: Mode | null = null;
-    if (m.road.get(idx) && want !== 'rail') kind = 'road';
-    else if ((m.railAt(idx) & 0xf0) === 0 && ((m.railAt(idx) & 15) === 5 || (m.railAt(idx) & 15) === 10)) kind = 'rail';
-    else if (m.air.get(idx) === 3 || m.air.get(idx) === 6) kind = 'air';
+    if (m.road.get(idx) && want !== 'rail' && !under) kind = 'road';
+    else if ((rail & 0xf0) === 0 && ((rail & 15) === 5 || (rail & 15) === 10)) kind = 'rail';
+    else if ((m.air.get(idx) === 3 || m.air.get(idx) === 6) && !under) kind = 'air';
+    const below = kind === 'rail' && u;
+    if (this.depotAt.has(m.node(idx, below))) return { reason: 'すでに車両基地があります' };
+    if (!below && m.span.get(idx)) return { reason: '橋・トンネルには置けません' };
     if (!kind) return { reason: m.air.get(idx) ? '道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください' : '道路か、まっすぐな線路の上に置いてください' };
-    if (this.stopAtTile(x, y, kind)) return { reason: '停留所・駅と同じタイルには置けません' };
+    if (this.stopAtTile(x, y, kind, below)) return { reason: '停留所・駅と同じタイルには置けません' };
     const id = this.nextId++;
-    const depot: Depot = { id, kind, idx, x, y, name: this.depotName(kind), owner: this.actor || undefined };
+    const depot: Depot = { id, kind, idx, under: below || undefined, x, y, name: this.depotName(kind), owner: this.actor || undefined };
     this.depots.set(id, depot);
-    this.depotAt.set(idx, id);
+    this.depotAt.set(this.nodeOf(depot), id);
     this.version++;
     return { depot };
   }
 
   /** Depots are numbered per company, with the lowest free number (ids are shared with stops and routes, so they would skip) */
-  private depotName(kind: Mode): string {
-    const base = kind === 'air' ? '格納基地' : '車両基地';
+  depotName(kind: Mode | 'center'): string {
+    const base = kind === 'air' ? '格納基地' : kind === 'center' ? '車両センター' : '車両基地';
     const used = new Set([...this.depots.values()].filter((d) => d.owner === (this.actor || undefined)).map((d) => d.name));
     let n = 1;
     while (used.has(`${base}${n}`)) n++;
@@ -492,15 +630,27 @@ export class Transit {
     const d = this.depots.get(id);
     if (!d) return;
     this.depots.delete(id);
-    this.depotAt.delete(d.idx);
+    this.depotAt.delete(this.nodeOf(d));
+    if (d.center) {
+      // The center's tracks go with it
+      this.centers.changed();
+      this.removeTrackTiles(centerTiles(d.x, d.y, d.center), !!d.under);
+    }
+    this.version++;
+  }
+
+  /** Take up the track on these tiles and make trains look for their paths again */
+  removeTrackTiles(tiles: [number, number][], under: boolean): void {
+    removeCenterTiles(this.map, tiles, under);
+    this.touchNetworkTiles(tiles);
     this.version++;
   }
 
   depotValid(d: Depot): boolean {
     const m = this.map;
-    if (m.span.get(d.idx)) return false;
+    if (m.spanAt(this.nodeOf(d))) return false;
     if (d.kind === 'road') return m.road.get(d.idx) !== 0;
-    if (d.kind === 'rail') return (m.railAt(d.idx) & 15) !== 0;
+    if (d.kind === 'rail') return (m.railAt(this.nodeOf(d)) & 15) !== 0;
     return m.air.get(d.idx) === 3 || m.air.get(d.idx) === 6;
   }
 
@@ -523,11 +673,11 @@ export class Transit {
     }
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
-    if (d.kind !== 'air' && !this.planner.route(d.idx, first.station ? this.docks(first)[0].a : first.idx, d.kind === 'rail'))
+    if (d.kind !== 'air' && !this.planner.route(this.nodeOf(d), first.station ? this.docks(first)[0].a : this.nodeOf(first), d.kind === 'rail'))
       return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     // Buying straight onto a route needs no parking space; on a siding the vehicle leaves from the exit end
     const yard = this.yardOf(d);
-    const from = yard ? { tile: yard[0], via: yard[1] } : { tile: d.idx };
+    const from = yard ? { tile: yard[0], via: yard[1] } : { tile: this.nodeOf(d) };
     const v = this.addVehicle(routeId, tick, 0, { modelId, cars, ...from });
     return v ? { vehicle: v } : { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
   }
@@ -539,27 +689,34 @@ export class Transit {
   yardOf(d: Depot): number[] | null {
     if (d.kind === 'air') return null;
     const m = this.map;
+    if (d.center) {
+      // Trains leave from the entrance, their tails in the first track
+      const [x, y] = centerTile(d.x, d.y, d.center.rot, 1, 0);
+      return [this.nodeOf(d), m.node(m.idx(x, y), !!d.under)];
+    }
     const s = m.size;
     const rail = d.kind === 'rail';
+    const home = this.nodeOf(d);
     const nbrs = (idx: number): number[] => {
       const out: number[] = [];
-      const bits = rail ? m.railAt(idx) : m.road.get(idx);
       for (let k = 0; k < (rail ? 8 : 4); k++) {
-        if (!(bits & CONN(k))) continue;
+        if (rail) {
+          const n = m.railNext(idx, k);
+          if (n >= 0) out.push(n);
+          continue;
+        }
+        if (!(m.road.get(idx) & CONN(k))) continue;
         const x = (idx % s) + DX8[k];
         const y = Math.floor(idx / s) + DY8[k];
-        if (!m.inBounds(x, y)) continue;
-        const n = y * s + x;
-        const nb = rail ? m.railAt(n) : m.road.get(n);
-        if (nb) out.push(n);
+        if (m.inBounds(x, y) && m.road.get(y * s + x)) out.push(y * s + x);
       }
       return out;
     };
-    const plain = (idx: number) => idx === d.idx || (!this.stopAtTile(idx % s, Math.floor(idx / s), d.kind) && !this.signals.has(idx) && !m.span.get(idx));
+    const plain = (n: number) => n === home || (!this.stopAtTile(m.xOf(n), m.yOf(n), d.kind, m.isUnderNode(n)) && !this.signals.has(n) && !m.spanAt(n));
     // Walk both ways from the depot. Each end is a dead end (true), the network (false: the chain stops at a junction/stop), or too long
     const walk = (first: number): { tiles: number[]; dead: boolean } | null => {
       const tiles: number[] = [];
-      let prev = d.idx;
+      let prev = home;
       let cur = first;
       for (let n = 0; n < 40; n++) {
         if (!plain(cur)) return { tiles, dead: false };
@@ -575,7 +732,7 @@ export class Transit {
       }
       return null;
     };
-    const around = nbrs(d.idx);
+    const around = nbrs(home);
     if (around.length > 2 || around.length === 0) return null;
     // The depot is on a chain of plain tiles: [one side] + depot + [the other side]. A depot at the very end has only one side.
     const sides = around.map(walk);
@@ -586,7 +743,7 @@ export class Transit {
     const live = ends[0].dead ? ends[1] : ends[0];
     const dead = ends[0].dead ? ends[0] : ends[1];
     // From the exit end (next to the rest of the network) to the dead end
-    return [...live.tiles.slice().reverse(), d.idx, ...dead.tiles];
+    return [...live.tiles.slice().reverse(), home, ...dead.tiles];
   }
 
   /** Tiles a stored vehicle takes in the siding */
@@ -596,6 +753,7 @@ export class Transit {
 
   /** Whether another vehicle fits in the siding */
   stockFits(d: Depot, cars: number): boolean {
+    if (d.center) return this.centers.fits(d, cars);
     const yard = this.yardOf(d);
     if (!yard) return false;
     const used = (d.stock ?? []).reduce((a, x) => a + this.slotLen(d, x.cars), 0);
@@ -610,8 +768,11 @@ export class Transit {
     if (model.mode !== d.kind) return { reason: '車両基地と車種の種類が一致しません' };
     if (!this.yardOf(d)) return { reason: 'この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください' };
     const n = d.kind === 'rail' ? clampCars(model, cars) : 1;
+    if (d.center && n > d.center.cars) return { reason: 'この車両センターの番線には長すぎます。両数を減らしてください' };
+    if (d.center && !this.stockFits(d, n)) return { reason: '番線がいっぱいです。番線を増やすか、電車を路線に出してください' };
     if (!this.stockFits(d, n)) return { reason: '留置線がいっぱいです。線路・道路を延ばすか、車両を路線へ出してください' };
     const stock: StockVehicle = { id: this.nextId++, modelId: model.id, cars: n };
+    if (d.center) stock.slot = this.centers.freeSlot(d);
     (d.stock ??= []).push(stock);
     this.version++;
     return { stock };
@@ -630,7 +791,7 @@ export class Transit {
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
-    if (!this.planner.route(yard[0], first.station ? this.docks(first)[0].a : first.idx, d.kind === 'rail'))
+    if (!this.planner.route(yard[0], first.station ? this.docks(first)[0].a : this.nodeOf(first), d.kind === 'rail'))
       return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     const v = this.addVehicle(routeId, tick, this.freeOffset(r), { modelId: sv.modelId, cars: sv.cars, tile: yard[0], via: yard[1] });
     if (!v) return { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
@@ -696,7 +857,6 @@ export class Transit {
   /** Follow the track from the station to reserve the tiles a train occupies */
   spawnTrail(v: Vehicle, start: number, via?: number): boolean {
     const m = this.map;
-    const s = m.size;
     if (this.reserved.has(start)) return false;
     const trail = [start];
     while (trail.length < v.len) {
@@ -705,9 +865,8 @@ export class Transit {
       // Leaving a siding: the tail must lie inside it (the direction given by `via`), not toward the exit
       if (via !== undefined && trail.length === 1 && !this.reserved.has(via)) next = via;
       for (let d = 0; d < 8 && next < 0; d++) {
-        if (!(m.railAt(cur) & CONN(d))) continue;
-        const n = (Math.floor(cur / s) + DY8[d]) * s + (cur % s) + DX8[d];
-        if (!trail.includes(n) && !this.reserved.has(n)) next = n;
+        const n = m.railNext(cur, d);
+        if (n >= 0 && !trail.includes(n) && !this.reserved.has(n)) next = n;
       }
       if (next < 0) break;
       trail.push(next);
@@ -840,12 +999,12 @@ export class Transit {
     return this.signalsSys.signalMask(idx);
   }
 
-  cycleSignal(x: number, y: number): number | null {
-    return this.signalsSys.cycleSignal(x, y);
+  cycleSignal(x: number, y: number, under?: boolean): number | null {
+    return this.signalsSys.cycleSignal(x, y, under);
   }
 
-  setSignal(x: number, y: number, mask: number): boolean {
-    return this.signalsSys.setSignal(x, y, mask);
+  setSignal(x: number, y: number, mask: number, under?: boolean): boolean {
+    return this.signalsSys.setSignal(x, y, mask, under);
   }
 
   signalIsRed(idx: number): boolean {
@@ -953,7 +1112,7 @@ export class Transit {
     return this.planner.touchNetwork(x0, y0, x1, y1);
   }
 
-  route(from: number, to: number, rail: boolean): Uint32Array | null {
+  route(from: number, to: number, rail: boolean): Float64Array | null {
     return this.planner.route(from, to, rail);
   }
 
@@ -961,7 +1120,7 @@ export class Transit {
     return this.motion.position(v);
   }
 
-  trainPoints(v: Vehicle): [number, number][] {
+  trainPoints(v: Vehicle): [number, number, boolean][] {
     return this.motion.trainPoints(v);
   }
 

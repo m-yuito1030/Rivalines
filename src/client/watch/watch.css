@@ -31,6 +31,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1a2b; }
 #wClock:empty { display: none; }
 #msg { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; max-width: calc(100vw - 32px); border-top-width: 24px; text-align: center; }
 #msg p { margin: 16px; }
+/* The picture for a video stream: nothing to click, larger text */
+body.stream { cursor: none; }
+body.stream #who, body.stream #play, body.stream #nowTitle { display: none; }
+body.stream #now { width: 400px; }
+body.stream #nowName { font-size: 24px; }
+body.stream #now p { font-size: 16px; }
+body.stream #bar { padding-left: 16px; font-size: 18px; }
+body.stream #wClock { font-size: 16px; }
 @media (max-width: 700px) {
   #now { width: calc(100vw - 16px); }
   #nowName { font-size: 16px; }

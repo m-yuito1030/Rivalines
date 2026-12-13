@@ -2,7 +2,7 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Transit } from '../../shared/sim/network/transit';
 import type { GameMap } from '../../shared/world/gameMap';
 import { FACILITY_TILE, type Facility, isSpriteFacility } from '../../shared/world/facilities';
-import { stationTiles } from '../../shared/world/stations';
+import { allStationTiles } from '../../shared/world/stations';
 import { LEVEL_PX } from '../../shared/world/constants';
 import { buildingSpriteRect, facilitySpriteFrame } from './buildingSprites';
 import { hash2 } from './terrainDraw';
@@ -105,7 +105,7 @@ export class FrontOverlay {
     };
     for (const s of this.transit.stops.values()) {
       if (s.waypoint || s.kind !== 'rail') continue;
-      scan(s.station ? stationTiles(s.station) : [[s.x, s.y]]);
+      scan(s.station ? allStationTiles(s) : [[s.x, s.y]]);
     }
     for (const d of this.transit.depots.values()) scan([[d.x, d.y]]);
     for (const f of m.facilities) {

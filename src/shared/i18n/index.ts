@@ -3,15 +3,19 @@ import { Ja } from './ja';
 import { En } from './en';
 import { De } from './de';
 import { Fr } from './fr';
+import { Es } from './es';
+import { Pt } from './pt';
 
 export { type LangCode, Locale, type Params, format } from './locale';
 export { Ja } from './ja';
 export { En } from './en';
 export { De } from './de';
 export { Fr } from './fr';
+export { Es } from './es';
+export { Pt } from './pt';
 
 /** 使える言語(言語の選択の並び順) */
-export const LOCALES: Readonly<Record<LangCode, Locale>> = { ja: new Ja(), en: new En(), de: new De(), fr: new Fr() };
+export const LOCALES: Readonly<Record<LangCode, Locale>> = { ja: new Ja(), en: new En(), de: new De(), fr: new Fr(), es: new Es(), pt: new Pt() };
 export const LANG_CODES = Object.keys(LOCALES) as LangCode[];
 /** どれにも当てはまらないときの言語(世界向けなので英語) */
 export const DEFAULT_LANG: LangCode = 'en';

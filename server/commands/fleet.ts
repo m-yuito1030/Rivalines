@@ -4,6 +4,8 @@ import { MINT, clampName, fail } from './util';
 import { clampCars, modelOf } from '../../src/shared/data/models';
 import { vehiclePrice, yen } from '../economyApi';
 import { isReservedName } from '../reservedNames';
+import { centerCost, trackCost, validCenterShape } from '../../src/shared/world/vehicleCenter';
+import { SUB_DEPTH_MAX } from '../../src/shared/world/subway';
 
 /** rename */
 export function rename(cmd: Extract<Cmd, { t: 'rename' }>, ctx: CommandContext): CmdResult {
@@ -62,7 +64,8 @@ export function buyStock(cmd: Extract<Cmd, { t: 'buyStock' }>, ctx: CommandConte
   const res = t.buyToStock(depot.id, m.id, cars);
   if (!res.stock) return fail(tr('購入できません: {reason}', { reason: tr(res.reason ?? '') }));
   co.spend('vehicle', price);
-  return { ok: true, id: res.stock.id, msg: tr('{name}を購入し、留置線に入れました({price})', { name: m.name, price: yen(price) }) };
+  const params = { name: m.name, price: yen(price) };
+  return { ok: true, id: res.stock.id, msg: depot.center ? tr('{name}を購入し、番線に入れました({price})', params) : tr('{name}を購入し、留置線に入れました({price})', params) };
 }
 
 /** assignStock: send a parked vehicle out onto one of the company's routes */
@@ -108,4 +111,48 @@ export function vehOffset(cmd: Extract<Cmd, { t: 'vehOffset' }>, ctx: CommandCon
   v.offset = Math.round((((cmd.offset % P) + P) % P) / MINT) * MINT;
   t.version++;
   return { ok: true };
+}
+
+/** buildCenter: a vehicle center with its tracks */
+export function buildCenter(cmd: Extract<Cmd, { t: 'buildCenter' }>, ctx: CommandContext): CmdResult {
+  const tr = ctx.tr;
+  const { t, co } = ctx;
+  if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y) || !validCenterShape(cmd.shape)) return fail(tr('車両センターの設定が正しくありません'));
+  const under = cmd.under === true;
+  const depth = under ? Math.max(1, Math.min(SUB_DEPTH_MAX, Math.round(Number(cmd.z)) || 1)) : undefined;
+  const cost = centerCost(cmd.shape, under);
+  if (!co.afford(cost)) return fail(tr('資金が足りません(車両センター {cost})', { cost: yen(cost) }));
+  const r = t.centers.add(cmd.x, cmd.y, cmd.shape, depth);
+  if (!r.depot) return fail(tr('車両センターを建てられません: {reason}', { reason: tr(r.reason ?? '') }));
+  co.spend('build', cost);
+  return { ok: true, id: r.depot.id, msg: tr('{name}を建てました({cost})。出入口を本線につないでください', { name: r.depot.name, cost: yen(cost) }) };
+}
+
+/** centerTracks: add or take up one track */
+export function centerTracks(cmd: Extract<Cmd, { t: 'centerTracks' }>, ctx: CommandContext): CmdResult {
+  const tr = ctx.tr;
+  const { t, co, who } = ctx;
+  const d = t.depots.get(cmd.depotId);
+  if (!d?.center || (d.owner && d.owner !== who)) return fail(tr('自社の車両センターではありません'));
+  if (cmd.delta !== 1 && cmd.delta !== -1) return fail(tr('不正な操作です'));
+  const cost = cmd.delta === 1 ? trackCost(d.center.cars, !!d.under) : 0;
+  if (cost && !co.afford(cost)) return fail(tr('資金が足りません(番線 {cost})', { cost: yen(cost) }));
+  const r = cmd.delta === 1 ? t.centers.addTrack(d.id) : t.centers.removeTrack(d.id);
+  if (r.reason) return fail(tr('番線を変えられません: {reason}', { reason: tr(r.reason) }));
+  if (cost) co.spend('build', cost);
+  return { ok: true, msg: cost ? tr('番線を1本増やしました({cost})', { cost: yen(cost) }) : tr('番線を1本減らしました') };
+}
+
+/** toDepot: send a train back to a vehicle center */
+export function toDepot(cmd: Extract<Cmd, { t: 'toDepot' }>, ctx: CommandContext): CmdResult {
+  const tr = ctx.tr;
+  const { t, mine } = ctx;
+  const v = t.vehicles.find((x) => x.id === cmd.vehicleId);
+  if (!v || !mine(t.routes.get(v.routeId))) return fail(tr('自社の車両ではありません'));
+  if (v.mode !== 'rail') return fail(tr('車両センターに戻せるのは電車だけです'));
+  const d = t.centers.homeFor(v);
+  if (!d) return fail(tr('入れる車両センターがありません。空いている番線があり、線路がつながっている必要があります'));
+  v.home = d.id;
+  t.version++;
+  return { ok: true, msg: tr('次の駅に着いたら、{name}に入ります', { name: d.name }) };
 }

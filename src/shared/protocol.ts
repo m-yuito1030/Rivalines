@@ -58,13 +58,18 @@ export type Cmd =
       x: number;
       y: number;
       opts?: StationOptions;
+      /** For stations: the id of a nearby station of the company that the new platforms become part of (a station they touch is always joined) */
+      join?: number;
       /** For an underground station: the depth (1-4) used where no subway track exists yet */
       z?: number;
       /** For depots: which kind when the tile could be either (a street above a subway) */ kind?: Mode;
+      /** For depots, waypoints, and signals: in the subway (true) or on the surface (false). Left out: the surface if there is rail there */
+      under?: boolean;
       fac?: { design: number; size: 'S' | 'M' | 'L' };
       air?: { size: 'S' | 'M' | 'L' | 'H'; axis: 'x' | 'y'; design?: number };
     }
-  | { t: 'ensureStop'; x: number; y: number; kind: Mode }
+  /** under: for a rail stop, whether the player is looking at the subway (a tile can have a station on each) */
+  | { t: 'ensureStop'; x: number; y: number; kind: Mode; under?: boolean }
   | { t: 'routeCreate'; stops: number[] }
   | { t: 'tx'; m: TxMethod; a: number[] }
   | { t: 'routeSet'; routeId: number; patch: { name?: string; modelId?: string; cars?: number; period?: number; fareMul?: number } }
@@ -74,6 +79,12 @@ export type Cmd =
   /** Buy a vehicle into a depot's siding (no route yet) / send a parked vehicle out onto a route */
   | { t: 'buyStock'; depotId: number; modelId: string; cars: number }
   | { t: 'assignStock'; depotId: number; stockId: number; routeId: number }
+  /** Build a vehicle center with its entrance at (x,y). under: in the subway, at depth z */
+  | { t: 'buildCenter'; x: number; y: number; shape: { rot: number; tracks: number; cars: number }; under?: boolean; z?: number }
+  /** Add (+1) or take up (-1) one track of a vehicle center */
+  | { t: 'centerTracks'; depotId: number; delta: 1 | -1 }
+  /** Send a train back to the nearest vehicle center with a free track (it goes in at its next station) */
+  | { t: 'toDepot'; vehicleId: number }
   | { t: 'gift'; to: number; amount: number }
   /** Stop permissions: per station (stopAllow) / company-wide (companyAllow). Only the owner can set them */
   | { t: 'stopAllow'; stopId: number; who: number; allow: boolean }
@@ -97,7 +108,7 @@ export type Cmd =
   /** Pacts (through-running agreements): propose, accept, refuse, dissolve (withdraw) */
   | { t: 'pact'; op: 'propose' | 'accept' | 'reject' | 'cancel'; to?: number; id?: number; discount?: number }
   /** Lay signals: on a straight track from start to end, place one-way signals in the drag direction every `interval` tiles */
-  | { t: 'signalLine'; a: Pt; b: Pt; interval: number }
+  | { t: 'signalLine'; a: Pt; b: Pt; interval: number; under?: boolean }
   /** Replace all of a route's vehicles with the route's default model and car count (old vehicles are traded in at 50% of valuation) */
   | { t: 'routeReplace'; routeId: number }
   /** The planned path ahead of a vehicle (for display; read-only) */

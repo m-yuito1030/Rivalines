@@ -8,6 +8,7 @@ import { LISTING_DAYS } from '../src/shared/sim/facility/listings';
 import { MAX_ROUTES_PER_PLAYER } from './commands/util';
 import { AIRPORT_SIZES, airportFootprint, buildLayout } from '../src/shared/world/airportLayout';
 import { CHAT_MAX_CHARS, CHAT_KEEP } from './chat';
+import { centerCost, trackCost } from '../src/shared/world/vehicleCenter';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ja = read('public/manual.html');
@@ -53,7 +54,10 @@ describe('マニュアル(public/manual.html と manual.en.html)', () => {
         PRICES.waypoint,
         PRICES.signal,
         PRICES.depotRoad,
-        PRICES.depotRail,
+        // Vehicle center (rail depots are no longer built one tile at a time): base, one 10-car track, and 4 tracks
+        centerCost({ rot: 0, tracks: 0, cars: 10 }, false),
+        trackCost(1, false),
+        centerCost({ rot: 0, tracks: 4, cars: 10 }, false),
         PRICES.depotAir,
         PRICES.terraform,
         ...Object.values(AIRPORT_PRICES),
@@ -143,7 +147,7 @@ describe('マニュアルの地下鉄の章', () => {
       expect(html).toContain(yen(subwayCost(4)));
       expect(html).toContain(yen(PORTAL_COST));
     }
-    expect(ja).toMatch(/<h3>地下鉄<\/h3>[\s\S]*斜め[\s\S]*駅[\s\S]*車両基地[\s\S]*出入口/);
-    expect(en).toMatch(/<h3>Subway<\/h3>[\s\S]*diagonal[\s\S]*Station[\s\S]*Depot[\s\S]*Portal/);
+    expect(ja).toMatch(/<h3>地下鉄<\/h3>[\s\S]*斜め[\s\S]*駅[\s\S]*車両センター[\s\S]*出入口/);
+    expect(en).toMatch(/<h3>Subway<\/h3>[\s\S]*diagonal[\s\S]*Station[\s\S]*Train yard[\s\S]*Portal/);
   });
 });

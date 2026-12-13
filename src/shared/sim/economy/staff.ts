@@ -1,3 +1,4 @@
+import { stationTrackCount } from '../../world/stations';
 import { aircraftClass, modelOf } from '../../data/models';
 import { facilityUpkeep } from '../../world/facilities';
 import type { GameMap } from '../../world/gameMap';
@@ -54,7 +55,7 @@ export function requiredStaff(map: GameMap, transit: Transit, ownerId?: number):
   }
   for (const s of transit.stops.values()) {
     if (s.waypoint || (ownerId !== undefined && s.owner !== ownerId)) continue;
-    if (s.kind === 'rail') n += 2 + (s.station?.tracks ?? 1);
+    if (s.kind === 'rail') n += 2 + (stationTrackCount(s) || 1);
     else if (s.kind === 'air') n += AIRPORT_STAFF[airportAt(map, map.idx(s.x, s.y))?.size ?? 'legacy'];
   }
   for (const d of transit.depots.values()) if (ownerId === undefined || d.owner === ownerId) n += 1;

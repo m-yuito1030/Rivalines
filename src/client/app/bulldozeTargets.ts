@@ -2,7 +2,6 @@ import type { BulldozeKinds } from '../../shared/protocol';
 import type { GameMap } from '../../shared/world/gameMap';
 import type { Transit } from '../../shared/sim/network/transit';
 import { FACILITY_TILE, facilityTileMap } from '../../shared/world/facilities';
-import { isUnderTile } from '../../shared/world/subway';
 import { tr } from '../i18n';
 
 /**
@@ -25,17 +24,18 @@ export function bulldozeTargets(
   const y1 = Math.min(map.size - 1, Math.max(a.y, b.y));
   let stop = 0;
   let waypoint = 0;
-  let depot = 0;
+  const depots = new Set<number>(); // a vehicle center covers many tiles
   let airport = 0;
   const facs = new Set<number>();
   const grid = kinds.building ? facilityTileMap(map) : null;
+  const layer = under ? true : undefined;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (kinds.stop) {
         for (const k of ['road', 'rail', 'air'] as const) {
           if (under && k !== 'rail') continue;
-          const s = transit.stopAtTile(x, y, k);
-          if (s && !s.waypoint && (!s.owner || s.owner === me) && (!under || isUnderTile(map, s.idx))) stop++;
+          const s = transit.stopAtTile(x, y, k, layer);
+          if (s && !s.waypoint && (!s.owner || s.owner === me)) stop++;
         }
       }
       if (kinds.waypoint) {
@@ -43,8 +43,8 @@ export function bulldozeTargets(
         if (w?.waypoint && (!w.owner || w.owner === me)) waypoint++;
       }
       if (kinds.depot) {
-        const d = transit.depotAtTile(x, y);
-        if (d && (!d.owner || d.owner === me) && (!under || isUnderTile(map, d.idx))) depot++;
+        const d = transit.depotAtTile(x, y, layer);
+        if (d && (!d.owner || d.owner === me)) depots.add(d.id);
       }
       if (kinds.airport && map.air.get(map.idx(x, y))) airport++;
       if (grid && map.building.get(map.idx(x, y)) === FACILITY_TILE) {
@@ -56,7 +56,7 @@ export function bulldozeTargets(
   const out: string[] = [];
   if (stop) out.push(`${tr('停留所・駅')}${stop}`);
   if (waypoint) out.push(`${tr('経由点')}${waypoint}`);
-  if (depot) out.push(`${tr('基地')}${depot}`);
+  if (depots.size) out.push(`${tr('基地')}${depots.size}`);
   if (facs.size) out.push(`${tr('施設')}${facs.size}`);
   if (airport) out.push(`${tr('空港')}${airport}`);
   return out;

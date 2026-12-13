@@ -1,7 +1,7 @@
 import { CONN } from './directions';
 import type { GameMap } from './gameMap';
 import { crossingOk } from './tileRules';
-import { hasSub, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
+import { hasSub, isPortalRail, isPortalSubway, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
 import kit from '../data/stationKit.json';
 
 /**
@@ -49,7 +49,7 @@ export function designName(design: number): string {
   return `${ROOF_STYLES[roof]}・${palette.name}・${BUILDING_STYLES[building]}`;
 }
 export const MAX_PLATFORM_LEN = 15;
-export const MAX_TRACKS = 4;
+export const MAX_TRACKS = 20;
 
 /** The shape of a station (a group of platforms). design is 0..99 (above). Axis axis: 0 = north-south (long in +y) 1 = east-west (long in +x) */
 export interface StationInfo {
@@ -73,9 +73,43 @@ export interface StationOptions {
   design: number;
 }
 
+/** A station with several platform groups: the main one (`station`) and the ones added to it later (`parts`) */
+export interface HasStation {
+  station?: StationInfo;
+  parts?: StationInfo[];
+}
+/** Every platform group of a station (empty for a one-tile station) */
+export const stationParts = (s: HasStation): StationInfo[] => (s.station ? [s.station, ...(s.parts ?? [])] : []);
+/** Number of platform tracks of a station, counting all its groups */
+export const stationTrackCount = (s: HasStation): number => stationParts(s).reduce((a, p) => a + p.tracks, 0);
+/** Number of platform tiles of a station, counting all its groups */
+export const stationTileCount = (s: HasStation): number => stationParts(s).reduce((a, p) => a + p.tracks * p.len, 0);
+
+/** The tiles a platform group covers, as a rectangle (inclusive corners) */
+export function stationRect(s: StationInfo): { x0: number; y0: number; x1: number; y1: number } {
+  return { x0: s.x0, y0: s.y0, x1: s.x0 + (s.axis === 1 ? s.len : s.tracks) - 1, y1: s.y0 + (s.axis === 1 ? s.tracks : s.len) - 1 };
+}
+
+/** How many empty tiles lie between two platform groups (0: they touch, edge to edge or at a corner) */
+export function stationGap(a: StationInfo, b: StationInfo): number {
+  const p = stationRect(a);
+  const q = stationRect(b);
+  const dx = Math.max(0, q.x0 - p.x1 - 1, p.x0 - q.x1 - 1);
+  const dy = Math.max(0, q.y0 - p.y1 - 1, p.y0 - q.y1 - 1);
+  return Math.max(dx, dy);
+}
+
+/** A new platform group this close (in empty tiles) to a station can be made part of it */
+export const JOIN_RANGE = 4;
+
 /** Tile coordinates of the i-th tile of track t */
 export function stationTile(s: StationInfo, t: number, i: number): [number, number] {
   return s.axis === 1 ? [s.x0 + i, s.y0 + t] : [s.x0 + t, s.y0 + i];
+}
+
+/** Every tile of a station, all its groups */
+export function allStationTiles(s: HasStation): [number, number][] {
+  return stationParts(s).flatMap(stationTiles);
 }
 
 export function stationTiles(s: StationInfo): [number, number][] {
@@ -111,7 +145,7 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
     if (map.levelAt(x, y) !== lv || lv === 0) return fail('全タイルを同じ高さの陸地にしてください');
     const i = map.idx(x, y);
     if (map.building.get(i) || map.road.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・空港・橋があります');
-    if (map.subway.get(i)) return fail('地下鉄の線路の上には造れません');
+    if (isPortalSubway(map, i)) return fail('出入口の真上には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const r = map.rail.get(i);
     if (r !== 0 && (r & ~ab) !== 0) return fail('既存の線路が分岐・交差しています(直線の線路のみ可)');
@@ -149,7 +183,7 @@ export interface SubStationPlan extends StationPlan {
 }
 
 /**
- * Whether an underground station can be placed with (x0,y0) at the top left. Every tile must be land with no surface rail; a subway track already there must run straight along the axis,
+ * Whether an underground station can be placed with (x0,y0) at the top left. Every tile must be land (surface rail above is fine); a subway track already there must run straight along the axis,
  * and all the existing tracks must be at one depth (new tiles are dug at that depth, or at `depth` when nothing exists yet). Buildings, roads and bridges above do not matter.
  */
 export function planSubStation(map: GameMap, x0: number, y0: number, o: StationOptions, depth: number, occupied: (idx: number) => boolean): SubStationPlan {
@@ -165,7 +199,7 @@ export function planSubStation(map: GameMap, x0: number, y0: number, o: StationO
     if (!map.inBounds(x, y)) return fail('マップの範囲外です');
     if (map.levelAt(x, y) === 0) return fail('水の下には造れません');
     const i = map.idx(x, y);
-    if (map.rail.get(i)) return fail('地上の線路と同じ場所には造れません');
+    if (isPortalRail(map, i)) return fail('出入口の真下には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const v = map.subway.get(i);
     if (!hasSub(v)) {

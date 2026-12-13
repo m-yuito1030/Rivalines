@@ -8,6 +8,7 @@ import { initAuth } from './app/auth';
 import { initI18n, locale, onLangChange, tr } from './i18n';
 import { Toast } from './app/toast';
 import { StationPicker } from './app/stationPicker';
+import { CenterPicker } from './app/centerPicker';
 import { BulldozeOptions } from './app/bulldozeOptions';
 import { MoneyFloat, type ToScreen } from './app/moneyFloat';
 import { PaxBadges } from './app/paxBadges';
@@ -139,6 +140,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   );
   const facOcc = (i: number) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)) || !!transit.depotAtTile(i % map.size, Math.floor(i / map.size));
   const stationPicker = new StationPicker();
+  const centerPicker = new CenterPicker();
   const bulldozeOptions = new BulldozeOptions();
   const facilityPicker = new FacilityPicker();
   const airportPicker = new AirportPicker();
@@ -158,7 +160,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       const mode = transit.routes.get(ins.routeId)?.mode ?? 'road';
       const near = mode === 'road' ? nearStop(transit, tile.x, tile.y, net.id) : undefined;
       if (near) return panel.completeInsert(near.id);
-      void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: mode }).then((r) => {
+      void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: mode, under: layer() }).then((r) => {
         if (r.ok && r.id !== undefined) panel.completeInsert(r.id);
       });
     } else if (tool === 'route' && panel.building) {
@@ -168,18 +170,22 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         if (b.stops[b.stops.length - 1] !== near.id) panel.addToBuild(near.id);
         return;
       }
-      void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: b.kind }).then((r) => {
+      void run({ t: 'ensureStop', x: tile.x, y: tile.y, kind: b.kind, under: layer() }).then((r) => {
         if (r.ok && r.id !== undefined && b.stops[b.stops.length - 1] !== r.id) panel.addToBuild(r.id);
       });
-    } else if (tool === 'subdepot') void run({ t: 'place', tool: 'depot', x: tile.x, y: tile.y, kind: 'rail' });
-    else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts } });
-    else if (tool === 'substation') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth });
+    } else if (tool === 'center' || tool === 'subcenter') centerPicker.choose(tile);
+    else if (tool === 'depot' && !map.road.get(map.idx(tile.x, tile.y)) && map.rail.get(map.idx(tile.x, tile.y)))
+      toast.show(tr('電車の車庫は、「鉄道」の「車両センター」で建てます'));
+    else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, join: joinChoice(tile.x, tile.y, false) });
+    else if (tool === 'substation')
+      void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth, join: joinChoice(tile.x, tile.y, true) });
     else if (tool !== 'route' && tool !== 'pan')
       void run({
         t: 'place',
         tool: tool as PlaceTool,
         x: tile.x,
         y: tile.y,
+        under: layer(),
         ...(tool === 'airport' ? { air: { ...airportPicker.sel } } : {}),
         ...(FacilityPicker.choosable(tool) ? { fac: { ...facilityPicker.sel } } : {}),
       });
@@ -196,19 +202,59 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
       else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか？')).then((ok) => ok && go());
-    } else if ((tool as string) === 'signalline') void run({ t: 'signalLine', a, b, interval: Number($<HTMLInputElement>('optSigInt').value) || 3 });
+    } else if ((tool as string) === 'signalline') void run({ t: 'signalLine', a, b, interval: Number($<HTMLInputElement>('optSigInt').value) || 3, under: layer() });
     else void run({ t: 'build', tool, a, b, ...(tool === 'subway' ? { z: [...tools.subwayZ] as [number, number] } : {}) });
   };
   tools.onMessage = (msg) => toast.show(msg);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
   tools.airportSel = airportPicker;
-  tools.stationPlanner = (x, y) =>
-    stationPicker.isUnder
+  centerPicker.check = (x, y) => transit.centers.blocked(x, y, centerPicker.shape, centerPicker.under);
+  centerPicker.onBuild = (at) =>
+    void run({ t: 'buildCenter', x: at.x, y: at.y, shape: { ...centerPicker.shape }, under: centerPicker.under, z: centerPicker.depth }).then((r) => {
+      if (r.ok) setTool('pan');
+    });
+  tools.centerTool = centerPicker;
+  /** The nearest station of the company that a new station at (x,y) could be part of, and how close it is */
+  const nearStation = (x: number, y: number, under: boolean) => {
+    const plan = under
       ? transit.planUnder(x, y, stationPicker.opts, stationPicker.depth)
-      : stationPicker.plan(map, x, y, (i) => !!transit.stopAtTile(i % map.size, Math.floor(i / map.size)));
+      : stationPicker.plan(
+          map,
+          x,
+          y,
+          (i) =>
+            !!(
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'road') ||
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'rail', false) ||
+              transit.stopAtTile(map.xOf(i), map.yOf(i), 'air')
+            ),
+        );
+    return { plan, near: plan.ok ? transit.nearStations(plan.info, under, net.id)[0] : undefined };
+  };
+  /** The station the player wants the new platforms to join: only one that does not touch (a touching one is joined anyway) */
+  const joinChoice = (x: number, y: number, under: boolean): number | undefined => {
+    const n = nearStation(x, y, under).near;
+    return stationPicker.joinNear && n && n.gap > 0 ? n.stop.id : undefined;
+  };
+  tools.stationPlanner = (x, y) => {
+    const under = stationPicker.isUnder;
+    const { plan, near } = nearStation(x, y, under);
+    stationPicker.setNote(
+      !near
+        ? ''
+        : near.gap === 0
+          ? tr('「{name}」に隣り合うので、増築(同じ駅)になります', { name: near.stop.name })
+          : stationPicker.joinNear
+            ? tr('近くの「{name}」(あと{gap}マス)の一部になります', { name: near.stop.name, gap: near.gap })
+            : tr('近くに「{name}」がありますが、新しい駅になります', { name: near.stop.name }),
+    );
+    return plan;
+  };
   const underground = new UndergroundView(map, chunks.container);
   let manualUnderground = false;
   let subwayToolOn = false;
+  /** Where a click goes when a tile has track on both: the subway while the player is looking at it, otherwise left to the server (surface first) */
+  const layer = (): true | undefined => (underground.mode === 'solid' || manualUnderground ? true : undefined);
   // The grey backdrop goes under the (see-through) terrain, the tunnels right above it (below stops and vehicles)
   worldRoot.addChildAt(underground.backdrop, 0);
   worldRoot.addChildAt(underground.tracks, 2);
@@ -328,11 +374,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     tools.setTool(t);
     stationPicker.setVisible(t === 'station' || t === 'substation', t === 'substation');
     facilityPicker.setTool(t);
+    centerPicker.setVisible(t === 'center' || t === 'subcenter', t === 'subcenter');
     airportPicker.setVisible(t === 'airport');
     $('signalOpts').hidden = t !== 'signalline';
     // Every subway tool shows the underground (and the how-to panel)
-    const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subdepot';
-    $('subwayOpts').hidden = !subwayTool || t === 'substation';
+    const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subcenter';
+    $('subwayOpts').hidden = !subwayTool || t === 'substation' || t === 'subcenter';
     subwayToolOn = subwayTool;
     bulldozeOptions.setVisible(t === 'bulldoze');
     toolbar.highlight(t);
@@ -441,10 +488,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 600) return;
     const tile = pick(e.clientX, e.clientY);
     // If a tile with a vehicle on it is pressed, the vehicle takes priority (its path is shown with arrows). Otherwise a stop, town, etc., and last a vehicle on a neighbouring tile
-    const veh0 = tile ? findVehicle(transit, map.size, tile.x, tile.y, 0) : null;
-    let sel: Selection | null = veh0 ? { kind: 'vehicle', id: veh0.id } : tile ? findSelection(map, transit, tile.x, tile.y) : null;
+    // Only what is on screen can be picked: in the underground view the subway trains, on the surface the others
+    const seen = transitLayer.showAll || underground.mode === 'ghost' ? undefined : underground.active;
+    const veh0 = tile ? findVehicle(transit, map.size, tile.x, tile.y, 0, seen) : null;
+    let sel: Selection | null = veh0 ? { kind: 'vehicle', id: veh0.id } : tile ? findSelection(map, transit, tile.x, tile.y, underground.active) : null;
     if (!sel && tile) {
-      const near = findVehicle(transit, map.size, tile.x, tile.y, 1);
+      const near = findVehicle(transit, map.size, tile.x, tile.y, 1, seen);
       if (near) sel = { kind: 'vehicle', id: near.id };
     }
     if (sel) {
@@ -722,7 +771,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     constructionFx.draw(view, performance.now());
     // The underground is shown while a subway tool is selected, and also while a rail route is being made (so its subway stations can be clicked)
     const routeRail = panel.building?.kind === 'rail';
-    underground.active = subwayToolOn || routeRail || manualUnderground;
+    // Portals and rail routes need both worlds, so surface stations and trains are drawn for them too. Otherwise only the underground ones are
+    underground.mode = !(subwayToolOn || routeRail || manualUnderground) ? 'off' : tools.tool === 'portal' || (routeRail && !subwayToolOn) ? 'ghost' : 'solid';
+    constructionFx.g.visible = !underground.active;
     transitLayer.underground = underground.active;
     transitLayer.showAll = routeRail && !subwayToolOn;
     underground.draw(view);

@@ -5,7 +5,7 @@ import { yen } from '../sim/economy/economy';
 
 /**
  * Subway tracks. Below the ground there are 4 depth levels (1 = shallowest, 4 = deepest). A subway tile is stored in its own layer (`map.subway`),
- * so it can lie under buildings, roads, and surface rails without conflicting with them.
+ * so it can lie under buildings, roads, and surface rails (along them or across), as a network of its own (see GameMap.node).
  *
  * Value of a subway tile (16 bits): bits 0-3 = connections N,E,S,W, bits 4-5 = depth - 1, bit 7 = a subway tile is here (a tile with no connection yet still counts),
  * bits 8-11 = the diagonal connections NE,SE,SW,NW (directions 4-7, the same as the surface rail). Tracks may run diagonally, as the surface rail does.
@@ -52,8 +52,32 @@ export function subwayLine(a: Tile, b: Tile, z0: number, z1: number): { x: numbe
   return tiles.map((t, i) => ({ ...t, depth: n === 0 ? d0 : Math.round(d0 + ((d1 - d0) * i) / n) }));
 }
 
-/** Whether a subway tile can be at (x,y): inside the map and on land (not under the sea or a lake) */
-export const canDigAt = (map: GameMap, x: number, y: number): boolean => map.inBounds(x, y) && map.levelAt(x, y) > 0 && map.rail.get(map.idx(x, y)) === 0;
+/**
+ * Whether the surface rail of tile i leads into a portal. No subway can be dug under such a tile (nor surface rail laid on the
+ * subway side of the portal): there would be two ways to go on from the other side, and trains could not tell which one is the portal.
+ */
+export function isPortalRail(map: GameMap, i: number): boolean {
+  return portalLink(map, i, false);
+}
+
+/** Whether the subway track of tile i leads out of a portal */
+export function isPortalSubway(map: GameMap, i: number): boolean {
+  return portalLink(map, i, true);
+}
+
+/** Whether a track of one network on tile i is joined to the other network on a neighbouring tile */
+function portalLink(map: GameMap, i: number, under: boolean): boolean {
+  if (map.subwayVer === 0) return false;
+  const n = map.node(i, under);
+  for (let d = 0; d < 8; d++) {
+    const next = map.railNext(n, d);
+    if (next >= 0 && map.isUnderNode(next) !== under) return true;
+  }
+  return false;
+}
+
+/** Whether a subway tile can be at (x,y): inside the map, on land (not under the sea or a lake), and not under the mouth of a portal */
+export const canDigAt = (map: GameMap, x: number, y: number): boolean => map.inBounds(x, y) && map.levelAt(x, y) > 0 && !isPortalRail(map, map.idx(x, y));
 
 /** Lay a subway line (see subwayLine). A tile that already has subway keeps its depth (so joining an existing line just meets it). Stops with a message at the first problem */
 export function layNewSubway(map: GameMap, a: Tile, b: Tile, z0: number, z1: number, io: SubwayIO): void {
@@ -63,7 +87,7 @@ export function layNewSubway(map: GameMap, a: Tile, b: Tile, z0: number, z1: num
   let spent = 0;
   for (const t of line) {
     if (!canDigAt(map, t.x, t.y)) {
-      const why = map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0 ? '地上の線路と同じ場所には造れません(地上の線路とは出入口でつなぎます)' : '水の下には造れません';
+      const why = map.inBounds(t.x, t.y) && map.levelAt(t.x, t.y) > 0 ? '出入口の真下には造れません' : '水の下には造れません';
       return void io.msg(spent > 0 ? `${why}。ここまでで ${yen(spent)}` : why);
     }
     const i = map.idx(t.x, t.y);
@@ -105,6 +129,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
   const i = map.idx(p.x, p.y);
   const v = map.subway.get(i);
   if (!hasSub(v)) return void io.msg('地下鉄の線路の上をクリックしてください');
+  if (map.rail.get(i)) return void io.msg('地上の線路の真下は、出入口にできません');
   if (subDepth(v) !== 1) return void io.msg('出入口にできるのは、いちばん浅い(深さ1)線路のはしだけです');
   const conn = subConn(v);
   if (conn === 0 || (conn & (conn - 1)) !== 0) return void io.msg('出入口にできるのは、線路のはし(つながりが1つだけの所)です');
@@ -116,7 +141,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
     const ni = map.idx(nx, ny);
     const r = map.rail.get(ni);
     // A surface rail that ends here: one connection, straight directions only, and no span (bridge / tunnel)
-    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.span.get(ni)) continue;
+    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.span.get(ni) || hasSub(map.subway.get(ni))) continue;
     if (!io.afford(PORTAL_COST) || !io.pay(PORTAL_COST)) return void io.msg(`資金が足りません(出入口は ${yen(PORTAL_COST)})`);
     map.rail.set(ni, r | CONN(opposite(d)));
     map.subway.set(i, v | subBit(d));
@@ -128,9 +153,6 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
   }
   io.msg('となりに、そこで終わっている地上の線路がありません(線路のはしにつなぎます)');
 }
-
-/** Whether the tile holds subway track and no surface rail (a tile whose rail is underground) */
-export const isUnderTile = (map: GameMap, i: number): boolean => hasSub(map.subway.get(i)) && map.rail.get(i) === 0;
 
 /**
  * Remove the subway track of one tile (the links to the neighbours, and the portal link to a surface rail, go too). The caller checks who owns it.

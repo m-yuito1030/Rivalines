@@ -191,12 +191,13 @@ export class Simulation {
     this.transit.speedMul = (owner) => (this.multi && owner ? this.playerCompany(owner) : this.company).staffMul;
     this.transit.onVisit = (stop, n, tick) => this.company.visits(this.map, stop, n, tick, this.multi ? (f) => (f.playerId ? this.playerCompany(f.playerId) : null) : undefined);
     // Running over another company's infrastructure costs a toll (sharing tracks and roads)
-    this.transit.onTile = (_v, route, tile) => {
+    this.transit.onTile = (_v, route, node) => {
       if (!this.multi || !route.owner) return;
-      // A subway tile (no surface rail on it) belongs to whoever dug it
-      const own = this.map.subwayVer !== 0 && this.map.subway.get(tile) && !this.map.rail.get(tile) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
+      // A subway node belongs to whoever dug it
+      const tile = this.map.tileOf(node);
+      const own = this.map.isUnderNode(node) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
       if (!own || own === route.owner) return;
-      const toll = (this.map.railAt(tile) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
+      const toll = (this.map.railAt(node) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
       route.dayToll = (route.dayToll ?? 0) + toll;
       this.playerCompany(route.owner).pay('toll-out', toll);
       this.playerCompany(own).earn('toll-in', toll);

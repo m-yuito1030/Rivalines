@@ -39,17 +39,6 @@ describe('subway trains', () => {
     for (let t = 1; t < 12000; t++) tr.step(t);
     expect(tr.delivered).toBeGreaterThan(0);
   });
-
-  it('a surface rail cannot be laid on a subway tile, and a subway cannot be dug under a surface rail', () => {
-    const m = flat();
-    layNewSubway(m, { x: 5, y: 20 }, { x: 15, y: 20 }, 1, 1, io);
-    expect(connectRail(m, 10, 19, 2)).toBe(false);
-    connectRail(m, 30, 10, 2);
-    connectRail(m, 30, 11, 2);
-    const msgs: string[] = [];
-    layNewSubway(m, { x: 30, y: 8 }, { x: 30, y: 14 }, 1, 1, { ...io, msg: (s) => msgs.push(s) });
-    expect(msgs.length).toBe(1);
-  });
 });
 
 describe('subway trains on diagonals and underground stations', () => {

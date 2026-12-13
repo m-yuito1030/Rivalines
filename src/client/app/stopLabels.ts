@@ -62,7 +62,7 @@ export class StopLabels {
     if (!this.on) return;
     for (const s of this.transit.stops.values()) {
       let label = this.texts.get(s.id);
-      const under = this.map.subwayVer !== 0 && (this.map.subway.get(s.idx) & 0x80) !== 0 && this.map.rail.get(s.idx) === 0;
+      const under = !!s.under;
       if (s.waypoint || !s.name || (!this.showAll() && this.underground() && !under) || !stopLabelVisibleAt(s.kind, camera.zoom)) {
         if (label) label.visible = false;
         continue;
@@ -70,7 +70,9 @@ export class StopLabels {
       const lvl = this.map.levelAt(s.x, s.y);
       const wp = Camera.tileToWorld(s.x + 0.5, s.y + 0.5);
       const x = (wp.x - camera.x) * camera.zoom + w / 2;
-      const y = (wp.y - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 - (s.kind === 'rail' ? 22 : 14);
+      // A subway station right under a surface one: its name goes a line higher, so that both can be read
+      const stacked = under && !this.underground() && this.transit.stopAtTile(s.x, s.y, 'rail', false) ? 15 : 0;
+      const y = (wp.y - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 - (s.kind === 'rail' ? 22 : 14) - stacked;
       if (x < -120 || x > w + 120 || y < -40 || y > h + 40) {
         if (label) label.visible = false;
         continue;

@@ -1,3 +1,4 @@
+import { stationTrackCount } from '../../shared/world/stations';
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import type { GameMap } from '../../shared/world/gameMap';
@@ -120,7 +121,7 @@ export class ListPanel extends ModalPanel {
     const dAir = g('d-air', tr('🏭 格納庫(航空)'));
     for (const s of this.transit.stops.values()) {
       if (!mine(s.owner)) continue;
-      const sub = s.waypoint ? '' : `${tr('待ち{s}人', { s: Math.floor(s.waiting) })}${s.station ? ` ${tr('・ {tracks}番線', { tracks: s.station.tracks })}` : ''}`;
+      const sub = s.waypoint ? '' : `${tr('待ち{s}人', { s: Math.floor(s.waiting) })}${s.station ? ` ${tr('・ {tracks}番線', { tracks: stationTrackCount(s) })}` : ''}`;
       const it = { name: s.name, sub, x: s.x, y: s.y };
       (s.waypoint ? way : s.kind === 'rail' ? rail : s.kind === 'road' ? bus : air).items.push(it);
     }

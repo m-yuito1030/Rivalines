@@ -116,4 +116,62 @@ describe('クライアントの補間(なめらかに動かす)', () => {
     t.mirrorVehicles([], [1]);
     expect(t.vehicles).toHaveLength(0);
   });
+  it('通信が止まって次の更新が遅れても、新しい位置へ飛ばず、なめらかに追いつく', () => {
+    const t = new Transit(map());
+    const path = Array.from({ length: 30 }, (_, i) => 10 * 64 + 5 + i);
+    const realNow = performance.now;
+    let clock = 1000;
+    (performance as { now: () => number }).now = () => clock;
+    const ps: number[] = [];
+    try {
+      t.mirrorVehicles([snap(1, 4, 0, [path[4], path[3], path[2], path[1]], path)], []);
+      clock = 2500; // the next state arrives 1.5 s late, 10 tiles further on
+      t.mirrorVehicles([snap(1, 14, 0, [path[14], path[13], path[12], path[11]])], []);
+      for (let f = 0; f < 60; f++) {
+        clock = 2500 + f * 16;
+        t.smoothMirror(clock);
+        ps.push(t.vehicles[0].pi + t.vehicles[0].t);
+      }
+    } finally {
+      (performance as { now: () => number }).now = realNow;
+    }
+    const steps = ps.slice(1).map((p, i) => p - ps[i]);
+    expect(Math.max(...steps)).toBeLessThan(0.5);
+    expect(ps[0]).toBeLessThan(6);
+  });
+  it('止まっていた通信がまとめて届いても(同時に何件も)、画面に出ている位置から飛ばずに追いつく', () => {
+    const t = new Transit(map());
+    const path = Array.from({ length: 40 }, (_, i) => 10 * 64 + 5 + i);
+    const realNow = performance.now;
+    let clock = 1000;
+    (performance as { now: () => number }).now = () => clock;
+    const ps: number[] = [];
+    const state = (pi: number, first = false) => snap(1, pi, 0, [path[pi], path[pi - 1], path[pi - 2], path[pi - 3]], first ? path : undefined);
+    try {
+      // normal: one state every 100 ms, drawn every 16 ms
+      for (let k = 0; k < 5; k++) {
+        clock = 1000 + k * 100;
+        t.mirrorVehicles([state(4 + k * 0.5 > 0 ? 4 + k : 4, k === 0)], []);
+        for (let f = 0; f < 6; f++) {
+          clock = 1000 + k * 100 + f * 16;
+          t.smoothMirror(clock);
+        }
+      }
+      // a stall, then four states at once
+      clock = 3000;
+      for (const pi of [9, 10, 11, 12]) t.mirrorVehicles([state(pi)], []);
+      for (let f = 0; f < 60; f++) {
+        clock = 3000 + f * 16;
+        t.smoothMirror(clock);
+        ps.push(t.vehicles[0].pi + t.vehicles[0].t);
+      }
+    } finally {
+      (performance as { now: () => number }).now = realNow;
+    }
+    const steps = ps.slice(1).map((p, i) => p - ps[i]);
+    expect(Math.max(...steps)).toBeLessThan(0.5);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1e-9);
+    expect(ps[0]).toBeLessThan(9);
+    expect(ps[ps.length - 1]).toBeGreaterThan(11.5);
+  });
 });
