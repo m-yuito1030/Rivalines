@@ -114,7 +114,7 @@ describe('観戦(ログインなし)', () => {
     hub.add(b.ws, { size: 128, seed: 1 }, 'test', 0);
     expect(hub.count).toBe(2);
     expect(hub.streamers).toBe(1);
-    a.ws.emit('close');
+    a.leave();
     expect(hub.streamers).toBe(0);
   });
 
