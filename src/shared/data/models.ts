@@ -247,9 +247,48 @@ export const AIRCRAFT_MODELS = ALL_MODELS.filter((m) => m.mode === 'air');
  * Names and colours are fictional.
  */
 export const FREIGHT_MODELS: VehicleModel[] = [
-  { id: 'fb-s', mode: 'road', kind: '貨物バス', name: '貨物バス「はこび」S', cap: 20, speed: 0.3, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x8a6d3b, sprite: 157, freight: true },
-  { id: 'fb-m', mode: 'road', kind: '貨物バス', name: '貨物バス「はこび」M', cap: 32, speed: 0.28, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x6b7c8f, sprite: 108, freight: true },
-  { id: 'fb-l', mode: 'road', kind: '貨物バス', name: '貨物バス「おおはこ」', cap: 48, speed: 0.25, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x5d6b4a, sprite: 62, freight: true },
+  {
+    id: 'fb-s',
+    mode: 'road',
+    kind: '貨物バス',
+    name: '貨物バス「はこび」S',
+    cap: 20,
+    speed: 0.3,
+    minCars: 1,
+    maxCars: 1,
+    defaultCars: 1,
+    body: 0x8a6d3b,
+    sprite: 157,
+    freight: true,
+  },
+  {
+    id: 'fb-m',
+    mode: 'road',
+    kind: '貨物バス',
+    name: '貨物バス「はこび」M',
+    cap: 32,
+    speed: 0.28,
+    minCars: 1,
+    maxCars: 1,
+    defaultCars: 1,
+    body: 0x6b7c8f,
+    sprite: 108,
+    freight: true,
+  },
+  {
+    id: 'fb-l',
+    mode: 'road',
+    kind: '貨物バス',
+    name: '貨物バス「おおはこ」',
+    cap: 48,
+    speed: 0.25,
+    minCars: 1,
+    maxCars: 1,
+    defaultCars: 1,
+    body: 0x5d6b4a,
+    sprite: 62,
+    freight: true,
+  },
 ];
 export const isFreightModel = (id: string): boolean => FREIGHT_MODELS.some((m) => m.id === id);
 
