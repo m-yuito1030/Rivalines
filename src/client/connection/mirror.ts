@@ -9,6 +9,7 @@ import type { TownNews } from '../../shared/world/districts';
 import type { WeeklyState } from '../../shared/sim/economy/weekly';
 import type { GovInfo } from '../../shared/sim/economy/government';
 import type { Route, Stop, Depot, Vehicle } from '../../shared/sim/network/transit';
+import type { IndustryView } from '../../shared/sim/industry/types';
 
 /** Reflect the world that arrived from the server into the GameMap / Simulation used for drawing and UI (the client does not advance the world) */
 export class Mirror {
@@ -26,6 +27,9 @@ export class Mirror {
   gov: GovInfo | null = null;
   /** The latest news about the towns */
   news: TownNews[] = [];
+  /** Industry: whether the world has it, and the industries near the view (sent every second) */
+  industryOn = false;
+  industries: IndustryView[] = [];
   /** Whether the first structure and finance data have arrived */
   ready = { struct: false, misc: false, towns: false };
   onFirst: (() => void) | null = null;
@@ -116,6 +120,16 @@ export class Mirror {
         this.weekly = msg.weekly ?? this.weekly;
         this.gov = msg.gov ?? this.gov;
         this.news = msg.news ?? this.news;
+        if (msg.ind) {
+          this.industries = msg.ind;
+          // Cargo waiting at stops: what the server listed, and nothing at the rest
+          const got = new Map((msg.cargoWait ?? []).map(([id, ore, steel, goods]) => [id, { ore, steel, goods }]));
+          for (const s of sim.transit.stops.values()) {
+            const c = got.get(s.id);
+            if (c) s.cargo = c;
+            else if (s.cargo) delete s.cargo;
+          }
+        }
         this.ready.misc = true;
         break;
       case 'towns':

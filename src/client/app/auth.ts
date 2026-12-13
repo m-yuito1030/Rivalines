@@ -72,6 +72,7 @@ export function initAuth(startGame: StartGame): void {
     const map = makeWorldMap(init.world.size, init.world.seed);
     const sim = new Simulation(map, emptyState(), { multi: true });
     const mirror = new Mirror(map, sim);
+    mirror.industryOn = !!init.industry;
     net.onMessage = (m) => mirror.apply(m);
     const start = init.start ?? { x: map.size / 2, y: map.size / 2 };
     const R = 48;

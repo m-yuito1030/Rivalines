@@ -1,12 +1,24 @@
 import type { GameMap } from '../../world/gameMap';
 import type { Route, Stop, Transit, Vehicle } from '../network/transit';
 import { cargoFare, fareDemand, fareMulOf } from '../network/fares';
-import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, INDUSTRY_SPECS } from './config';
+import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, type IndustryKind, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, INDUSTRY_SPECS } from './config';
 import { primaryPhase, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustryView, TownDemand } from './types';
 
 export * from './config';
+
+/** Cargo types a stop takes (shared by the server and the screen): inputs of the industries in its catchment, and goods for a big enough town */
+export function stopAccepts(stop: Stop, kindOf: (id: number) => IndustryKind | undefined, town: { pop: number } | undefined): Set<CargoKey> {
+  const out = new Set<CargoKey>();
+  for (const id of stop.inds ?? []) {
+    const k = kindOf(id);
+    const input = k && INDUSTRY_SPECS[k].input;
+    if (input) out.add(input);
+  }
+  if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) out.add('goods');
+  return out;
+}
 export * from './types';
 
 /**
@@ -38,7 +50,8 @@ export class Industries {
     return this.byId.get(id);
   }
 
-  private add(ind: Industry): void {
+  /** Put an industry in (placement, loading, and tests) */
+  place(ind: Industry): void {
     if (this.byId.has(ind.id)) return;
     this.list.push(ind);
     this.byId.set(ind.id, ind);
@@ -55,7 +68,7 @@ export class Industries {
     this.regions.add(key);
     for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) {
       this.applyPhase(ind, month);
-      this.add(ind);
+      this.place(ind);
     }
     this.version++;
   }
@@ -106,14 +119,7 @@ export class Industries {
 
   /** Cargo types a stop takes: the inputs of industries in its catchment, and goods if it serves a town big enough */
   accepts(stop: Stop): Set<CargoKey> {
-    const out = new Set<CargoKey>();
-    for (const id of stop.inds ?? []) {
-      const input = INDUSTRY_SPECS[this.byId.get(id)?.kind ?? 'mine'].input;
-      if (input && this.byId.has(id)) out.add(input);
-    }
-    const town = this.map.towns[stop.townId - 1];
-    if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) out.add('goods');
-    return out;
+    return stopAccepts(stop, (id) => this.byId.get(id)?.kind, this.map.towns[stop.townId - 1]);
   }
 
   /** Freight service at each stop: weight = vehicles of freight routes that stop there, scaled by how cheap their fares are */
@@ -280,7 +286,7 @@ export class Industries {
     this.list.length = 0;
     this.byId.clear();
     this.byRegion.clear();
-    for (const i of d.list ?? []) this.add({ ...i });
+    for (const i of d.list ?? []) this.place({ ...i });
     this.towns.clear();
     for (const t of d.towns ?? []) this.towns.set(t.id, { ...t });
     this.regions.clear();

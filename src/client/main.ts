@@ -41,6 +41,7 @@ import { AuctionPanel } from './ui/auctionPanel';
 import { ForSalePanel } from './ui/forSalePanel';
 import { ConsultPanel } from './ui/consultPanel';
 import { ForSaleLabels } from './app/forSaleLabels';
+import { IndustryLabels } from './app/industryLabels';
 import { FinancePanel } from './ui/financePanel';
 import { RankingPanel } from './ui/rankingPanel';
 import { DiagramPanel } from './ui/diagramPanel';
@@ -441,6 +442,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => transitLayer.showAll,
   );
   const forSaleLabels = new ForSaleLabels(labels, map, () => sim.day);
+  const industryLabels = mirror.industryOn ? new IndustryLabels(labels, map, () => mirror.industries) : null;
 
   (window as unknown as Record<string, unknown>).__mp = { map, sim, camera, net, mirror };
   if (import.meta.env.DEV)
@@ -468,6 +470,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => sim.company,
   );
   info.players = () => mirror.players;
+  panel.freightOn = mirror.industryOn;
+  if (mirror.industryOn) info.industries = () => mirror.industries;
   const infoPanel = info; // inside the per-frame code, `info` is shadowed by another variable name
   // Vehicle follow: the camera follows a vehicle. Moving the camera by hand or closing the info panel releases it
   let followId = -1;
@@ -893,6 +897,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
     stopLabels.update(camera, w, h);
     forSaleLabels.update(camera, w, h);
+    industryLabels?.update(camera, w, h);
 
     fpsAcc += t.deltaMS;
     if (++fpsN >= 20) {

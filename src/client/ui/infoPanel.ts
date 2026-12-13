@@ -17,6 +17,8 @@ import sheetInfo from '../../shared/data/facilitySprites.json';
 import { drawFacilityPreview } from '../render/buildingSprites';
 import type { Facility, FacilityType } from '../../shared/world/facilities';
 import { type Mode, clampCars, kindsFor, modelOf, modelsFor } from '../../shared/data/models';
+import type { IndustryView } from '../../shared/sim/industry/types';
+import { stopIndustryHtml } from './industryInfo';
 import type { Town } from '../../shared/world/town';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -92,6 +94,8 @@ export class InfoPanel {
 
   /** The list of companies (choices for granting access to others). Set by main */
   players: () => { id: number; company: string }[] = () => [];
+  /** Industry (worlds with it only): the industries near the view, for a stop's cargo lines */
+  industries: (() => IndustryView[]) | null = null;
 
   constructor(
     private el: HTMLElement,
@@ -342,6 +346,7 @@ export class InfoPanel {
       h += `<div class="im">${tr('{tracks}番線 ・ ホーム長{len}タイル ・ {design}', { tracks: stationTrackCount(s), len: s.station.len, design: designName(s.station.design) })}</div>`;
     if (s.parts?.length) h += `<div class="im muted">${tr('{n}か所のホームの集まりでできている駅です(増築した駅)', { n: stationParts(s).length })}</div>`;
     h += `<div class="im">${tr('{tr}集客圏人口 {s} ・ 待ち', { tr: town ? esc(town.name) + tr(' ・ ') : '', s: Math.floor(s.pop) })} <b>${Math.floor(s.waiting)}</b>${tr('人')}</div>`;
+    if (this.industries) h += stopIndustryHtml(s, this.industries(), town);
     if (dests.length) h += `<div class="im">${tr('行き先別:')} ${dests.map(([d, n]) => `${esc(this.transit.stops.get(d)?.name ?? '?')} ${Math.floor(n)}`).join(' / ')}</div>`;
     h += `<div class="ib"><div class="ibt">${tr('発車案内')}</div>`;
     if (!deps.length) h += `<div class="im">${tr('この停留所に停まる路線・車両はありません')}</div>`;
@@ -383,7 +388,7 @@ export class InfoPanel {
   private parkInit = new Set<number>();
 
   private buyState(mode: Mode) {
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && r.owner === net.id);
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && r.owner === net.id && !r.freight);
     let st = this.buy[mode];
     const kinds = kindsFor(mode);
     if (!st) {
@@ -421,7 +426,7 @@ export class InfoPanel {
     const d = this.transit.depots.get(id);
     if (!d) return null;
     const st = this.buyState(d.kind);
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && r.owner === net.id);
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && r.owner === net.id && !r.freight); // freight buses are bought from the route panel
     const model = modelOf(st.modelId);
     const kinds = kindsFor(d.kind)
       .map((k) => `<option value="${esc(k)}" ${k === model.kind ? 'selected' : ''}>${esc(k)}</option>`)
