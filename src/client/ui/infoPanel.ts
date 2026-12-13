@@ -19,7 +19,7 @@ import type { Facility, FacilityType } from '../../shared/world/facilities';
 import { type Mode, clampCars, kindsFor, modelOf, modelsFor } from '../../shared/data/models';
 import type { Town } from '../../shared/world/town';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const MODE_ICON = { road: '🚏', rail: '🚉', air: '🛫' } as const;
 const hm = (tod: number) => {

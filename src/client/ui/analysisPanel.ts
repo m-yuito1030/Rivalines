@@ -7,7 +7,7 @@ import { net } from '../connection/net';
 import { DEV } from '../../shared/sim/economy/development';
 import { TOLL_WARN, devRows, facilityEcon, routeEcon, stopEcon, summarize } from '../../shared/sim/economy/analysis';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const ICON = { road: '🚌', rail: '🚆', air: '✈' } as const;
 const cls = (n: number) => (n < 0 ? 'neg' : '');

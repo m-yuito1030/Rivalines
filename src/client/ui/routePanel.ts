@@ -9,7 +9,7 @@ import { TOLL_WARN } from '../../shared/sim/economy/analysis';
 import { net } from '../connection/net';
 import type { Cmd } from '../../shared/protocol';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const MODE_ICON: Record<Mode, string> = { road: '🚌', rail: '🚆', air: '✈' };
 /** Translate every time it is read, so it follows a language switch */

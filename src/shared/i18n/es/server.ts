@@ -208,6 +208,7 @@ export const ES_SERVER: Catalog = {
   'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
     'Regístrate en el Mundo Principal (podrás jugar aquí con el mismo nombre y contraseña).',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Los registros están ocupados ahora mismo. Inténtalo de nuevo dentro de un momento.',
+  'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Demasiados registros desde esta red. Inténtalo de nuevo dentro de un rato.',
   'ja:名前またはパスワードが違います': 'Nombre o contraseña incorrectos.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Esta cuenta está suspendida (motivo: {reason}).',
   'ja:パスワードの変更はメインワールドで行ってください': 'Cambia la contraseña en el Mundo Principal.',

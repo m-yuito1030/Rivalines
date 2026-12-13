@@ -238,6 +238,16 @@ export class Accounts {
     return this.byIdMap.get(id);
   }
 
+  /** Why a registration would fail right now (or null), without changing anything. Lets the caller refuse before it spends any allowance */
+  registerProblem(name: string, password: string): string | null {
+    if (this.followDir) return '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)';
+    if (!validName(name)) return '名前は2〜16文字(文字・数字・_-)です';
+    if (isReservedName(name)) return 'その名前は使われています';
+    if (!validPassword(password)) return 'パスワードは6文字以上です';
+    if (this.byNameMap.has(name.toLowerCase())) return 'その名前は使われています';
+    return null;
+  }
+
   /** Register. There is no cap on the number of accounts (only concurrent connections are capped) */
   async register(name: string, password: string): Promise<{ ok: true; account: Account } | { ok: false; reason: string }> {
     if (this.followDir) return { ok: false, reason: '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)' };

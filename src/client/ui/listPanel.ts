@@ -10,7 +10,7 @@ import { net } from '../connection/net';
 import { modelOf } from '../../shared/data/models';
 import type { MyVeh } from '../../shared/protocol';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const MAX_ITEMS = 300;
 
 interface Item {

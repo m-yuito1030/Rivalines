@@ -6,7 +6,7 @@ import type { Town } from '../../shared/world/town';
 import { LISTING_DAYS, askingPrice, listedFacilities, listingLeft } from '../../shared/sim/facility/listings';
 import { net } from '../connection/net';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 /** Number of items to list (too many would make the screen very long) */
 const MAX_ROWS = 50;
 /** Translate every time it is read, so it follows a language switch */

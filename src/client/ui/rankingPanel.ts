@@ -8,7 +8,7 @@ import { type WeeklyState, standings, winners } from '../../shared/sim/economy/w
 import type { PlayerInfo } from '../../shared/protocol';
 import { net } from '../connection/net';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const ICON = { road: '🚌', rail: '🚆', air: '✈' } as const;
 type Tab = 'company' | 'week' | 'town' | 'stop' | 'route';
 /** Translate on every call, so it follows a language switch */

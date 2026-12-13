@@ -8,7 +8,7 @@ import type { Town } from '../../shared/world/town';
 import type { Transit } from '../../shared/sim/network/transit';
 import { net } from '../connection/net';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 
 /** The words of one piece of advice (translated every time it is drawn, so it follows a language switch) */
 function words(t: Tip): string {
