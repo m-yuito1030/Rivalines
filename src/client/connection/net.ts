@@ -124,6 +124,10 @@ export class Net {
           this.pending.delete(m.req);
           return;
         }
+        if (m.type === 'notice') {
+          document.dispatchEvent(new CustomEvent('rivalines:notice'));
+          return;
+        }
         if (m.type === 'chat' || m.type === 'chatlog') {
           if (this.chatHandler) this.chatHandler(m);
           else this.chatBuf.push(m);

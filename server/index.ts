@@ -19,7 +19,7 @@ import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat } from './chat';
 import { AiPlanner } from './ai';
-import { Announcements } from './announcements';
+import { Announcements, shownIn, type NoticeOptions, type NoticeTarget } from './announcements';
 import { execute } from './commands/index';
 import { Replicator, type Client } from './replicate';
 import { WatchHub } from './watch';
@@ -186,7 +186,7 @@ const server = createServer(async (req, res) => {
   }
   const url = req.url ?? '';
   try {
-    if (req.method === 'GET' && url === '/api/announcements') return json(res, 200, { ok: true, list: news.list() });
+    if (req.method === 'GET' && url === '/api/announcements') return json(res, 200, { ok: true, list: news.list().filter((a) => shownIn(a, ENV_NAME)) });
     if (req.method === 'GET' && url === '/api/status') return json(res, 200, status());
     if (req.method === 'POST' && url === '/api/hit') {
       // A page open or a register-screen open, counted as a daily total. Nobody is identified: the address is used only to limit how fast one place can add to the count
@@ -267,7 +267,7 @@ const server = createServer(async (req, res) => {
         if (!limited) recordAdmin(ADMIN_LOG, from, String(b.action ?? ''), '', '', 'wrong-key');
         return json(res, 403, { ok: false, reason: '鍵が違います' });
       }
-      return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? '')));
+      return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? ''), noticeOpts(b)));
     }
     json(res, 404, { ok: false });
   } catch {
@@ -331,18 +331,45 @@ const ownsRoute = (id: number): boolean => {
 };
 const ADMIN_LOG = `${DATA}/admin.jsonl`;
 /** Run an operator action and put it on record */
-async function adminLogged(from: AdminSource, action: string, who: string, text: string) {
-  const r = await admin(action, who, text);
+/** Options for an announcement, from the admin request body (anything unknown is ignored) */
+function noticeOpts(b: Record<string, unknown>): NoticeOptions {
+  const o: NoticeOptions = {};
+  if (typeof b.target === 'string') o.target = b.target as NoticeTarget;
+  if (b.force === true) o.force = true;
+  if (typeof b.titleEn === 'string' && b.titleEn) o.titleEn = b.titleEn;
+  if (typeof b.bodyEn === 'string' && b.bodyEn) o.bodyEn = b.bodyEn;
+  return o;
+}
+
+/**
+ * Tell every connected player when a new announcement for this world has appeared (the client then fetches the list).
+ * The next world only reads the live copy, so this also runs on a short timer to catch announcements written by the other side.
+ */
+let lastNoticeId = Math.max(0, ...news.list().map((a) => a.id));
+function pushNotices(): void {
+  const fresh = news.list().filter((a) => a.id > lastNoticeId);
+  if (!fresh.length) return;
+  lastNoticeId = Math.max(lastNoticeId, ...fresh.map((a) => a.id));
+  if (!fresh.some((a) => shownIn(a, ENV_NAME))) return;
+  const msg = JSON.stringify({ type: 'notice' });
+  for (const c of clients) if (c.ws.readyState === 1) c.ws.send(msg);
+}
+setInterval(pushNotices, 3000).unref();
+
+async function adminLogged(from: AdminSource, action: string, who: string, text: string, opts: NoticeOptions = {}) {
+  const r = await admin(action, who, text, opts);
   recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
   return r;
 }
 /** An operator action. `who` is a name or #ID */
-async function admin(action: string, who: string, text: string): Promise<{ ok: boolean; msg: string; data?: unknown }> {
+async function admin(action: string, who: string, text: string, opts: NoticeOptions = {}): Promise<{ ok: boolean; msg: string; data?: unknown }> {
   if (action === 'reports') return { ok: true, msg: `${reports.all().length}件`, data: reports.all() };
   if (action === 'announcements') return { ok: true, msg: `${news.list().length}件`, data: news.list() };
   if (action === 'announce') {
-    const r = news.add(who, text);
-    return r.ok ? { ok: true, msg: `お知らせ #${r.item.id} を出しました` } : { ok: false, msg: r.reason };
+    const r = news.add(who, text, Date.now(), opts);
+    if (!r.ok) return { ok: false, msg: r.reason };
+    pushNotices(); // Players connected now get it at once (the other world picks it up from the shared copy within a few seconds)
+    return { ok: true, msg: `お知らせ #${r.item.id} を出しました(出す先: ${r.item.target}${r.item.force ? '・強制表示' : ''})` };
   }
   if (action === 'unannounce') return news.remove(Number(who)) ? { ok: true, msg: `お知らせ #${who} を消しました` } : { ok: false, msg: 'そのお知らせはありません' };
   if (action === 'chat') return { ok: true, msg: `${chat.recentLog().length}件`, data: chat.recentLog() };
