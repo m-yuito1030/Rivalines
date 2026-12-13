@@ -11,20 +11,22 @@ const clock = (at: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** Public chat. The window opens and closes, and messages that arrive while it is closed are signalled by a mark (red dot) on the menu */
+const MAX_BADGE = 9;
+
+/** Public chat. The window opens and closes, and messages that arrive while it is closed are counted on a badge on the always-visible chat button */
 export class ChatPanel {
   private readonly el = $('chat');
   private readonly logEl = $('chatLog');
   private readonly input = $<HTMLInputElement>('chatInput');
+  private readonly badge = $('chatBadge');
   private list: ChatMsg[] = [];
   private hidden = new Set<number>(this.loadHidden());
-  private unread = false;
+  private unreadCount = 0;
 
   constructor(
     private readonly notify: (msg: string) => void,
     private readonly beforeOpen: () => void,
   ) {
-    $('chatBtn').textContent = tr('💬 チャット');
     $('chatTitle').textContent = tr('チャット');
     $('chatSend').textContent = tr('送信');
     this.input.placeholder = tr('発言する(100文字まで)');
@@ -69,7 +71,7 @@ export class ChatPanel {
       else {
         this.list.push(m.msg);
         if (this.list.length > KEEP) this.list.shift();
-        if (this.el.hidden && m.msg.from !== net.id && !this.hidden.has(m.msg.from)) this.mark(true);
+        if (this.el.hidden && m.msg.from !== net.id && !this.hidden.has(m.msg.from)) this.addUnread();
       }
       this.render();
     });
@@ -87,7 +89,7 @@ export class ChatPanel {
   open(): void {
     this.beforeOpen();
     this.el.hidden = false;
-    this.mark(false);
+    this.clearUnread();
     this.render();
     this.input.focus();
   }
@@ -96,15 +98,19 @@ export class ChatPanel {
     this.el.hidden = true;
   }
 
-  private mark(on: boolean): void {
-    this.unread = on;
-    $('chatBtn').classList.toggle('unread', on);
-    document.dispatchEvent(new CustomEvent('rivalines:unread'));
+  private addUnread(): void {
+    this.unreadCount++;
+    this.renderBadge();
   }
 
-  /** Whether there is a new message (used for the mark on the whole menu) */
-  get hasUnread(): boolean {
-    return this.unread;
+  private clearUnread(): void {
+    this.unreadCount = 0;
+    this.renderBadge();
+  }
+
+  private renderBadge(): void {
+    this.badge.textContent = this.unreadCount > MAX_BADGE ? `${MAX_BADGE}+` : String(this.unreadCount);
+    this.badge.hidden = this.unreadCount === 0;
   }
 
   private render(): void {

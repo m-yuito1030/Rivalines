@@ -116,6 +116,7 @@ export const EN_UI: Catalog = {
   'ui.musicBtn': '🎵 Music',
   'ui.newsBtn': '📰 News',
   'ui.newsBtn.title': 'Announcements from the operators, and town news',
+  'ui.chatBtn.title': 'Chat',
   'ui.playersBtn': '👥 Players',
   'ui.playersBtn.title': 'List of other companies. You can send money, report, and allow use of all stations.',
   'ui.news.title': 'News',

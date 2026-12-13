@@ -143,7 +143,9 @@ body #resuming .spin::before { content: ''; position: absolute; top: 2px; bottom
   body #toolbar .startgroup button { height: var(--taskh); padding: 0 22px 0 12px; border: 0; border-radius: 0 14px 14px 0; background: linear-gradient(#6cc66a 0, #3a9a38 20%, #37923a 80%, #256b27); color: #fff; font-size: 16px; text-shadow: 1px 1px 1px #123d12; box-shadow: 2px 0 4px rgba(0, 0, 0, 0.4); }
   body #toolbar .startgroup button:hover { filter: brightness(1.1); }
 
-  body #help { position: fixed; left: 150px; right: 330px; bottom: 0; height: var(--taskh); line-height: var(--taskh); padding: 0; background: none; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  /* The chat button sits right after the menu button, pushing the help text over to make room */
+  body #chatBtn { position: fixed; top: auto; left: 150px; bottom: 0; z-index: 7; width: 40px; height: var(--taskh); border-radius: 0; font-size: 18px; }
+  body #help { position: fixed; left: 194px; right: 330px; bottom: 0; height: var(--taskh); line-height: var(--taskh); padding: 0; background: none; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
   body #clock { position: fixed; top: auto; right: 0; bottom: 0; z-index: 6; height: var(--taskh); box-sizing: border-box; display: flex; align-items: center; padding: 0 14px; border-radius: 0; background: linear-gradient(#1fa8f0, #128ee0 80%, #0e6cb0); color: #fff; font-size: 13px; box-shadow: inset 2px 0 3px #0a5a99; }
 
   body #status { top: 8px; right: 8px; width: 250px; max-width: none; flex-direction: column; flex-wrap: nowrap; gap: 0; background: var(--face); border: 3px solid var(--frame); border-top: 0; border-radius: 8px 8px 0 0; box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4); pointer-events: auto; }

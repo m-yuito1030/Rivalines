@@ -686,8 +686,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     else if (e.key === 'Escape' && info.isOpen) info.close();
   });
 
-  // Public chat and announcements (a red dot on the menu when there is a new message or announcement)
-  const chatPanel = new ChatPanel(
+  // Public chat (always-visible button with an unread-count badge) and announcements (a red dot on the menu)
+  new ChatPanel(
     (m) => tools.onMessage?.(m),
     () => isTouch && closeWindows(),
   );
@@ -709,7 +709,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const showDots = () => {
     const news = newsPanel.hasUnread;
     $('newsBtn').classList.toggle('unread', news);
-    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news || chatPanel.hasUnread);
+    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news);
   };
   document.addEventListener('rivalines:unread', showDots);
   new SettingsMenu({ players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: settingsSheet });

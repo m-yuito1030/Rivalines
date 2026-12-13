@@ -118,6 +118,7 @@ export const ES_UI: Catalog = {
   'ui.musicBtn': '🎵 Música',
   'ui.newsBtn': '📰 Noticias',
   'ui.newsBtn.title': 'Anuncios de los operadores y noticias de las ciudades',
+  'ui.chatBtn.title': 'Chat',
   'ui.playersBtn': '👥 Jugadores',
   'ui.playersBtn.title': 'Lista de otras empresas. Puedes enviar dinero, denunciar y permitir el uso de todas las estaciones.',
   'ui.news.title': 'Noticias',
