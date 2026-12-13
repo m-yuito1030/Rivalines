@@ -25,6 +25,8 @@ import { Replicator, type Client } from './replicate';
 import { WatchHub } from './watch';
 import type { ClientMsg } from '../src/shared/protocol';
 import { captchaConfig, verifyCaptcha } from './captcha';
+import { mailConfig } from './mail';
+import { Recovery } from './recovery';
 import { Governor, KeyedWindow, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
 
 const PORT = Number(process.env.PORT ?? 8091);
@@ -130,6 +132,8 @@ syncOnline();
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
 /** The human check at sign-up and login (null = off) */
 const captcha = captchaConfig();
+/** Account recovery by a confirmed e-mail address or a one-time code (mail is off unless MAIL_API_KEY, MAIL_FROM and PUBLIC_URL are set) */
+const recovery = new Recovery(accounts, mailConfig());
 
 const json = (res: import('node:http').ServerResponse, code: number, body: unknown) => {
   // Used from the same origin as the page, so CORS is not allowed (other sites cannot call it)
@@ -221,7 +225,18 @@ const server = createServer(async (req, res) => {
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
         usage.signup(r.account.id);
-        return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
+        // Everyone gets a one-time recovery code (shown once on the screen). An address is optional, and is kept only after its owner opens the confirmation link
+        const recoveryCode = accounts.issueRecoveryCode(r.account.id);
+        const email = typeof b.email === 'string' ? b.email.trim() : '';
+        const mailError = email ? await recovery.sendConfirm(r.account, email, L) : null;
+        return json(res, 200, {
+          ok: true,
+          token: accounts.issueToken(r.account.id),
+          nextToken: accounts.issueNextToken(r.account.id),
+          name: r.account.name,
+          recoveryCode,
+          ...(email ? { mailSent: !mailError, mailError: mailError ? L.tr(mailError) : undefined } : {}),
+        });
       }
       if (nameLocked(name)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
       const a = await accounts.verify(name, password);
@@ -256,6 +271,57 @@ const server = createServer(async (req, res) => {
       // Everyone connected with the old password is cut at once (someone who stole it must not keep playing as this account)
       kick(a.id, 4006);
       return;
+    }
+    if (req.method === 'POST' && url.startsWith('/api/recover/')) {
+      // Forgotten name or password: by mail to a confirmed address, by the mailed link, or by the name and the recovery code
+      const b = await readBody(req);
+      const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
+      if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
+      if (captcha && (url === '/api/recover/mail' || url === '/api/recover/code')) {
+        const c = await verifyCaptcha(captcha, b.captcha);
+        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('人かどうかの確認ができませんでした。もう一度お試しください') });
+        if (c === 'unavailable') console.warn('[captcha] 確認サービスに届きません。確認なしで通しました');
+      }
+      if (url === '/api/recover/mail') {
+        const r = await recovery.forgot(b.email, L);
+        return json(res, r.status, r.body);
+      }
+      if (url === '/api/recover/confirm') {
+        const r = recovery.confirm(b.token, L);
+        return json(res, r.status, r.body);
+      }
+      if (url === '/api/recover/reset' || url === '/api/recover/code') {
+        const r = url === '/api/recover/reset' ? await recovery.reset(b.token, b.newPassword, L) : await recovery.byCode(b.name, b.code, b.newPassword, L);
+        if (!r.account) return json(res, r.status, r.body);
+        json(res, 200, { ...r.body, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
+        kick(r.account.id, 4006); // whoever held the old password is cut at once
+        return;
+      }
+      return json(res, 404, { ok: false });
+    }
+    if (req.method === 'POST' && url.startsWith('/api/recovery/')) {
+      // The owner (name and password) manages the recovery settings: the address, and the recovery code
+      const b = await readBody(req);
+      const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
+      if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      const a = await accounts.verify(String(b.name ?? ''), String(b.password ?? ''));
+      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      const state = () => ({ ...accounts.recoveryState(a.id), mail: recovery.mailEnabled });
+      if (url === '/api/recovery/state') return json(res, 200, { ok: true, ...state() });
+      if (url === '/api/recovery/code') {
+        const code = accounts.issueRecoveryCode(a.id);
+        return code ? json(res, 200, { ok: true, code, ...state() }) : json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
+      }
+      if (url === '/api/recovery/email') {
+        const why = await recovery.sendConfirm(a, b.email, L);
+        return why ? json(res, 400, { ok: false, reason: L.tr(why) }) : json(res, 200, { ok: true, ...state() });
+      }
+      if (url === '/api/recovery/email-clear') {
+        accounts.clearEmail(a.id);
+        return json(res, 200, { ok: true, ...state() });
+      }
+      return json(res, 404, { ok: false });
     }
     if (req.method === 'POST' && url === '/api/admin') {
       // Operator API (needs the key; nginx never routes this path from outside)
@@ -662,6 +728,7 @@ function status() {
   const d = calendarOf(Math.floor((sim.tick + 18000 / 4) / 18000));
   return {
     captcha: captcha ? { provider: 'turnstile', siteKey: captcha.siteKey } : null,
+    mail: recovery.mailEnabled,
     env: { name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION, accountsFollowed: accounts.readOnly },
     tick: sim.tick,
     date: `${d.year}/${d.month}/${d.day}`,
