@@ -1,9 +1,9 @@
-# YouTube への配信
+# YouTube・Twitch への配信
 
-自宅のサーバーで観戦ページを開き、その映像を YouTube に送り続ける。パソコンで OBS を開いておく必要はない。
+自宅のサーバーで観戦ページを開き、その映像を YouTube と Twitch に送り続ける(片方だけでもよい)。パソコンで OBS を開いておく必要はない。
 
 ## 必要なもの
-- YouTube でライブ配信を有効にしてあること(初回は、有効になるまで最大24時間かかる)
+- YouTube でライブ配信を有効にしてあること(初回は、有効になるまで最大24時間かかる)、または Twitch のアカウント(二段階認証が必要)
 - 配信する世界のサーバーに、観戦ページがあること
 - docker と、映像の圧縮ができる GPU(Intel の内蔵 GPU で可。`/dev/dri/renderD128`)
 
@@ -12,10 +12,11 @@
 
 ```sh
 cd stream
-./set-key.sh
+./set-key.sh twitch    # Twitch の「ストリーム キー」(ダッシュボード → 設定 → 配信)
+./set-key.sh youtube   # YouTube Studio の「ライブ配信」に表示されるキー
 ```
 
-YouTube Studio の「ライブ配信」に表示されるストリーム キーを貼り付ける。キーは `~/.config/rivalines-stream.env` にだけ保存される。**キーは他人に見せない。**
+キーを貼り付けて Enter を押すと、配信が始まる。両方設定すれば、同じ映像が両方に流れる。キーは `~/.config/rivalines-stream.env` にだけ保存される。**キーは他人に見せない。**
 
 ## 止める・再開する
 ```sh

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Show the watch page on a virtual screen and send it to YouTube. Exits if any part stops, so that docker restarts the whole thing
+# Show the watch page on a virtual screen and send it to YouTube and/or Twitch. Exits if any part stops, so that docker restarts the whole thing
 set -euo pipefail
 
 SITE="${SITE:-https://rivalines.com/live/}"
@@ -8,8 +8,10 @@ FPS="${FPS:-30}"
 BITRATE="${BITRATE:-3000k}"
 # Where the video goes. TEST_FILE writes a short recording instead (no key needed)
 TEST_FILE="${TEST_FILE:-}"
-if [ -z "$TEST_FILE" ] && [ -z "${YOUTUBE_STREAM_KEY:-}" ]; then
-  echo "YOUTUBE_STREAM_KEY がありません。stream/set-key.sh で設定してください" >&2
+YT="${YOUTUBE_STREAM_KEY:-}"
+TW="${TWITCH_STREAM_KEY:-}"
+if [ -z "$TEST_FILE" ] && [ -z "$YT" ] && [ -z "$TW" ]; then
+  echo "ストリーム キーがありません。stream/set-key.sh で設定してください" >&2
   sleep 60
   exit 1
 fi
@@ -35,10 +37,18 @@ sleep 10
 if [ -n "$TEST_FILE" ]; then
   out=(-t "${TEST_SECONDS:-20}" -y "$TEST_FILE")
 else
-  out=(-f flv "rtmps://a.rtmps.youtube.com/live2/${YOUTUBE_STREAM_KEY}")
+  # One picture to every destination; onfail=ignore keeps the others going when one service drops
+  dest=()
+  [ -n "$YT" ] && dest+=("[f=flv:onfail=ignore]rtmps://a.rtmps.youtube.com/live2/${YT}")
+  [ -n "$TW" ] && dest+=("[f=flv:onfail=ignore]rtmp://live.twitch.tv/app/${TW}")
+  tee=$(IFS='|'; echo "${dest[*]}")
+  out=(-map 0:v -map 1:a -f tee "$tee")
 fi
+mask="s|no-key|****|g"
+[ -n "$YT" ] && mask="$mask;s|${YT}|****|g"
+[ -n "$TW" ] && mask="$mask;s|${TW}|****|g"
 
-# YouTube needs a sound track, so a silent one is added. The video is compressed by the graphics chip (VAAPI).
+# The services need a sound track, so a silent one is added. The video is compressed by the graphics chip (VAAPI).
 # The key is masked in the log
 ffmpeg -hide_banner -loglevel warning -nostats \
   -vaapi_device /dev/dri/renderD128 \
@@ -46,7 +56,7 @@ ffmpeg -hide_banner -loglevel warning -nostats \
   -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
   -vf format=nv12,hwupload -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
   -c:a aac -b:a 128k \
-  "${out[@]}" 2>&1 | sed -u "s|${YOUTUBE_STREAM_KEY:-no-key}|****|g" &
+  "${out[@]}" 2>&1 | sed -u "$mask" &
 
 # Whichever stops first (screen, browser or encoder) ends the container
 wait -n
