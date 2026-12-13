@@ -5,7 +5,7 @@ import type { Transit } from '../../shared/sim/network/transit';
 import type { Town } from '../../shared/world/town';
 import { type RatingState, ratingName } from '../../shared/sim/economy/rating';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const ICON: Record<Mode, string> = { road: '🚌', rail: '🚆', air: '✈' };
 

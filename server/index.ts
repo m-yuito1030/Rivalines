@@ -25,7 +25,7 @@ import { Replicator, type Client } from './replicate';
 import { WatchHub } from './watch';
 import type { ClientMsg } from '../src/shared/protocol';
 import { captchaConfig, verifyCaptcha } from './captcha';
-import { Governor, WindowLimiter, isHeavy, messageLimit, originAllowed } from './limits';
+import { Governor, KeyedWindow, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
 
 const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
@@ -153,8 +153,14 @@ const readBody = (req: IncomingMessage) =>
   });
 
 // Brute-force protection: authentication attempts are limited to 10 per minute per IP
-const attempts = new Map<string, number[]>();
 const AUTH_RATE = Number(process.env.AUTH_RATE ?? 10);
+/** Attempts per source. An IPv6 source is counted by its /64 prefix (see rateKey), so changing the address does not reset the count */
+const attempts = new KeyedWindow(AUTH_RATE);
+/** Wrong passwords per account name, from any address (a password guessed across many addresses still hits this). Reset by a correct login */
+const NAME_FAILS = Number(process.env.NAME_FAILS ?? 10);
+const nameFails = new KeyedWindow(NAME_FAILS, 15 * 60_000);
+/** New accounts per source per minute. The window is one minute like the others: the privacy policy says an address is held in memory for about a minute */
+const registerPerSource = new KeyedWindow(Number(process.env.REGISTER_PER_IP_MINUTE ?? 3), 60_000);
 /** The client's IP. Behind nginx (the proxy) every connection comes from the proxy, so use the X-Real-IP the proxy sets (the server is never exposed directly) */
 const clientIp = (req: IncomingMessage): string => {
   const h = req.headers['x-real-ip'];
@@ -162,24 +168,16 @@ const clientIp = (req: IncomingMessage): string => {
   return v && v.length <= 64 ? v : (req.socket.remoteAddress ?? '');
 };
 const throttled = (ip: string) => {
-  const now = Date.now();
-  const l = (attempts.get(ip) ?? []).filter((t) => now - t < 60000);
-  l.push(now);
-  attempts.set(ip, l);
-  return l.length > AUTH_RATE;
+  const key = ip.startsWith('admin:') ? `admin:${rateKey(ip.slice(6))}` : rateKey(ip);
+  attempts.add(key);
+  return attempts.count(key) > AUTH_RATE;
 };
+/** Whether the name has had too many wrong passwords lately */
+const nameLocked = (name: string) => nameFails.count(name.toLowerCase()) >= NAME_FAILS;
 
 /** Counting a page open is limited to a few per minute for one address, so a script cannot fill the totals */
-const hitTimes = new Map<string, number[]>();
-const hitAllowed = (ip: string): boolean => {
-  const now = Date.now();
-  const l = (hitTimes.get(ip) ?? []).filter((t) => now - t < 60000);
-  if (l.length >= 6) return false;
-  l.push(now);
-  hitTimes.set(ip, l);
-  if (hitTimes.size > 5000) for (const [k, v] of hitTimes) if (!v.some((t) => now - t < 60000)) hitTimes.delete(k);
-  return true;
-};
+const hitTimes = new KeyedWindow(6);
+const hitAllowed = (ip: string): boolean => hitTimes.take(rateKey(ip));
 
 const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
@@ -214,14 +212,24 @@ const server = createServer(async (req, res) => {
       const password = String(b.password ?? '');
       if (url === '/api/register') {
         if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)') });
+        // Cheap checks first (bad name, short password, name taken), so requests that cannot succeed use up no allowance
+        const bad = accounts.registerProblem(name, password);
+        if (bad) return json(res, 400, { ok: false, reason: L.tr(bad) });
+        if (!registerPerSource.take(rateKey(clientIp(req))))
+          return json(res, 429, { ok: false, reason: L.tr('このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください') });
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
         usage.signup(r.account.id);
         return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
       }
+      if (nameLocked(name)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
       const a = await accounts.verify(name, password);
-      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      if (!a) {
+        nameFails.add(name.toLowerCase());
+        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      }
+      nameFails.clear(name.toLowerCase());
       if (a.banned) return json(res, 403, { ok: false, reason: L.tr('このアカウントは利用停止中です(理由: {reason})', { reason: a.banned.reason }) });
       return json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
     }
@@ -230,8 +238,14 @@ const server = createServer(async (req, res) => {
       const b = await readBody(req);
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const a = await accounts.verify(String(b.name ?? ''), String(b.password ?? ''));
-      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      const who = String(b.name ?? '');
+      if (nameLocked(who)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      const a = await accounts.verify(who, String(b.password ?? ''));
+      if (!a) {
+        nameFails.add(who.toLowerCase());
+        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      }
+      nameFails.clear(who.toLowerCase());
       if (url === '/api/leave') {
         removeAccount(a.id);
         return json(res, 200, { ok: true });

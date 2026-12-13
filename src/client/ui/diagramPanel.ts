@@ -5,7 +5,7 @@ import { DAY, MIN, type DiaRoute, type DiaStop, type Run, routeRuns, suggestPass
 import { RANKS, type Transit, todOf } from '../../shared/sim/network/transit';
 import { net } from '../connection/net';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const hm = (t: number) => {
   const m = Math.round((((t % DAY) + DAY) % DAY) / MIN) % 1440;

@@ -204,6 +204,7 @@ export const PT_SERVER: Catalog = {
   'ja:試行回数が多すぎます。少し待ってください': 'Muitas tentativas. Aguarde um momento.',
   'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)': 'Cadastre-se no Mundo Principal (você pode jogar aqui com o mesmo nome e senha).',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Os cadastros estão com muito tráfego agora. Tente novamente mais tarde.',
+  'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Cadastros demais a partir desta rede. Tente novamente em instantes.',
   'ja:名前またはパスワードが違います': 'Nome ou senha incorretos.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Esta conta está suspensa (motivo: {reason}).',
   'ja:パスワードの変更はメインワールドで行ってください': 'Altere a senha no Mundo Principal.',

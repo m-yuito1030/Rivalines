@@ -8,7 +8,7 @@ import type { Town } from '../../shared/world/town';
 import type { PlayerInfo } from '../../shared/protocol';
 import { net } from '../connection/net';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 
 /** Auctions: bidding for monopoly rights per town. Only the winning company may build that kind of facility within the town's area */
 /**

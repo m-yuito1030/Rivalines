@@ -84,3 +84,83 @@ export function originAllowed(origin: string | undefined, host: string | undefin
   const same = [host, forwardedHost?.split(',')[0]].some((x) => !!x && x.trim().toLowerCase() === h);
   return same || allowed.some((a) => a.trim().toLowerCase() === h);
 }
+
+/**
+ * The key a source address is counted under. An IPv4 address is its own key. An IPv6 address is cut to its /64 prefix: one subscriber
+ * normally gets a whole /64 (or more), so counting each full address would let one machine dodge every per-address limit by changing it
+ */
+export function rateKey(ip: string): string {
+  let a = ip.trim().toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (mapped) return mapped[1];
+  if (!a.includes(':')) return a;
+  a = a.replace(/%.*$/, ''); // a zone id such as fe80::1%eth0
+  const [head] = a.split('::');
+  const first = head ? head.split(':') : [];
+  // With "::" the groups of `head` are the leading ones; without it the address is in full form
+  const groups = a.includes('::') ? [...first, ...new Array<string>(Math.max(0, 4 - first.length)).fill('0')] : first;
+  if (groups.length < 4 || groups.slice(0, 4).some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return a; // not an address we understand: count it as is
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+}
+
+/**
+ * Events per key within a time window (a sliding window). Old keys are dropped as new ones arrive, so a flood of made-up keys
+ * (one per address) cannot make the memory grow without limit
+ */
+export class KeyedWindow {
+  private times = new Map<string, number[]>();
+
+  constructor(
+    private max: number,
+    private windowMs = 60_000,
+    private now: () => number = Date.now,
+    private maxKeys = 20_000,
+  ) {}
+
+  private recent(key: string): number[] {
+    const t = this.now();
+    return (this.times.get(key) ?? []).filter((x) => t - x < this.windowMs);
+  }
+
+  /** How many events the key has in the window */
+  count(key: string): number {
+    return this.recent(key).length;
+  }
+
+  /** Record one event (whether or not it is allowed) */
+  add(key: string): void {
+    const l = this.recent(key);
+    l.push(this.now());
+    this.times.set(key, l);
+    if (this.times.size > this.maxKeys) this.sweep();
+  }
+
+  /** If one more is allowed, count it and return true. False once the limit is reached */
+  take(key: string): boolean {
+    if (this.count(key) >= this.max) return false;
+    this.add(key);
+    return true;
+  }
+
+  /** Forget a key (e.g. after a successful login) */
+  clear(key: string): void {
+    this.times.delete(key);
+  }
+
+  /** Drop every key with no event left in the window. If that is not enough, drop the oldest keys */
+  sweep(): void {
+    const t = this.now();
+    for (const [k, v] of this.times) if (!v.some((x) => t - x < this.windowMs)) this.times.delete(k);
+    for (const k of this.times.keys()) {
+      if (this.times.size <= this.maxKeys) break;
+      this.times.delete(k);
+    }
+  }
+
+  get size(): number {
+    return this.times.size;
+  }
+}
