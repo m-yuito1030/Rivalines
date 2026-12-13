@@ -31,6 +31,8 @@ interface Shot extends WatchShot {
 
 export class WatchHub {
   private watchers = new Map<WebSocket, Watcher>();
+  /** Connections that are the video stream's own browser page (?stream=1) */
+  private streamSockets = new Set<WebSocket>();
   /** One camera per choice, shared by everyone who made it (key 0 = no choice) */
   private shots = new Map<number, Shot>();
 
@@ -47,13 +49,19 @@ export class WatchHub {
     return this.watchers.size;
   }
 
+  /** How many stream pages are connected now */
+  get streamers(): number {
+    return this.streamSockets.size;
+  }
+
   clients(): Client[] {
     return [...this.watchers.values()].map((w) => w.client);
   }
 
   /** Take a new connection. `players` is the number of people playing now */
-  add(ws: WebSocket, world: { size: number; seed: number }, version: string, players: number): void {
+  add(ws: WebSocket, world: { size: number; seed: number }, version: string, players: number, streamer = false): void {
     if (this.watchers.size >= this.max) return void ws.close(4003, 'full');
+    if (streamer) this.streamSockets.add(ws);
     const w: Watcher = { client: { ...this.repl.newClient(ws, -1, ''), watcher: true }, pick: null };
     this.watchers.set(ws, w);
     const limit = messageLimit();
@@ -74,7 +82,10 @@ export class WatchHub {
       this.aim([w]);
       this.report([w], players);
     });
-    const drop = () => void this.watchers.delete(ws);
+    const drop = () => {
+      this.watchers.delete(ws);
+      this.streamSockets.delete(ws);
+    };
     ws.on('close', drop);
     ws.on('error', drop);
     this.send(w, { type: 'watchinit', world, version });
