@@ -8,6 +8,8 @@ const el = (tag, props = {}, ...children) => {
 };
 const button = (label, onclick, className = '') => el('button', { type: 'button', textContent: label, onclick, className });
 const time = (at) => new Date(at).toLocaleString('ja-JP');
+const minutes = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)}時間${Math.round((sec % 3600) / 60)}分` : `${Math.round(sec / 60)}分`);
+const pct = (a, b) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '-');
 
 let key = sessionStorage.getItem('adminKey') ?? '';
 let current = 'overview';
@@ -138,7 +140,15 @@ const TABS = {
             el('summary', { textContent: `${a.name}(#${a.id})${a.online ? ' ・ 接続中' : ''}${a.banned === null ? '' : ' ・ 利用停止中'}` }),
             el('p', {
               className: 'sub',
-              textContent: [`登録: ${time(a.createdAt)}`, a.company && `会社名: ${a.company}`, a.bio && `プロフィール: ${a.bio}`, a.banned !== null && `停止の理由: ${a.banned}`]
+              textContent: [
+                `登録: ${time(a.createdAt)}`,
+                `最後に遊んだ日時: ${a.lastAt ? time(a.lastAt) : '記録なし'}`,
+                `遊んだ時間の合計: ${a.playSec === null ? '記録なし' : minutes(a.playSec)}`,
+                a.cash !== null && `会社の中身: 資金 ${a.cash.toLocaleString('ja-JP')} 円 / 駅・停留所 ${a.stops} / 路線 ${a.routes} / 車両 ${a.vehicles}`,
+                a.company && `会社名: ${a.company}`,
+                a.bio && `プロフィール: ${a.bio}`,
+                a.banned !== null && `停止の理由: ${a.banned}`,
+              ]
                 .filter(Boolean)
                 .join('\n'),
             }),
@@ -193,6 +203,33 @@ const TABS = {
         ),
       );
       return [form, ...empty(cards, 'お知らせはありません')];
+    },
+  ],
+  usage: [
+    '利用状況',
+    async () => {
+      const { data } = await api('usage');
+      const days = data.days;
+      if (!days.length) return [el('p', { className: 'sub', textContent: 'まだ記録がありません(記録は、この機能が入った版から数え始めます)' })];
+      const sumOf = (list) => list.reduce((t, d) => ({ visits: t.visits + d.visits, registerOpens: t.registerOpens + d.registerOpens, signups: t.signups + d.signups, firstStops: t.firstStops + d.firstStops }), { visits: 0, registerOpens: 0, signups: 0, firstStops: 0 });
+      const funnel = (label, t) =>
+        el(
+          'section',
+          { className: 'card' },
+          el('h2', { textContent: label }),
+          el('p', {
+            textContent: `ページを開いた ${t.visits}回 → 登録画面を開いた ${t.registerOpens}回(${pct(t.registerOpens, t.visits)}) → 登録した ${t.signups}人(${pct(t.signups, t.registerOpens)}) → 駅を作った ${t.firstStops}人(${pct(t.firstStops, t.signups)})`,
+          }),
+        );
+      const head = ['日付', '開いた回数', '登録画面', '登録', '駅を作った', '遊んだ人', '遊んだ時間'];
+      const row = (d) => el('tr', {}, ...[d.date, d.visits, d.registerOpens, d.signups, d.firstStops, d.players, minutes(d.playSec)].map((v) => el('td', { textContent: String(v) })));
+      const table = el('table', {}, el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { textContent: h })))), el('tbody', {}, ...[...days].reverse().map(row)));
+      return [
+        funnel('直近7日', sumOf(days.slice(-7))),
+        funnel('これまでの合計', data.sum),
+        el('p', { className: 'sub', textContent: '日付は日本時間です。「開いた回数」は、ブラウザのタブごとに1回数えます(同じ人が何度も開けば、その分も数えます)。人は区別していません。' }),
+        el('div', { className: 'scroll' }, table),
+      ];
     },
   ],
   traffic: [

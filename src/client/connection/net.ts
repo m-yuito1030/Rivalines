@@ -56,6 +56,23 @@ export class Net {
     this.ws?.close(1000);
   }
 
+  /**
+   * Tell the server that the page was opened ('visit', once per browser tab session) or the register screen was opened ('register'). The server adds
+   * it to a daily total; nothing that identifies the person is sent, and a failure is ignored
+   */
+  hit(kind: 'visit' | 'register'): void {
+    if (IS_NEXT) return; // only the main world keeps the totals
+    if (kind === 'visit') {
+      try {
+        if (sessionStorage.getItem('rivalines-hit')) return;
+        sessionStorage.setItem('rivalines-hit', '1');
+      } catch {
+        // storage blocked: count every open
+      }
+    }
+    void fetch(`${BASE}api/hit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+  }
+
   async auth(kind: 'login' | 'register', name: string, password: string, captcha = ''): Promise<{ ok: boolean; reason?: string; token?: string }> {
     const r = await fetch(`${BASE}api/${kind}`, {
       method: 'POST',

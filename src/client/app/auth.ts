@@ -128,8 +128,10 @@ export function initAuth(startGame: StartGame): void {
     void doAuth('login');
   });
   // Sign-up has its own window (its own fields, notes, and agreement), separate from the login form
+  net.hit('visit');
   $('register').addEventListener('click', () => {
     errEl.textContent = '';
+    net.hit('register');
     openRegisterModal(
       $<HTMLInputElement>('uname').value,
       async (name, password, captcha) => {
