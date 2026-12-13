@@ -258,6 +258,8 @@ export interface MirrorSnap {
   cur: MirrorState;
   prevAt: number;
   curAt: number;
+  /** What the last draw showed (the next glide starts from here) */
+  shown?: MirrorState;
 }
 export const NET_LOG_MAX = 4000;
 export const PATH_MARGIN = 24;
