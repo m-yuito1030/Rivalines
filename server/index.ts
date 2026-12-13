@@ -12,6 +12,7 @@ import { Accounts } from './accounts';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
 import { Alerts } from './alerts';
+import { startUsagePulse } from './usagePulse';
 import { Watchdog } from './watchdog';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
@@ -62,6 +63,8 @@ mkdirSync(DATA, { recursive: true });
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
 /** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
 startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
+/** Every 5 minutes: today's totals and the change over the last 10 minutes (the counts are read when it runs) */
+startUsagePulse(usage, process.env.USAGE_WEBHOOK_URL, () => ({ online: clients.size, watching: watch.count }));
 /** Problem notices to the same Discord channel. Only the live world sends them (the next-version world is for trying things) */
 const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
