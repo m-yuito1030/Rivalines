@@ -18,6 +18,8 @@ const CHUNKS_PER_FRAME = 24;
 const OFFLINE_LISTED = 60;
 const OFFLINE_REFRESH = 8;
 const MAX_SENT_CHUNKS = 6000;
+/** Industries this far (tiles) outside a client's view are sent too, so they do not pop in at the edge */
+const IND_VIEW_MARGIN = 256;
 
 export interface Client {
   ws: WebSocket;
@@ -354,7 +356,19 @@ export class Replicator {
     }
     // Route income, profit, and passengers carried change every day, but the structure (struct) is only sent on change, so send them here every time
     const routeStats: [number, number, number, number, number][] = [...sim.transit.routes.values()].map((r) => [r.id, r.income ?? 0, r.profit ?? 0, r.carried ?? 0, r.toll ?? 0]);
+    // Industry (only in worlds with it): cargo waiting at stops, and the industries near each client's view
+    const ind = sim.industry;
+    const cargoWait: [number, number, number, number][] = [];
+    if (ind)
+      for (const s of sim.transit.stops.values()) {
+        const c = s.cargo;
+        if (c && ((c.ore ?? 0) >= 1 || (c.steel ?? 0) >= 1 || (c.goods ?? 0) >= 1))
+          cargoWait.push([s.id, Math.floor(c.ore ?? 0), Math.floor(c.steel ?? 0), Math.floor(c.goods ?? 0)]);
+      }
     for (const c of clients) {
+      const near = ind
+        ? ind.near(c.view.x0 - IND_VIEW_MARGIN, c.view.y0 - IND_VIEW_MARGIN, c.view.x1 + IND_VIEW_MARGIN, c.view.y1 + IND_VIEW_MARGIN).map((i) => ind.view(i))
+        : null;
       this.send(c, {
         type: 'misc',
         routeStats,
@@ -373,6 +387,7 @@ export class Replicator {
         weekly: sim.weekly.toJSON(),
         gov: sim.govInfoFor(c.id),
         news: sim.news.slice(-20),
+        ...(near ? { ind: near, cargoWait } : {}),
       });
     }
   }
