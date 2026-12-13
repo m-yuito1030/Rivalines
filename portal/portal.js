@@ -476,6 +476,26 @@
    * Add to the daily totals ('visit' once per browser tab, 'register' when the register screen opens). Nothing that identifies the person is sent;
    * the same session key as the game page, so a person who goes on to the game is not counted twice. A failure is ignored
    */
+  /** Where this visit came from: a link's `?src=` tag, else the kind of site that linked here. Never a full address */
+  function visitSource() {
+    const tag = (new URLSearchParams(location.search).get('src') || '').toLowerCase();
+    if (/^[a-z0-9_-]{1,16}$/.test(tag)) return tag;
+    let host = '';
+    try {
+      host = new URL(document.referrer).hostname;
+    } catch {
+      // no referrer
+    }
+    if (!host || host === location.hostname) return 'direct';
+    if (/(^|\.)(x|twitter)\.com$|^t\.co$/.test(host)) return 'x';
+    if (/(^|\.)twitch\.tv$/.test(host)) return 'twitch';
+    if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return 'youtube';
+    if (/(^|\.)discord(app)?\.com$/.test(host)) return 'discord';
+    if (/(^|\.)reddit\.com$/.test(host)) return 'reddit';
+    if (/(^|\.)(google|bing|yahoo|duckduckgo)\./.test(host)) return 'search';
+    return 'other';
+  }
+
   function hit(kind) {
     if (kind === 'visit') {
       try {
@@ -485,7 +505,7 @@
         // storage blocked: count every open
       }
     }
-    void fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+    void fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(kind === 'visit' ? { kind, src: visitSource() } : { kind }), keepalive: true }).catch(() => {});
   }
 
   function setupLive() {

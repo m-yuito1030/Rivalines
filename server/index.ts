@@ -187,7 +187,7 @@ const server = createServer(async (req, res) => {
       // A page open or a register-screen open, counted as a daily total. Nobody is identified: the address is used only to limit how fast one place can add to the count
       const b = await readBody(req);
       if (!hitAllowed(clientIp(req))) return json(res, 429, { ok: false });
-      if (b.kind === 'visit') usage.count('visits');
+      if (b.kind === 'visit') usage.visit(b.src);
       else if (b.kind === 'register') usage.count('registerOpens');
       else return json(res, 400, { ok: false });
       return json(res, 200, { ok: true });
@@ -210,7 +210,7 @@ const server = createServer(async (req, res) => {
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
-        usage.count('signups');
+        usage.signup(r.account.id);
         return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
       }
       const a = await accounts.verify(name, password);
@@ -303,6 +303,11 @@ const ownsStop = (id: number): boolean => {
   for (const s of sim.transit.stops.values()) if (s.owner === id) return true;
   return false;
 };
+/** Whether a company has any route */
+const ownsRoute = (id: number): boolean => {
+  for (const r of sim.transit.routes.values()) if (r.owner === id) return true;
+  return false;
+};
 const ADMIN_LOG = `${DATA}/admin.jsonl`;
 /** Run an operator action and put it on record */
 async function adminLogged(from: AdminSource, action: string, who: string, text: string) {
@@ -330,8 +335,15 @@ async function admin(action: string, who: string, text: string): Promise<{ ok: b
   if (action === 'usage') {
     const days = usage.daily();
     const sum = days.reduce(
-      (t, d) => ({ visits: t.visits + d.visits, registerOpens: t.registerOpens + d.registerOpens, signups: t.signups + d.signups, firstStops: t.firstStops + d.firstStops }),
-      { visits: 0, registerOpens: 0, signups: 0, firstStops: 0 },
+      (t, d) => ({
+        visits: t.visits + d.visits,
+        registerOpens: t.registerOpens + d.registerOpens,
+        signups: t.signups + d.signups,
+        firstStops: t.firstStops + d.firstStops,
+        firstRoutes: t.firstRoutes + d.firstRoutes,
+        returns: t.returns + d.returns,
+      }),
+      { visits: 0, registerOpens: 0, signups: 0, firstStops: 0, firstRoutes: 0, returns: 0 },
     );
     return { ok: true, msg: `${days.length}日分`, data: { days, sum } };
   }
@@ -487,6 +499,7 @@ server.on('upgrade', (req, socket, head) => {
     usage.login(a.id);
     // An account that already has a stop from before this record existed is not counted as a first stop
     if (!usage.hasFirstStop(a.id) && ownsStop(a.id)) usage.firstStop(a.id, Date.now(), true);
+    if (!usage.hasFirstRoute(a.id) && ownsRoute(a.id)) usage.firstRoute(a.id, Date.now(), true);
     stamps.set(c, accounts.sessionStamp(a.id));
     sim.playerCompany(a.id);
     syncOnline();
@@ -577,6 +590,7 @@ server.on('upgrade', (req, socket, head) => {
             const t0 = performance.now();
             res = execute(sim, c.id, m.cmd, lang);
             if (res.ok && (m.cmd.t === 'place' || m.cmd.t === 'ensureStop') && !usage.hasFirstStop(c.id) && ownsStop(c.id)) usage.firstStop(c.id);
+            if (res.ok && m.cmd.t === 'routeCreate' && !usage.hasFirstRoute(c.id) && ownsRoute(c.id)) usage.firstRoute(c.id);
             if (heavy) governor.used(performance.now() - t0);
           }
         } catch (e) {
@@ -659,6 +673,8 @@ function broadcast(all: Client[], structure: boolean, second: boolean): void {
   if (second) repl.misc(clients);
   if (second) watch.report(undefined, clients.size);
 }
+// The most people connected / watching at once, for the day and the hour (checked every 20 s)
+setInterval(() => usage.observe(clients.size, watch.count), 20_000).unref();
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting
 process.on('uncaughtException', (e) => console.error('[fatal?] 未処理の例外:', e.stack ?? e));

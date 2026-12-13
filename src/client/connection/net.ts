@@ -21,6 +21,26 @@ export function toLoginScreen(): void {
 }
 
 /** The connection to the server (login, sending commands, and delivering received messages) */
+/** Where this visit came from: a link's `?src=` tag, else the kind of site that linked here. Never a full address */
+function visitSource(): string {
+  const tag = (new URLSearchParams(location.search).get('src') ?? '').toLowerCase();
+  if (/^[a-z0-9_-]{1,16}$/.test(tag)) return tag;
+  let host = '';
+  try {
+    host = new URL(document.referrer).hostname;
+  } catch {
+    // no referrer
+  }
+  if (!host || host === location.hostname) return 'direct';
+  if (/(^|\.)(x|twitter)\.com$|^t\.co$/.test(host)) return 'x';
+  if (/(^|\.)twitch\.tv$/.test(host)) return 'twitch';
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return 'youtube';
+  if (/(^|\.)discord(app)?\.com$/.test(host)) return 'discord';
+  if (/(^|\.)reddit\.com$/.test(host)) return 'reddit';
+  if (/(^|\.)(google|bing|yahoo|duckduckgo)\./.test(host)) return 'search';
+  return 'other';
+}
+
 export class Net {
   private ws: WebSocket | null = null;
   private req = 0;
@@ -70,7 +90,12 @@ export class Net {
         // storage blocked: count every open
       }
     }
-    void fetch(`${BASE}api/hit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+    void fetch(`${BASE}api/hit`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(kind === 'visit' ? { kind, src: visitSource() } : { kind }),
+      keepalive: true,
+    }).catch(() => {});
   }
 
   async auth(kind: 'login' | 'register', name: string, password: string, captcha = ''): Promise<{ ok: boolean; reason?: string; token?: string }> {
