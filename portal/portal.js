@@ -472,6 +472,22 @@
   }
 
   /** Before login, the Twitch player is loaded only after a click: before that, nothing is sent to Twitch */
+  /**
+   * Add to the daily totals ('visit' once per browser tab, 'register' when the register screen opens). Nothing that identifies the person is sent;
+   * the same session key as the game page, so a person who goes on to the game is not counted twice. A failure is ignored
+   */
+  function hit(kind) {
+    if (kind === 'visit') {
+      try {
+        if (sessionStorage.getItem('rivalines-hit')) return;
+        sessionStorage.setItem('rivalines-hit', '1');
+      } catch {
+        // storage blocked: count every open
+      }
+    }
+    void fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+  }
+
   function setupLive() {
     const btn = $('liveBtn');
     btn.addEventListener('click', () => {
@@ -637,6 +653,7 @@
     $('regErr').textContent = '';
   };
   $('register').addEventListener('click', () => {
+    hit('register');
     $('err').textContent = '';
     $('regNameIn').value = $('uname').value;
     $('regAgree').checked = false;
@@ -677,6 +694,7 @@
   }
   setInterval(() => !$('choose').hidden && refresh(), 15000);
   applyDom();
+  hit('visit');
   setupLive();
   show();
 })();
