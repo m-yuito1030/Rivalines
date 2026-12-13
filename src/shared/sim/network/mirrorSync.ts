@@ -2,6 +2,10 @@ import { Depot, Flight, KIND_INDEX, Route, Stop, Vehicle } from './types';
 import { cumulative } from './flightPath';
 import type { Transit } from './transit';
 
+const STALL_GLIDE = 600;
+/** The usual time between two states from the server (ms) */
+const NORMAL_GAP = 100;
+
 /** Client: apply the structure, waiting counts, and vehicles that arrived from the server, and animate them smoothly */
 export class MirrorSync {
   constructor(private readonly t: Transit) {}
@@ -57,10 +61,15 @@ export class MirrorSync {
       const old = this.t.snaps.get(m.id);
       // A new aircraft path (another leg: taxiing, the flight, a lap of the holding pattern...) cannot be interpolated from the previous one
       const same = old !== undefined && old.path === path && (old.cur.fid ?? -1) === (flight?.id ?? -1);
+      // Start from what is on screen now (not from the previous server state), so a late or bunched-up delivery never makes the train jump.
+      // The glide lasts as long as the gap since the last state (at least one normal interval, at most STALL_GLIDE)
+      // If nothing was drawn since the previous state (several states in one delivery), the middle ones were never on screen: keep their start
+      const undrawn = same && old.shown === undefined && old.prev !== null;
+      const from = same ? (undrawn ? old.prev : (old.shown ?? old.cur)) : null;
       this.t.snaps.set(m.id, {
         path,
-        prev: same ? old.cur : null,
-        prevAt: same ? old.curAt : now,
+        prev: from,
+        prevAt: same ? (undrawn ? old.prevAt : now - Math.min(STALL_GLIDE, Math.max(NORMAL_GAP, now - old.curAt))) : now,
         curAt: now,
         cur: { pi: m.pi, t: m.t, trail: m.trail, done: flight ? flight.done : 0, fid: flight?.id },
       });
@@ -78,14 +87,17 @@ export class MirrorSync {
     for (const [id, v] of this.t.mirrorVeh) {
       const sn = this.t.snaps.get(id);
       if (!sn || !sn.prev) continue;
-      const dt = sn.curAt - sn.prevAt;
-      if (dt <= 0 || dt > 600) continue;
-      const delay = Math.min(250, Math.max(60, dt));
-      const a = Math.max(0, Math.min(1.25, (now - delay - sn.prevAt) / dt));
+      if (sn.curAt <= sn.prevAt) continue;
+      // After a stall (a hidden tab, a slow connection) the newest state is far ahead of what is on screen: glide to it over STALL_GLIDE ms,
+      // starting from the moment it arrived, instead of jumping
+      const dt = Math.min(STALL_GLIDE, sn.curAt - sn.prevAt);
+      const delay = Math.max(60, dt);
+      const a = Math.max(0, Math.min(1.25, (now - delay - (sn.curAt - dt)) / dt));
       const { prev, cur, path } = sn;
       if (v.flight) {
         const f = v.flight as Flight;
         f.done = Math.min(f.dist, prev.done + (cur.done - prev.done) * a);
+        sn.shown = { pi: cur.pi, t: cur.t, trail: cur.trail, done: f.done, fid: cur.fid };
         continue;
       }
       const last = path.length - 1;
@@ -107,6 +119,7 @@ export class MirrorSync {
         }
         v.trail = tr;
       }
+      sn.shown = { pi: v.pi, t: v.t, trail: v.trail, done: 0 };
     }
   }
 }
