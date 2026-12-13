@@ -211,7 +211,7 @@ async function reloadWhenUp(): Promise<void> {
 
 function connect(): void {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}${BASE}ws?watch=1&lang=${lang()}`);
+  const ws = new WebSocket(`${proto}://${location.host}${BASE}ws?watch=1${stream ? '&stream=1' : ''}&lang=${lang()}`);
   const waiting: ServerMsg[] = [];
   let take: ((m: ServerMsg) => void) | null = null;
   ws.onmessage = (e) => {

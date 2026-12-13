@@ -11,6 +11,8 @@ import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serializ
 import { Accounts } from './accounts';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
+import { Alerts } from './alerts';
+import { Watchdog } from './watchdog';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
@@ -58,8 +60,10 @@ const SHARED_EXPORT_DIR = process.env.SHARED_EXPORT_DIR || undefined;
 mkdirSync(DATA, { recursive: true });
 /** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
-/** Every 10 minutes, the daily totals go to the operator's Discord as a CSV file (off unless USAGE_WEBHOOK_URL is set) */
+/** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
 startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
+/** Problem notices to the same Discord channel. Only the live world sends them (the next-version world is for trying things) */
+const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat();
@@ -477,7 +481,7 @@ server.on('upgrade', (req, socket, head) => {
   if (params.get('watch') === '1' && watch.max > 0) {
     return wss.handleUpgrade(req, socket, head, (ws) => {
       meter(ws);
-      watch.add(ws, { size: SIZE, seed: SEED }, GAME_VERSION, clients.size);
+      watch.add(ws, { size: SIZE, seed: SEED }, GAME_VERSION, clients.size, params.get('stream') === '1');
     });
   }
   const a = accounts.fromToken(params.get('token') ?? '');
@@ -675,6 +679,15 @@ function broadcast(all: Client[], structure: boolean, second: boolean): void {
 }
 // The most people connected / watching at once, for the day and the hour (checked every 20 s)
 setInterval(() => usage.observe(clients.size, watch.count), 20_000).unref();
+// Watch for trouble every 30 s and tell the operator (only when a webhook is set)
+if (alerts.enabled) {
+  const dog = new Watchdog(alerts, undefined, `${DATA}/stream-seen`);
+  setInterval(
+    () => dog.tick({ throttled: sim.throttled, loopMs: perf.loop, errors: loopErrors, rssMB: process.memoryUsage().rss / 1048576, streamers: watch.streamers }),
+    30_000,
+  ).unref();
+  alerts.notice(`サーバーが起動しました(${GAME_VERSION})`);
+}
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting
 process.on('uncaughtException', (e) => console.error('[fatal?] 未処理の例外:', e.stack ?? e));

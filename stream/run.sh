@@ -37,10 +37,13 @@ sleep 10
 if [ -n "$TEST_FILE" ]; then
   out=(-t "${TEST_SECONDS:-20}" -y "$TEST_FILE")
 else
-  # One picture to every destination; onfail=ignore keeps the others going when one service drops
+  # One picture to every destination. With two or more, onfail=ignore keeps the others going when one service drops;
+  # with one, a failure ends ffmpeg so that docker restarts the whole thing
   dest=()
-  [ -n "$YT" ] && dest+=("[f=flv:onfail=ignore]rtmps://a.rtmps.youtube.com/live2/${YT}")
-  [ -n "$TW" ] && dest+=("[f=flv:onfail=ignore]rtmp://live.twitch.tv/app/${TW}")
+  of="f=flv"
+  [ -n "$YT" ] && [ -n "$TW" ] && of="f=flv:onfail=ignore"
+  [ -n "$YT" ] && dest+=("[$of]rtmps://a.rtmps.youtube.com/live2/${YT}")
+  [ -n "$TW" ] && dest+=("[$of]rtmp://live.twitch.tv/app/${TW}")
   tee=$(IFS='|'; echo "${dest[*]}")
   out=(-map 0:v -map 1:a -f tee "$tee")
 fi

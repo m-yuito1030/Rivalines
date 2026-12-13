@@ -105,6 +105,19 @@ describe('観戦(ログインなし)', () => {
     expect(sim.players.size).toBe(players);
   });
 
+  it('配信の画面(?stream=1)だけを数え、切れたら数えなくなる', () => {
+    const sim = world();
+    const { hub } = hubOf(sim);
+    const a = socket();
+    const b = socket();
+    hub.add(a.ws, { size: 128, seed: 1 }, 'test', 0, true);
+    hub.add(b.ws, { size: 128, seed: 1 }, 'test', 0);
+    expect(hub.count).toBe(2);
+    expect(hub.streamers).toBe(1);
+    a.ws.emit('close');
+    expect(hub.streamers).toBe(0);
+  });
+
   it('操作は受け付けない。選べるのは追いかける会社だけ', () => {
     const sim = world();
     busFor(sim, 1);
