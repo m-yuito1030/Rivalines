@@ -137,6 +137,11 @@ export class Motion {
 
   /** Arrival: passengers at their destination get off (counted as carried), and those transferring to another route are dropped at the stop */
   alight(v: Vehicle, stop: Stop, route: Route, tick: number): void {
+    // A freight vehicle delivers cargo the stop takes (fares are paid there); it carries no passengers
+    if (route.freight) {
+      this.t.cargoUnload?.(v, route, stop);
+      return;
+    }
     // The distance fare from the previous stop to here, for everyone aboard
     const prev = v.lastStop !== undefined ? this.t.stops.get(v.lastStop) : undefined;
     if (prev && v.load > 0) this.t.onFare?.(v.mode, v.load * FARE[v.mode].perTile * fareMulOf(route) * (Math.abs(prev.x - stop.x) + Math.abs(prev.y - stop.y)), v.routeId, v.id);
@@ -184,6 +189,7 @@ export class Motion {
       v.lastStop = stop.id;
     } else {
       v.cargo.clear();
+      if (v.freight) v.freight = [];
       v.load = 0;
     }
     // Told to go back to a vehicle center: after letting passengers off, it leaves the line

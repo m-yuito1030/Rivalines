@@ -21,6 +21,8 @@ import { assetValue, type FiscalReport } from './economy/economy';
 import { modelOf } from '../data/models';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
+import { IND_EVERY, Industries, type IndustrySave } from './industry/industries';
+import { monthIndex } from './industry/economy';
 
 /** State for restoring from a save */
 export interface SimState {
@@ -51,6 +53,8 @@ export interface SimState {
   /** The recent news about the towns, and the next news number */
   news?: TownNews[];
   nextNewsId?: number;
+  /** Industry (only in worlds where it was turned on): industries, town demand, placed regions */
+  industry?: IndustrySave;
 }
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
@@ -86,6 +90,10 @@ export class Simulation {
   readonly weekly = new Weekly();
   /** Multiplayer: the government (policies and the levy on large companies are derived from the date; only the treasury is state) */
   readonly gov = new Government();
+  /** Industry (only when the world has it turned on: INDUSTRY=1). Absent = passengers only, exactly as before */
+  readonly industry?: Industries;
+  /** Industry state kept as it was in the save while industry is turned off (so turning it off for a while does not lose it) */
+  private industryKept?: IndustrySave;
   multi = false;
   /** Cumulative number of people who moved to areas where service started */
   migrated = 0;
@@ -173,11 +181,12 @@ export class Simulation {
   constructor(
     readonly map: GameMap,
     restore?: SimState,
-    opts: { multi?: boolean } = {},
+    opts: { multi?: boolean; industry?: boolean } = {},
   ) {
     this.multi = !!opts.multi;
     this.rng = makeRng(map.seed ^ 0x5bd1e995);
     this.transit = new Transit(map, this.rng);
+    if (opts.industry) this.industry = new Industries(map, this.transit);
     this.rivalRng = makeRng(map.seed ^ 0x2545f491);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);
     this.facRng = makeRng(map.seed ^ 0x3c6ef372);
@@ -229,12 +238,28 @@ export class Simulation {
       this.rivals = restore.rivals ?? createRivals(this.rivalRng, this.multi ? 20 : 4);
       if (restore.rivalRng !== undefined) this.rivalRng.setState(restore.rivalRng);
       if (restore.pubRng !== undefined) this.pubRng.setState(restore.pubRng);
+      if (this.industry) {
+        // A save from before industry was turned on (or from a world without it) gets its industries now
+        if (restore.industry) this.industry.restore(restore.industry);
+        else this.industry.ensureAll(this.monthNow);
+        if (this.industry.month < 0) this.industry.month = this.monthNow;
+      } else this.industryKept = restore.industry;
     } else {
       if (map.chunked) this.discoverNear(map.size / 2, map.size / 2, 0, true);
       else placeTowns(map, this.rng, (t) => void placeTownHall(map, t, this.pubRng));
       this.rivals = createRivals(this.rivalRng, this.multi ? 20 : 4);
       placePublicFacilities(map, this.transit, this.pubRng); // the town hall is there from the start
+      if (this.industry) {
+        this.industry.ensureAll(this.monthNow);
+        this.industry.month = this.monthNow;
+      }
     }
+  }
+
+  /** The month index of today (0 = April 2026) */
+  get monthNow(): number {
+    const c = calendarOf(this.day);
+    return monthIndex(c.year, c.month);
   }
 
   /**
@@ -255,6 +280,7 @@ export class Simulation {
           if (map.townRegions.has(key)) continue;
           map.townRegions.add(key);
           placeTownsRegion(map, rx, ry, (t) => void placeTownHall(map, t, this.pubRng));
+          this.industry?.ensureRegion(rx, ry, this.monthNow);
         }
     };
     if (!firstTwo) return run(radius);
@@ -285,6 +311,7 @@ export class Simulation {
       pubRng: this.pubRng.getState(),
       news: this.news,
       nextNewsId: this.nextNewsId,
+      ...(this.industry ? { industry: this.industry.save() } : this.industryKept ? { industry: this.industryKept } : {}),
     };
   }
 
@@ -333,6 +360,7 @@ export class Simulation {
     if (this.tick % 100 === 0) this.finishSites();
     for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews);
     this.transit.step(this.tick);
+    if (this.industry && this.tick % IND_EVERY === 0) this.industry.step();
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);
     if (this.tick % RATING_EVERY === 0) stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, this.multi ? 0 : -this.company.cash) / 1_000_000));
     if (this.tick % CITY_EVERY === 0) {
@@ -383,6 +411,11 @@ export class Simulation {
         this.weekly.onDay(ended, [...this.online], (id) => playerMetrics(this, id)); // offline companies are frozen, so they are not counted (so many accounts do not make it heavy)
       }
       stepRivals(this.rivals, this.rivalRng);
+      // Industry: a new month updates working rates, prices, and which mines are running out or moving
+      if (this.industry) {
+        const nd = calendarOf(ended + 1);
+        this.industry.monthly(monthIndex(nd.year, nd.month));
+      }
       // The day that crosses a fiscal year (March 31 -> April 1) closes the books
       const a = calendarOf(ended);
       const b = calendarOf(ended + 1);

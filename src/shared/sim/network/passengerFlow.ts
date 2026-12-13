@@ -51,6 +51,13 @@ export class PassengerFlow {
     }
     s.pop = pop;
     if (best) s.townId = best;
+    // Industry (only when it is on): industries whose square touches the catchment
+    if (this.t.industriesNear) {
+      const ids = new Set<number>();
+      for (const [cx, cy] of centres) for (const id of this.t.industriesNear(cx - R, cy - R, cx + R, cy + R)) ids.add(id);
+      if (ids.size) s.inds = [...ids].sort((a, b) => a - b);
+      else delete s.inds;
+    }
     const near = [...facs.values()];
     s.facs = near.map((f) => f.id);
     s.fpop = near.reduce((a, f) => a + facilityAttract(f), 0);
@@ -86,6 +93,7 @@ export class PassengerFlow {
     if (this.t.fareDemandVer !== this.t.version) {
       const sum = new Map<number, { s: number; n: number }>();
       for (const r of this.t.routes.values()) {
+        if (r.freight) continue; // freight fares do not change how many passengers come
         const d = fareDemand(fareMulOf(r));
         for (const id of new Set(r.orders.map((o) => o.stopId))) {
           const e = sum.get(id) ?? { s: 0, n: 0 };
@@ -150,8 +158,10 @@ export class PassengerFlow {
     const order = route.orders[v.order];
     const stop = order && this.t.stops.get(order.stopId);
     if (!stop) return;
+    // A freight vehicle loads cargo (never passengers)
+    if (route.freight) this.t.cargoLoad?.(v, route, stop);
     // Board the passengers who should take this route
-    if (v.load < v.cap && stop.waiting >= 1) {
+    else if (v.load < v.cap && stop.waiting >= 1) {
       const tbl = this.t.router.table(stop.id, this.t.version);
       let boarded = 0;
       for (const [d, n] of stop.wait) {

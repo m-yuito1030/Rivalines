@@ -24,6 +24,8 @@ export interface VehicleModel {
   stripe?: number;
   /** Sprite design number: buses 0-249 (25 types x 10 colors), aircraft 0-99 (10 types x 10 colors), rail 0-449 (30 types x 15 colors; 190 are used) */
   sprite?: number;
+  /** Freight vehicle (industry): carries cargo only, never passengers. Cap is in units of cargo */
+  freight?: boolean;
 }
 
 type KindSpec = {
@@ -240,7 +242,18 @@ export const BUS_MODELS = ALL_MODELS.filter((m) => m.mode === 'road');
 export const TRAIN_MODELS = ALL_MODELS.filter((m) => m.mode === 'rail');
 export const AIRCRAFT_MODELS = ALL_MODELS.filter((m) => m.mode === 'air');
 
-const byId = new Map(ALL_MODELS.map((m) => [m.id, m]));
+/**
+ * Freight buses (industry). Kept out of ALL_MODELS and modelsFor(), so worlds without industry show and save exactly what they did before.
+ * Names and colours are fictional.
+ */
+export const FREIGHT_MODELS: VehicleModel[] = [
+  { id: 'fb-s', mode: 'road', kind: '貨物バス', name: '貨物バス「はこび」S', cap: 20, speed: 0.3, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x8a6d3b, sprite: 157, freight: true },
+  { id: 'fb-m', mode: 'road', kind: '貨物バス', name: '貨物バス「はこび」M', cap: 32, speed: 0.28, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x6b7c8f, sprite: 108, freight: true },
+  { id: 'fb-l', mode: 'road', kind: '貨物バス', name: '貨物バス「おおはこ」', cap: 48, speed: 0.25, minCars: 1, maxCars: 1, defaultCars: 1, body: 0x5d6b4a, sprite: 62, freight: true },
+];
+export const isFreightModel = (id: string): boolean => FREIGHT_MODELS.some((m) => m.id === id);
+
+const byId = new Map([...ALL_MODELS, ...FREIGHT_MODELS].map((m) => [m.id, m]));
 
 /** Map old saved model IDs ('mirai8000-8', 'asahi500-15-10+5', etc.) to a series ID + car count */
 function legacy(id: string): { model: VehicleModel; cars: number } | undefined {
@@ -255,6 +268,8 @@ export const legacyCarsOf = (id: string): number | undefined => (byId.has(id) ? 
 export const modelsFor = (mode: Mode): VehicleModel[] => ALL_MODELS.filter((m) => m.mode === mode);
 export const kindsFor = (mode: Mode): string[] => [...new Set(modelsFor(mode).map((m) => m.kind))];
 export const defaultModel = (mode: Mode): string => modelsFor(mode)[0].id;
+/** The models a route can use: freight routes use the freight buses, the others the passenger models */
+export const modelsForRoute = (mode: Mode, freight?: boolean): VehicleModel[] => (freight ? FREIGHT_MODELS.filter((m) => m.mode === mode) : modelsFor(mode));
 /** Clamp the car count to the model's range */
 export const clampCars = (m: VehicleModel, cars: number): number => Math.max(m.minCars, Math.min(m.maxCars, Math.round(cars) || m.defaultCars));
 

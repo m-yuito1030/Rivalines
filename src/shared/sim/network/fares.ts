@@ -19,3 +19,15 @@ export const fareMulOf = (r: { fareMul?: number } | undefined): number => (r?.fa
 /** Demand multiplier for a fare multiplier: falls exponentially (1 at standard). Income (multiplier x demand) peaks near a multiplier of 1/0.9 */
 export const FARE_ELASTICITY = 0.9;
 export const fareDemand = (mul: number): number => Math.max(0.1, Math.min(1.8, Math.exp(-FARE_ELASTICITY * (mul - 1))));
+
+/**
+ * Cargo (industry): a fare per unit = (base + per tile x distance) x the price multiplier of whoever receives it (0.5..2, moved by supply and demand).
+ * The whole fare is paid when the cargo is delivered to a stop that takes it.
+ */
+export const CARGO_FARE: Record<'ore' | 'steel' | 'goods', { base: number; perTile: number }> = {
+  ore: { base: 20, perTile: 4 },
+  steel: { base: 30, perTile: 6 },
+  goods: { base: 40, perTile: 8 },
+};
+export const cargoFare = (type: keyof typeof CARGO_FARE, units: number, tiles: number, priceMul: number): number =>
+  units * (CARGO_FARE[type].base + CARGO_FARE[type].perTile * Math.max(0, tiles)) * priceMul;
