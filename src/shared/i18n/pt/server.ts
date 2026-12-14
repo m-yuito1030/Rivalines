@@ -224,4 +224,17 @@ export const PT_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'Esta garagem não tem pátio.',
   'ja:路線に停留所が2つ以上必要です': 'A linha precisa de ao menos duas paradas.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} enviados do pátio',
+  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirme seu e-mail',
+  'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: seu nome e uma nova senha',
+  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'Para registrar este e-mail na conta "{name}", abra o link abaixo (em até 30 minutos).\n{link}\n\nSe você não reconhece esta mensagem, ignore-a.',
+  'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'O nome da sua conta é "{name}". Para definir uma nova senha, abra o link abaixo (em até 30 minutos).\n{link}\n\nSe você não reconhece esta mensagem, ignore-a.',
+  'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'Por enquanto não é possível enviar mais e-mails para este endereço. Tente novamente mais tarde.',
+  'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'Este link é inválido ou expirou. Solicite o e-mail novamente.',
+  'ja:メールの送信は、まだ使えません': 'O envio de e-mails ainda não está disponível.',
+  'ja:メールアドレスが正しくありません': 'Esse endereço de e-mail não parece correto.',
+  'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Esse e-mail já é usado por outra conta.',
+  'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'Não foi possível enviar o e-mail. Tente novamente daqui a pouco.',
+  'ja:名前または復旧コードが違います': 'O nome ou o código de recuperação está incorreto.',
 };

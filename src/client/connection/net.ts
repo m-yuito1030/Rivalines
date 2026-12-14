@@ -3,6 +3,17 @@ import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol
 
 const SESSION = 'simulator-multi-session';
 
+/** What login, sign-up and recovery answer. `recoveryCode` and `mail*` come only with a sign-up */
+export interface AuthReply {
+  ok: boolean;
+  reason?: string;
+  token?: string;
+  name?: string;
+  recoveryCode?: string;
+  mailSent?: boolean;
+  mailError?: string;
+}
+
 /**
  * Where this page is served from (e.g. / or /next/). The API and WebSocket are relative to it.
  * Production (/live/) and the next version (/next/) are served under different paths of the same server name, and each connects to its own world.
@@ -98,15 +109,26 @@ export class Net {
     }).catch(() => {});
   }
 
-  async auth(kind: 'login' | 'register', name: string, password: string, captcha = ''): Promise<{ ok: boolean; reason?: string; token?: string }> {
+  async auth(kind: 'login' | 'register', name: string, password: string, captcha = '', email = ''): Promise<AuthReply> {
     const r = await fetch(`${BASE}api/${kind}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}) }),
+      body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}), ...(email ? { email } : {}) }),
     });
-    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
+    const j = (await r.json()) as AuthReply & { nextToken?: string };
     if (j.ok) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
     return IS_NEXT && j.ok ? { ...j, token: j.nextToken } : j;
+  }
+
+  /**
+   * Recovery calls: forgot (mail), the mailed link, the recovery code, and the recovery settings. A login that comes back (a new password was set)
+   * is saved like a normal login.
+   */
+  async recovery(path: string, body: Record<string, unknown>): Promise<AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string }> {
+    const r = await fetch(`${BASE}api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, lang: lang() }) });
+    const j = (await r.json()) as AuthReply & { nextToken?: string; hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string };
+    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+    return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
   }
 
   /** Connect and wait for the server's first message (init) */
