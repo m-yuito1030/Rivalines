@@ -73,7 +73,7 @@ const QUALITIES: Readonly<Record<string, [tones: number[], scale: number[]]>> = 
     [0, 2, 3, 5, 6, 8, 9, 11],
   ],
 };
-const NAMES: Readonly<Record<string, number>> = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, B: 11 };
+const NAMES: Readonly<Record<string, number>> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 
 export function parseChord(text: string, key = 0): Chord {
   const m = /^([A-G][#b]?)(maj7|m7b5|dim7|m7|m6|6|7)$/.exec(text);
@@ -103,7 +103,7 @@ const barsOf = (song: Song, section: string): Bar[] =>
     chords: b
       .trim()
       .split(/\s+/)
-      .map((c) => parseChord(c, song.key)),
+      .map((c) => parseChord(c, song.theme ? 0 : song.key)),
   }));
 const beatsPerBar = (feel: Feel) => (feel === 'waltz' ? 3 : 4);
 const chordAt = (bar: Bar, beat: number, beats: number) => bar.chords[Math.min(bar.chords.length - 1, Math.floor((beat * bar.chords.length) / beats))];
@@ -223,6 +223,31 @@ interface Placed {
   shade?: Note['shade'];
 }
 type Hit = Placed & { part: Part };
+
+const LETTERS: Readonly<Record<string, number>> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+
+/** A fixed melody (Song.theme) as notes, in beats from the start of the section. Throws when a note is unreadable or a bar does not add up, so a typo is found by the tests */
+export function parseTheme(text: string, beats: number): Placed[] {
+  const out: Placed[] = [];
+  text.split('|').forEach((bar, i) => {
+    let at = 0;
+    for (const token of bar.trim().split(/\s+/)) {
+      const m = /^(?:r|([a-g])([#b]?)(\d))(?::(\d*\.?\d+))?$/.exec(token);
+      if (!m) throw new Error(`unreadable note "${token}" in bar ${i + 1}`);
+      const len = m[4] ? Number(m[4]) : 1;
+      if (m[1])
+        out.push({
+          beat: i * beats + at,
+          len: len * 0.95,
+          pitch: 12 * (Number(m[3]) + 1) + LETTERS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0),
+          vel: at % 2 === 0 ? 0.9 : 0.75,
+        });
+      at += len;
+    }
+    if (Math.abs(at - beats) > 1e-6) throw new Error(`bar ${i + 1} has ${at} beats, not ${beats}: ${bar.trim()}`);
+  });
+  return out;
+}
 
 /** Notes of the melody (or of a solo, when `busy`) over one section, in beats from its start */
 function melody(song: Song, bars: Bar[], seed: number, busy: boolean): Placed[] {
@@ -355,11 +380,11 @@ function under(chord: Chord, top: number, count: number): number[] {
 }
 
 /** A horn playing the tune alone: moved into its comfortable range as a whole phrase, sliding into some of the long notes */
-function solo(inst: Horn, line: Placed[], shift: number, seed: number): Hit[] {
+function solo(inst: Horn, line: Placed[], shift: number, seed: number, fixedMove?: number): Hit[] {
   const rnd = random(seed);
   const [low, high] = SOLO_RANGE[inst];
   const mean = line.reduce((a, n) => a + n.pitch + shift, 0) / (line.length || 1);
-  const move = 12 * Math.round(((low + high) / 2 - mean) / 12);
+  const move = fixedMove ?? 12 * Math.round(((low + high) / 2 - mean) / 12);
   return line.map((n) => ({
     ...n,
     part: 'lead',
@@ -429,7 +454,24 @@ function band(song: Song, bars: Bar[], home: Bar[], shift: number) {
         vel: 0.28,
       }));
     });
-  return { saxes, brass, pads };
+  /** The tune of a fixed-melody piece played in close harmony: the top voice has the melody, the others sit under it on notes of the chord */
+  const soli = (line: Placed[], move: number, lead: 'saxes' | 'brass', loud: number): Hit[] =>
+    line.flatMap((n) => {
+      const chord = chordOf(bars, n.beat);
+      const top = fit(n.pitch + move, [62, 84]);
+      const insts = lead === 'brass' ? (['trumpet', 'trumpet', 'trombone', 'trombone', 'bari'] as const) : (['alto', 'alto', 'tenor', 'tenor', 'bari'] as const);
+      const shade = n.len >= 1.5 ? ('scoop' as const) : undefined;
+      return [top, ...under(chord, top, 3), top - 12].map((p, v): Hit => ({
+        part: 'section',
+        inst: insts[v],
+        beat: n.beat,
+        len: n.len,
+        pitch: fit(p, RANGES[insts[v]]),
+        vel: (v ? 0.5 : 0.8) * n.vel * loud,
+        shade: v ? undefined : shade,
+      }));
+    });
+  return { saxes, brass, pads, soli };
 }
 
 /** A pattern on the tom-toms: eighth notes with the weight moving between the floor tom and the higher ones */
@@ -476,13 +518,25 @@ export function compose(song: Song): Tune {
   const rhythm = (bars: Bar[], seed: number): Hit[] =>
     backing(song, bars, seed).map((n) => (n.part === 'piano' || n.part === 'bass' ? { ...n, inst: n.part, pitch: fit(n.pitch, RANGES[n.part]) } : n));
   // The melody is written against the chords in the key of C, then moved with them
-  const home: Song = { ...song, key: 0 };
-  const shift = song.key > 6 ? song.key - 12 : song.key;
+  const themed = !!song.theme;
+  const home: Song = themed ? song : { ...song, key: 0 };
+  const shift = themed ? 0 : song.key > 6 ? song.key - 12 : song.key;
   const first = song.form[0];
   const sections = [...song.form];
   /** The seed of a section's melody: the tune repeats note for note; a solo is new every time */
   const seedOf = (kind: string, s: string, c: number, i: number) => (kind === 'solo' ? song.seed * 131 + c * 17 + i : song.seed * 31 + s.charCodeAt(0));
   const length = (s: string) => barsOf(song, s).length * beats;
+  // A fixed melody: read every section once, and move the whole tune by one number of octaves so that its shape is kept from section to section
+  const lines: Record<string, Placed[]> = {};
+  for (const s of new Set(sections)) {
+    if (!themed) break;
+    if (!song.theme![s]) throw new Error(`${song.title}: no melody for section ${s}`);
+    lines[s] = parseTheme(song.theme![s], beats);
+    if (song.theme![s].split('|').length !== barsOf(song, s).length) throw new Error(`${song.title}: section ${s} has a different number of bars in the melody and in the chords`);
+  }
+  const everyNote = Object.values(lines).flat();
+  const mean = everyNote.reduce((a, n) => a + n.pitch, 0) / (everyNote.length || 1);
+  const moveFor = (centre: number) => 12 * Math.round((centre - mean) / 12);
 
   if (!song.band) {
     put(rhythm(barsOf(song, first).slice(-4), song.seed));
@@ -493,7 +547,11 @@ export function compose(song: Song): Tune {
       sections.forEach((s, i) => {
         const inst = song.horns[kind === 'solo' ? 1 : 0];
         put(rhythm(barsOf(song, s), song.seed * 7 + c * 5 + i));
-        put(solo(inst, melody(song, barsOf(home, s), seedOf(kind, s, c, i), kind === 'solo'), shift, song.seed + i));
+        const fixed = themed && kind === 'head';
+        const [low, high] = SOLO_RANGE[inst];
+        put(
+          solo(inst, fixed ? lines[s] : melody(song, barsOf(home, s), seedOf(kind, s, c, i), kind === 'solo'), shift, song.seed + i, fixed ? moveFor((low + high) / 2) : undefined),
+        );
         offset += length(s);
       }),
     );
@@ -526,7 +584,19 @@ export function compose(song: Song): Tune {
         const onToms = jungle && !bridge && kind !== 'solo';
         put(rhythm(bars, song.seed * 7 + c * 5 + i).filter((n) => !onToms || n.part === 'piano' || n.part === 'bass'));
         if (onToms) put(toms(bars.length, beats, song.seed + i, kind === 'shout' ? 0.85 : 0.65));
-        if (kind === 'solo' || (kind === 'head' && bridge)) {
+        if (themed && kind !== 'solo') {
+          // The tune itself: the saxes in close harmony, and the brass taking it over (with the saxes under) the last time
+          const move = moveFor(73);
+          if (kind === 'head') {
+            put(b.soli(lines[s], move, 'saxes', 1));
+            put(b.brass(0.45));
+          } else {
+            put(b.soli(lines[s], move, 'brass', 1.1));
+            put(b.soli(lines[s], move, 'saxes', 0.55));
+            put(b.brass(1.1));
+            put([{ part: 'crash', beat: 0, len: 2, pitch: 0, vel: i ? 0.5 : 0.8 }]);
+          }
+        } else if (kind === 'solo' || (kind === 'head' && bridge)) {
           const inst = song.horns[kind === 'solo' ? 1 : 0];
           put(solo(inst, melody(song, barsOf(home, s), seedOf(kind, s, c, i), kind === 'solo'), shift, song.seed + i));
           put(kind === 'head' || bridge ? b.pads() : b.brass(0.6));
@@ -540,7 +610,7 @@ export function compose(song: Song): Tune {
     });
   }
 
-  const end = parseChord(song.minor ? 'Cm6' : 'C6', song.key);
+  const end = themed ? parseChord(song.end ?? 'C6', 0) : parseChord(song.minor ? 'Cm6' : 'C6', song.key);
   const last: Hit[] = end.tones.map((step) => ({ part: 'piano', inst: 'piano', beat: 0, len: beats, pitch: closest(end, [step], 62), vel: 0.6 }));
   last.push({ part: 'bass', inst: 'bass', beat: 0, len: beats, pitch: fit(closest(end, [0], 38), RANGES.bass), vel: 0.8 });
   // The horns that are on this tune hold the final chord

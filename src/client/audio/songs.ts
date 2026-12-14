@@ -3,6 +3,8 @@
  * and waltz is used; no existing tune's melody or chord chart is copied. The melody, bass, chords and drums are made from these
  * descriptions by compose.ts, always the same for the same tune.
  */
+import { CLASSICAL } from './classical';
+
 export type Feel = 'swing' | 'blues' | 'ballad' | 'bossa' | 'waltz';
 
 export type Horn = 'alto' | 'tenor' | 'trumpet' | 'trombone';
@@ -35,9 +37,17 @@ export interface Song {
   sections: Readonly<Record<string, string>>;
   /** Order of the sections for one chorus */
   form: string;
+  /**
+   * A tune with a fixed melody (the classical pieces, classical.ts). Each section's melody is written in the real key (not moved): notes as `c5`, `f#4`, `bb4`
+   * (name, optional # or b, octave; middle C is c4), each with an optional length in beats after a colon (`e5:1.5`; the default is 1), `r` for a rest, bars
+   * separated by `|`. The chords in `sections` are then also written in the real key, and each bar must add up to the length of a bar.
+   */
+  theme?: Readonly<Record<string, string>>;
+  /** The chord that ends a tune with a fixed melody, in the real key (the default is the C chord) */
+  end?: string;
 }
 
-export const SONGS: readonly Song[] = [
+const JAZZ: readonly Song[] = [
   {
     title: 'First Bus of the Morning',
     feel: 'swing',
@@ -815,3 +825,6 @@ export const SONGS: readonly Song[] = [
     sections: { A: 'Cmaj7 Am7 | Dm7 G7 | Em7 Am7 | Fmaj7 G7 | Cmaj7 C7 | Fmaj7 A#7 | Em7 A7 | Dm7 G7', B: 'Am7 D7 | Gmaj7 | Gm7 C7 | Fmaj7 | Fm7 A#7 | C6 A7 | D7 | G7' },
   },
 ];
+
+/** Every tune: the original jazz numbers first, then the classical pieces arranged for big band */
+export const SONGS: readonly Song[] = [...JAZZ, ...CLASSICAL];
