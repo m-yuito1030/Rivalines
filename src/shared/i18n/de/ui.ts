@@ -118,6 +118,7 @@ export const DE_UI: Catalog = {
   'ui.musicBtn': '🎵 Musik',
   'ui.newsBtn': '📰 Nachrichten',
   'ui.newsBtn.title': 'Mitteilungen des Betreibers und Stadtnachrichten',
+  'ui.chatBtn.title': 'Chat',
   'ui.playersBtn': '👥 Spieler',
   'ui.playersBtn.title': 'Liste der anderen Firmen. Überweisen, melden und alle Bahnhöfe freigeben.',
   'ui.news.title': 'Nachrichten',

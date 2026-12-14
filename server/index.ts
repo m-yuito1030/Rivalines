@@ -11,18 +11,23 @@ import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serializ
 import { Accounts } from './accounts';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
+import { Alerts } from './alerts';
+import { startUsagePulse } from './usagePulse';
+import { Watchdog } from './watchdog';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat } from './chat';
 import { AiPlanner } from './ai';
-import { Announcements } from './announcements';
+import { Announcements, shownIn, type NoticeOptions, type NoticeTarget } from './announcements';
 import { execute } from './commands/index';
 import { Replicator, type Client } from './replicate';
 import { WatchHub } from './watch';
 import type { ClientMsg } from '../src/shared/protocol';
 import { captchaConfig, verifyCaptcha } from './captcha';
-import { Governor, WindowLimiter, isHeavy, messageLimit, originAllowed } from './limits';
+import { mailConfig } from './mail';
+import { Recovery } from './recovery';
+import { Governor, KeyedWindow, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
 
 const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
@@ -58,8 +63,12 @@ const SHARED_EXPORT_DIR = process.env.SHARED_EXPORT_DIR || undefined;
 mkdirSync(DATA, { recursive: true });
 /** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
-/** Every 10 minutes, the daily totals go to the operator's Discord as a CSV file (off unless USAGE_WEBHOOK_URL is set) */
+/** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
 startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
+/** Every 5 minutes: today's totals and the change over the last 10 minutes (the counts are read when it runs) */
+startUsagePulse(usage, process.env.USAGE_WEBHOOK_URL, () => ({ online: clients.size, watching: watch.count }));
+/** Problem notices to the same Discord channel. Only the live world sends them (the next-version world is for trying things) */
+const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat();
@@ -123,6 +132,8 @@ syncOnline();
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
 /** The human check at sign-up and login (null = off) */
 const captcha = captchaConfig();
+/** Account recovery by a confirmed e-mail address or a one-time code (mail is off unless MAIL_API_KEY, MAIL_FROM and PUBLIC_URL are set) */
+const recovery = new Recovery(accounts, mailConfig());
 
 const json = (res: import('node:http').ServerResponse, code: number, body: unknown) => {
   // Used from the same origin as the page, so CORS is not allowed (other sites cannot call it)
@@ -146,8 +157,14 @@ const readBody = (req: IncomingMessage) =>
   });
 
 // Brute-force protection: authentication attempts are limited to 10 per minute per IP
-const attempts = new Map<string, number[]>();
 const AUTH_RATE = Number(process.env.AUTH_RATE ?? 10);
+/** Attempts per source. An IPv6 source is counted by its /64 prefix (see rateKey), so changing the address does not reset the count */
+const attempts = new KeyedWindow(AUTH_RATE);
+/** Wrong passwords per account name, from any address (a password guessed across many addresses still hits this). Reset by a correct login */
+const NAME_FAILS = Number(process.env.NAME_FAILS ?? 10);
+const nameFails = new KeyedWindow(NAME_FAILS, 15 * 60_000);
+/** New accounts per source per minute. The window is one minute like the others: the privacy policy says an address is held in memory for about a minute */
+const registerPerSource = new KeyedWindow(Number(process.env.REGISTER_PER_IP_MINUTE ?? 3), 60_000);
 /** The client's IP. Behind nginx (the proxy) every connection comes from the proxy, so use the X-Real-IP the proxy sets (the server is never exposed directly) */
 const clientIp = (req: IncomingMessage): string => {
   const h = req.headers['x-real-ip'];
@@ -155,24 +172,16 @@ const clientIp = (req: IncomingMessage): string => {
   return v && v.length <= 64 ? v : (req.socket.remoteAddress ?? '');
 };
 const throttled = (ip: string) => {
-  const now = Date.now();
-  const l = (attempts.get(ip) ?? []).filter((t) => now - t < 60000);
-  l.push(now);
-  attempts.set(ip, l);
-  return l.length > AUTH_RATE;
+  const key = ip.startsWith('admin:') ? `admin:${rateKey(ip.slice(6))}` : rateKey(ip);
+  attempts.add(key);
+  return attempts.count(key) > AUTH_RATE;
 };
+/** Whether the name has had too many wrong passwords lately */
+const nameLocked = (name: string) => nameFails.count(name.toLowerCase()) >= NAME_FAILS;
 
 /** Counting a page open is limited to a few per minute for one address, so a script cannot fill the totals */
-const hitTimes = new Map<string, number[]>();
-const hitAllowed = (ip: string): boolean => {
-  const now = Date.now();
-  const l = (hitTimes.get(ip) ?? []).filter((t) => now - t < 60000);
-  if (l.length >= 6) return false;
-  l.push(now);
-  hitTimes.set(ip, l);
-  if (hitTimes.size > 5000) for (const [k, v] of hitTimes) if (!v.some((t) => now - t < 60000)) hitTimes.delete(k);
-  return true;
-};
+const hitTimes = new KeyedWindow(6);
+const hitAllowed = (ip: string): boolean => hitTimes.take(rateKey(ip));
 
 const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
@@ -181,13 +190,13 @@ const server = createServer(async (req, res) => {
   }
   const url = req.url ?? '';
   try {
-    if (req.method === 'GET' && url === '/api/announcements') return json(res, 200, { ok: true, list: news.list() });
+    if (req.method === 'GET' && url === '/api/announcements') return json(res, 200, { ok: true, list: news.list().filter((a) => shownIn(a, ENV_NAME)) });
     if (req.method === 'GET' && url === '/api/status') return json(res, 200, status());
     if (req.method === 'POST' && url === '/api/hit') {
       // A page open or a register-screen open, counted as a daily total. Nobody is identified: the address is used only to limit how fast one place can add to the count
       const b = await readBody(req);
       if (!hitAllowed(clientIp(req))) return json(res, 429, { ok: false });
-      if (b.kind === 'visit') usage.count('visits');
+      if (b.kind === 'visit') usage.visit(b.src);
       else if (b.kind === 'register') usage.count('registerOpens');
       else return json(res, 400, { ok: false });
       return json(res, 200, { ok: true });
@@ -207,14 +216,35 @@ const server = createServer(async (req, res) => {
       const password = String(b.password ?? '');
       if (url === '/api/register') {
         if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)') });
+        // Cheap checks first (bad name, short password, name taken), so requests that cannot succeed use up no allowance
+        const bad = accounts.registerProblem(name, password);
+        if (bad) return json(res, 400, { ok: false, reason: L.tr(bad) });
+        if (!registerPerSource.take(rateKey(clientIp(req))))
+          return json(res, 429, { ok: false, reason: L.tr('このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください') });
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
-        usage.count('signups');
-        return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
+        usage.signup(r.account.id);
+        // Everyone gets a one-time recovery code (shown once on the screen). An address is optional, and is kept only after its owner opens the confirmation link
+        const recoveryCode = accounts.issueRecoveryCode(r.account.id);
+        const email = typeof b.email === 'string' ? b.email.trim() : '';
+        const mailError = email ? await recovery.sendConfirm(r.account, email, L) : null;
+        return json(res, 200, {
+          ok: true,
+          token: accounts.issueToken(r.account.id),
+          nextToken: accounts.issueNextToken(r.account.id),
+          name: r.account.name,
+          recoveryCode,
+          ...(email ? { mailSent: !mailError, mailError: mailError ? L.tr(mailError) : undefined } : {}),
+        });
       }
+      if (nameLocked(name)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
       const a = await accounts.verify(name, password);
-      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      if (!a) {
+        nameFails.add(name.toLowerCase());
+        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      }
+      nameFails.clear(name.toLowerCase());
       if (a.banned) return json(res, 403, { ok: false, reason: L.tr('このアカウントは利用停止中です(理由: {reason})', { reason: a.banned.reason }) });
       return json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
     }
@@ -223,8 +253,14 @@ const server = createServer(async (req, res) => {
       const b = await readBody(req);
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const a = await accounts.verify(String(b.name ?? ''), String(b.password ?? ''));
-      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      const who = String(b.name ?? '');
+      if (nameLocked(who)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      const a = await accounts.verify(who, String(b.password ?? ''));
+      if (!a) {
+        nameFails.add(who.toLowerCase());
+        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      }
+      nameFails.clear(who.toLowerCase());
       if (url === '/api/leave') {
         removeAccount(a.id);
         return json(res, 200, { ok: true });
@@ -236,6 +272,57 @@ const server = createServer(async (req, res) => {
       kick(a.id, 4006);
       return;
     }
+    if (req.method === 'POST' && url.startsWith('/api/recover/')) {
+      // Forgotten name or password: by mail to a confirmed address, by the mailed link, or by the name and the recovery code
+      const b = await readBody(req);
+      const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
+      if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
+      if (captcha && (url === '/api/recover/mail' || url === '/api/recover/code')) {
+        const c = await verifyCaptcha(captcha, b.captcha);
+        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('人かどうかの確認ができませんでした。もう一度お試しください') });
+        if (c === 'unavailable') console.warn('[captcha] 確認サービスに届きません。確認なしで通しました');
+      }
+      if (url === '/api/recover/mail') {
+        const r = await recovery.forgot(b.email, L);
+        return json(res, r.status, r.body);
+      }
+      if (url === '/api/recover/confirm') {
+        const r = recovery.confirm(b.token, L);
+        return json(res, r.status, r.body);
+      }
+      if (url === '/api/recover/reset' || url === '/api/recover/code') {
+        const r = url === '/api/recover/reset' ? await recovery.reset(b.token, b.newPassword, L) : await recovery.byCode(b.name, b.code, b.newPassword, L);
+        if (!r.account) return json(res, r.status, r.body);
+        json(res, 200, { ...r.body, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
+        kick(r.account.id, 4006); // whoever held the old password is cut at once
+        return;
+      }
+      return json(res, 404, { ok: false });
+    }
+    if (req.method === 'POST' && url.startsWith('/api/recovery/')) {
+      // The owner (name and password) manages the recovery settings: the address, and the recovery code
+      const b = await readBody(req);
+      const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
+      if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      const a = await accounts.verify(String(b.name ?? ''), String(b.password ?? ''));
+      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      const state = () => ({ ...accounts.recoveryState(a.id), mail: recovery.mailEnabled });
+      if (url === '/api/recovery/state') return json(res, 200, { ok: true, ...state() });
+      if (url === '/api/recovery/code') {
+        const code = accounts.issueRecoveryCode(a.id);
+        return code ? json(res, 200, { ok: true, code, ...state() }) : json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
+      }
+      if (url === '/api/recovery/email') {
+        const why = await recovery.sendConfirm(a, b.email, L);
+        return why ? json(res, 400, { ok: false, reason: L.tr(why) }) : json(res, 200, { ok: true, ...state() });
+      }
+      if (url === '/api/recovery/email-clear') {
+        accounts.clearEmail(a.id);
+        return json(res, 200, { ok: true, ...state() });
+      }
+      return json(res, 404, { ok: false });
+    }
     if (req.method === 'POST' && url === '/api/admin') {
       // Operator API (needs the key; nginx never routes this path from outside)
       if (!ADMIN_KEY) return json(res, 404, { ok: false });
@@ -246,7 +333,7 @@ const server = createServer(async (req, res) => {
         if (!limited) recordAdmin(ADMIN_LOG, from, String(b.action ?? ''), '', '', 'wrong-key');
         return json(res, 403, { ok: false, reason: '鍵が違います' });
       }
-      return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? '')));
+      return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? ''), noticeOpts(b)));
     }
     json(res, 404, { ok: false });
   } catch {
@@ -303,20 +390,52 @@ const ownsStop = (id: number): boolean => {
   for (const s of sim.transit.stops.values()) if (s.owner === id) return true;
   return false;
 };
+/** Whether a company has any route */
+const ownsRoute = (id: number): boolean => {
+  for (const r of sim.transit.routes.values()) if (r.owner === id) return true;
+  return false;
+};
 const ADMIN_LOG = `${DATA}/admin.jsonl`;
 /** Run an operator action and put it on record */
-async function adminLogged(from: AdminSource, action: string, who: string, text: string) {
-  const r = await admin(action, who, text);
+/** Options for an announcement, from the admin request body (anything unknown is ignored) */
+function noticeOpts(b: Record<string, unknown>): NoticeOptions {
+  const o: NoticeOptions = {};
+  if (typeof b.target === 'string') o.target = b.target as NoticeTarget;
+  if (b.force === true) o.force = true;
+  if (typeof b.titleEn === 'string' && b.titleEn) o.titleEn = b.titleEn;
+  if (typeof b.bodyEn === 'string' && b.bodyEn) o.bodyEn = b.bodyEn;
+  return o;
+}
+
+/**
+ * Tell every connected player when a new announcement for this world has appeared (the client then fetches the list).
+ * The next world only reads the live copy, so this also runs on a short timer to catch announcements written by the other side.
+ */
+let lastNoticeId = Math.max(0, ...news.list().map((a) => a.id));
+function pushNotices(): void {
+  const fresh = news.list().filter((a) => a.id > lastNoticeId);
+  if (!fresh.length) return;
+  lastNoticeId = Math.max(lastNoticeId, ...fresh.map((a) => a.id));
+  if (!fresh.some((a) => shownIn(a, ENV_NAME))) return;
+  const msg = JSON.stringify({ type: 'notice' });
+  for (const c of clients) if (c.ws.readyState === 1) c.ws.send(msg);
+}
+setInterval(pushNotices, 3000).unref();
+
+async function adminLogged(from: AdminSource, action: string, who: string, text: string, opts: NoticeOptions = {}) {
+  const r = await admin(action, who, text, opts);
   recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
   return r;
 }
 /** An operator action. `who` is a name or #ID */
-async function admin(action: string, who: string, text: string): Promise<{ ok: boolean; msg: string; data?: unknown }> {
+async function admin(action: string, who: string, text: string, opts: NoticeOptions = {}): Promise<{ ok: boolean; msg: string; data?: unknown }> {
   if (action === 'reports') return { ok: true, msg: `${reports.all().length}件`, data: reports.all() };
   if (action === 'announcements') return { ok: true, msg: `${news.list().length}件`, data: news.list() };
   if (action === 'announce') {
-    const r = news.add(who, text);
-    return r.ok ? { ok: true, msg: `お知らせ #${r.item.id} を出しました` } : { ok: false, msg: r.reason };
+    const r = news.add(who, text, Date.now(), opts);
+    if (!r.ok) return { ok: false, msg: r.reason };
+    pushNotices(); // Players connected now get it at once (the other world picks it up from the shared copy within a few seconds)
+    return { ok: true, msg: `お知らせ #${r.item.id} を出しました(出す先: ${r.item.target}${r.item.force ? '・強制表示' : ''})` };
   }
   if (action === 'unannounce') return news.remove(Number(who)) ? { ok: true, msg: `お知らせ #${who} を消しました` } : { ok: false, msg: 'そのお知らせはありません' };
   if (action === 'chat') return { ok: true, msg: `${chat.recentLog().length}件`, data: chat.recentLog() };
@@ -330,8 +449,15 @@ async function admin(action: string, who: string, text: string): Promise<{ ok: b
   if (action === 'usage') {
     const days = usage.daily();
     const sum = days.reduce(
-      (t, d) => ({ visits: t.visits + d.visits, registerOpens: t.registerOpens + d.registerOpens, signups: t.signups + d.signups, firstStops: t.firstStops + d.firstStops }),
-      { visits: 0, registerOpens: 0, signups: 0, firstStops: 0 },
+      (t, d) => ({
+        visits: t.visits + d.visits,
+        registerOpens: t.registerOpens + d.registerOpens,
+        signups: t.signups + d.signups,
+        firstStops: t.firstStops + d.firstStops,
+        firstRoutes: t.firstRoutes + d.firstRoutes,
+        returns: t.returns + d.returns,
+      }),
+      { visits: 0, registerOpens: 0, signups: 0, firstStops: 0, firstRoutes: 0, returns: 0 },
     );
     return { ok: true, msg: `${days.length}日分`, data: { days, sum } };
   }
@@ -465,7 +591,7 @@ server.on('upgrade', (req, socket, head) => {
   if (params.get('watch') === '1' && watch.max > 0) {
     return wss.handleUpgrade(req, socket, head, (ws) => {
       meter(ws);
-      watch.add(ws, { size: SIZE, seed: SEED }, GAME_VERSION, clients.size);
+      watch.add(ws, { size: SIZE, seed: SEED }, GAME_VERSION, clients.size, params.get('stream') === '1');
     });
   }
   const a = accounts.fromToken(params.get('token') ?? '');
@@ -487,6 +613,7 @@ server.on('upgrade', (req, socket, head) => {
     usage.login(a.id);
     // An account that already has a stop from before this record existed is not counted as a first stop
     if (!usage.hasFirstStop(a.id) && ownsStop(a.id)) usage.firstStop(a.id, Date.now(), true);
+    if (!usage.hasFirstRoute(a.id) && ownsRoute(a.id)) usage.firstRoute(a.id, Date.now(), true);
     stamps.set(c, accounts.sessionStamp(a.id));
     sim.playerCompany(a.id);
     syncOnline();
@@ -577,6 +704,7 @@ server.on('upgrade', (req, socket, head) => {
             const t0 = performance.now();
             res = execute(sim, c.id, m.cmd, lang);
             if (res.ok && (m.cmd.t === 'place' || m.cmd.t === 'ensureStop') && !usage.hasFirstStop(c.id) && ownsStop(c.id)) usage.firstStop(c.id);
+            if (res.ok && m.cmd.t === 'routeCreate' && !usage.hasFirstRoute(c.id) && ownsRoute(c.id)) usage.firstRoute(c.id);
             if (heavy) governor.used(performance.now() - t0);
           }
         } catch (e) {
@@ -600,6 +728,7 @@ function status() {
   const d = calendarOf(Math.floor((sim.tick + 18000 / 4) / 18000));
   return {
     captcha: captcha ? { provider: 'turnstile', siteKey: captcha.siteKey } : null,
+    mail: recovery.mailEnabled,
     env: { name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION, accountsFollowed: accounts.readOnly },
     tick: sim.tick,
     date: `${d.year}/${d.month}/${d.day}`,
@@ -658,6 +787,17 @@ function broadcast(all: Client[], structure: boolean, second: boolean): void {
   if (structure) repl.structure(all);
   if (second) repl.misc(clients);
   if (second) watch.report(undefined, clients.size);
+}
+// The most people connected / watching at once, for the day and the hour (checked every 20 s)
+setInterval(() => usage.observe(clients.size, watch.count), 20_000).unref();
+// Watch for trouble every 30 s and tell the operator (only when a webhook is set)
+if (alerts.enabled) {
+  const dog = new Watchdog(alerts, undefined, `${DATA}/stream-seen`);
+  setInterval(
+    () => dog.tick({ throttled: sim.throttled, loopMs: perf.loop, errors: loopErrors, rssMB: process.memoryUsage().rss / 1048576, streamers: watch.streamers }),
+    30_000,
+  ).unref();
+  alerts.notice(`サーバーが起動しました(${GAME_VERSION})`);
 }
 setInterval(() => void saveWorld().catch((e) => console.error('[world] 保存に失敗:', (e as Error).message)), 5 * 60 * 1000);
 // Unexpected exceptions and unhandled rejections must not kill the server (log and continue). On SIGTERM, save before exiting

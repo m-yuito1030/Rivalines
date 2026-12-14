@@ -37,13 +37,14 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(privacy).toContain('アクセスログは、無効');
     // 実際に nginx のアクセスログが無効になっている
     expect(read('nginx.conf')).toMatch(/^\s*access_log off;/m);
-    // サーバーは、IP を永続化しない(試行回数の制限は、メモリ上の Map だけ)
+    // サーバーは、IP を永続化しない(試行回数の制限は、メモリ上の1分の窓だけ)
     const server = read('server/index.ts');
-    expect(server).toContain('const attempts = new Map<string, number[]>()');
+    expect(server).toContain('const attempts = new KeyedWindow(AUTH_RATE);');
+    expect(server).toContain('new KeyedWindow(Number(process.env.REGISTER_PER_IP_MINUTE ?? 3), 60_000)');
     expect(server).not.toMatch(/writeFileSync\([^)]*(ip|addr)/i);
     // 画面が外部のサービスに接続しない(CSP の default-src が自分自身だけ)
     expect(read('security-headers.conf')).toContain("default-src 'self'");
-    // アカウントの保存項目に、メールアドレスや IP がない
+    // アカウントの保存項目に、メールアドレスや IP そのものがない(復旧用は、鍵つきの照合用の値 eh だけ)
     const accounts = read('server/accounts.ts');
     expect(accounts).not.toMatch(/\b(email|mail|ip)\??:/i);
   });

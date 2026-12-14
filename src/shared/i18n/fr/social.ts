@@ -21,6 +21,7 @@ export const FR_SOCIAL: Catalog = {
   'ja:名前またはパスワードが違います': 'Le nom ou le mot de passe est incorrect.',
   'ja:試行回数が多すぎます。少し待ってください': 'Trop de tentatives. Patientez un instant.',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Les inscriptions sont très sollicitées en ce moment. Réessayez plus tard.',
+  'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Trop d’inscriptions depuis ce réseau. Réessayez dans un moment.',
   'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
     'Veuillez vous inscrire côté production (le même nom et le même mot de passe fonctionnent aussi ici).',
   'ja:パスワードの変更はメインワールドで行ってください': 'Veuillez changer le mot de passe côté production.',

@@ -16,20 +16,27 @@ export interface RegisterOutcome {
  * The sign-up window, opened by the "Sign up" button on the login screen. Registration has its own fields, notes, and agreement
  * (separate from the login form, so the two are not mixed up). `submit` does the registration; on success the window closes.
  */
-export function openRegisterModal(prefillName: string, submit: (name: string, password: string, captcha: string) => Promise<RegisterOutcome>, prefillPw = ''): void {
+export function openRegisterModal(
+  prefillName: string,
+  submit: (name: string, password: string, captcha: string, email: string) => Promise<RegisterOutcome>,
+  prefillPw = '',
+  mailOn = false,
+): void {
   const ext = lang() === 'ja' ? '.html' : '.en.html';
   const prev = document.activeElement as HTMLElement | null;
   const wrap = document.createElement('div');
   wrap.className = 'register-modal';
   wrap.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="regTitle" autocomplete="off">
     <h2 id="regTitle">${esc(tr('新規登録'))}</h2>
-    <p>${esc(tr('名前とパスワードだけで登録できます。メールアドレスや本名は要りません。'))}</p>
+    <p>${esc(tr('名前とパスワードだけで登録できます。本名は要りません。'))}</p>
     <label><span>${esc(tr('名前(2〜16文字。文字・数字・_ -)'))}</span><input id="regName" maxlength="16" autocomplete="username" value="${esc(prefillName)}"></label>
     <label><span>${esc(tr('パスワード(6文字以上)'))}</span><input id="regPw" type="password" maxlength="72" autocomplete="new-password"></label>
     <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="regPw2" type="password" maxlength="72" autocomplete="new-password"></label>
+    ${mailOn ? `<label><span>${esc(tr('メールアドレス(任意。忘れたときの連絡用)'))}</span><input id="regEmail" type="email" maxlength="254" autocomplete="email"></label>` : ''}
     <ul>
       <li>${esc(tr('名前は、ほかのプレイヤーにも見えます。本名は使わないでください。'))}</li>
-      <li>${esc(tr('メールアドレスを登録しないので、パスワードを忘れたときは、運営に連絡して、仮のパスワードを出してもらうことになります。'))}</li>
+      <li>${esc(tr('登録が終わると、復旧コードが1つ出ます。名前やパスワードを忘れたときに使うので、保存してください。'))}</li>
+      ${mailOn ? `<li>${esc(tr('メールアドレスは、忘れたときにメールを送るためだけに使います。サーバーには、アドレスそのものではなく、照合用の値だけを残します。登録しなくても遊べます。'))}</li>` : ''}
       <li>${esc(tr('アカウントは、1人につき1つです。'))}</li>
     </ul>
     <label class="agree"><input id="regAgree" type="checkbox"><span>${esc(tr('次に同意します:'))} <a href="./terms${ext}" target="_blank" rel="noopener">${esc(tr('利用規約'))}</a> ・ <a href="./privacy${ext}" target="_blank" rel="noopener">${esc(tr('プライバシーポリシー'))}</a></span></label>
@@ -70,7 +77,8 @@ export function openRegisterModal(prefillName: string, submit: (name: string, pa
     go.disabled = true;
     const tok = captcha?.token() ?? '';
     captcha?.reset();
-    void submit(name, pw, tok)
+    const email = wrap.querySelector<HTMLInputElement>('#regEmail')?.value.trim() ?? '';
+    void submit(name, pw, tok, email)
       .then((r) => {
         if (r.ok) return close();
         err.textContent = r.reason ? tr(r.reason) : tr('失敗しました');

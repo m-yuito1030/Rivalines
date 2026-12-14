@@ -245,6 +245,8 @@ export type ServerMsg =
   | { type: 'chat'; msg: ChatMsg }
   /** On connect, the recent messages (newest last) */
   | { type: 'chatlog'; list: ChatMsg[] }
+  /** A new announcement has been posted (the client fetches /api/announcements) */
+  | { type: 'notice' }
   | { type: 'init'; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string }
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | { type: 'frame'; tick: number; veh: VehMsg[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }

@@ -203,6 +203,7 @@ export const EN_SERVER: Catalog = {
   'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
     'Please sign up in the Main World (you can play here with the same name and password).',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Sign-ups are busy right now. Please try again in a little while.',
+  'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Too many sign-ups from this network. Please try again in a little while.',
   'ja:名前またはパスワードが違います': 'Wrong name or password.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'This account is suspended (reason: {reason}).',
   'ja:パスワードの変更はメインワールドで行ってください': 'Please change your password in the Main World.',
@@ -222,4 +223,17 @@ export const EN_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'This depot has no siding.',
   'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sent out from the siding',
+  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirm your e-mail address',
+  'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: your name and a new password',
+  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'To register this e-mail address for the account "{name}", open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
+  'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'Your account name is "{name}". To set a new password, open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
+  'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'No more mail can be sent to this address for a while. Please try again later.',
+  'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'This link is invalid or has expired. Please request the mail again.',
+  'ja:メールの送信は、まだ使えません': 'Sending mail is not available yet.',
+  'ja:メールアドレスが正しくありません': 'That e-mail address does not look right.',
+  'ja:そのメールアドレスは、ほかのアカウントで使われています': 'That e-mail address is already used by another account.',
+  'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'The mail could not be sent. Please try again in a little while.',
+  'ja:名前または復旧コードが違います': 'The name or the recovery code is wrong.',
 };

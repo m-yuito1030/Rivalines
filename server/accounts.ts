@@ -24,12 +24,28 @@ export interface Account {
    * from the signing key with a one-way function, so the next world cannot make (or check) a live token from it.
    */
   nk?: string;
+  /**
+   * Recovery only (never shown, never exported to the next world): a keyed hash of the confirmed e-mail address (not the address itself),
+   * and a keyed hash of the one-time recovery code. The address is typed again when recovering, hashed, matched, and the mail goes to the typed address.
+   */
+  eh?: string;
+  rc?: string;
 }
 
 const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
 
 export const validName = (n: string) => /^[\p{L}\p{N}_\-]{2,16}$/u.test(n);
 export const validPassword = (p: string) => p.length >= 6 && p.length <= 72;
+
+/** Lower-cased and trimmed address, or null when it does not look like one (kept loose on purpose: the confirmation mail is the real check) */
+export const normalizeEmail = (e: unknown): string | null => {
+  if (typeof e !== 'string') return null;
+  const v = e.trim().toLowerCase();
+  return v.length <= 254 && /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[^\s@<>"',;:\\]{2,}$/.test(v) ? v : null;
+};
+
+const RECOVERY_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // no 0/O/1/I
+const MAIL_TOKEN_MS = 30 * 60 * 1000;
 
 /** Account storage settings */
 export interface AccountsOptions {
@@ -54,6 +70,7 @@ export class Accounts {
   /** Indexes by ID and by lower-cased name, so a large number of accounts does not mean scanning everyone each time */
   private byIdMap = new Map<number, Account>();
   private byNameMap = new Map<string, Account>();
+  private byEmailMap = new Map<string, Account>();
   /** Token signing key (stored in the data directory, so logins survive a server restart) */
   private secret: Buffer;
   /** The next account ID to hand out. IDs of deleted accounts are never reused (so a new person cannot inherit a previous player's facilities). Stored in its own file */
@@ -164,6 +181,127 @@ export class Accounts {
   private index(a: Account): void {
     this.byIdMap.set(a.id, a);
     this.byNameMap.set(a.name.toLowerCase(), a);
+    if (a.eh) this.byEmailMap.set(a.eh, a);
+  }
+
+  /** Keyed hash of a normalized address (the key is the server's signing key, so a leaked accounts file alone cannot be matched against address lists) */
+  emailHash(address: string): string {
+    return createHmac('sha256', this.secret).update(`email|${address}`).digest('hex');
+  }
+
+  /** The account whose confirmed address is this one */
+  byEmail(address: string): Account | undefined {
+    const n = normalizeEmail(address);
+    return n && !this.followDir ? this.byEmailMap.get(this.emailHash(n)) : undefined;
+  }
+
+  /** A signed, time-limited token for a mail link. `kind` keeps the kinds apart; `extra` is bound into the signature */
+  private mailToken(kind: 'r' | 'e', a: Account, extra = ''): string {
+    const body = `${kind}${a.id}.${Date.now() + MAIL_TOKEN_MS}${extra ? `.${extra}` : ''}`;
+    return `${body}.${createHmac('sha256', this.secret)
+      .update(`mail|${body}|${kind === 'r' ? a.hash.slice(0, 16) : ''}`)
+      .digest('hex')
+      .slice(0, 32)}`;
+  }
+
+  /** Check a mail token and return the account and the extra part. A reset token stops working once the password changes (so it is used once) */
+  private readMailToken(kind: 'r' | 'e', t: unknown): { a: Account; extra: string } | null {
+    if (typeof t !== 'string' || t.length > 200 || this.followDir) return null;
+    const m = new RegExp(`^${kind}(\\d{1,9})\\.(\\d{10,15})(?:\\.([0-9a-f]{64}))?\\.([0-9a-f]{32})$`).exec(t);
+    if (!m || Number(m[2]) < Date.now()) return null;
+    const a = this.byId(Number(m[1]));
+    if (!a || a.banned) return null;
+    const body = t.slice(0, t.lastIndexOf('.'));
+    const sig = createHmac('sha256', this.secret)
+      .update(`mail|${body}|${kind === 'r' ? a.hash.slice(0, 16) : ''}`)
+      .digest('hex')
+      .slice(0, 32);
+    return timingSafeEqual(Buffer.from(sig), Buffer.from(m[4])) ? { a, extra: m[3] ?? '' } : null;
+  }
+
+  /** Step 1 of registering an address: a token to put in the confirmation mail. Null when the address is invalid or another account has it */
+  emailConfirmToken(id: number, address: unknown): { token: string; address: string } | null {
+    const a = this.byId(id);
+    const n = normalizeEmail(address);
+    if (!a || !n || this.followDir) return null;
+    const h = this.emailHash(n);
+    const owner = this.byEmailMap.get(h);
+    if (owner && owner.id !== id) return null;
+    return { token: this.mailToken('e', a, h), address: n };
+  }
+
+  /** Step 2: the owner opened the link in the mail, so the address is confirmed and kept (as a hash only) */
+  confirmEmail(token: unknown): Account | null {
+    const r = this.readMailToken('e', token);
+    if (!r || r.extra.length !== 64) return null;
+    const owner = this.byEmailMap.get(r.extra);
+    if (owner && owner.id !== r.a.id) return null;
+    if (r.a.eh) this.byEmailMap.delete(r.a.eh);
+    r.a.eh = r.extra;
+    this.byEmailMap.set(r.extra, r.a);
+    this.save();
+    return r.a;
+  }
+
+  /** Forget the address (the owner confirms with the password at the caller) */
+  clearEmail(id: number): boolean {
+    const a = this.byId(id);
+    if (!a || this.followDir) return false;
+    if (a.eh) this.byEmailMap.delete(a.eh);
+    a.eh = undefined;
+    this.save();
+    return true;
+  }
+
+  /** A link token for resetting the password of this account (mailed to the address the owner typed) */
+  resetToken(a: Account): string {
+    return this.mailToken('r', a);
+  }
+
+  /** Set a new password with a mailed reset token. Returns the account (to log in and cut old connections), or the reason */
+  async resetWithToken(token: unknown, password: string): Promise<{ ok: true; account: Account } | { ok: false; reason: string }> {
+    const r = this.readMailToken('r', token);
+    if (!r) return { ok: false, reason: 'このリンクは無効か、期限が切れています。もう一度、メールを送ってください' };
+    const why = await this.setPassword(r.a.id, password);
+    return why ? { ok: false, reason: why } : { ok: true, account: r.a };
+  }
+
+  private recoveryHash(code: string): string {
+    return createHmac('sha256', this.secret)
+      .update(`recovery|${code.replace(/[^0-9A-Za-z]/g, '').toUpperCase()}`)
+      .digest('hex');
+  }
+
+  /** Make (or replace) the account's one-time recovery code. It is returned once and only a keyed hash is kept */
+  issueRecoveryCode(id: number): string | null {
+    const a = this.byId(id);
+    if (!a || this.followDir) return null;
+    const bytes = randomBytes(20);
+    const chars = [...bytes].map((b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
+    const code = [0, 5, 10, 15].map((i) => chars.slice(i, i + 5).join('')).join('-');
+    a.rc = this.recoveryHash(code);
+    this.save();
+    return code;
+  }
+
+  /** Set a new password with the name and the recovery code. The code is used up: a new one is returned */
+  async recoverWithCode(name: string, code: string, password: string): Promise<{ ok: true; account: Account; code: string } | { ok: false; reason: string }> {
+    const bad = { ok: false as const, reason: '名前または復旧コードが違います' };
+    if (this.followDir) return { ok: false, reason: 'パスワードの変更はメインワールドで行ってください' };
+    const a = this.byNameMap.get(name.toLowerCase());
+    const given = Buffer.from(this.recoveryHash(code), 'hex');
+    // Same work whether or not the account exists or has a code (no probing of names)
+    const ok = a?.rc ? timingSafeEqual(given, Buffer.from(a.rc, 'hex')) : false;
+    if (!a || !ok || a.banned) return bad;
+    const why = await this.setPassword(a.id, password);
+    if (why) return { ok: false, reason: why };
+    return { ok: true, account: a, code: this.issueRecoveryCode(a.id)! };
+  }
+
+  /** Whether the account has an address / a recovery code (for the settings screen; the values themselves are never given out) */
+  recoveryState(id: number): { hasEmail: boolean; hasCode: boolean } {
+    const a = this.byId(id);
+    return { hasEmail: !!a?.eh, hasCode: !!a?.rc };
   }
 
   /** The signature also mixes in part of the password hash (changing the password invalidates every earlier token) */
@@ -236,6 +374,16 @@ export class Accounts {
   byId(id: number): Account | undefined {
     this.refresh();
     return this.byIdMap.get(id);
+  }
+
+  /** Why a registration would fail right now (or null), without changing anything. Lets the caller refuse before it spends any allowance */
+  registerProblem(name: string, password: string): string | null {
+    if (this.followDir) return '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)';
+    if (!validName(name)) return '名前は2〜16文字(文字・数字・_-)です';
+    if (isReservedName(name)) return 'その名前は使われています';
+    if (!validPassword(password)) return 'パスワードは6文字以上です';
+    if (this.byNameMap.has(name.toLowerCase())) return 'その名前は使われています';
+    return null;
   }
 
   /** Register. There is no cap on the number of accounts (only concurrent connections are capped) */
@@ -376,6 +524,7 @@ export class Accounts {
     this.list = this.list.filter((x) => x.id !== id);
     this.byIdMap.delete(id);
     this.byNameMap.delete(a.name.toLowerCase());
+    if (a.eh) this.byEmailMap.delete(a.eh);
     this.save();
     return true;
   }

@@ -109,6 +109,7 @@ export const JA_UI: Catalog = {
   'ui.musicBtn': '🎵 音楽',
   'ui.newsBtn': '📰 ニュース',
   'ui.newsBtn.title': '運営からのお知らせと、街のニュース',
+  'ui.chatBtn.title': 'チャット',
   'ui.playersBtn': '👥 プレイヤー',
   'ui.playersBtn.title': 'ほかの会社の一覧。送金・通報・全駅の許可ができます。',
   'ui.news.title': 'ニュース',

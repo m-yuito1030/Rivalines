@@ -208,6 +208,7 @@ export const ES_SERVER: Catalog = {
   'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
     'Regístrate en el Mundo Principal (podrás jugar aquí con el mismo nombre y contraseña).',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Los registros están ocupados ahora mismo. Inténtalo de nuevo dentro de un momento.',
+  'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Demasiados registros desde esta red. Inténtalo de nuevo dentro de un rato.',
   'ja:名前またはパスワードが違います': 'Nombre o contraseña incorrectos.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Esta cuenta está suspendida (motivo: {reason}).',
   'ja:パスワードの変更はメインワールドで行ってください': 'Cambia la contraseña en el Mundo Principal.',
@@ -229,4 +230,17 @@ export const ES_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'Esta cochera no tiene vía de estacionamiento.',
   'ja:路線に停留所が2つ以上必要です': 'La línea necesita al menos dos paradas.',
   'ja:、留置線から{fromYard}本を出庫': ', se sacaron {fromYard} de la vía de estacionamiento',
+  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirma tu correo electrónico',
+  'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: tu nombre y una nueva contraseña',
+  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'Para registrar este correo electrónico en la cuenta «{name}», abre el siguiente enlace (en los próximos 30 minutos).\n{link}\n\nSi no reconoces este mensaje, ignóralo.',
+  'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'El nombre de tu cuenta es «{name}». Para elegir una nueva contraseña, abre el siguiente enlace (en los próximos 30 minutos).\n{link}\n\nSi no reconoces este mensaje, ignóralo.',
+  'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'Por ahora no se pueden enviar más correos a esta dirección. Inténtalo más tarde.',
+  'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'Este enlace no es válido o ha caducado. Solicita el correo de nuevo.',
+  'ja:メールの送信は、まだ使えません': 'El envío de correos aún no está disponible.',
+  'ja:メールアドレスが正しくありません': 'Ese correo electrónico no parece correcto.',
+  'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Ese correo electrónico ya lo usa otra cuenta.',
+  'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'No se pudo enviar el correo. Inténtalo de nuevo en un rato.',
+  'ja:名前または復旧コードが違います': 'El nombre o el código de recuperación no es correcto.',
 };

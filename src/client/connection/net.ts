@@ -3,6 +3,17 @@ import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol
 
 const SESSION = 'simulator-multi-session';
 
+/** What login, sign-up and recovery answer. `recoveryCode` and `mail*` come only with a sign-up */
+export interface AuthReply {
+  ok: boolean;
+  reason?: string;
+  token?: string;
+  name?: string;
+  recoveryCode?: string;
+  mailSent?: boolean;
+  mailError?: string;
+}
+
 /**
  * Where this page is served from (e.g. / or /next/). The API and WebSocket are relative to it.
  * Production (/live/) and the next version (/next/) are served under different paths of the same server name, and each connects to its own world.
@@ -21,6 +32,26 @@ export function toLoginScreen(): void {
 }
 
 /** The connection to the server (login, sending commands, and delivering received messages) */
+/** Where this visit came from: a link's `?src=` tag, else the kind of site that linked here. Never a full address */
+function visitSource(): string {
+  const tag = (new URLSearchParams(location.search).get('src') ?? '').toLowerCase();
+  if (/^[a-z0-9_-]{1,16}$/.test(tag)) return tag;
+  let host = '';
+  try {
+    host = new URL(document.referrer).hostname;
+  } catch {
+    // no referrer
+  }
+  if (!host || host === location.hostname) return 'direct';
+  if (/(^|\.)(x|twitter)\.com$|^t\.co$/.test(host)) return 'x';
+  if (/(^|\.)twitch\.tv$/.test(host)) return 'twitch';
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return 'youtube';
+  if (/(^|\.)discord(app)?\.com$/.test(host)) return 'discord';
+  if (/(^|\.)reddit\.com$/.test(host)) return 'reddit';
+  if (/(^|\.)(google|bing|yahoo|duckduckgo)\./.test(host)) return 'search';
+  return 'other';
+}
+
 export class Net {
   private ws: WebSocket | null = null;
   private req = 0;
@@ -70,18 +101,34 @@ export class Net {
         // storage blocked: count every open
       }
     }
-    void fetch(`${BASE}api/hit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }), keepalive: true }).catch(() => {});
+    void fetch(`${BASE}api/hit`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(kind === 'visit' ? { kind, src: visitSource() } : { kind }),
+      keepalive: true,
+    }).catch(() => {});
   }
 
-  async auth(kind: 'login' | 'register', name: string, password: string, captcha = ''): Promise<{ ok: boolean; reason?: string; token?: string }> {
+  async auth(kind: 'login' | 'register', name: string, password: string, captcha = '', email = ''): Promise<AuthReply> {
     const r = await fetch(`${BASE}api/${kind}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}) }),
+      body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}), ...(email ? { email } : {}) }),
     });
-    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
+    const j = (await r.json()) as AuthReply & { nextToken?: string };
     if (j.ok) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
     return IS_NEXT && j.ok ? { ...j, token: j.nextToken } : j;
+  }
+
+  /**
+   * Recovery calls: forgot (mail), the mailed link, the recovery code, and the recovery settings. A login that comes back (a new password was set)
+   * is saved like a normal login.
+   */
+  async recovery(path: string, body: Record<string, unknown>): Promise<AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string }> {
+    const r = await fetch(`${BASE}api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, lang: lang() }) });
+    const j = (await r.json()) as AuthReply & { nextToken?: string; hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string };
+    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+    return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
   }
 
   /** Connect and wait for the server's first message (init) */
@@ -97,6 +144,10 @@ export class Net {
           // The server writes amounts in yen; show them in the player's currency
           this.pending.get(m.req)?.(m.res.msg ? { ...m.res, msg: localizeMoney(m.res.msg) } : m.res);
           this.pending.delete(m.req);
+          return;
+        }
+        if (m.type === 'notice') {
+          document.dispatchEvent(new CustomEvent('rivalines:notice'));
           return;
         }
         if (m.type === 'chat' || m.type === 'chatlog') {

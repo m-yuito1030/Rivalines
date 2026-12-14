@@ -26,7 +26,7 @@ import type { GameMap } from '../../shared/world/gameMap';
 import { type RatingState, ratingName } from '../../shared/sim/economy/rating';
 import type { Transit } from '../../shared/sim/network/transit';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 
 /** Management screen: funds, sales and costs, loans, own facilities and other companies' facilities (acquisitions) */
 export class FinancePanel extends ModalPanel {

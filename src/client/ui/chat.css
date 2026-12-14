@@ -25,6 +25,12 @@
 /* Mark for new messages and announcements */
 .unread { position: relative; }
 .unread::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; }
+
+/* The always-visible chat button and its unread-count badge. On a phone/tablet this is the only empty
+   corner of the header, above the company-info chips. The desktop task-bar position is set in xp.css,
+   next to the other fixed task-bar elements it must not overlap (#help, #clock). */
+#chatBtn { position: absolute; z-index: 5; top: calc(4px + env(safe-area-inset-top)); left: calc(4px + env(safe-area-inset-left)); width: 28px; height: 28px; padding: 0; display: grid; place-items: center; font-size: 15px; pointer-events: auto; }
+#chatBtn .badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #ff4d4d; color: #fff; font-size: 10px; line-height: 16px; text-align: center; box-sizing: border-box; }
 /* Announcements inside the menu */
 #newsBox .nitem { background: #fff; border: 1px solid var(--line); padding: 6px 8px; margin: 4px 0; }
 #newsBox .nitem b { color: var(--head); }
@@ -34,3 +40,13 @@
 #townNewsBox .nitem small { color: var(--muted); margin-right: 6px; }
 #townNewsBox .empty { color: var(--muted); }
 #newsBox .empty { color: var(--muted); }
+
+/* Forced announcement: a modal over everything, closed by the player */
+#forced-notice { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 90; padding: 12px; box-sizing: border-box; }
+#forced-notice .box { width: 520px; max-width: 100%; max-height: 90dvh; overflow: auto; background: var(--face); padding: 18px; display: grid; gap: 10px; box-sizing: border-box; }
+#forced-notice h2 { margin: 0; font-size: 18px; }
+#forced-notice .nitem { background: #fff; border: 1px solid var(--line); padding: 8px 10px; }
+#forced-notice .nitem b { color: var(--head); }
+#forced-notice .nitem small { color: var(--muted); margin-left: 6px; }
+#forced-notice .nitem div { white-space: pre-wrap; word-break: break-word; margin-top: 4px; }
+#forced-notice button { min-height: 40px; cursor: pointer; }

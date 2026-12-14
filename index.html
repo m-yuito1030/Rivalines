@@ -40,6 +40,7 @@
       <div id="stats"></div>
       <div id="envBadge" hidden></div>
       <div id="clock"></div>
+      <button id="chatBtn" type="button" title="チャット" data-i18n-title="ui.chatBtn.title">💬<span id="chatBadge" class="badge" hidden>0</span></button>
       <div id="status">
         <div class="wintitle" data-i18n="ui.win.company">会社の情報</div>
         <div id="rank" title="時価総額のランキング。クリックするとランキング画面を表示します。" data-i18n-title="ui.rank.title"></div>
@@ -144,7 +145,6 @@
               <div class="ddgroup">
                 <div class="ddhead" data-i18n="ui.ddg.social">情報・交流</div>
                 <button id="newsBtn" type="button" title="運営からのお知らせと、街のニュース" data-i18n="ui.newsBtn" data-i18n-title="ui.newsBtn.title">📰 ニュース</button>
-                <button id="chatBtn" type="button">💬 チャット</button>
                 <button id="playersBtn" type="button" title="ほかの会社の一覧。送金・通報・全駅の許可ができます。" data-i18n="ui.playersBtn" data-i18n-title="ui.playersBtn.title">👥 プレイヤー</button>
               </div>
               <div class="ddgroup">
@@ -268,13 +268,14 @@
             <label><span data-i18n="ui.accountBox.t2">現在のパスワード</span> <input id="accPw" type="password" autocomplete="current-password" maxlength="72"></label>
             <label><span data-i18n="ui.accountBox.t3">新しいパスワード（6文字以上）</span> <input id="accNewPw" type="password" autocomplete="new-password" maxlength="72"></label>
             <button type="button" id="accChange" data-i18n="ui.accChange">パスワードを変更</button>
+            <div id="recoveryBox"></div>
             <p class="muted" data-i18n="ui.accountBox.t4">退会すると、アカウントと会社のデータが削除されます。自社の施設は売り出し物件となり、路線と車両は撤去されます。退会後は元に戻せません。現在のパスワードを入力して実行してください。</p>
             <button type="button" id="accLeave" data-i18n="ui.accLeave">退会する</button>
           </details>
         </section>
         <section class="set">
           <h3 data-i18n="ui.set.about">このゲームについて</h3>
-          <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="ui.menu.t6">ライセンス</a></p>
+          <p class="muted" style="font-size:12px"><a href="./manual.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="ui.menu.t7">マニュアル</a> <span data-i18n="ui.menu.t2">・</span> <a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="ui.menu.t4">利用規約</a> <span data-i18n="ui.menu.t2">・</span> <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="ui.menu.t5">プライバシーポリシー</a> <span data-i18n="ui.menu.t3">・</span> <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="ui.menu.t6">ライセンス</a> <span data-i18n="ui.menu.t2">・</span> <a href="https://discord.gg/bmAMxyrpF" target="_blank" rel="noopener noreferrer">Discord</a></p>
           <p class="muted" id="verLine" style="font-size:12px"></p>
         </section>
       </div>
@@ -379,6 +380,7 @@
         <div id="cfGame"></div>
         <div class="row"><button type="submit" id="go" data-i18n="ui.go">ログイン</button><button type="button" id="register" data-i18n="ui.register">新規登録</button></div>
         <p id="err"></p>
+        <p class="muted" style="font-size:12px"><a href="#" id="forgot"></a></p>
         <p id="note"></p>
         <p class="muted" style="font-size:11px"><a href="./terms.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="ui.startForm.t6">利用規約</a> ・ <a href="./privacy.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="ui.startForm.t7">プライバシーポリシー</a></p>
         <p class="muted" style="font-size:11px"><a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="ui.startForm.t8">ライセンス・クレジット</a></p>

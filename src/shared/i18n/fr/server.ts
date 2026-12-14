@@ -219,4 +219,17 @@ export const FR_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'Ce dépôt n’a pas de voie de remisage.',
   'ja:路線に停留所が2つ以上必要です': 'La ligne doit avoir au moins deux arrêts.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sortis de la voie de remisage',
+  'ja:Rivalines: メールアドレスの確認': 'Rivalines : confirmez votre adresse e-mail',
+  'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines : votre nom et un nouveau mot de passe',
+  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    "Pour enregistrer cette adresse e-mail pour le compte « {name} », ouvrez le lien ci-dessous (dans les 30 minutes).\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
+  'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    "Le nom de votre compte est « {name} ». Pour choisir un nouveau mot de passe, ouvrez le lien ci-dessous (dans les 30 minutes).\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
+  'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'Plus aucun e-mail ne peut être envoyé à cette adresse pour le moment. Réessayez plus tard.',
+  'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': "Ce lien est invalide ou a expiré. Veuillez demander à nouveau l'e-mail.",
+  'ja:メールの送信は、まだ使えません': "L'envoi d'e-mails n'est pas encore disponible.",
+  'ja:メールアドレスが正しくありません': 'Cette adresse e-mail ne semble pas correcte.',
+  'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Cette adresse e-mail est déjà utilisée par un autre compte.',
+  'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': "L'e-mail n'a pas pu être envoyé. Veuillez réessayer dans un moment.",
+  'ja:名前または復旧コードが違います': 'Le nom ou le code de récupération est incorrect.',
 };
