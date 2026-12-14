@@ -91,6 +91,8 @@ describe('表示の通貨', () => {
     expect(detectCurrency(null, ['de'])).toBe('EUR');
     expect(detectCurrency(null, ['ko-KR'])).toBe('KRW');
     expect(detectCurrency(null, ['zh-TW'])).toBe('TWD');
+    expect(detectCurrency(null, ['zh-Hant-TW'])).toBe('TWD');
+    expect(detectCurrency(null, ['th-TH'])).toBe('THB');
     expect(detectCurrency(null, ['pt-BR'])).toBe('BRL');
     expect(detectCurrency(null, ['xx-YY'])).toBe('USD'); // unknown → dollars
     expect(detectCurrency('NOPE', [])).toBe('USD');

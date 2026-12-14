@@ -26,7 +26,7 @@ export const FR_CLIENT: Catalog = {
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Serveur en ligne : {size}² / {accounts} inscrits / {online}/{max} connectés',
   'ja:サーバーに接続できません': 'Impossible de se connecter au serveur.',
   'ja:サーバーに再接続しています…': 'Reconnexion au serveur…',
-  'ja:サーバーに接続できません。しばらくしてから再読み込みしてください': 'Impossible de se connecter au serveur. Rechargez la page dans un moment.',
+  'ja:サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。': 'Connexion au serveur impossible. Patientez un instant, puis rechargez la page.',
   'ja:別の場所でログインされたため切断されました': 'Vous avez été déconnecté, car vous vous êtes connecté ailleurs.',
   'ja:利用停止または退会により、切断されました': 'Vous avez été déconnecté, car votre compte a été suspendu ou supprimé.',
   'ja:パスワードが変更されたため、切断されました。新しいパスワードでログインしてください':
@@ -89,4 +89,52 @@ export const FR_CLIENT: Catalog = {
   'ja:{label}(データが消えることがあります)': '{label} (test ; les données peuvent être effacées)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'Une nouvelle version ({version}) est disponible. Veuillez recharger la page.',
   'ja:再読み込み': 'Recharger',
+  'ja:復旧コード': 'Code de récupération',
+  'ja:パスワードの再設定には、名前とこのコードが必要です。コードは一度しか表示されません。画面を閉じる前に、メモを取るかパスワード管理アプリに保存してください。':
+    'Votre pseudo et ce code permettent de réinitialiser votre mot de passe. Le code ne s’affichera qu’une fois. Notez-le ou enregistrez-le dans un gestionnaire de mots de passe avant de fermer cette fenêtre.',
+  'ja:コピー': 'Copier',
+  'ja:復旧コードを保存しました': "J'ai enregistré le code de récupération",
+  'ja:メールで': 'Par e-mail',
+  'ja:登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。':
+    'Vous recevrez votre pseudo et un lien de réinitialisation du mot de passe à l’adresse associée à votre compte.',
+  'ja:メールアドレス': 'Adresse e-mail',
+  'ja:メールを送る': "Envoyer l'e-mail",
+  'ja:復旧コードで': 'Avec un code de récupération',
+  'ja:名前': 'Nom',
+  'ja:新しいパスワード(6文字以上)': 'Nouveau mot de passe (6 caractères ou plus)',
+  'ja:パスワードを再設定': 'Réinitialiser le mot de passe',
+  'ja:復旧コードも登録済みのメールアドレスもない場合は、アカウントを復旧できません。':
+    'Pour récupérer votre compte, il vous faut un code de récupération ou une adresse e-mail associée au compte.',
+  'ja:名前やパスワードを忘れた方へ': 'Pseudo ou mot de passe oublié ?',
+  'ja:メールアドレスを入力してください': 'Veuillez saisir une adresse e-mail.',
+  'ja:このアドレスが登録されていれば、メールが届きます。届かない場合は迷惑メールフォルダもご確認ください。':
+    'Si cette adresse est associée à un compte, vous recevrez bientôt un e-mail. Pensez à vérifier vos courriers indésirables.',
+  'ja:名前と復旧コードを入力してください': 'Veuillez saisir votre nom et votre code de récupération.',
+  'ja:復旧コードを更新しました。古いコードは使えません。': 'Conservez votre nouveau code de récupération. L’ancien n’est plus valable.',
+  'ja:決める': 'Valider',
+  'ja:復旧用メールアドレス（任意）': 'E-mail de récupération (facultatif)',
+  'ja:好きな名前とパスワードで登録できます。本名を使う必要はありません。': 'Choisissez un pseudo et un mot de passe. Vous pouvez garder votre vrai nom pour vous.',
+  'ja:登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。':
+    'Conservez le code de récupération qui s’affichera après l’inscription. Il permet de réinitialiser votre mot de passe.',
+  'ja:メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。':
+    'L’adresse e-mail est facultative et sert uniquement à récupérer votre compte. Le serveur conserve une valeur de comparaison, sans enregistrer l’adresse elle-même.',
+  'ja:確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。':
+    "Un e-mail de confirmation a été envoyé. Ouvrez le lien qu'il contient pour enregistrer l'adresse.",
+  'ja:メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。':
+    "L'adresse e-mail n'a pas pu être enregistrée ({reason}). Vous pourrez le faire plus tard dans les paramètres du jeu.",
+  'ja:メールアドレスを登録しました。': "L'adresse e-mail a été enregistrée.",
+  'ja:アカウントの復旧設定': 'Récupération du compte',
+  'ja:設定を確認・変更するには、先に「現在のパスワード」を入力してください。': 'Saisissez votre mot de passe actuel ci-dessus pour consulter ou modifier ces paramètres.',
+  'ja:確認のメールを送る': "Envoyer l'e-mail de confirmation",
+  'ja:メールアドレスを消す': "Supprimer l'adresse e-mail",
+  'ja:復旧コードを再発行': 'Obtenir un nouveau code',
+  'ja:いまの状態を見る': "Voir l'état actuel",
+  'ja:メールアドレス: {mail} / 復旧コード: {code}': 'Adresse e-mail : {mail} / Code de récupération : {code}',
+  'ja:登録済み': 'enregistrée',
+  'ja:未登録': 'non enregistrée',
+  'ja:発行済み': 'émis',
+  'ja:未発行': 'non émis',
+  'ja:これまでの復旧コードは使えなくなります。新しく出しますか？': 'Votre code de récupération actuel ne fonctionnera plus. En émettre un nouveau ?',
+  'ja:確認のメールを送りました。メールのリンクを開くと、登録されます。': "Un e-mail de confirmation a été envoyé. Ouvrez le lien qu'il contient pour terminer l'enregistrement.",
+  'ja:メールアドレスを消しました': "L'adresse e-mail a été supprimée.",
 };

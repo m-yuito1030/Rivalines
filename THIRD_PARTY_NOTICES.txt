@@ -408,3 +408,8 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------
+
+Additional UI fonts (SIL Open Font License 1.1)
+Fusion Pixel 12px Proportional TC (@fontsource/fusion-pixel-12px-proportional-tc 5.3.1) — fonts/fusion-tc-OFL.txt
+Galmuri14 (galmuri 2.40.3) — fonts/galmuri14-OFL.txt
+Chakra Petch Thai (@fontsource/chakra-petch 5.3.1) — fonts/chakra-thai-OFL.txt

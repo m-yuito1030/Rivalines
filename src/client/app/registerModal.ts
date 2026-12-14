@@ -1,10 +1,8 @@
+import { validName } from '../../shared/accountName';
 import './register.css';
 import { lang, tr } from '../i18n';
 import { esc } from './dom';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
-
-/** Same rule as the server (accounts.ts validName): 2-16 letters, digits, `_` or `-` */
-const NAME_OK = /^[\p{L}\p{N}_-]{2,16}$/u;
 
 /** The result of trying to register: ok, or the reason it failed (shown inside the window) */
 export interface RegisterOutcome {
@@ -16,20 +14,27 @@ export interface RegisterOutcome {
  * The sign-up window, opened by the "Sign up" button on the login screen. Registration has its own fields, notes, and agreement
  * (separate from the login form, so the two are not mixed up). `submit` does the registration; on success the window closes.
  */
-export function openRegisterModal(prefillName: string, submit: (name: string, password: string, captcha: string) => Promise<RegisterOutcome>, prefillPw = ''): void {
+export function openRegisterModal(
+  prefillName: string,
+  submit: (name: string, password: string, captcha: string, email: string) => Promise<RegisterOutcome>,
+  prefillPw = '',
+  mailOn = false,
+): void {
   const ext = lang() === 'ja' ? '.html' : '.en.html';
   const prev = document.activeElement as HTMLElement | null;
   const wrap = document.createElement('div');
   wrap.className = 'register-modal';
   wrap.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="regTitle" autocomplete="off">
     <h2 id="regTitle">${esc(tr('新規登録'))}</h2>
-    <p>${esc(tr('名前とパスワードだけで登録できます。メールアドレスや本名は要りません。'))}</p>
+    <p>${esc(tr('好きな名前とパスワードで登録できます。本名を使う必要はありません。'))}</p>
     <label><span>${esc(tr('名前(2〜16文字。文字・数字・_ -)'))}</span><input id="regName" maxlength="16" autocomplete="username" value="${esc(prefillName)}"></label>
     <label><span>${esc(tr('パスワード(6文字以上)'))}</span><input id="regPw" type="password" maxlength="72" autocomplete="new-password"></label>
     <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="regPw2" type="password" maxlength="72" autocomplete="new-password"></label>
+    ${mailOn ? `<label><span>${esc(tr('復旧用メールアドレス（任意）'))}</span><input id="regEmail" type="email" maxlength="254" autocomplete="email"></label>` : ''}
     <ul>
       <li>${esc(tr('名前は、ほかのプレイヤーにも見えます。本名は使わないでください。'))}</li>
-      <li>${esc(tr('メールアドレスを登録しないので、パスワードを忘れたときは、運営に連絡して、仮のパスワードを出してもらうことになります。'))}</li>
+      <li>${esc(tr('登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。'))}</li>
+      ${mailOn ? `<li>${esc(tr('メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。'))}</li>` : ''}
       <li>${esc(tr('アカウントは、1人につき1つです。'))}</li>
     </ul>
     <label class="agree"><input id="regAgree" type="checkbox"><span>${esc(tr('次に同意します:'))} <a href="./terms${ext}" target="_blank" rel="noopener">${esc(tr('利用規約'))}</a> ・ <a href="./privacy${ext}" target="_blank" rel="noopener">${esc(tr('プライバシーポリシー'))}</a></span></label>
@@ -62,7 +67,7 @@ export function openRegisterModal(prefillName: string, submit: (name: string, pa
     const pw = $<HTMLInputElement>('regPw').value;
     const err = $('regErr');
     err.textContent = '';
-    if (!NAME_OK.test(name)) return void (err.textContent = tr('名前は2〜16文字(文字・数字・_-)です'));
+    if (!validName(name)) return void (err.textContent = tr('名前は2〜16文字(文字・数字・_-)です'));
     if (pw.length < 6) return void (err.textContent = tr('パスワードは6文字以上です'));
     if (pw !== $<HTMLInputElement>('regPw2').value) return void (err.textContent = tr('パスワードが一致しません'));
     if (captcha && !captcha.token()) return void (err.textContent = captchaWaitMessage());
@@ -70,7 +75,8 @@ export function openRegisterModal(prefillName: string, submit: (name: string, pa
     go.disabled = true;
     const tok = captcha?.token() ?? '';
     captcha?.reset();
-    void submit(name, pw, tok)
+    const email = wrap.querySelector<HTMLInputElement>('#regEmail')?.value.trim() ?? '';
+    void submit(name, pw, tok, email)
       .then((r) => {
         if (r.ok) return close();
         err.textContent = r.reason ? tr(r.reason) : tr('失敗しました');

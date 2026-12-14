@@ -6,6 +6,7 @@ import { Mirror } from '../connection/mirror';
 import { $, sleep } from './dom';
 import { tr } from '../i18n';
 import { openRegisterModal } from './registerModal';
+import { mailAvailable, openForgotModal, openResetModal, showRecoveryCode } from './recoveryModal';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
 import './resuming.css';
 
@@ -133,21 +134,67 @@ export function initAuth(startGame: StartGame): void {
   $('register').addEventListener('click', () => {
     errEl.textContent = '';
     net.hit('register');
-    openRegisterModal(
-      $<HTMLInputElement>('uname').value,
-      async (name, password, captcha) => {
-        const r = await net.auth('register', name, password, captcha);
-        if (!r.ok) return { ok: false, reason: r.reason };
-        authBusy(true);
-        void enterWorld(r.token!, true).catch((e: Error) => {
-          errEl.textContent = e.message;
-          authBusy(false);
-        });
-        return { ok: true };
-      },
-      $<HTMLInputElement>('upw').value,
+    void mailAvailable().then((mailOn) =>
+      openRegisterModal(
+        $<HTMLInputElement>('uname').value,
+        async (name, password, captcha, email) => {
+          const r = await net.auth('register', name, password, captcha, email);
+          if (!r.ok) return { ok: false, reason: r.reason };
+          // The code is shown once: wait until the player has saved it, then go in
+          const mailNote = !email
+            ? ''
+            : r.mailSent
+              ? tr('確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。')
+              : tr('メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。', { reason: r.mailError ? trReason(r.mailError) : tr('失敗しました') });
+          if (r.recoveryCode) await showRecoveryCode(r.recoveryCode, mailNote);
+          authBusy(true);
+          void enterWorld(r.token!, true).catch((e: Error) => {
+            errEl.textContent = e.message;
+            authBusy(false);
+          });
+          return { ok: true };
+        },
+        $<HTMLInputElement>('upw').value,
+        mailOn,
+      ),
     );
   });
+  // "Forgot my name or password" under the login form. A saved login from recovery goes straight into the world
+  const forgot = $('forgot');
+  forgot.textContent = tr('名前やパスワードを忘れた方へ');
+  const loginWith = (token: string) => {
+    authBusy(true);
+    void enterWorld(token).catch((e: Error) => {
+      errEl.textContent = e.message;
+      authBusy(false);
+    });
+  };
+  forgot.addEventListener('click', (e) => {
+    e.preventDefault();
+    errEl.textContent = '';
+    void mailAvailable().then((mailOn) => openForgotModal(mailOn, loginWith));
+  });
+  // Links in recovery mail: ?reset=… (choose a new password) and ?confirm=… (the address is confirmed)
+  {
+    const q = new URLSearchParams(location.search);
+    const reset = q.get('reset');
+    const confirm = q.get('confirm');
+    const wantsForgot = q.get('forgot') === '1';
+    if (reset || confirm || wantsForgot) history.replaceState(null, '', location.pathname);
+    // The entrance page's "forgot" link: show the login screen with the recovery window open
+    if (wantsForgot && !reset) {
+      net.logout();
+      showForm();
+      void mailAvailable().then((mailOn) => openForgotModal(mailOn, loginWith));
+    }
+    if (reset && /^r[0-9.a-f]+$/.test(reset)) {
+      net.logout();
+      showForm();
+      openResetModal(reset, loginWith);
+    } else if (confirm && /^e[0-9.a-f]+$/.test(confirm)) {
+      void net.recovery('recover/confirm', { token: confirm }).then((r) => alert(r.ok ? tr('メールアドレスを登録しました。') : r.reason ? trReason(r.reason) : tr('失敗しました')));
+    }
+  }
   void fetch(`${BASE}api/status`)
     .then((r) => r.json())
     .then((s: { world: { size: number }; accounts: number; maxOnline: number; online: number }) => {
@@ -182,7 +229,7 @@ export function initAuth(startGame: StartGame): void {
       }
     }
     resumeOther.hidden = false;
-    note.textContent = tr('サーバーに接続できません。しばらくしてから再読み込みしてください');
+    note.textContent = tr('サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。');
   }
   resumeOther.addEventListener('click', () => {
     net.logout();

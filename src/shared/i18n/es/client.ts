@@ -26,7 +26,7 @@ export const ES_CLIENT: Catalog = {
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Servidor en línea: {size}² / {accounts} registrados / {online}/{max} conectados',
   'ja:サーバーに接続できません': 'No se puede conectar con el servidor.',
   'ja:サーバーに再接続しています…': 'Reconectando con el servidor…',
-  'ja:サーバーに接続できません。しばらくしてから再読み込みしてください': 'No se puede conectar con el servidor. Vuelve a cargar la página dentro de un momento.',
+  'ja:サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。': 'No se pudo conectar con el servidor. Espera un momento y vuelve a cargar la página.',
   'ja:別の場所でログインされたため切断されました': 'Se te ha desconectado porque se inició sesión en otro lugar.',
   'ja:利用停止または退会により、切断されました': 'Se te ha desconectado porque tu cuenta fue suspendida o eliminada.',
   'ja:パスワードが変更されたため、切断されました。新しいパスワードでログインしてください':
@@ -89,4 +89,52 @@ export const ES_CLIENT: Catalog = {
   'ja:{label}(データが消えることがあります)': '{label} (prueba; los datos pueden borrarse)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'Ha salido una nueva versión ({version}). Vuelve a cargar la página.',
   'ja:再読み込み': 'Recargar',
+  'ja:復旧コード': 'Código de recuperación',
+  'ja:パスワードの再設定には、名前とこのコードが必要です。コードは一度しか表示されません。画面を閉じる前に、メモを取るかパスワード管理アプリに保存してください。':
+    'Para restablecer tu contraseña necesitas tu nombre de usuario y este código. Solo se mostrará una vez. Anótalo o guárdalo en un gestor de contraseñas antes de cerrar la ventana.',
+  'ja:コピー': 'Copiar',
+  'ja:復旧コードを保存しました': 'He guardado el código de recuperación',
+  'ja:メールで': 'Por correo electrónico',
+  'ja:登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。':
+    'Enviaremos tu nombre de usuario y un enlace para restablecer tu contraseña al correo asociado a tu cuenta.',
+  'ja:メールアドレス': 'Correo electrónico',
+  'ja:メールを送る': 'Enviar correo',
+  'ja:復旧コードで': 'Con un código de recuperación',
+  'ja:名前': 'Nombre',
+  'ja:新しいパスワード(6文字以上)': 'Nueva contraseña (6 o más caracteres)',
+  'ja:パスワードを再設定': 'Restablecer contraseña',
+  'ja:復旧コードも登録済みのメールアドレスもない場合は、アカウントを復旧できません。':
+    'Para recuperar tu cuenta necesitas un código de recuperación o un correo asociado a la cuenta.',
+  'ja:名前やパスワードを忘れた方へ': '¿Olvidaste tu usuario o contraseña?',
+  'ja:メールアドレスを入力してください': 'Introduce un correo electrónico.',
+  'ja:このアドレスが登録されていれば、メールが届きます。届かない場合は迷惑メールフォルダもご確認ください。':
+    'Si el correo está asociado a una cuenta, recibirás un mensaje en breve. Revisa también la carpeta de spam.',
+  'ja:名前と復旧コードを入力してください': 'Introduce tu nombre y el código de recuperación.',
+  'ja:復旧コードを更新しました。古いコードは使えません。': 'Guarda el nuevo código de recuperación. El anterior ya no es válido.',
+  'ja:決める': 'Establecer',
+  'ja:復旧用メールアドレス（任意）': 'Correo de recuperación (opcional)',
+  'ja:好きな名前とパスワードで登録できます。本名を使う必要はありません。': 'Elige un nombre de usuario y una contraseña. No hace falta que uses tu nombre real.',
+  'ja:登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。':
+    'Guarda el código de recuperación que aparecerá al registrarte. Te servirá para restablecer tu contraseña.',
+  'ja:メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。':
+    'El correo es opcional y solo se usa para recuperar tu cuenta. El servidor guarda un valor de verificación, no la dirección en sí.',
+  'ja:確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。':
+    'Hemos enviado un correo de confirmación. Abre el enlace que contiene para registrar la dirección.',
+  'ja:メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。':
+    'No se pudo registrar el correo electrónico ({reason}). Puedes registrarlo más tarde en los ajustes del juego.',
+  'ja:メールアドレスを登録しました。': 'El correo electrónico se ha registrado.',
+  'ja:アカウントの復旧設定': 'Recuperación de la cuenta',
+  'ja:設定を確認・変更するには、先に「現在のパスワード」を入力してください。': 'Introduce tu contraseña actual para consultar o cambiar estos ajustes.',
+  'ja:確認のメールを送る': 'Enviar correo de confirmación',
+  'ja:メールアドレスを消す': 'Quitar el correo electrónico',
+  'ja:復旧コードを再発行': 'Obtener un código nuevo',
+  'ja:いまの状態を見る': 'Ver el estado actual',
+  'ja:メールアドレス: {mail} / 復旧コード: {code}': 'Correo electrónico: {mail} / Código de recuperación: {code}',
+  'ja:登録済み': 'registrado',
+  'ja:未登録': 'sin registrar',
+  'ja:発行済み': 'emitido',
+  'ja:未発行': 'sin emitir',
+  'ja:これまでの復旧コードは使えなくなります。新しく出しますか？': 'Tu código de recuperación actual dejará de funcionar. ¿Emitir uno nuevo?',
+  'ja:確認のメールを送りました。メールのリンクを開くと、登録されます。': 'Hemos enviado un correo de confirmación. Abre el enlace que contiene para completar el registro.',
+  'ja:メールアドレスを消しました': 'Se ha quitado el correo electrónico.',
 };

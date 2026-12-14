@@ -133,7 +133,7 @@ export class FinancePanel extends ModalPanel {
     const fOp = fRev - (f.running ?? 0) - (f.upkeep ?? 0) - (f.levy ?? 0); // depreciation is fixed at the end of the period
     h += `<h3>${tr('決算(第{period}期 {year}年{month}月{day}日 / Q{quarter} ・ 3月末決算)', { period: dt.period, year: dt.year, month: dt.month, day: dt.day, quarter: dt.quarter })}</h3>`;
     h += `<div class="fgrid"><div>${tr('期首来の売上')}</div><div class="n">${yen(fRev)}</div><div>${tr('期首来の営業利益(減価償却前)')}</div><div class="n ${fOp < 0 ? 'neg' : ''}">${yen(fOp)}</div><div>${tr('インフラの簿価(毎期10%償却) / 繰越欠損金')}</div><div class="n">${yen(c.infra)} / ${yen(c.loss)}</div><div>${tr('法人税率')}</div><div class="n">${tr('{TAX_RATE}%(繰越欠損金で相殺)', { TAX_RATE: Math.round(TAX_RATE * 100) })}</div></div>`;
-    h += `<div class="frow">${tr('配当性向:')} ${PAYOUT_OPTIONS.map((p) => `<button data-fa="payout" data-amount="${p}" class="${c.payout === p ? 'on' : ''}">${Math.round(p * 100)}%</button>`).join('')}<span class="muted"> ${tr('決算で当期純利益の何割を配当に回すか(株価にやや好影響)')}</span></div>`;
+    h += `<div class="frow">${tr('配当性向:')} ${PAYOUT_OPTIONS.map((p) => `<button data-fa="payout" data-amount="${p}" class="${c.payout === p ? 'on' : ''}">${Math.round(p * 100)}%</button>`).join('')}<span class="muted"> ${tr('決算時に純利益の何％を配当に回すかを選びます。配当は株価に少しプラスに働きます。')}</span></div>`;
     h += c.reports.length
       ? `<table><tr><th>${tr('期')}</th><th>${tr('売上高')}</th><th>${tr('営業利益')}</th><th>${tr('税引前')}</th><th>${tr('法人税')}</th><th>${tr('当期純利益')}</th><th>${tr('配当')}</th><th>${tr('純資産')}</th><th>${tr('株価')}</th></tr>${[
           ...c.reports,
@@ -188,7 +188,7 @@ export class FinancePanel extends ModalPanel {
     h += others.length
       ? `<div class="frow">${tr('申し込む:')} <select data-pf="to">${others.map((p) => `<option value="${p.id}" ${p.id === this.pactTo ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select> ${tr('割引')} <select data-pf="disc">${PACT_DISCOUNTS.map((d) => `<option value="${d}" ${d === this.pactDisc ? 'selected' : ''}>${Math.round(d * 100)}%</option>`).join('')}</select> <button data-pact="propose">${tr('申し込む')}</button></div>`
       : `<div class="muted">${tr('申し込める会社がありません')}</div>`;
-    h += `<h3>${tr('競合会社(買収できます)')}</h3>`;
+    h += `<h3>${tr('買収できる競合会社')}</h3>`;
     h += `<table><tr><th>${tr('会社')}</th><th>${tr('企業価値')}</th><th>${tr('利益/日')}</th><th>${tr('株価')}</th><th>${tr('買収額')}</th><th></th></tr>${rivals
       .map(
         (r) =>
@@ -212,7 +212,7 @@ export class FinancePanel extends ModalPanel {
           )
           .join('')}</table>`
       : `<div class="muted">${tr('施設(百貨店・モール・スタジアムなど)を建てると、近くの駅・バス停に来た人が売上になります。')}</div>`;
-    h += `<h3>${tr('他社の施設(買収できます)')}</h3>`;
+    h += `<h3>${tr('買収できる他社の施設')}</h3>`;
     h += other.length
       ? `<table><tr><th>${tr('施設')}</th><th>${tr('来場者')}</th><th>${tr('評価額(買収額)')}</th><th></th></tr>${other
           .map(

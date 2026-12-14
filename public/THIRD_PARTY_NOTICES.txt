@@ -506,3 +506,8 @@ https://github.com/fontworks-fonts/DotGothic16
     DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
     FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
     OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Additional UI fonts (SIL Open Font License 1.1)
+Fusion Pixel 12px Proportional TC (@fontsource/fusion-pixel-12px-proportional-tc 5.3.1) — fonts/fusion-tc-OFL.txt
+Galmuri14 (galmuri 2.40.3) — fonts/galmuri14-OFL.txt
+Chakra Petch Thai (@fontsource/chakra-petch 5.3.1) — fonts/chakra-thai-OFL.txt

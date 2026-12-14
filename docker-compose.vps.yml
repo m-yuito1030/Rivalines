@@ -62,6 +62,10 @@ services:
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
+      # Account recovery mail (a confirmed e-mail address, "forgot" mail). Off unless all three are set. The key is only written in .env
+      MAIL_API_KEY: "${MAIL_API_KEY:-}"
+      MAIL_FROM: "${MAIL_FROM:-}"
+      PUBLIC_URL: "${PUBLIC_URL:-}"
       # The public part of the accounts (no password hashes, no signing key) and the announcements are written here for the next world to read
       SHARED_EXPORT_DIR: /shared
       # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)

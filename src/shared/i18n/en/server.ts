@@ -7,7 +7,7 @@ export const EN_SERVER: Catalog = {
   'ja:{name}を他社が使えるようにしました': '{name} is now open to other companies.',
   'ja:{name}の使用許可を取り消しました': 'Revoked access to {name}.',
   'ja:自社の全停留所をその会社に開放しました': 'Opened all your stops to that company.',
-  'ja:その会社への全体の許可を取り消しました': 'Revoked blanket access for that company.',
+  'ja:この会社への停留所の一括使用許可を取り消しました。': 'This company no longer has automatic access to all your stops.',
   'ja:1日の予算を {amount} にしました': 'Set the daily budget to {amount}.',
   'ja:すでにコンサルと契約しています': 'You already have a consulting contract.',
   'ja:資金が足りません(コンサル料 {fee})': 'Not enough funds (consulting fee {fee}).',
@@ -223,4 +223,17 @@ export const EN_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'This depot has no siding.',
   'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sent out from the siding',
+  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirm your e-mail address',
+  'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: your name and a new password',
+  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'To register this e-mail address for the account "{name}", open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
+  'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
+    'Your account name is "{name}". To set a new password, open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
+  'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'No more mail can be sent to this address for a while. Please try again later.',
+  'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'This link is invalid or has expired. Please request the mail again.',
+  'ja:メールの送信は、まだ使えません': 'Sending mail is not available yet.',
+  'ja:メールアドレスが正しくありません': 'That e-mail address does not look right.',
+  'ja:そのメールアドレスは、ほかのアカウントで使われています': 'That e-mail address is already used by another account.',
+  'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'The mail could not be sent. Please try again in a little while.',
+  'ja:名前または復旧コードが違います': 'The name or the recovery code is wrong.',
 };

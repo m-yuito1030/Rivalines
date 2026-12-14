@@ -10,7 +10,7 @@
  */
 import { formatCompactMoney, formatMoney, getCurrency } from './currency';
 
-export type LangCode = 'ja' | 'en' | 'de' | 'fr' | 'es' | 'pt';
+export type LangCode = 'ja' | 'en' | 'de' | 'fr' | 'es' | 'pt' | 'zh-TW' | 'ko' | 'th';
 export type Params = Record<string, string | number>;
 /** 文の一覧(キー → 文) */
 export type Catalog = Readonly<Record<string, string>>;

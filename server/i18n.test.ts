@@ -1,3 +1,7 @@
+import { ZHTW } from '../src/shared/i18n/zh-TW';
+import { KO } from '../src/shared/i18n/ko';
+import { TH } from '../src/shared/i18n/th';
+import { validName } from '../src/shared/accountName';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -121,13 +125,16 @@ describe('サーバーの返事は、接続した言語で返る', () => {
   });
 });
 
-describe('ドイツ語・フランス語・スペイン語・ポルトガル語', () => {
+describe('英語を継承する各言語の翻訳', () => {
   const names = (s: string) => (s.match(/\{(\w+)\}/g) ?? []).sort().join(',');
   for (const [label, cat, code] of [
     ['ドイツ語', DE, 'de'],
     ['フランス語', FR, 'fr'],
     ['スペイン語', ES, 'es'],
     ['ポルトガル語', PT, 'pt'],
+    ['繁体字中国語（台湾）', ZHTW, 'zh-TW'],
+    ['韓国語', KO, 'ko'],
+    ['タイ語', TH, 'th'],
   ] as const) {
     it(`${label}: 英語を継承し、訳がない文は英語→日本語で補う。日付の書き方が違う`, () => {
       const l = LOCALES[code];
@@ -161,4 +168,23 @@ describe('ドイツ語・フランス語・スペイン語・ポルトガル語'
       expect(missing).toEqual([]);
     });
   }
+});
+
+describe('繁体字中国語・韓国語・タイ語', () => {
+  it('地域や文字体系を含む設定から選び、明示した言語を優先する', () => {
+    expect(detectLang(null, ['zh-Hant-TW'])).toBe('zh-TW');
+    expect(detectLang('zh-tw', ['ko-KR'])).toBe('zh-TW');
+    expect(detectLang(null, ['zh-CN', 'ko-KR'])).toBe('ko');
+    expect(detectLang(null, ['th_TH'])).toBe('th');
+    expect(detectLang('ja', ['zh-TW'])).toBe('ja');
+  });
+  it('タイ文字の母音と声調記号は子音に続く場合だけ使える', () => {
+    for (const name of ['臺北交通', '한강철도', 'รถไฟฟ้า', 'น้ำ', 'ชื่อ']) expect(validName(name)).toBe(true);
+    for (const name of ['่่', '่ก', 'a่', 'ก'.repeat(17), 'a b']) expect(validName(name)).toBe(false);
+  });
+  it('各言語の日付にゲーム内の西暦と曜日を表示する', () => {
+    expect(LOCALES['zh-TW'].date(2026, 4, 1, 3)).toBe('2026年4月1日（三）');
+    expect(LOCALES.ko.date(2026, 4, 1, 3)).toBe('2026년 4월 1일 (수)');
+    expect(LOCALES.th.date(2026, 4, 1, 3)).toBe('พ. 1 เม.ย. 2026');
+  });
 });

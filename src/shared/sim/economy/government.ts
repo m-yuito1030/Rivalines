@@ -59,7 +59,7 @@ export const POLICIES: Record<PolicyKey, PolicyDef> = {
   },
   infra: {
     name: '公共事業',
-    desc: '建設費が2割安くなります(道路・線路・駅・施設など)',
+    desc: '道路や線路、駅、施設などの建設費が20％下がります。',
     levyMul: 1,
     taxAddLarge: 0,
     taxAddAll: 0,
@@ -72,7 +72,7 @@ export const POLICIES: Record<PolicyKey, PolicyDef> = {
   tourism: { name: '観光振興', desc: '施設への来場者が2割増えます', levyMul: 1, taxAddLarge: 0, taxAddAll: 0, buildMul: 1, visitorMul: 1.2, runBase: 1, runFleet: 0, weight: 2 },
   eco: {
     name: '環境規制',
-    desc: '車両の運行費が増えます。車両が多い会社ほど重くなります(最大 +25%)',
+    desc: '車両数が多い会社ほど運行費の上昇率が高くなります。上限は25％です。',
     levyMul: 1,
     taxAddLarge: 0,
     taxAddAll: 0,

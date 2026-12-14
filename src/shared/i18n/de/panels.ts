@@ -66,7 +66,7 @@ export const DE_PANELS: Catalog = {
   'ja:入札': 'Bieten',
   'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
     'Alleinrechte werden je Stadt versteigert. Wer gewinnt, ist die einzige Firma, die diese Anlagenart im Bereich der Stadt (Radius nach Stadtgröße) bauen darf. Du zahlst bei Zuschlag; fehlt das Bargeld, platzt die Auktion.',
-  'ja:開催中の競売(締め切りまで3日・2日ごとに新規)': 'Laufende Auktionen (3 Tage bis zum Ende; alle 2 Tage neue)',
+  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Laufende Auktionen (Dauer: 3 Tage, neue Auktionen alle 2 Tage)',
   'ja:独占権': 'Alleinrecht',
   'ja:現在の最高額': 'Aktuelles Höchstgebot',
   'ja:次の最低額': 'Nächstes Mindestgebot',
@@ -90,14 +90,15 @@ export const DE_PANELS: Catalog = {
   'ja:間隔': 'Takt',
   'ja:分': 'Min.',
   'ja:始発': 'Erste Abfahrt',
-  'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)': 'Diese Linie in Gegenrichtung duplizieren (der Fahrplan wird neu aufgebaut; Fahrzeuge separat kaufen)',
+  'ja:この路線を複製して、逆方向の路線を作ります。時刻表は自動で組み直します。車両は別途購入してください。':
+    'Erstelle eine Kopie für die Gegenrichtung. Der Fahrplan wird neu berechnet. Fahrzeuge musst du separat kaufen.',
   'ja:↔ 逆向きに複製': '↔ Gegenrichtung duplizieren',
   'ja:ずらし': 'Versatz',
   'ja:種別': 'Zugart',
   'ja:この路線を元に、通過駅を自動で選んだ種別の路線を作る(元の路線は変わらない。時刻表は走行時間から組み直す)':
     'Erstellt aus dieser Linie eine Linie der gewählten Zugart mit automatisch gewählten Durchfahrtshalten (die ursprüngliche bleibt unverändert; der Fahrplan wird aus den Fahrzeiten neu aufgebaut)',
   'ja:🚄 種別の路線を作る': '🚄 Linie dieser Zugart erstellen',
-  'ja:時刻表を指定の分だけずらして複製': 'Fahrplan um die angegebenen Minuten versetzt duplizieren',
+  'ja:時刻表を複製し、各時刻を指定した分数だけずらします。': 'Fahrplan kopieren und alle Zeiten um die angegebene Minutenzahl verschieben.',
   'ja:⏱ ずらして複製': '⏱ Versetzt duplizieren',
   'ja:待避の提案': 'Vorschläge für Überholungen',
   'ja:({tracks}線)': '({tracks} Gleise)',
@@ -145,8 +146,8 @@ export const DE_PANELS: Catalog = {
   'ja:法人税率': 'Körperschaftsteuersatz',
   'ja:{TAX_RATE}%(繰越欠損金で相殺)': '{TAX_RATE} % (mit Verlustvortrag verrechnet)',
   'ja:配当性向:': 'Ausschüttungsquote:',
-  'ja:決算で当期純利益の何割を配当に回すか(株価にやや好影響)':
-    'Anteil des Jahresüberschusses, der beim Abschluss als Dividende ausgeschüttet wird (wirkt sich leicht positiv auf den Kurs aus)',
+  'ja:決算時に純利益の何％を配当に回すかを選びます。配当は株価に少しプラスに働きます。':
+    'Wähle den Anteil des Periodengewinns, den du als Dividende ausschüttest. Dividenden stützen den Aktienkurs leicht.',
   'ja:期': 'GJ',
   'ja:売上高': 'Umsatzerlöse',
   'ja:営業利益': 'Betriebsergebnis',
@@ -189,8 +190,8 @@ export const DE_PANELS: Catalog = {
     'Du hast noch keine Linien. Baue zuerst zwei Haltestellen in belebten Städten und lass einen Bus dazwischen fahren: Nutze links die Werkzeuge Bushaltestelle und Straße, erstelle eine Linie und kaufe ein Fahrzeug.',
   'ja:契約する(初回 {fee})': 'Abschließen (erste Gebühr {fee})',
   'ja:現金 {cash}': 'Bargeld {cash}',
-  'ja:借入が {loan} あり、現金に余裕があります。利息を減らすため、返済を考えましょう。':
-    'Du schuldest {loan} und hast Bargeld übrig. Erwäge eine Rückzahlung, um Zinsen zu sparen.',
+  'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
+    'Du schuldest noch {loan}. Nutze deine freien Mittel für eine Tilgung, um Zinsen zu sparen.',
   'ja:交通のない街: {name}(人口 {pop})。近くに停留所を作ると、乗客が見込めます。':
     'Stadt ohne Anbindung: {name} (Einwohner {pop}). Eine Haltestelle in der Nähe sollte Fahrgäste bringen.',
   'ja:おすすめ': 'Empfehlungen',
@@ -237,7 +238,7 @@ export const DE_PANELS: Catalog = {
   'ja:割引': 'Ermäßigung',
   'ja:申し込む': 'Anfragen',
   'ja:申し込める会社がありません': 'Keine Firmen für eine Anfrage.',
-  'ja:競合会社(買収できます)': 'Konkurrenten (übernehmbar)',
+  'ja:買収できる競合会社': 'Firmen zur Übernahme',
   'ja:会社': 'Firma',
   'ja:企業価値': 'Unternehmenswert',
   'ja:利益/日': 'Gewinn/Tag',
@@ -256,7 +257,7 @@ export const DE_PANELS: Catalog = {
   'ja:売却': 'Verkaufen',
   'ja:施設(百貨店・モール・スタジアムなど)を建てると、近くの駅・バス停に来た人が売上になります。':
     'Baue Anlagen (Kaufhäuser, Einkaufszentren, Stadien usw.), und Menschen, die an nahen Bahnhöfen und Haltestellen ankommen, werden zu Umsatz.',
-  'ja:他社の施設(買収できます)': 'Anlagen anderer Firmen (übernehmbar)',
+  'ja:買収できる他社の施設': 'Anlagen anderer Firmen zum Kauf',
   'ja:評価額(買収額)': 'Schätzwert (Preis)',
   'ja:街が大きくなると、民間の百貨店・ホテル・モールが建ちます。買収すると自社の売上になります。':
     'Wachsen die Städte, entstehen private Kaufhäuser, Hotels und Einkaufszentren. Übernimm sie, um ihren Umsatz zu erhalten.',
@@ -276,7 +277,7 @@ export const DE_PANELS: Catalog = {
   'ja:この場所へ移動': 'Zu diesem Ort',
   'ja:付近': 'Nähe',
   'ja:購入': 'Kaufen',
-  'ja:いま売り出し中の物件はありません': 'Derzeit keine Objekte zum Verkauf.',
+  'ja:現在、売り出し中の物件はありません。': 'Derzeit stehen keine Immobilien zum Verkauf.',
   'ja:全{length}件のうち、残り日数の短い{length2}件を表示しています': 'Angezeigt werden die {length2} mit den wenigsten Resttagen von {length}.',
   'ja:(いま)': '(aktuell)',
   'ja:デザイン変更(大きさ {w}×{h} のまま)': 'Design ändern (Größe bleibt {w}×{h})',

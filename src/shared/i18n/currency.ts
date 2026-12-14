@@ -145,7 +145,8 @@ const BY_LANGUAGE: Record<string, string> = {
 export function detectCurrency(saved: unknown, preferred: readonly string[]): CurrencyCode {
   if (isCurrencyCode(saved)) return saved;
   for (const tag of preferred) {
-    const [lang, region] = String(tag).replace('_', '-').split('-');
+    const [lang, second, third] = String(tag).replaceAll('_', '-').split('-');
+    const region = second?.length === 4 ? third : second;
     const r = region?.toUpperCase();
     if (r && BY_REGION[r]) return BY_REGION[r];
     if (lang && BY_LANGUAGE[lang.toLowerCase()]) return BY_LANGUAGE[lang.toLowerCase()];

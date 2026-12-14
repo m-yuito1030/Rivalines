@@ -56,7 +56,7 @@ function words(t: Tip): string {
         days: p.days,
       });
     case 'loan':
-      return tr('借入が {loan} あり、現金に余裕があります。利息を減らすため、返済を考えましょう。', { loan: yen(Number(p.loan)) });
+      return tr('借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。', { loan: yen(Number(p.loan)) });
     case 'train':
       return tr('従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。');
   }
