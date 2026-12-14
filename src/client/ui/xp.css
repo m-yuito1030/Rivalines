@@ -17,7 +17,8 @@
   --bar: linear-gradient(#3c9bff 0, #0a62ea 12%, #0453d8 55%, #0a6cf5 82%, #0346b8);
   --task: linear-gradient(#3a8cf0 0, #245edb 10%, #2663e0 85%, #1941a5);
   --taskh: 36px;
-  --font: 'DotGothic16', 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --latin-font: 'DotGothic16';
+  --font: var(--script-font, var(--latin-font)), 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
 }
 html body { font-family: var(--font); color: var(--ink); font-synthesis: none; }
 body input, body select, body textarea, body button, body #clock, body #info .ib, body .money-float, body .pax-badge { font-family: var(--font); }

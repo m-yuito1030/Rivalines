@@ -4,10 +4,10 @@ import type { Catalog } from '../locale';
 export const EN_SOCIAL: Catalog = {
   'ja:発言を入力してください': 'Please enter a message.',
   'ja:発言は100文字までです': 'Messages can be up to 100 characters.',
-  'ja:発言を停止されています': 'You have been muted from chat.',
-  'ja:発言が多すぎます。少し待ってください': 'You are sending too many messages. Please wait a moment.',
+  'ja:現在、チャットでの発言が制限されています。': 'You’re currently muted in chat.',
+  'ja:続けて送信しています。少し待ってから次のメッセージを送ってください。': 'You’re sending messages too quickly. Wait a moment before sending another.',
   'ja:同じ発言を続けて送れません': 'You cannot send the same message twice in a row.',
-  'ja:通報しました。運営が確認します': 'Report sent. The operators will review it.',
+  'ja:通報を受け付けました。運営が内容を確認します。': 'Report received. Our moderation team will review it.',
   'ja:自分は通報できません': 'You cannot report yourself.',
   'ja:理由を書いてください': 'Please write a reason.',
   'ja:理由は200文字までです': 'The reason can be up to 200 characters.',

@@ -3,8 +3,7 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const PT_CENTER: Catalog = {
   'ui.tool.center': '🏭 Pátio de trens',
-  'ui.tool.center.title':
-    'Pátio de trens. Uma garagem para muitos trens. Escolha o número e o comprimento das vias e construa em terreno livre. Depois ligue a entrada à sua linha.',
+  'ui.tool.center.title': 'Pátio de trens. Escolha o número e o comprimento das vias. Construa em terreno livre e ligue a entrada à linha principal para estacionar os trens.',
   'ui.tool.subcenter': '🚇 Pátio',
   'ui.tool.subcenter.title': 'Pátio subterrâneo. Escolha o número de vias, o comprimento e a profundidade. Depois ligue a entrada à sua linha de metrô.',
   'ui.centerOpts.title': '🏭 Pátio de trens',
@@ -29,7 +28,7 @@ export const PT_CENTER: Catalog = {
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Trens estacionados {used}/{all} (até {cars} carros cada)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'A entrada não está ligada. Coloque trilhos até a sua linha.',
   'ja:出す路線': 'Linha de destino',
-  'ja:電車の路線がありません。先に路線を作成してください。': 'Não há linha de trem. Crie uma linha primeiro.',
+  'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Crie uma linha ferroviária antes de colocar um trem em circulação.',
   'ja:番線を増やす {cost}': 'Adicionar via {cost}',
   'ja:番線を減らす': 'Retirar via',
   'ja:車両センター「{name}」を撤去します。元に戻せません。よろしいですか？': 'Remover o pátio "{name}"? Não dá para desfazer.',

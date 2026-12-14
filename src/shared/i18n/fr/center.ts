@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const FR_CENTER: Catalog = {
   'ui.tool.center': '🏭 Centre de remisage',
   'ui.tool.center.title':
-    'Centre de remisage. Un dépôt pour de nombreux trains. Choisissez le nombre et la longueur des voies et construisez-le sur un terrain libre. Reliez ensuite son entrée à votre ligne.',
+    'Centre de remisage. Choisissez le nombre et la longueur des voies, construisez sur un terrain libre et reliez l’entrée à la ligne principale pour garer vos trains.',
   'ui.tool.subcenter': '🚇 Remisage',
   'ui.tool.subcenter.title': 'Centre de remisage souterrain. Choisissez le nombre de voies, leur longueur et la profondeur. Reliez ensuite son entrée à votre ligne de métro.',
   'ui.centerOpts.title': '🏭 Centre de remisage',
@@ -29,7 +29,7 @@ export const FR_CENTER: Catalog = {
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Trains garés {used}/{all} (jusqu’à {cars} voitures chacun)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'L’entrée n’est pas reliée. Posez une voie jusqu’à votre ligne.',
   'ja:出す路線': 'Vers la ligne',
-  'ja:電車の路線がありません。先に路線を作成してください。': 'Aucune ligne de train. Créez d’abord une ligne.',
+  'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Créez une ligne ferroviaire avant de mettre un train en service.',
   'ja:番線を増やす {cost}': 'Ajouter une voie {cost}',
   'ja:番線を減らす': 'Retirer une voie',
   'ja:車両センター「{name}」を撤去します。元に戻せません。よろしいですか？': 'Supprimer le centre « {name} » ? Action irréversible.',

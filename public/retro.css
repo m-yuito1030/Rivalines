@@ -20,7 +20,8 @@
   --field: #7f9db9;
   --frame: #0855dd;
   --bar: linear-gradient(#3c9bff 0, #0a62ea 12%, #0453d8 55%, #0a6cf5 82%, #0346b8);
-  --font: 'RetroDot', 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --latin-font: 'RetroDot';
+  --font: var(--script-font, var(--latin-font)), 'MS UI Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
 }
 body.retro { margin: 0; min-height: 100vh; background: #3a5fc4 linear-gradient(#5a7edc, #3a5fc4 60%, #2c4aa8) fixed; color: var(--ink); font: 15px/1.85 var(--font); font-synthesis: none; }
 .retro * { box-sizing: border-box; }
@@ -41,6 +42,7 @@ body.retro { margin: 0; min-height: 100vh; background: #3a5fc4 linear-gradient(#
 .retro .warn { background: #fff4cc; border: 1px solid #c9a227; padding: 8px 14px; margin: 12px 0; }
 .retro .toc { columns: 2; column-gap: 28px; font-size: 14px; }
 .retro .toc a { display: block; padding: 2px 0; }
+.retro .table-scroll { overflow-x: auto; }
 .retro table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; background: #fff; }
 .retro th, .retro td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 .retro th { background: #dfdbc6; font-weight: normal; }

@@ -28,9 +28,9 @@ export class Chat {
     if (!t) return { ok: false, reason: '発言を入力してください' };
     if ([...t].length > CHAT_MAX_CHARS) return { ok: false, reason: '発言は100文字までです' };
     const until = this.mutedUntil.get(from.id) ?? 0;
-    if (until > now) return { ok: false, reason: '発言を停止されています' };
+    if (until > now) return { ok: false, reason: '現在、チャットでの発言が制限されています。' };
     const mine = (this.recent.get(from.id) ?? []).filter((r) => now - r.at < REPEAT_MS);
-    if (mine.filter((r) => now - r.at < WINDOW_MS).length >= WINDOW_MAX) return { ok: false, reason: '発言が多すぎます。少し待ってください' };
+    if (mine.filter((r) => now - r.at < WINDOW_MS).length >= WINDOW_MAX) return { ok: false, reason: '続けて送信しています。少し待ってから次のメッセージを送ってください。' };
     if (mine.some((r) => r.text === t)) return { ok: false, reason: '同じ発言を続けて送れません' };
     mine.push({ at: now, text: t });
     this.recent.set(from.id, mine);

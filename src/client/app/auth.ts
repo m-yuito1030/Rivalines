@@ -160,7 +160,7 @@ export function initAuth(startGame: StartGame): void {
   });
   // "Forgot my name or password" under the login form. A saved login from recovery goes straight into the world
   const forgot = $('forgot');
-  forgot.textContent = tr('名前・パスワードを忘れたとき');
+  forgot.textContent = tr('名前やパスワードを忘れた方へ');
   const loginWith = (token: string) => {
     authBusy(true);
     void enterWorld(token).catch((e: Error) => {
@@ -228,7 +228,7 @@ export function initAuth(startGame: StartGame): void {
       }
     }
     resumeOther.hidden = false;
-    note.textContent = tr('サーバーに接続できません。しばらくしてから再読み込みしてください');
+    note.textContent = tr('サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。');
   }
   resumeOther.addEventListener('click', () => {
     net.logout();

@@ -28,5 +28,5 @@ export function companyAllow(cmd: Extract<Cmd, { t: 'companyAllow' }>, ctx: Comm
   if (set.size) t.grants.set(who, set);
   else t.grants.delete(who);
   t.version++;
-  return { ok: true, msg: cmd.allow ? tr('自社の全停留所をその会社に開放しました') : tr('その会社への全体の許可を取り消しました') };
+  return { ok: true, msg: cmd.allow ? tr('自社の全停留所をその会社に開放しました') : tr('この会社への停留所の一括使用許可を取り消しました。') };
 }
