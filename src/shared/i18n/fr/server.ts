@@ -7,7 +7,7 @@ export const FR_SERVER: Catalog = {
   'ja:{name}を他社が使えるようにしました': '{name} est désormais ouvert aux autres entreprises.',
   'ja:{name}の使用許可を取り消しました': 'Autorisation pour {name} révoquée.',
   'ja:自社の全停留所をその会社に開放しました': 'Tous vos arrêts sont ouverts à cette entreprise.',
-  'ja:その会社への全体の許可を取り消しました': "L'autorisation générale pour cette entreprise est révoquée.",
+  'ja:この会社への停留所の一括使用許可を取り消しました。': 'Cette entreprise n’a plus automatiquement accès à tous vos arrêts.',
   'ja:1日の予算を {amount} にしました': 'Budget quotidien fixé à {amount}.',
   'ja:すでにコンサルと契約しています': 'Vous avez déjà un contrat de conseil.',
   'ja:資金が足りません(コンサル料 {fee})': 'Fonds insuffisants (honoraires du conseiller {fee}).',

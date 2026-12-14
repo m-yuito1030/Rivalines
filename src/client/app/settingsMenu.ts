@@ -49,8 +49,8 @@ export class SettingsMenu {
   private async buildRecovery(pw: () => string): Promise<void> {
     const mailOn = await mailAvailable();
     const box = $('recoveryBox');
-    box.innerHTML = `<h4>${esc(tr('忘れたときの備え'))}</h4>
-      <p class="muted">${esc(tr('上の「現在のパスワード」を入力してから押してください。'))}</p>
+    box.innerHTML = `<h4>${esc(tr('アカウントの復旧設定'))}</h4>
+      <p class="muted">${esc(tr('設定を確認・変更するには、先に「現在のパスワード」を入力してください。'))}</p>
       <p id="rcState" class="muted"></p>
       ${
         mailOn
@@ -59,7 +59,7 @@ export class SettingsMenu {
       <button type="button" id="rcMailClear">${esc(tr('メールアドレスを消す'))}</button>`
           : ''
       }
-      <button type="button" id="rcNew">${esc(tr('復旧コードを新しく出す'))}</button>
+      <button type="button" id="rcNew">${esc(tr('復旧コードを再発行'))}</button>
       <button type="button" id="rcShow">${esc(tr('いまの状態を見る'))}</button>`;
     const state = (r: { hasEmail?: boolean; hasCode?: boolean }) => {
       $('rcState').textContent = tr('メールアドレス: {mail} / 復旧コード: {code}', {

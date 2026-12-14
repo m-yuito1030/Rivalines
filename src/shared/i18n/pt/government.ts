@@ -10,12 +10,11 @@ export const PT_GOVERNMENT: Catalog = {
   'ja:大企業への課税が半分になり、法人税が全社5ポイント下がります':
     'A taxa sobre grandes empresas é reduzida à metade, e o imposto corporativo cai 5 pontos para todas as empresas.',
   'ja:公共事業': 'Obras públicas',
-  'ja:建設費が2割安くなります(道路・線路・駅・施設など)': 'Os custos de construção ficam 20% mais baratos (ruas, trilhos, estações, instalações etc.).',
+  'ja:道路や線路、駅、施設などの建設費が20％下がります。': 'Construir estradas, ferrovias, estações e outras instalações custa 20% menos.',
   'ja:観光振興': 'Promoção do turismo',
   'ja:施設への来場者が2割増えます': 'Os visitantes das instalações aumentam 20%.',
   'ja:環境規制': 'Regras ambientais',
-  'ja:車両の運行費が増えます。車両が多い会社ほど重くなります(最大 +25%)':
-    'Os custos operacionais dos veículos aumentam. Quanto mais veículos uma empresa tem, maior o impacto (até +25%).',
+  'ja:車両数が多い会社ほど運行費の上昇率が高くなります。上限は25％です。': 'Os custos operacionais sobem até 25%. Quanto maior a frota, maior o percentual de aumento.',
   'ja:規制緩和': 'Desregulamentação',
   'ja:車両の運行費が1割安くなります': 'Os custos operacionais dos veículos ficam 10% mais baratos.',
   'ja:企業寄りの政権': 'Um governo favorável às empresas',

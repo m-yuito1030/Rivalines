@@ -1,3 +1,4 @@
+import { validName } from '../src/shared/accountName';
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -34,7 +35,7 @@ export interface Account {
 
 const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
 
-export const validName = (n: string) => /^[\p{L}\p{N}_\-]{2,16}$/u.test(n);
+export { validName };
 export const validPassword = (p: string) => p.length >= 6 && p.length <= 72;
 
 /** Lower-cased and trimmed address, or null when it does not look like one (kept loose on purpose: the confirmation mail is the real check) */

@@ -689,7 +689,11 @@ server.on('upgrade', (req, socket, head) => {
         const t = typeof m.target === 'number' ? accounts.byId(m.target) : undefined;
         const why = t ? reports.add({ id: c.id, name: a.name }, { id: t.id, name: t.name }, m.reason) : '相手が見つかりません';
         ws.send(
-          JSON.stringify({ type: 'res', req: m.req, res: why ? { ok: false, msg: LOCALES[lang].tr(why) } : { ok: true, msg: LOCALES[lang].tr('通報しました。運営が確認します') } }),
+          JSON.stringify({
+            type: 'res',
+            req: m.req,
+            res: why ? { ok: false, msg: LOCALES[lang].tr(why) } : { ok: true, msg: LOCALES[lang].tr('通報を受け付けました。運営が内容を確認します。') },
+          }),
         );
       } else if (m.type === 'cmd') {
         if (tokens <= 0) return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: { ok: false, msg: LOCALES[lang].tr('操作が多すぎます。少し待ってください') } }));

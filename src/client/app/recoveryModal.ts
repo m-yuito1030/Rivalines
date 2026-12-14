@@ -45,7 +45,7 @@ export function showRecoveryCode(code: string, note = ''): Promise<void> {
   return new Promise((resolve) => {
     const m = modal(
       tr('復旧コード'),
-      `<p>${esc(tr('名前やパスワードを忘れたときに、このコードで新しいパスワードを決められます。画面を閉じると、もう一度は見られません。書き留めるか、パスワード管理アプリに保存してください。'))}</p>
+      `<p>${esc(tr('パスワードの再設定には、名前とこのコードが必要です。コードは一度しか表示されません。画面を閉じる前に、メモを取るかパスワード管理アプリに保存してください。'))}</p>
        <input id="rcCode" readonly value="${esc(code)}" style="font-family:monospace;font-size:18px;text-align:center" aria-label="${esc(tr('復旧コード'))}">
        <div class="row"><button type="button" id="rcCopy">${esc(tr('コピー'))}</button></div>
        ${note ? `<p>${esc(note)}</p>` : ''}
@@ -69,21 +69,21 @@ export function showRecoveryCode(code: string, note = ''): Promise<void> {
 export function openForgotModal(mailOn: boolean, onLogin: (token: string) => void): void {
   const mailPart = mailOn
     ? `<fieldset><legend>${esc(tr('メールで'))}</legend>
-         <p>${esc(tr('登録したメールアドレスに、名前と、パスワードを決め直すリンクを送ります。'))}</p>
+         <p>${esc(tr('登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。'))}</p>
          <label><span>${esc(tr('メールアドレス'))}</span><input id="fgEmail" type="email" maxlength="254" autocomplete="email"></label>
          <div class="row"><button type="button" id="fgSend">${esc(tr('メールを送る'))}</button></div>
        </fieldset>`
     : '';
   const m = modal(
-    tr('名前・パスワードを忘れたとき'),
+    tr('名前やパスワードを忘れた方へ'),
     `${mailPart}
      <fieldset><legend>${esc(tr('復旧コードで'))}</legend>
        <label><span>${esc(tr('名前'))}</span><input id="fgName" maxlength="16" autocomplete="username"></label>
        <label><span>${esc(tr('復旧コード'))}</span><input id="fgCode" maxlength="40" autocomplete="off"></label>
        <label><span>${esc(tr('新しいパスワード(6文字以上)'))}</span><input id="fgPw" type="password" maxlength="72" autocomplete="new-password"></label>
-       <div class="row"><button type="button" id="fgCodeGo">${esc(tr('パスワードを決め直す'))}</button></div>
+       <div class="row"><button type="button" id="fgCodeGo">${esc(tr('パスワードを再設定'))}</button></div>
      </fieldset>
-     <p>${esc(tr('どちらも登録していない場合は、アカウントを取り戻せません。'))}</p>
+     <p>${esc(tr('復旧コードも登録済みのメールアドレスもない場合は、アカウントを復旧できません。'))}</p>
      <div id="fgCaptcha"></div>
      <p id="fgMsg" class="err" role="alert"></p>
      <div class="row"><button type="button" id="fgClose">${esc(tr('閉じる'))}</button></div>`,
@@ -115,7 +115,7 @@ export function openForgotModal(mailOn: boolean, onLogin: (token: string) => voi
       .recovery('recover/mail', { email, captcha: c })
       .then((r) => {
         msg.textContent = r.ok
-          ? tr('登録されているアドレスなら、メールを送りました。届かないときは、迷惑メールのフォルダも見てください。')
+          ? tr('このアドレスが登録されていれば、メールが届きます。届かない場合は迷惑メールフォルダもご確認ください。')
           : r.reason
             ? tr(r.reason)
             : tr('失敗しました');
@@ -138,7 +138,7 @@ export function openForgotModal(mailOn: boolean, onLogin: (token: string) => voi
       .then(async (r) => {
         if (!r.ok) return void (msg.textContent = r.reason ? tr(r.reason) : tr('失敗しました'));
         m.close();
-        if (r.code) await showRecoveryCode(r.code, tr('使った復旧コードは、もう使えません。新しいコードに替わりました。'));
+        if (r.code) await showRecoveryCode(r.code, tr('復旧コードを更新しました。古いコードは使えません。'));
         onLogin(r.token!);
       })
       .catch((e: Error) => (msg.textContent = e.message))
@@ -150,7 +150,7 @@ export function openForgotModal(mailOn: boolean, onLogin: (token: string) => voi
 /** The link in the mail (`?reset=`): choose a new password */
 export function openResetModal(token: string, onLogin: (token: string) => void): void {
   const m = modal(
-    tr('パスワードを決め直す'),
+    tr('パスワードを再設定'),
     `<label><span>${esc(tr('新しいパスワード(6文字以上)'))}</span><input id="rsPw" type="password" maxlength="72" autocomplete="new-password"></label>
      <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="rsPw2" type="password" maxlength="72" autocomplete="new-password"></label>
      <p id="rsMsg" class="err" role="alert"></p>

@@ -3,7 +3,7 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const EN_CENTER: Catalog = {
   'ui.tool.center': '🏭 Train yard',
-  'ui.tool.center.title': 'Train yard. A depot that holds many trains. Choose the number and length of tracks and build it on empty ground. Then join its entrance to your line.',
+  'ui.tool.center.title': 'Train yard. Choose the number and length of tracks, build on open land and connect the entrance to the main line to store trains.',
   'ui.tool.subcenter': '🚇 Train yard',
   'ui.tool.subcenter.title': 'Underground train yard. Choose the number of tracks, their length and the depth. Then join its entrance to your subway line.',
   'ui.centerOpts.title': '🏭 Train yard',
@@ -28,7 +28,7 @@ export const EN_CENTER: Catalog = {
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Parked trains {used}/{all} (up to {cars} cars each)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'The entrance is not connected. Lay track from it to your line.',
   'ja:出す路線': 'Send to route',
-  'ja:電車の路線がありません。先に路線を作成してください。': 'There is no train route. Create a route first.',
+  'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Create a rail route before putting a train into service.',
   'ja:番線を増やす {cost}': 'Add a track {cost}',
   'ja:番線を減らす': 'Remove a track',
   'ja:車両センター「{name}」を撤去します。元に戻せません。よろしいですか？': 'Remove train yard "{name}"? This cannot be undone.',
