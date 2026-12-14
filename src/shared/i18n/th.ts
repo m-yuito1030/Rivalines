@@ -9,8 +9,9 @@ import { TH_PANELS } from './th/panels';
 import { TH_CENTER } from './th/center';
 import { TH_SOCIAL } from './th/social';
 import { TH_GOVERNMENT } from './th/government';
+import { TH_INDUSTRY } from './th/industry';
 
-export const TH: Catalog = { ...TH_UI, ...TH_CLIENT, ...TH_RULES, ...TH_SERVER, ...TH_PANELS, ...TH_CENTER, ...TH_SOCIAL, ...TH_GOVERNMENT };
+export const TH: Catalog = { ...TH_UI, ...TH_CLIENT, ...TH_RULES, ...TH_SERVER, ...TH_PANELS, ...TH_CENTER, ...TH_SOCIAL, ...TH_GOVERNMENT, ...TH_INDUSTRY };
 
 export class Th extends En {
   override readonly code: LangCode = 'th';
