@@ -40,7 +40,7 @@ describe('SNS に貼ったときのカード(OGP)', () => {
 
   it('英語のカードの文言が、規約・ポリシーの方針と食い違わない(メールを求めない)', () => {
     expect(meta(read('index.html'), 'og:description')).toMatch(/no email needed/i);
-    expect(read('public/privacy.en.html')).toContain('We do not ask for an email address');
+    expect(read('public/privacy.en.html')).toContain('We do not ask for your real name');
   });
 });
 

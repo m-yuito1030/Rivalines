@@ -38,7 +38,13 @@
       regPw: 'Password (at least 6 characters)',
       regPw2: 'Password (again)',
       regNote1: 'Your name is visible to other players. Please do not use your real name.',
-      regNote2: 'Since you do not register an email address, if you forget your password you will have to contact the operators to get a temporary one.',
+      regNote2: 'When you finish signing up, a recovery code is shown. Save it: you need it if you forget your name or password.',
+      forgot: 'Forgot your name or password?',
+      rcTitle: 'Recovery code',
+      rcLead: 'If you forget your name or password, this code lets you choose a new password. It cannot be shown again once you close this window. Write it down or save it in a password manager.',
+      rcCopy: 'Copy',
+      rcSaved: 'I have saved the recovery code',
+      rcClose: 'Continue',
       regNote3: 'One account per person.',
       regAgree: 'I agree to the',
       cancel: 'Cancel',
@@ -103,7 +109,13 @@
       regPw: 'Passwort (mindestens 6 Zeichen)',
       regPw2: 'Passwort (wiederholen)',
       regNote1: 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',
-      regNote2: 'Da du keine E-Mail-Adresse angibst, musst du dich bei einem vergessenen Passwort an den Betreiber wenden, um ein vorläufiges Passwort zu erhalten.',
+      regNote2: 'Nach der Anmeldung wird ein Wiederherstellungscode angezeigt. Speichere ihn: Du brauchst ihn, wenn du Namen oder Passwort vergisst.',
+      forgot: 'Name oder Passwort vergessen?',
+      rcTitle: 'Wiederherstellungscode',
+      rcLead: 'Wenn du deinen Namen oder dein Passwort vergisst, kannst du mit diesem Code ein neues Passwort festlegen. Nach dem Schließen wird er nicht mehr angezeigt. Schreibe ihn auf oder speichere ihn in einem Passwortmanager.',
+      rcCopy: 'Kopieren',
+      rcSaved: 'Ich habe den Wiederherstellungscode gespeichert',
+      rcClose: 'Weiter',
       regNote3: 'Ein Konto pro Person.',
       regAgree: 'Ich stimme zu:',
       cancel: 'Abbrechen',
@@ -169,7 +181,13 @@
       regPw: 'Mot de passe (6 caractères minimum)',
       regPw2: 'Mot de passe (confirmation)',
       regNote1: "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
-      regNote2: "Comme vous n'enregistrez pas d'adresse e-mail, si vous oubliez votre mot de passe, vous devrez contacter les opérateurs pour en obtenir un provisoire.",
+      regNote2: 'À la fin de l\'inscription, un code de récupération s\'affiche. Conservez-le : il sert si vous oubliez votre nom ou votre mot de passe.',
+      forgot: 'Nom ou mot de passe oublié ?',
+      rcTitle: 'Code de récupération',
+      rcLead: 'Si vous oubliez votre nom ou votre mot de passe, ce code vous permet d\'en choisir un nouveau. Il ne sera plus affiché une fois cette fenêtre fermée. Notez-le ou enregistrez-le dans un gestionnaire de mots de passe.',
+      rcCopy: 'Copier',
+      rcSaved: 'J\'ai enregistré le code de récupération',
+      rcClose: 'Continuer',
       regNote3: 'Un compte par personne.',
       regAgree: "J'accepte les",
       cancel: 'Annuler',
@@ -235,7 +253,13 @@
       regPw: 'Contraseña (mínimo 6 caracteres)',
       regPw2: 'Contraseña (repetir)',
       regNote1: 'Tu nombre es visible para otros jugadores. No uses tu nombre real.',
-      regNote2: 'Como no registras un correo electrónico, si olvidas tu contraseña deberás contactar con los operadores para que te den una provisional.',
+      regNote2: 'Al terminar el registro se muestra un código de recuperación. Guárdalo: lo necesitarás si olvidas tu nombre o contraseña.',
+      forgot: '¿Olvidaste tu nombre o contraseña?',
+      rcTitle: 'Código de recuperación',
+      rcLead: 'Si olvidas tu nombre o tu contraseña, este código te permite elegir una nueva. No se vuelve a mostrar al cerrar esta ventana. Anótalo o guárdalo en un gestor de contraseñas.',
+      rcCopy: 'Copiar',
+      rcSaved: 'He guardado el código de recuperación',
+      rcClose: 'Continuar',
       regNote3: 'Una cuenta por persona.',
       regAgree: 'Acepto los',
       cancel: 'Cancelar',
@@ -301,7 +325,13 @@
       regPw: 'Senha (mínimo de 6 caracteres)',
       regPw2: 'Senha (confirmar)',
       regNote1: 'Seu nome é visível para outros jogadores. Não use seu nome verdadeiro.',
-      regNote2: 'Como você não cadastra um e-mail, se esquecer sua senha vai precisar entrar em contato com a equipe para receber uma senha provisória.',
+      regNote2: 'Ao concluir o cadastro, um código de recuperação é mostrado. Guarde-o: você precisará dele se esquecer o nome ou a senha.',
+      forgot: 'Esqueceu o nome ou a senha?',
+      rcTitle: 'Código de recuperação',
+      rcLead: 'Se você esquecer seu nome ou sua senha, este código permite definir uma nova senha. Ele não será mostrado de novo depois que você fechar esta janela. Anote-o ou salve-o em um gerenciador de senhas.',
+      rcCopy: 'Copiar',
+      rcSaved: 'Salvei o código de recuperação',
+      rcClose: 'Continuar',
       regNote3: 'Uma conta por pessoa.',
       regAgree: 'Eu aceito os',
       cancel: 'Cancelar',
@@ -367,7 +397,13 @@
       regPw: 'パスワード(6文字以上)',
       regPw2: 'パスワード(もう一度)',
       regNote1: '名前は、ほかのプレイヤーにも見えます。本名は使わないでください。',
-      regNote2: 'メールアドレスを登録しないので、パスワードを忘れたときは、運営に連絡して、仮のパスワードを出してもらうことになります。',
+      regNote2: '登録が終わると、復旧コードが1つ出ます。名前やパスワードを忘れたときに使うので、保存してください。',
+      forgot: '名前・パスワードを忘れたとき',
+      rcTitle: '復旧コード',
+      rcLead: '名前やパスワードを忘れたときに、このコードで新しいパスワードを決められます。画面を閉じると、もう一度は見られません。書き留めるか、パスワード管理アプリに保存してください。',
+      rcCopy: 'コピー',
+      rcSaved: '復旧コードを保存しました',
+      rcClose: '続ける',
       regNote3: 'アカウントは、1人につき1つです。',
       regAgree: '次に同意します:',
       cancel: 'キャンセル',
@@ -648,6 +684,8 @@
       }
       localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
       $('upw').value = '';
+      // The recovery code is shown once: wait until the player has saved it
+      if (kind === 'register' && j.recoveryCode) await showCode(j.recoveryCode);
       show();
       return true;
     } catch {
@@ -663,6 +701,27 @@
       for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = false;
       $('regGo').disabled = !$('regAgree').checked;
     }
+  }
+
+  /** Show the one-time recovery code and wait until the player says it is saved */
+  function showCode(code) {
+    return new Promise((resolve) => {
+      $('rcCode').value = code;
+      $('rcSaved').checked = false;
+      $('rcGo').disabled = true;
+      $('rcModal').hidden = false;
+      $('rcCode').focus();
+      $('rcCode').select();
+      $('rcCopy').onclick = () => void navigator.clipboard?.writeText(code).catch(() => {});
+      $('rcSaved').onchange = () => ($('rcGo').disabled = !$('rcSaved').checked);
+      $('rcForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!$('rcSaved').checked) return;
+        $('rcModal').hidden = true;
+        $('rcCode').value = '';
+        resolve();
+      };
+    });
   }
 
   // The sign-up window: its own fields, notes, and agreement (separate from the login form)

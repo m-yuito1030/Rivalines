@@ -178,7 +178,14 @@ export function initAuth(startGame: StartGame): void {
     const q = new URLSearchParams(location.search);
     const reset = q.get('reset');
     const confirm = q.get('confirm');
-    if (reset || confirm) history.replaceState(null, '', location.pathname);
+    const wantsForgot = q.get('forgot') === '1';
+    if (reset || confirm || wantsForgot) history.replaceState(null, '', location.pathname);
+    // The entrance page's "forgot" link: show the login screen with the recovery window open
+    if (wantsForgot && !reset) {
+      net.logout();
+      showForm();
+      void mailAvailable().then((mailOn) => openForgotModal(mailOn, loginWith));
+    }
     if (reset && /^r[0-9.a-f]+$/.test(reset)) {
       net.logout();
       showForm();
