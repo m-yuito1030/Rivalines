@@ -40,7 +40,7 @@ export const DE_SOCIAL: Catalog = {
   'ja:別のアカウントでログインする': 'Mit einem anderen Konto anmelden',
   'ja:新規登録': 'Registrieren',
   'ja:名前とパスワードだけで登録できます。メールアドレスや本名は要りません。': 'Du brauchst nur einen Namen und ein Passwort. E-Mail-Adresse und echter Name sind nicht nötig.',
-  'ja:名前(2〜16文字。文字・数字・_ -)': 'Name (2–16 Zeichen: Buchstaben, Ziffern, _ oder -)',
+  'ja:名前(半角英数字と「_」で2〜16文字)': 'Name (2–16 Zeichen: A–Z, a–z, 0–9, _)',
   'ja:パスワード(6文字以上)': 'Passwort (mindestens 6 Zeichen)',
   'ja:パスワード(もう一度)': 'Passwort (wiederholen)',
   'ja:名前は、ほかのプレイヤーにも見えます。本名は使わないでください。': 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',

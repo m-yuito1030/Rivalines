@@ -39,7 +39,7 @@ export const PT_SOCIAL: Catalog = {
   'ja:新規登録': 'Cadastrar',
   'ja:名前とパスワードだけで登録できます。メールアドレスや本名は要りません。':
     'Você só precisa de um nome e uma senha para se cadastrar. Não é preciso e-mail nem nome verdadeiro.',
-  'ja:名前(2〜16文字。文字・数字・_ -)': 'Nome (2–16 caracteres: letras, números, _ ou -)',
+  'ja:名前(半角英数字と「_」で2〜16文字)': 'Nome (2 a 16 caracteres: A–Z, a–z, 0–9, _)',
   'ja:パスワード(6文字以上)': 'Senha (mínimo de 6 caracteres)',
   'ja:パスワード(もう一度)': 'Senha (confirme)',
   'ja:名前は、ほかのプレイヤーにも見えます。本名は使わないでください。': 'Seu nome é visível para outros jogadores. Não use seu nome verdadeiro.',

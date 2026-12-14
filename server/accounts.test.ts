@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +44,40 @@ describe('ログインのトークン', () => {
 });
 
 describe('登録', () => {
+  it('新規登録では半角英数字とアンダースコアだけ使える', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'acc-')), 'a.json');
+    const acc = new Accounts(file);
+    const password = 'secret12';
+    for (const name of ['日本語', '臺北交通', '한강철도', 'น้ำ', 'Ａ１', 'a-b', 'a.b', 'a b', ' ab', 'ab\n', 'a', 'a'.repeat(17)]) {
+      expect(acc.registerProblem(name, password), name).not.toBeNull();
+      expect(await acc.register(name, password), name).toMatchObject({ ok: false });
+    }
+    expect(acc.count).toBe(0);
+    for (const name of ['42', 'Ab', 'Aa_1234567890123']) {
+      expect(acc.registerProblem(name, password), name).toBeNull();
+      expect(await acc.register(name, password), name).toMatchObject({ ok: true, account: { name } });
+    }
+  });
+
+  it('登録済みの日本語の名前でログインとパスワードの再設定ができる', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'acc-')), 'a.json');
+    const original = new Accounts(file);
+    const password = 'secret12';
+    const registered = await original.register('taro', password);
+    if (!registered.ok) throw new Error(registered.reason);
+    const name = '白見-鉄道';
+    const { id } = registered.account;
+    // Simulate an account saved before the registration rules changed.
+    writeFileSync(file, JSON.stringify([{ ...registered.account, name }]));
+
+    const accounts = new Accounts(file);
+    expect(await accounts.verify(name, password)).toMatchObject({ id, name });
+    expect(accounts.fromToken(accounts.issueToken(id))).toMatchObject({ id, name });
+    const code = accounts.issueRecoveryCode(id)!;
+    expect(await accounts.recoverWithCode(name, code, 'newsecret12')).toMatchObject({ ok: true });
+    expect(await accounts.verify(name, 'newsecret12')).toMatchObject({ id, name });
+  });
+
   it('登録できる人数に上限はない(名前の重複と、検査後の同時登録は拒否)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'many-'));
     const file = join(dir, 'a.json');

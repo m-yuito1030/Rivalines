@@ -34,7 +34,7 @@
       shared: 'Your account is shared, and your company data is separate for each world. You can choose again anytime from "Choose world" in the game.',
       regTitle: 'Sign up',
       regLead: 'You only need a name and a password. No email address or real name is needed.',
-      regName: 'Name (2-16 characters: letters, digits, _ or -)',
+      regName: 'Name (2–16 characters: A–Z, a–z, 0–9, _)',
       regPw: 'Password (at least 6 characters)',
       regPw2: 'Password (again)',
       regNote1: 'Your name is visible to other players. Please do not use your real name.',
@@ -49,7 +49,7 @@
       regAgree: 'I agree to the',
       cancel: 'Cancel',
       regGo: 'Create account',
-      badName: 'The name must be 2-16 characters (letters, digits, _ or -).',
+      badName: 'Enter a name of 2–16 characters using only A–Z, a–z, 0–9, or underscores (_).',
       shortPw: 'The password must be at least 6 characters.',
       pwMismatch: 'The passwords do not match.',
       logout: 'Log out',
@@ -104,7 +104,7 @@
       shared: 'Dein Konto gilt für beide Welten, die Firmendaten sind je Welt getrennt. Im Spiel kannst du jederzeit über „Welt wechseln“ neu wählen.',
       regTitle: 'Registrieren',
       regLead: 'Du brauchst nur einen Namen und ein Passwort. E-Mail-Adresse und echter Name sind nicht nötig.',
-      regName: 'Name (2–16 Zeichen: Buchstaben, Ziffern, _ oder -)',
+      regName: 'Name (2–16 Zeichen: A–Z, a–z, 0–9, _)',
       regPw: 'Passwort (mindestens 6 Zeichen)',
       regPw2: 'Passwort (wiederholen)',
       regNote1: 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',
@@ -119,7 +119,7 @@
       regAgree: 'Ich stimme zu:',
       cancel: 'Abbrechen',
       regGo: 'Konto erstellen',
-      badName: 'Der Name muss 2–16 Zeichen lang sein (Buchstaben, Ziffern, _ oder -).',
+      badName: 'Gib einen Namen mit 2–16 Zeichen ein. Erlaubt sind A–Z, a–z, 0–9 und Unterstriche (_).',
       shortPw: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
       pwMismatch: 'Die Passwörter stimmen nicht überein.',
       logout: 'Abmelden',
@@ -175,7 +175,7 @@
         'Votre compte est commun, et les données de votre entreprise sont séparées pour chaque monde. Vous pouvez rechoisir à tout moment avec « Changer de monde » dans le jeu.',
       regTitle: "S'inscrire",
       regLead: "Un nom et un mot de passe suffisent. Aucune adresse e-mail ni vrai nom n'est nécessaire.",
-      regName: 'Nom (2 à 16 caractères : lettres, chiffres, _ ou -)',
+      regName: 'Nom (2 à 16 caractères : A–Z, a–z, 0–9, _)',
       regPw: 'Mot de passe (6 caractères minimum)',
       regPw2: 'Mot de passe (confirmation)',
       regNote1: "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
@@ -190,7 +190,7 @@
       regAgree: "J'accepte les",
       cancel: 'Annuler',
       regGo: 'Créer le compte',
-      badName: 'Le nom doit comporter 2 à 16 caractères (lettres, chiffres, _ ou -).',
+      badName: 'Saisissez un nom de 2 à 16 caractères en utilisant uniquement A–Z, a–z, 0–9 ou le tiret bas (_).',
       shortPw: 'Le mot de passe doit comporter au moins 6 caractères.',
       pwMismatch: 'Les mots de passe ne correspondent pas.',
       logout: 'Se déconnecter',
@@ -246,7 +246,7 @@
         'Tu cuenta es la misma en ambos mundos, pero los datos de tu empresa son independientes en cada uno. Puedes volver a elegir en cualquier momento desde "Elegir mundo" dentro del juego.',
       regTitle: 'Registrarse',
       regLead: 'Solo necesitas un nombre y una contraseña. No se requiere correo electrónico ni nombre real.',
-      regName: 'Nombre (2-16 caracteres: letras, números, _ o -)',
+      regName: 'Nombre (2–16 caracteres: A–Z, a–z, 0–9, _)',
       regPw: 'Contraseña (mínimo 6 caracteres)',
       regPw2: 'Contraseña (repetir)',
       regNote1: 'Tu nombre es visible para otros jugadores. No uses tu nombre real.',
@@ -261,7 +261,7 @@
       regAgree: 'Acepto los',
       cancel: 'Cancelar',
       regGo: 'Crear cuenta',
-      badName: 'El nombre debe tener entre 2 y 16 caracteres (letras, números, _ o -).',
+      badName: 'Escribe un nombre de 2 a 16 caracteres usando solo A–Z, a–z, 0–9 o el guion bajo (_).',
       shortPw: 'La contraseña debe tener al menos 6 caracteres.',
       pwMismatch: 'Las contraseñas no coinciden.',
       logout: 'Cerrar sesión',
@@ -317,7 +317,7 @@
         'Sua conta é a mesma nos dois mundos, mas os dados da sua empresa são separados em cada um. Você pode escolher de novo a qualquer momento em "Escolher mundo", dentro do jogo.',
       regTitle: 'Cadastrar-se',
       regLead: 'Basta um nome e uma senha. Não é necessário e-mail nem nome verdadeiro.',
-      regName: 'Nome (2 a 16 caracteres: letras, números, _ ou -)',
+      regName: 'Nome (2 a 16 caracteres: A–Z, a–z, 0–9, _)',
       regPw: 'Senha (mínimo de 6 caracteres)',
       regPw2: 'Senha (confirmar)',
       regNote1: 'Seu nome é visível para outros jogadores. Não use seu nome verdadeiro.',
@@ -332,7 +332,7 @@
       regAgree: 'Eu aceito os',
       cancel: 'Cancelar',
       regGo: 'Criar conta',
-      badName: 'O nome deve ter de 2 a 16 caracteres (letras, números, _ ou -).',
+      badName: 'Digite um nome de 2 a 16 caracteres usando apenas A–Z, a–z, 0–9 ou o sublinhado (_).',
       shortPw: 'A senha deve ter pelo menos 6 caracteres.',
       pwMismatch: 'As senhas não coincidem.',
       logout: 'Sair',
@@ -388,7 +388,7 @@
         'アカウントは両ワールドで共通ですが、会社のデータやゲームの進行状況はワールドごとに独立しています。<br>ワールドはゲーム内の「ワールド選択」から、いつでも切り替えられます。',
       regTitle: '新規登録',
       regLead: '名前とパスワードだけで登録できます。メールアドレスや本名は要りません。',
-      regName: '名前(2〜16文字。文字・数字・_ -)',
+      regName: '名前(半角英数字と「_」で2〜16文字)',
       regPw: 'パスワード(6文字以上)',
       regPw2: 'パスワード(もう一度)',
       regNote1: '名前は、ほかのプレイヤーにも見えます。本名は使わないでください。',
@@ -403,7 +403,7 @@
       regAgree: '次に同意します:',
       cancel: 'キャンセル',
       regGo: '登録する',
-      badName: '名前は2〜16文字(文字・数字・_-)です',
+      badName: '半角英数字とアンダースコア(_)で名前を2〜16文字にしてください。',
       shortPw: 'パスワードは6文字以上です',
       pwMismatch: 'パスワードが一致しません',
       logout: 'ログアウト',
@@ -460,7 +460,7 @@
       nextGo: "進入測試世界",
       shared: "兩個世界共用同一個帳號，但公司資料各自獨立。隨時可從遊戲內的「選擇世界」切換。",
       regLead: "只要輸入使用者名稱和密碼即可註冊，不需要電子郵件或真實姓名。",
-      regName: "使用者名稱（2～16 個字元，可用文字、數字、_ 和 -）",
+      regName: '使用者名稱（2～16 個字元：A–Z、a–z、0–9、_）',
       regPw: "密碼（至少 6 個字元）",
       regPw2: "再次輸入密碼",
       regNote1: "其他玩家看得到你的名稱，請勿使用真實姓名。",
@@ -475,7 +475,7 @@
       regAgree: "我同意",
       cancel: "取消",
       regGo: "建立帳號",
-      badName: "名稱須為 2～16 個字元，可用文字、數字、_ 和 -。",
+      badName: '請輸入 2～16 個字元的名稱，只能使用 A–Z、a–z、0–9 或底線（_）。',
       shortPw: "密碼至少要有 6 個字元。",
       pwMismatch: "兩次輸入的密碼不一致。",
       logout: "登出",
@@ -530,7 +530,7 @@
       nextGo: "테스트 월드 입장",
       shared: "두 월드에서 같은 계정을 사용하지만 회사 정보는 따로 저장됩니다. 게임 내 ‘월드 선택’에서 언제든 바꿀 수 있습니다.",
       regLead: "사용자 이름과 비밀번호만 있으면 됩니다. 이메일과 실명은 필요 없습니다.",
-      regName: "사용자 이름 (문자, 숫자, _, -로 2~16자)",
+      regName: '사용자 이름 (2~16자: A–Z, a–z, 0–9, _)',
       regPw: "비밀번호 (6자 이상)",
       regPw2: "비밀번호 확인",
       regNote1: "다른 플레이어에게 보이는 이름이니 실명은 사용하지 마세요.",
@@ -545,7 +545,7 @@
       regAgree: "동의합니다:",
       cancel: "취소",
       regGo: "계정 만들기",
-      badName: "문자, 숫자, _, -를 사용해 이름을 2~16자로 입력하세요.",
+      badName: 'A–Z, a–z, 0–9, 밑줄(_)만 사용해 이름을 2~16자로 입력하세요.',
       shortPw: "비밀번호는 6자 이상이어야 합니다.",
       pwMismatch: "비밀번호가 일치하지 않습니다.",
       logout: "로그아웃",
@@ -600,7 +600,7 @@
       nextGo: "เข้าโลกทดสอบ",
       shared: "ทั้งสองโลกใช้บัญชีเดียวกัน แต่แยกข้อมูลบริษัทออกจากกัน สลับได้ทุกเมื่อที่เมนู “เลือกโลก” ในเกม",
       regLead: "ใช้แค่ชื่อผู้ใช้และรหัสผ่าน ไม่ต้องใช้อีเมลหรือชื่อจริง",
-      regName: "ชื่อผู้ใช้ (2–16 ตัว ใช้ตัวอักษร ตัวเลข _ และ -)",
+      regName: 'ชื่อผู้ใช้ (2–16 ตัว: A–Z, a–z, 0–9, _)',
       regPw: "รหัสผ่าน (อย่างน้อย 6 ตัว)",
       regPw2: "ยืนยันรหัสผ่าน",
       regNote1: "ผู้เล่นคนอื่นจะเห็นชื่อของคุณ โปรดอย่าใช้ชื่อจริง",
@@ -615,7 +615,7 @@
       regAgree: "ฉันยอมรับ",
       cancel: "ยกเลิก",
       regGo: "สร้างบัญชี",
-      badName: "ชื่อผู้ใช้ต้องยาว 2–16 ตัว ใช้ตัวอักษร ตัวเลข _ และ - ได้",
+      badName: 'กรอกชื่อผู้ใช้ 2–16 ตัว โดยใช้เฉพาะ A–Z, a–z, 0–9 หรือขีดล่าง (_)',
       shortPw: "รหัสผ่านต้องมีอย่างน้อย 6 ตัว",
       pwMismatch: "รหัสผ่านไม่ตรงกัน",
       logout: "ออกจากระบบ",
@@ -932,8 +932,8 @@
   }
 
   // The sign-up window: its own fields, notes, and agreement (separate from the login form)
-  // Thai consonants may carry a vowel and a tone mark. Keep the total limit at 16 code points.
-  const NAME_OK = /^(?=.{2,16}$)(?:[\u0E01-\u0E2E][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]{1,2}|[\p{L}\p{N}_-]){1,16}$/u;
+  // Same rule as validRegistrationName in src/shared/accountName.ts.
+  const NAME_OK = /^[A-Za-z0-9_]{2,16}$/;
   const closeReg = () => {
     $('regModal').hidden = true;
     for (const id of ['regPwIn', 'regPw2In']) $(id).value = '';
@@ -956,7 +956,7 @@
   });
   $('regForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const name = $('regNameIn').value.trim();
+    const name = $('regNameIn').value;
     const pw = $('regPwIn').value;
     const err = $('regErr');
     if (!NAME_OK.test(name)) return void (err.textContent = t('badName'));

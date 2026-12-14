@@ -1,4 +1,4 @@
-import { validName } from '../../shared/accountName';
+import { validRegistrationName } from '../../shared/accountName';
 import './register.css';
 import { lang, tr } from '../i18n';
 import { esc } from './dom';
@@ -27,7 +27,7 @@ export function openRegisterModal(
   wrap.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="regTitle" autocomplete="off">
     <h2 id="regTitle">${esc(tr('新規登録'))}</h2>
     <p>${esc(tr('好きな名前とパスワードで登録できます。本名を使う必要はありません。'))}</p>
-    <label><span>${esc(tr('名前(2〜16文字。文字・数字・_ -)'))}</span><input id="regName" maxlength="16" autocomplete="username" value="${esc(prefillName)}"></label>
+    <label><span>${esc(tr('名前(半角英数字と「_」で2〜16文字)'))}</span><input id="regName" maxlength="16" autocomplete="username" value="${esc(prefillName)}"></label>
     <label><span>${esc(tr('パスワード(6文字以上)'))}</span><input id="regPw" type="password" maxlength="72" autocomplete="new-password"></label>
     <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="regPw2" type="password" maxlength="72" autocomplete="new-password"></label>
     ${mailOn ? `<label><span>${esc(tr('復旧用メールアドレス（任意）'))}</span><input id="regEmail" type="email" maxlength="254" autocomplete="email"></label>` : ''}
@@ -63,11 +63,11 @@ export function openRegisterModal(
   $<HTMLInputElement>('regAgree').addEventListener('change', () => ($<HTMLButtonElement>('regGo').disabled = !$<HTMLInputElement>('regAgree').checked));
   wrap.querySelector('form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = $<HTMLInputElement>('regName').value.trim();
+    const name = $<HTMLInputElement>('regName').value;
     const pw = $<HTMLInputElement>('regPw').value;
     const err = $('regErr');
     err.textContent = '';
-    if (!validName(name)) return void (err.textContent = tr('名前は2〜16文字(文字・数字・_-)です'));
+    if (!validRegistrationName(name)) return void (err.textContent = tr('半角英数字とアンダースコア(_)で名前を2〜16文字にしてください。'));
     if (pw.length < 6) return void (err.textContent = tr('パスワードは6文字以上です'));
     if (pw !== $<HTMLInputElement>('regPw2').value) return void (err.textContent = tr('パスワードが一致しません'));
     if (captcha && !captcha.token()) return void (err.textContent = captchaWaitMessage());

@@ -198,7 +198,7 @@ export const DE_SERVER: Catalog = {
   'ja:操作が多すぎます。少し待ってください': 'Zu viele Aktionen. Bitte warte einen Moment.',
   'ja:重い操作が混み合っています。数秒おいて、もう一度お試しください': 'Aufwendige Aktionen stauen sich. Warte ein paar Sekunden und versuche es erneut.',
   'ja:サーバーでエラーが起きました。少し待って、もう一度お試しください': 'Serverfehler.',
-  'ja:名前は2〜16文字(文字・数字・_-)です': 'Namen müssen 2–16 Zeichen lang sein (Buchstaben, Ziffern, _ und -).',
+  'ja:半角英数字とアンダースコア(_)で名前を2〜16文字にしてください。': 'Gib einen Namen mit 2–16 Zeichen ein. Erlaubt sind A–Z, a–z, 0–9 und Unterstriche (_).',
   'ja:パスワードは6文字以上です': 'Passwörter müssen mindestens 6 Zeichen lang sein.',
   'ja:その名前は使われています': 'Dieser Name ist bereits vergeben.',
   'ja:この名前は使えません': 'Dieser Name kann nicht verwendet werden.',

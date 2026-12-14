@@ -200,7 +200,7 @@ export const ES_SERVER: Catalog = {
   'ja:操作が多すぎます。少し待ってください': 'Demasiadas acciones. Espera un momento.',
   'ja:重い操作が混み合っています。数秒おいて、もう一度お試しください': 'Hay muchas acciones pesadas en cola. Espera unos segundos e inténtalo de nuevo.',
   'ja:サーバーでエラーが起きました。少し待って、もう一度お試しください': 'Error del servidor.',
-  'ja:名前は2〜16文字(文字・数字・_-)です': 'Los nombres deben tener entre 2 y 16 caracteres (letras, números, _ y -).',
+  'ja:半角英数字とアンダースコア(_)で名前を2〜16文字にしてください。': 'Escribe un nombre de 2 a 16 caracteres usando solo A–Z, a–z, 0–9 o el guion bajo (_).',
   'ja:パスワードは6文字以上です': 'Las contraseñas deben tener al menos 6 caracteres.',
   'ja:その名前は使われています': 'Ese nombre ya está en uso.',
   'ja:この名前は使えません': 'Ese nombre no se puede usar.',
