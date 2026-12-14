@@ -2,19 +2,7 @@ import type { GameMap } from '../../world/gameMap';
 import { SEA_LEVEL } from '../../world/constants';
 import { makeRng } from '../../world/towns';
 import type { Town } from '../../world/town';
-import {
-  AWAY_FROM_TOWN,
-  FACTORY_TOWN_MAX,
-  FACTORY_TOWN_MIN,
-  IND_REGION,
-  IND_SIZE,
-  IND_SPACING,
-  type IndustryKind,
-  MILL_NEAR_MINE,
-  PER_REGION,
-  RATE_START,
-  SITES_PER_PRIMARY,
-} from './config';
+import { AWAY_FROM_TOWN, FACTORY_TOWN_MAX, FACTORY_TOWN_MIN, IND_REGION, IND_SIZE, IND_SPACING, type IndustryKind, MILL_NEAR_MINE, PER_REGION, RATE_START } from './config';
 import type { Industry } from './types';
 
 /** Number of regions along one side of the map */
@@ -63,7 +51,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
     return true;
   };
   const townDist = (x: number, y: number) => mine.reduce((d, t) => Math.min(d, Math.hypot(t.x - x, t.y - y)), Infinity);
-  const spaced = (x: number, y: number, more: [number, number][] = []) => [...placed, ...more].every(([px, py]) => Math.hypot(px - x, py - y) >= IND_SPACING);
+  const spaced = (x: number, y: number) => placed.every(([px, py]) => Math.hypot(px - x, py - y) >= IND_SPACING);
   const sample = (): [number, number] => [x0 + edge + ((rng() * (w - 2 * edge - IND_SIZE)) | 0), y0 + edge + ((rng() * (h - 2 * edge - IND_SIZE)) | 0)];
   /** A random spot within `r` tiles of (cx, cy), kept inside the region (so a search near a town or mine does not waste its tries far away) */
   const around = (cx: number, cy: number, r: number) => (): [number, number] => {
@@ -89,26 +77,19 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
     return pick;
   };
 
-  // Mines: high ground (near the mountains), away from towns. Each keeps a few sites to move to when it runs out
+  // Mines: high ground near the mountains, away from towns.
   const mines: Industry[] = [];
   for (let k = 0; k < PER_REGION.mine; k++) {
-    const sites: [number, number][] = [];
-    for (let s = 0; s < SITES_PER_PRIMARY; s++) {
-      const p = best(
-        160,
-        (x, y) => land(x, y) && townDist(x, y) >= AWAY_FROM_TOWN && spaced(x, y, sites),
-        (x, y) => map.heightAt(x + 1, y + 1),
-      );
-      if (p) sites.push(p);
-    }
-    if (!sites.length) continue;
-    const ind = newIndustry(nextId(), 'mine', sites[0][0], sites[0][1]);
-    ind.sites = sites;
-    ind.gen = 0;
-    ind.life = 1;
+    const p = best(
+      160,
+      (x, y) => land(x, y) && townDist(x, y) >= AWAY_FROM_TOWN && spaced(x, y),
+      (x, y) => map.heightAt(x + 1, y + 1),
+    );
+    if (!p) continue;
+    const ind = newIndustry(nextId(), 'mine', p[0], p[1]);
     mines.push(ind);
     out.push(ind);
-    placed.push(...sites);
+    placed.push(p);
   }
   // The mill: near the first mine (about 70 tiles away), away from towns
   const anchor = mines[0];

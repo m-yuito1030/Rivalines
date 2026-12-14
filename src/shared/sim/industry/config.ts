@@ -72,9 +72,5 @@ export const IND_SPACING = 24;
 /** Footprint drawn on the map and used for catchment (tiles, square) */
 export const IND_SIZE = 3;
 
-/** Primary industries run out and move: lifetime per site (months) and the months of decline at its end */
-export const LIFE_MIN_MONTHS = 36;
-export const LIFE_MAX_MONTHS = 84;
-export const DECLINE_MONTHS = 12;
-/** Number of alternative sites kept for a primary industry (it moves through them in turn) */
-export const SITES_PER_PRIMARY = 3;
+/** Month-to-month output variation around the base amount for a mine */
+export const MINE_OUTPUT_VARIATION = 0.1;

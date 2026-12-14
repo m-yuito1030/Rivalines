@@ -1,10 +1,8 @@
 import { hash01 } from '../world/events';
 import {
-  DECLINE_MONTHS,
   GOODS_PER_POP_MONTH,
   INDUSTRY_SPECS,
-  LIFE_MAX_MONTHS,
-  LIFE_MIN_MONTHS,
+  MINE_OUTPUT_VARIATION,
   PRICE_MAX,
   PRICE_MIN,
   PRICE_STEP,
@@ -17,25 +15,14 @@ import {
 } from './config';
 import type { Industry, TownDemand } from './types';
 
-/** Pure rules of production, working rate, prices and running out. No state of their own */
+/** Pure rules of production, working rate, and prices. No state of their own */
 
 /** Month index: 0 = April 2026 (the month the world starts) */
 export const monthIndex = (year: number, month: number): number => (year - 2026) * 12 + (month - 4);
 
-/**
- * Where a primary industry is in its life in a month: its generation (which site) and production multiplier.
- * Decided only by the world seed, the industry id and the month, so it is the same after a restart and for everyone.
- * Each site lasts `life` months; production falls to 0 over the last DECLINE_MONTHS, then it opens at the next site.
- */
-export function primaryPhase(seed: number, id: number, month: number): { gen: number; life: number } {
-  const span = LIFE_MIN_MONTHS + Math.floor(hash01(seed, id, 401) * (LIFE_MAX_MONTHS - LIFE_MIN_MONTHS + 1));
-  // Each industry starts somewhere in its life, so they do not all run out together
-  const offset = Math.floor(hash01(seed, id, 402) * span * 0.6);
-  const total = Math.max(0, month) + offset;
-  const gen = Math.floor(total / span);
-  const age = total % span;
-  const life = Math.max(0, Math.min(1, (span - 1 - age) / DECLINE_MONTHS));
-  return { gen, life };
+/** A mine's monthly output multiplier, repeatable from the world seed, mine id, and month. */
+export function mineOutputMultiplier(seed: number, id: number, month: number): number {
+  return 1 + (2 * hash01(seed, id, month) - 1) * MINE_OUTPUT_VARIATION;
 }
 
 /** Units a processor can handle per production step at its current working rate */
@@ -46,13 +33,13 @@ export const stockMax = (ind: Industry): number => INDUSTRY_SPECS[ind.kind].base
 
 /**
  * One production step. Returns the whole units of output made (the fraction is carried in ind.frac).
- * Primary: base x working rate x life. Secondary: only what its input stock allows (none in stock = it stands still).
+ * Primary: base x working rate x monthly output multiplier. Secondary: only what its input stock allows (none in stock = it stands still).
  */
-export function produce(ind: Industry): number {
+export function produce(ind: Industry, outputMultiplier = 1): number {
   const spec = INDUSTRY_SPECS[ind.kind];
   let made: number;
   if (!spec.input) {
-    made = spec.base * ind.rate * (ind.life ?? 1);
+    made = spec.base * ind.rate * outputMultiplier;
   } else {
     const used = Math.min(ind.stock, processCapacity(ind));
     ind.idle = used <= 0;

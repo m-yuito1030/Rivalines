@@ -7,11 +7,6 @@ export interface Industry {
   kind: IndustryKind;
   x: number;
   y: number;
-  /** Primary: the sites it moves through (it is at sites[gen % sites.length]) and its current generation */
-  sites?: [number, number][];
-  gen?: number;
-  /** Primary: production multiplier from running out (1 = full, 0 = exhausted). Recomputed each month from the seed and the month */
-  life?: number;
   /** Working rate (稼働率) 0..1: moves each month toward the share of the output that was carried away */
   rate: number;
   /** Secondary: price multiplier it pays for its input (0.5..2 of the base) */
@@ -46,7 +41,8 @@ export interface TownDemand {
 
 export interface IndustrySave {
   v: 1;
-  list: Industry[];
+  /** Older saves may include a mine's relocation sites, generation, and remaining yield. */
+  list: (Industry & { sites?: [number, number][]; gen?: number; life?: number })[];
   towns: TownDemand[];
   /** Regions whose industries have been placed (region key = ry * n + rx) */
   regions: number[];
@@ -72,8 +68,6 @@ export interface IndustryView {
   /** Produced last month, and the percent of it carried away */
   prod: number;
   share: number;
-  /** Secondary: standing still for lack of input. Primary: exhausted */
+  /** A processor is standing still for lack of input. */
   idle: boolean;
-  /** Primary: production left (percent) as it runs out */
-  life?: number;
 }

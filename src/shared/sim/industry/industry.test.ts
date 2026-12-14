@@ -8,19 +8,18 @@ import { Transit } from '../network/transit';
 import { CARGO_FARE, cargoFare } from '../network/fares';
 import { Simulation } from '../simulation';
 import { IND_EVERY, INDUSTRY_SPECS, PRICE_MAX, PRICE_MIN, RATE_MIN, RATE_START } from './config';
-import { primaryPhase, produce, receive, stepPrice, updateProcessorPrice, updateRate, updateTown } from './economy';
+import { mineOutputMultiplier, produce, receive, stepPrice, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { Industries } from './industries';
 import { newIndustry, placeIndustriesRegion } from './placement';
 
 describe('生産と加工', () => {
-  it('鉄鉱山は、稼働率と残りの量に応じて鉄鉱石を出す', () => {
+  it('鉄鉱山は、稼働率と月ごとの産出量の倍率に応じて鉄鉱石を出す', () => {
     const m = newIndustry(1, 'mine', 0, 0);
     m.rate = 1;
     expect(produce(m)).toBe(INDUSTRY_SPECS.mine.base);
     m.rate = 0.5;
     expect(produce(m)).toBe(INDUSTRY_SPECS.mine.base / 2);
-    m.life = 0;
-    expect(produce(m)).toBe(0); // 掘りつくした
+    expect(produce(m, 0.9)).toBe(9);
   });
   it('製鋼所は、原料がないと止まり、届くと動く', () => {
     const mill = newIndustry(2, 'mill', 0, 0);
@@ -103,31 +102,16 @@ describe('価格(需給)', () => {
   });
 });
 
-describe('枯渇と移動(種と年月だけで決まる)', () => {
-  it('同じ種・同じ産業・同じ月なら、いつ計算しても同じ', () => {
-    for (let m = 0; m < 200; m += 7) expect(primaryPhase(42, 17, m)).toEqual(primaryPhase(42, 17, m));
-  });
-  it('数年かけて生産が0まで下がり、次の場所に移って元に戻る', () => {
-    let sawZero = false;
-    let sawMove = false;
-    let prev = primaryPhase(42, 17, 0);
-    for (let m = 1; m < 400; m++) {
-      const p = primaryPhase(42, 17, m);
-      if (p.life === 0) sawZero = true;
-      if (p.gen !== prev.gen) {
-        sawMove = true;
-        expect(prev.life).toBe(0); // 移る前の月は空
-        expect(p.life).toBe(1);
-      }
-      prev = p;
-    }
-    expect(sawZero).toBe(true);
-    expect(sawMove).toBe(true);
-  });
-  it('種が違えば、枯れる時期も違う', () => {
-    const a = Array.from({ length: 200 }, (_, m) => primaryPhase(1, 17, m).gen).join();
-    const b = Array.from({ length: 200 }, (_, m) => primaryPhase(2, 17, m).gen).join();
-    expect(a).not.toBe(b);
+describe('鉱山の月ごとの産出量', () => {
+  it('基準の90〜110%で変動し、同じ種・鉱山・月なら同じ値になる', () => {
+    const yields = (seed: number, id: number) => Array.from({ length: 200 }, (_, month) => mineOutputMultiplier(seed, id, month));
+    const first = yields(42, 17);
+    expect(first.every((value) => value >= 0.9 && value <= 1.1)).toBe(true);
+    expect(Math.min(...first)).toBeLessThan(1);
+    expect(Math.max(...first)).toBeGreaterThan(1);
+    expect(yields(42, 17)).toEqual(first);
+    expect(yields(43, 17)).not.toEqual(first);
+    expect(yields(42, 18)).not.toEqual(first);
   });
 });
 
@@ -292,6 +276,37 @@ describe('保存と読み込み', () => {
     const back = new Simulation(map2, json, { multi: true, industry: true });
     expect(back.industry!.save()).toEqual(sim.industry!.save());
     expect(back.state().industry).toEqual(json.industry);
+  });
+  it('旧セーブで枯渇した鉱山も同じ場所で生産を再開し、月が変わっても移らない', () => {
+    const { ind, mine, a, map } = line();
+    const { list, ...saved } = ind.save();
+    ind.restore({
+      ...saved,
+      month: 500,
+      list: list.map((i) =>
+        i.id === mine.id
+          ? {
+              ...i,
+              life: 0,
+              gen: 1,
+              sites: [
+                [12, 18],
+                [mine.x, mine.y],
+              ],
+            }
+          : i,
+      ),
+    });
+    const restored = ind.get(mine.id)!;
+    expect([restored.x, restored.y]).toEqual([mine.x, mine.y]);
+    ind.step();
+    expect(restored.mProd).toBe(Math.floor(INDUSTRY_SPECS.mine.base * mineOutputMultiplier(map.seed, mine.id, 500)));
+    ind.monthly(900);
+    ind.step();
+    expect([restored.x, restored.y]).toEqual([mine.x, mine.y]);
+    expect(a.inds).toContain(mine.id);
+    expect(restored.mProd).toBeGreaterThan(0);
+    expect(ind.save().list.find((i) => i.id === mine.id)).not.toHaveProperty('sites');
   });
   it('停留所の貨物と、車両の積み荷も保存される', () => {
     const { t, a, b } = line();

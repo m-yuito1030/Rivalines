@@ -2,7 +2,7 @@ import type { GameMap } from '../../world/gameMap';
 import type { Route, Stop, Transit, Vehicle } from '../network/transit';
 import { cargoFare, fareDemand, fareMulOf } from '../network/fares';
 import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, type IndustryKind, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, INDUSTRY_SPECS } from './config';
-import { primaryPhase, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
+import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustryView, TownDemand } from './types';
 
@@ -34,7 +34,7 @@ export class Industries {
   readonly regions = new Set<number>();
   /** The month index the monthly update last ran for (-1: never) */
   month = -1;
-  /** Increases when industries appear or move (the screen redraws them) */
+  /** Increases when industries appear (the screen redraws them) */
   version = 0;
 
   constructor(
@@ -61,23 +61,20 @@ export class Industries {
     l.push(ind);
   }
 
-  /** Place the industries of a region once (after its towns exist). `month` sets where primaries are now */
-  ensureRegion(rx: number, ry: number, month: number): void {
+  /** Place the industries of a region once, after its towns exist */
+  ensureRegion(rx: number, ry: number): void {
     const key = regionKey(this.map.size, rx, ry);
     if (this.regions.has(key)) return;
     this.regions.add(key);
-    for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) {
-      this.applyPhase(ind, month);
-      this.place(ind);
-    }
+    for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) this.place(ind);
     this.version++;
   }
 
   /** Place industries in every region that has towns (small maps at the start; old saves when industry is turned on) */
-  ensureAll(month: number): void {
+  ensureAll(): void {
     const n = regionsPerSide(this.map.size);
     const keys = this.map.chunked ? [...this.map.townRegions] : Array.from({ length: n * n }, (_, k) => k);
-    for (const k of keys) this.ensureRegion(k % n, Math.floor(k / n), month);
+    for (const k of keys) this.ensureRegion(k % n, Math.floor(k / n));
   }
 
   /** Industries whose square touches the rectangle (inclusive) */
@@ -95,24 +92,6 @@ export class Industries {
           if (ind.x + IND_SIZE - 1 >= x0 && ind.x <= x1 && ind.y + IND_SIZE - 1 >= y0 && ind.y <= y1) out.push(ind);
         }
     return out;
-  }
-
-  /** A primary industry's life and site for a month (it may move to its next site; what it had made there is gone) */
-  private applyPhase(ind: Industry, month: number): void {
-    if (!ind.sites) return;
-    const ph = primaryPhase(this.map.seed, ind.id, month);
-    ind.life = ph.life;
-    if (ind.gen !== ph.gen) {
-      ind.gen = ph.gen;
-      const [x, y] = ind.sites[ph.gen % ind.sites.length];
-      if (x !== ind.x || y !== ind.y) {
-        // Moving changes its region only within the same region's sites, so byRegion stays right
-        ind.x = x;
-        ind.y = y;
-        ind.frac = 0;
-        this.version++;
-      }
-    }
   }
 
   // ---------------------------------------------------------------- Stops
@@ -150,7 +129,7 @@ export class Industries {
       }
     }
     for (const ind of this.list) {
-      const made = produce(ind);
+      const made = produce(ind, ind.kind === 'mine' ? mineOutputMultiplier(this.map.seed, ind.id, this.month) : 1);
       if (made <= 0) continue;
       const type = INDUSTRY_SPECS[ind.kind].output;
       // A stop that itself takes this cargo is left out (it would only go round in circles)
@@ -264,14 +243,13 @@ export class Industries {
 
   // ---------------------------------------------------------------- Monthly
 
-  /** Monthly update (called when a new month starts): working rates, prices, running out and moving, and towns using up goods */
+  /** Monthly update (called when a new month starts): working rates, prices, and towns using up goods */
   monthly(month: number): void {
     if (month === this.month) return;
     this.month = month;
     for (const ind of this.list) {
       updateRate(ind);
       updateProcessorPrice(ind);
-      this.applyPhase(ind, month);
     }
     for (const d of this.towns.values()) updateTown(d, this.map.towns[d.id - 1]?.pop ?? 0);
   }
@@ -286,7 +264,10 @@ export class Industries {
     this.list.length = 0;
     this.byId.clear();
     this.byRegion.clear();
-    for (const i of d.list ?? []) this.place({ ...i });
+    for (const { sites: _sites, gen: _gen, life: _life, ...ind } of d.list ?? []) {
+      // The saved location stays active, including mines that had already moved in an older save.
+      this.place(ind);
+    }
     this.towns.clear();
     for (const t of d.towns ?? []) this.towns.set(t.id, { ...t });
     this.regions.clear();
@@ -296,7 +277,6 @@ export class Industries {
   }
 
   view(i: Industry): IndustryView {
-    const primary = !INDUSTRY_SPECS[i.kind].input;
     return {
       id: i.id,
       kind: i.kind,
@@ -307,8 +287,7 @@ export class Industries {
       stock: Math.floor(i.stock),
       prod: i.lastProd,
       share: Math.round(i.lastShare * 100),
-      idle: primary ? (i.life ?? 1) <= 0 : !!i.idle,
-      ...(primary ? { life: Math.round((i.life ?? 1) * 100) } : {}),
+      idle: !!i.idle,
     };
   }
 }

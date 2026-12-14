@@ -14,7 +14,6 @@ export const DE_INDUSTRY: Catalog = {
   'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します': 'Güterlinie „{name}“ erstellt. Kaufe mit „+ Fahrzeug“ einen Güterbus, dann fährt sie los.',
   'ja:貨物の路線には、貨物バスだけを走らせられます': 'Auf einer Güterlinie fahren nur Güterbusse.',
   'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Güterbusse fahren nur auf Güterlinien.',
-  'ja:掘りつくしました': 'Erschöpft',
   'ja:稼働率 {rate}%': 'Auslastung {rate}%',
   'ja:停止中({input}が届いていません)': 'Steht still (kein {input} geliefert)',
   'ja:近くの産業:': 'Industrie in der Nähe:',

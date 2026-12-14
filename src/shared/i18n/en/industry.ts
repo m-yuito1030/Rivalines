@@ -14,7 +14,6 @@ export const EN_INDUSTRY: Catalog = {
   'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します': 'Made the freight route "{name}". Buy a freight bus with "+ Vehicle" and it starts running.',
   'ja:貨物の路線には、貨物バスだけを走らせられます': 'Only freight buses can run on a freight route.',
   'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Freight buses can only run on freight routes.',
-  'ja:掘りつくしました': 'Worked out',
   'ja:稼働率 {rate}%': 'Working {rate}%',
   'ja:停止中({input}が届いていません)': 'Stopped (no {input} delivered)',
   'ja:近くの産業:': 'Industries nearby:',

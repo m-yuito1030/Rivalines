@@ -241,7 +241,7 @@ export class Simulation {
       if (this.industry) {
         // A save from before industry was turned on (or from a world without it) gets its industries now
         if (restore.industry) this.industry.restore(restore.industry);
-        else this.industry.ensureAll(this.monthNow);
+        else this.industry.ensureAll();
         if (this.industry.month < 0) this.industry.month = this.monthNow;
       } else this.industryKept = restore.industry;
     } else {
@@ -250,7 +250,7 @@ export class Simulation {
       this.rivals = createRivals(this.rivalRng, this.multi ? 20 : 4);
       placePublicFacilities(map, this.transit, this.pubRng); // the town hall is there from the start
       if (this.industry) {
-        this.industry.ensureAll(this.monthNow);
+        this.industry.ensureAll();
         this.industry.month = this.monthNow;
       }
     }
@@ -280,7 +280,7 @@ export class Simulation {
           if (map.townRegions.has(key)) continue;
           map.townRegions.add(key);
           placeTownsRegion(map, rx, ry, (t) => void placeTownHall(map, t, this.pubRng));
-          this.industry?.ensureRegion(rx, ry, this.monthNow);
+          this.industry?.ensureRegion(rx, ry);
         }
     };
     if (!firstTwo) return run(radius);
@@ -411,7 +411,7 @@ export class Simulation {
         this.weekly.onDay(ended, [...this.online], (id) => playerMetrics(this, id)); // offline companies are frozen, so they are not counted (so many accounts do not make it heavy)
       }
       stepRivals(this.rivals, this.rivalRng);
-      // Industry: a new month updates working rates, prices, and which mines are running out or moving
+      // Industry: a new month updates mine output, working rates, and prices
       if (this.industry) {
         const nd = calendarOf(ended + 1);
         this.industry.monthly(monthIndex(nd.year, nd.month));

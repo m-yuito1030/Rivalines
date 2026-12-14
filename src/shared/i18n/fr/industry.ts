@@ -14,7 +14,6 @@ export const FR_INDUSTRY: Catalog = {
   'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します': 'Ligne de fret « {name} » créée. Achetez un bus de fret avec « + Véhicule » pour la lancer.',
   'ja:貨物の路線には、貨物バスだけを走らせられます': 'Seuls les bus de fret peuvent circuler sur une ligne de fret.',
   'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Les bus de fret ne circulent que sur les lignes de fret.',
-  'ja:掘りつくしました': 'Épuisée',
   'ja:稼働率 {rate}%': 'Activité {rate} %',
   'ja:停止中({input}が届いていません)': 'À l’arrêt (pas de {input} livré)',
   'ja:近くの産業:': 'Industries proches :',

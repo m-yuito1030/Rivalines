@@ -15,7 +15,6 @@ export const PT_INDUSTRY: Catalog = {
     'Linha de carga “{name}” criada. Compre um ônibus de carga em “+ Veículo” para ela começar a rodar.',
   'ja:貨物の路線には、貨物バスだけを走らせられます': 'Numa linha de carga só podem rodar ônibus de carga.',
   'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Ônibus de carga só rodam em linhas de carga.',
-  'ja:掘りつくしました': 'Esgotada',
   'ja:稼働率 {rate}%': 'Atividade {rate}%',
   'ja:停止中({input}が届いていません)': 'Parada (não chegou {input})',
   'ja:近くの産業:': 'Indústrias próximas:',

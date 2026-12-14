@@ -15,8 +15,7 @@ const COLOR: Record<IndustryKind, number> = { mine: 0xc08a4a, mill: 0x9aa4b0, fa
 /** The line under an industry's name: working rate, and why it is standing still */
 export function industryStatus(i: IndustryView): string {
   const spec = INDUSTRY_SPECS[i.kind];
-  if (!spec.input) return i.idle ? tr('掘りつくしました') : tr('稼働率 {rate}%', { rate: i.rate });
-  if (i.idle) return tr('停止中({input}が届いていません)', { input: tr(CARGO_NAMES[spec.input]) });
+  if (spec.input && i.idle) return tr('停止中({input}が届いていません)', { input: tr(CARGO_NAMES[spec.input]) });
   return tr('稼働率 {rate}%', { rate: i.rate });
 }
 
