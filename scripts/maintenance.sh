@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Weekly maintenance of the public server (VPS): maintenance page on -> stop the worlds -> back up -> update the code -> update the OS
+# Daily maintenance of the public server (VPS): maintenance page on -> stop the worlds -> back up -> update the code -> update the OS
 # -> reboot if the OS asks for it -> start -> check -> maintenance page off at the end of the window. Run as root (scripts/install-maintenance.sh).
 #
 #   maintenance.sh run     the whole maintenance (started by the systemd timer)
@@ -7,7 +7,7 @@
 #   maintenance.sh on|off  only switch the maintenance page
 #
 # Code: the test world follows origin/develop. The main world follows the newest release tag (v*), and never moves backwards.
-# Environment: REPO, WINDOW_MINUTES (60), STATE_DIR, BACKUP_DIR, SKIP_OS=1 (leave the OS alone, for trials)
+# Environment: REPO, WINDOW_MINUTES (30), STATE_DIR, BACKUP_DIR, SKIP_OS=1 (leave the OS alone, for trials)
 set -Eeuo pipefail
 
 REPO=${REPO:-$(cd "$(dirname "$0")/.." && pwd)}
@@ -15,7 +15,7 @@ LIVE_SRC=$(dirname "$REPO")/rivalines-live
 STATE_DIR=${STATE_DIR:-/var/lib/rivalines-maintenance}
 STATE=$STATE_DIR/state
 FLAG=$REPO/deploy/maintenance-state/on
-WINDOW_MINUTES=${WINDOW_MINUTES:-60}
+WINDOW_MINUTES=${WINDOW_MINUTES:-30}
 BACKUP_DIR=${BACKUP_DIR:-$STATE_DIR/backups}
 OWNER=$(stat -c %U "$REPO")
 
