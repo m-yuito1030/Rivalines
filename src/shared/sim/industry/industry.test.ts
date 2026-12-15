@@ -264,6 +264,41 @@ describe('運ぶと製鋼所が動き、運ばないと止まる(走らせて確
   });
 });
 
+describe('鉄鉱山から街までの貨物輸送', () => {
+  it('鉄鉱石・鋼材・商品を順に運び、各路線に運賃が入る', () => {
+    const size = 64;
+    const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
+    const town = { id: 1, name: '貨物試験市', x: 51, y: 11, pop: 500, houses: 1, roads: [], nextGrowth: Infinity, pax: 0 };
+    map.towns.push(town);
+    const house = map.idx(town.x, town.y);
+    map.building.set(house, 1);
+    map.owner.set(house, town.id);
+    for (let x = 7; x <= 52; x++) connect(map, x, 10, 1, false);
+    const t = new Transit(map);
+    const ind = new Industries(map, t);
+    ind.place(newIndustry(1, 'mine', 9, 12));
+    const mill = newIndustry(2, 'mill', 23, 12);
+    const factory = newIndustry(3, 'factory', 37, 12);
+    ind.place(mill);
+    ind.place(factory);
+    const stops = [9, 23, 37, 51].map((x) => t.addStop(x, 10)!);
+    const routes = stops.slice(1).map((stop, i) => t.addRoute([stops[i].id, stop.id], true)!);
+    for (const route of routes) t.addVehicle(route.id, 0, 0, { modelId: FREIGHT_MODELS[0].id });
+    const fares = new Map<number, number>();
+    t.onFare = (_mode, amount, routeId) => fares.set(routeId, (fares.get(routeId) ?? 0) + amount);
+    const demand = ind.townDemand(town.id);
+    for (let tick = 1; tick <= IND_EVERY * 12 && demand.stock === 0; tick++) {
+      t.step(tick);
+      if (tick % IND_EVERY === 0) ind.step();
+    }
+    expect(mill.mGot).toBeGreaterThan(0);
+    expect(factory.mGot).toBeGreaterThan(0);
+    expect(demand.stock).toBeGreaterThan(0);
+    expect(town.pax).toBeGreaterThan(0);
+    for (const route of routes) expect(fares.get(route.id) ?? 0).toBeGreaterThan(0);
+  });
+});
+
 describe('保存と読み込み', () => {
   it('セーブして読み直すと、産業・停留所の貨物・車両の積み荷が同じ', () => {
     const sim = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), undefined, { multi: true, industry: true });
