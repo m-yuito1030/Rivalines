@@ -73,6 +73,7 @@ export function initAuth(startGame: StartGame): void {
     const map = makeWorldMap(init.world.size, init.world.seed);
     const sim = new Simulation(map, emptyState(), { multi: true });
     const mirror = new Mirror(map, sim);
+    mirror.industryOn = !!init.industry;
     net.onMessage = (m) => mirror.apply(m);
     const start = init.start ?? { x: map.size / 2, y: map.size / 2 };
     const R = 48;
@@ -160,7 +161,7 @@ export function initAuth(startGame: StartGame): void {
   });
   // "Forgot my name or password" under the login form. A saved login from recovery goes straight into the world
   const forgot = $('forgot');
-  forgot.textContent = tr('名前・パスワードを忘れたとき');
+  forgot.textContent = tr('名前やパスワードを忘れた方へ');
   const loginWith = (token: string) => {
     authBusy(true);
     void enterWorld(token).catch((e: Error) => {
@@ -228,7 +229,7 @@ export function initAuth(startGame: StartGame): void {
       }
     }
     resumeOther.hidden = false;
-    note.textContent = tr('サーバーに接続できません。しばらくしてから再読み込みしてください');
+    note.textContent = tr('サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。');
   }
   resumeOther.addEventListener('click', () => {
     net.logout();

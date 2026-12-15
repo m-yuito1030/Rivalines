@@ -33,6 +33,8 @@ const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
 const SIZE = Number(process.env.WORLD_SIZE ?? 65535);
 const SEED = Number(process.env.WORLD_SEED ?? 20260401);
+/** Industry (docs/INDUSTRY.md): 1 = on. Off by default; the next world's compose turns it on */
+const INDUSTRY = process.env.INDUSTRY === '1';
 /** Max concurrent connections (there is no cap on the number of accounts). The old name MAX_USERS is also accepted */
 const MAX_ONLINE = Number(process.env.MAX_ONLINE ?? process.env.MAX_USERS ?? 100);
 /** Server-wide cap on new registrations per hour (a safety valve against bots mass-registering) */
@@ -86,14 +88,14 @@ async function loadWorld(): Promise<Simulation> {
       if (d.header.size === SIZE && d.header.seed === SEED) {
         applyLayers(map, d);
         console.log(`[world] セーブから再開 tick=${d.header.sim.tick}`);
-        return new Simulation(map, d.header.sim, { multi: true });
+        return new Simulation(map, d.header.sim, { multi: true, industry: INDUSTRY });
       }
     } catch (e) {
       console.warn('[world] セーブを読めないので新規で開始:', (e as Error).message);
     }
   }
   console.log(`[world] 新規ワールド ${SIZE}² seed ${SEED}`);
-  return new Simulation(map, undefined, { multi: true });
+  return new Simulation(map, undefined, { multi: true, industry: INDUSTRY });
 }
 
 const sim = await loadWorld();
@@ -618,7 +620,16 @@ server.on('upgrade', (req, socket, head) => {
     sim.playerCompany(a.id);
     syncOnline();
     ws.send(
-      JSON.stringify({ type: 'init', you: a.name, id: a.id, world: { size: SIZE, seed: SEED }, tick: sim.tick, start: accounts.byId(a.id)?.last ?? null, version: GAME_VERSION }),
+      JSON.stringify({
+        type: 'init',
+        you: a.name,
+        id: a.id,
+        world: { size: SIZE, seed: SEED },
+        tick: sim.tick,
+        start: accounts.byId(a.id)?.last ?? null,
+        version: GAME_VERSION,
+        ...(sim.industry ? { industry: true } : {}),
+      }),
     );
     ws.send(JSON.stringify({ type: 'chatlog', list: chat.recentLog() }));
     let tokens = 30;
@@ -689,7 +700,11 @@ server.on('upgrade', (req, socket, head) => {
         const t = typeof m.target === 'number' ? accounts.byId(m.target) : undefined;
         const why = t ? reports.add({ id: c.id, name: a.name }, { id: t.id, name: t.name }, m.reason) : '相手が見つかりません';
         ws.send(
-          JSON.stringify({ type: 'res', req: m.req, res: why ? { ok: false, msg: LOCALES[lang].tr(why) } : { ok: true, msg: LOCALES[lang].tr('通報しました。運営が確認します') } }),
+          JSON.stringify({
+            type: 'res',
+            req: m.req,
+            res: why ? { ok: false, msg: LOCALES[lang].tr(why) } : { ok: true, msg: LOCALES[lang].tr('通報を受け付けました。運営が内容を確認します。') },
+          }),
         );
       } else if (m.type === 'cmd') {
         if (tokens <= 0) return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: { ok: false, msg: LOCALES[lang].tr('操作が多すぎます。少し待ってください') } }));

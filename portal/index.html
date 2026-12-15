@@ -9,6 +9,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./fonts/locale.css" />
     <link rel="stylesheet" href="./retro.css" />
     <link rel="stylesheet" href="./portal.css" />
     <title>Rivalines – Free Multiplayer Railway &amp; City Builder Game</title>
@@ -77,7 +78,7 @@
             <button type="button" id="register" data-i18n="register">Sign up</button>
           </div>
           <p id="err" class="err"></p>
-          <p class="muted"><a id="forgot" href="/live/?forgot=1" data-i18n="forgot">Forgot your name or password?</a></p>
+          <p class="muted"><a id="forgot" href="/live/?forgot=1" data-i18n="forgot">Forgot your username or password?</a></p>
           <p class="muted"><a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></p>
         </form>
       </section>
@@ -86,12 +87,12 @@
         <form id="regForm" class="box" role="dialog" aria-modal="true" aria-labelledby="regTitle" autocomplete="off">
           <h2 id="regTitle" data-i18n="regTitle">Sign up</h2>
           <p data-i18n="regLead">You only need a name and a password. No email address or real name is needed.</p>
-          <label><span data-i18n="regName">Name (2-16 characters: letters, digits, _ or -)</span> <input id="regNameIn" maxlength="16" autocomplete="username" /></label>
+          <label><span data-i18n="regName">Name (2–16 characters: A–Z, a–z, 0–9, _)</span> <input id="regNameIn" maxlength="16" autocomplete="username" /></label>
           <label><span data-i18n="regPw">Password (at least 6 characters)</span> <input id="regPwIn" type="password" maxlength="72" autocomplete="new-password" /></label>
           <label><span data-i18n="regPw2">Password (again)</span> <input id="regPw2In" type="password" maxlength="72" autocomplete="new-password" /></label>
           <ul class="notes">
             <li data-i18n="regNote1">Your name is visible to other players. Please do not use your real name.</li>
-            <li data-i18n="regNote2">When you finish signing up, a recovery code is shown. Save it: you need it if you forget your name or password.</li>
+            <li data-i18n="regNote2">Save the recovery code you’ll see after signing up. You can use it to reset your password.</li>
             <li data-i18n="regNote3">One account per person.</li>
           </ul>
           <label class="agree"><input id="regAgree" type="checkbox" /> <span><span data-i18n="regAgree">I agree to the</span> <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></span></label>
@@ -104,7 +105,7 @@
       <div id="rcModal" class="modal" hidden>
         <form id="rcForm" class="box" role="dialog" aria-modal="true" aria-labelledby="rcTitle" autocomplete="off">
           <h2 id="rcTitle" data-i18n="rcTitle">Recovery code</h2>
-          <p data-i18n="rcLead">If you forget your name or password, this code lets you choose a new password. It cannot be shown again once you close this window. Write it down or save it in a password manager.</p>
+          <p data-i18n="rcLead">You’ll need your username and this code to reset your password. You’ll only see the code once. Write it down or save it in a password manager before closing this window.</p>
           <input id="rcCode" readonly style="font-family:monospace;font-size:18px;text-align:center" aria-labelledby="rcTitle" />
           <div class="row"><button type="button" id="rcCopy" data-i18n="rcCopy">Copy</button></div>
           <label class="agree"><input id="rcSaved" type="checkbox" /> <span data-i18n="rcSaved">I have saved the recovery code</span></label>
@@ -117,13 +118,13 @@
         <div class="cards">
           <article class="card" id="card-live">
             <h2 data-i18n="liveTitle">Live</h2>
-            <p class="desc" data-i18n="liveDesc">The world everyone plays in. Your company and records are kept.</p>
+            <p class="desc" data-i18n="liveDesc">Play alongside other players and keep your company and progress between sessions.</p>
             <p class="stat" id="stat-live"></p>
             <button type="button" class="primary" data-env="live" data-i18n="liveGo">Play live</button>
           </article>
           <article class="card next" id="card-next">
             <h2><span data-i18n="nextTitle">Next version</span> <span class="beta" data-i18n="beta">Test</span></h2>
-            <p class="desc"><span data-i18n="nextDesc1">A world to try new features early. </span><b data-i18n="nextDesc2">Data may be erased without notice</b><span data-i18n="nextDesc3"> (the live world is not affected).</span></p>
+            <p class="desc"><span data-i18n="nextDesc1">Try new features before release. </span><b data-i18n="nextDesc2">Data may be erased without notice</b><span data-i18n="nextDesc3"> (the Main World is not affected).</span></p>
             <p class="stat" id="stat-next"></p>
             <button type="button" data-env="next" data-i18n="nextGo">Try the next version</button>
           </article>
@@ -142,15 +143,15 @@
       <section class="about" id="about">
         <h2 data-i18n="aboutTitle">What is Rivalines?</h2>
         <img src="./og.png" width="1200" height="630" alt="Rivalines: a pixel-art town with roads and houses" class="shot" loading="lazy" />
-        <p data-i18n="aboutP1">Rivalines is a free multiplayer transit and city-building game that runs in your browser. Lay roads and railways, open bus, train and air routes, and watch towns grow around your stations — while other players do the same in the same world.</p>
+        <p data-i18n="aboutP1">Rivalines is a free multiplayer transport game you can play in your browser. Run bus, rail and air services alongside other players in a shared world. As your network grows, watch new neighborhoods spring up around your stops and stations.</p>
         <ul>
           <li data-i18n="feat1"><b>Build a network:</b> roads, tracks, signals, stations, depots and airports, with timetables and routes you design.</li>
-          <li data-i18n="feat2"><b>Grow towns:</b> good service brings passengers, new buildings and bigger cities.</li>
+          <li data-i18n="feat2"><b>Grow towns:</b> better connections attract passengers and encourage new development around your stations.</li>
           <li data-i18n="feat3"><b>Run a company:</b> earn fares, build hotels, malls and stadiums, take loans, buy rivals and watch your share price.</li>
           <li data-i18n="feat4"><b>Compete live:</b> one shared world with rankings, auctions, partnerships and chat.</li>
           <li data-i18n="feat5"><b>No install, no email:</b> play on a PC or phone — sign up with just a name and password.</li>
         </ul>
-        <p class="muted" data-i18n="aboutP2">Available in English, Japanese, German and French. All names in the game are fictional.</p>
+        <p class="muted" data-i18n="aboutP2">Available in nine languages. All names in the game are fictional.</p>
       </section>
 
       <p class="muted foot"><a href="./manual.en.html" data-legal="manual" target="_blank" rel="noopener" data-i18n="manual">Manual</a> ・ <a href="./whatsnew.en.html" data-legal="whatsnew" target="_blank" rel="noopener" data-i18n="whatsnew">What's New</a> ・ <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a> ・ <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" data-i18n="licenses">Licenses</a> ・ <a href="./ja.html" hreflang="ja">日本語</a> ・ <a href="https://x.com/rivalines_" target="_blank" rel="noopener me">X @rivalines_</a> ・ <a href="https://discord.gg/bmAMxyrpF" target="_blank" rel="noopener noreferrer">Discord</a></p>

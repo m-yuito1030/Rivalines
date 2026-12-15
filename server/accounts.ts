@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { validRegistrationName } from '../src/shared/accountName';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { isReservedName } from './reservedNames';
 
@@ -34,7 +35,6 @@ export interface Account {
 
 const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
 
-export const validName = (n: string) => /^[\p{L}\p{N}_\-]{2,16}$/u.test(n);
 export const validPassword = (p: string) => p.length >= 6 && p.length <= 72;
 
 /** Lower-cased and trimmed address, or null when it does not look like one (kept loose on purpose: the confirmation mail is the real check) */
@@ -379,8 +379,8 @@ export class Accounts {
   /** Why a registration would fail right now (or null), without changing anything. Lets the caller refuse before it spends any allowance */
   registerProblem(name: string, password: string): string | null {
     if (this.followDir) return '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)';
-    if (!validName(name)) return '名前は2〜16文字(文字・数字・_-)です';
-    if (isReservedName(name)) return 'その名前は使われています';
+    if (!validRegistrationName(name)) return '半角英数字とアンダースコア(_)で名前を2〜16文字にしてください。';
+    if (isReservedName(name)) return 'その名前は使われています'; // Use the same wording as for a name already taken.
     if (!validPassword(password)) return 'パスワードは6文字以上です';
     if (this.byNameMap.has(name.toLowerCase())) return 'その名前は使われています';
     return null;
@@ -388,11 +388,8 @@ export class Accounts {
 
   /** Register. There is no cap on the number of accounts (only concurrent connections are capped) */
   async register(name: string, password: string): Promise<{ ok: true; account: Account } | { ok: false; reason: string }> {
-    if (this.followDir) return { ok: false, reason: '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)' };
-    if (!validName(name)) return { ok: false, reason: '名前は2〜16文字(文字・数字・_-)です' };
-    if (isReservedName(name)) return { ok: false, reason: 'その名前は使われています' }; // hide the reason for the ban: use the same wording as "already taken"
-    if (!validPassword(password)) return { ok: false, reason: 'パスワードは6文字以上です' };
-    if (this.byNameMap.has(name.toLowerCase())) return { ok: false, reason: 'その名前は使われています' };
+    const reason = this.registerProblem(name, password);
+    if (reason) return { ok: false, reason };
     // IDs above this are kept for the computer-run companies (the tile owner layers are 16-bit)
     if (this.nextId >= AI_ID_BASE) return { ok: false, reason: '登録できる人数の上限に達しました' };
     const salt = randomBytes(16);

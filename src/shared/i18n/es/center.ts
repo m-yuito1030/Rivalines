@@ -3,7 +3,7 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const ES_CENTER: Catalog = {
   'ui.tool.center': '🏭 Cocheras',
-  'ui.tool.center.title': 'Cocheras. Un depósito para muchos trenes. Elige el número y la longitud de las vías y constrúyelo en terreno libre. Luego une su entrada a tu línea.',
+  'ui.tool.center.title': 'Cocheras. Elige cuántas vías necesitas y su longitud. Construye en terreno libre y conecta la entrada a la vía principal para guardar los trenes.',
   'ui.tool.subcenter': '🚇 Cocheras',
   'ui.tool.subcenter.title': 'Cocheras subterráneas. Elige el número de vías, su longitud y la profundidad. Luego une la entrada a tu línea de metro.',
   'ui.centerOpts.title': '🏭 Cocheras',
@@ -28,7 +28,7 @@ export const ES_CENTER: Catalog = {
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Trenes estacionados {used}/{all} (hasta {cars} coches cada uno)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'La entrada no está conectada. Tiende vía hasta tu línea.',
   'ja:出す路線': 'Línea de destino',
-  'ja:電車の路線がありません。先に路線を作成してください。': 'No hay líneas de tren. Crea primero una línea.',
+  'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Crea una línea ferroviaria antes de poner un tren en servicio.',
   'ja:番線を増やす {cost}': 'Añadir vía {cost}',
   'ja:番線を減らす': 'Quitar vía',
   'ja:車両センター「{name}」を撤去します。元に戻せません。よろしいですか？': '¿Eliminar las cocheras «{name}»? No se puede deshacer.',

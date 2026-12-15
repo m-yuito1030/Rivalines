@@ -103,7 +103,7 @@ export function centerBlocked(map: GameMap, x: number, y: number, tiles: [number
       if (hasSub(map.subway.get(i))) return '地下鉄の線路と重なっています';
     } else {
       if (level === 0 || map.levelAt(tx, ty) !== level) return '全タイルを同じ高さの陸地にしてください';
-      if (map.building.get(i) || map.road.get(i) || map.air.get(i) || map.span.get(i) || map.rail.get(i)) return '建物・道路・線路などがあります';
+      if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i) || map.span.get(i) || map.rail.get(i)) return '建物・道路・線路などがあります';
     }
     if (occupied(i)) return '既存の駅・車両基地と重なっています';
   }

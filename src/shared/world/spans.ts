@@ -40,7 +40,7 @@ function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number,
   const L = map.levelAt(line[0].x, line[0].y);
   if (L === 0 || map.levelAt(line[n].x, line[n].y) !== L) return fail('両端は同じ高さの陸地にしてください', d, tiles);
   for (const k of [a, b]) {
-    if (map.building.get(k) || map.air.get(k) || map.span.get(k)) return fail('端点に建物・空港・橋があります', d, tiles, L);
+    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k)) return fail('端点に建物・空港・橋があります', d, tiles, L);
   }
   const od = opposite(d);
   const roadA = mode === 'road' ? map.road.get(a) | CONN(d) : map.road.get(a);
@@ -52,7 +52,7 @@ function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number,
   let higher = 0;
   for (let i = 1; i < n; i++) {
     const k = tiles[i];
-    if (map.road.get(k) || map.rail.get(k) || map.building.get(k) || map.air.get(k) || map.span.get(k)) return fail('途中に道路・線路・建物があります', d, tiles, L);
+    if (map.road.get(k) || map.rail.get(k) || map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k)) return fail('途中に道路・線路・建物があります', d, tiles, L);
     const lv = map.levelAt(line[i].x, line[i].y);
     if (lv < L) lower++;
     else if (lv > L) higher++;

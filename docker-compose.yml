@@ -40,6 +40,7 @@ services:
       MAIL_FROM: "${MAIL_FROM:-}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
+      INDUSTRY: "0" # industries and freight (docs/INDUSTRY.md). Off in the main world until the user decides
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
@@ -64,6 +65,7 @@ services:
       WORLD_SIZE: "4096" # the next version uses a fixed-size world (its data may be wiped). If an older save has a different size, a new world is made
       WORLD_PREGEN: "1" # at startup, generate the towns of every region
       AI_COMPANIES: "4" # computer-run companies that build bus routes between towns (0 = none)
+      INDUSTRY: "1" # industries and freight (docs/INDUSTRY.md): tried in the test world first
       MAX_ONLINE: "30" # a world for testing, so fewer concurrent connections
       ADMIN_KEY: "${NEXT_ADMIN_KEY:-}" # not the live key (empty = no admin API on the next world)
       ENV_NAME: next

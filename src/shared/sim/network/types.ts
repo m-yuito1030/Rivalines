@@ -42,6 +42,9 @@ export interface Stop {
   owner?: number;
   /** Other companies (account IDs) allowed to use this stop in a route. The owner grants this per station */
   allow?: number[];
+  /** Industry (only when it is on): industries in the catchment (ids), and cargo waiting here by type (separate from passengers) */
+  inds?: number[];
+  cargo?: Partial<Record<'ore' | 'steel' | 'goods', number>>;
 }
 
 /** dwell = stop for a fixed time / full = wait until full (up to maxWait) / timed = timetable (period route.period) */
@@ -103,6 +106,8 @@ export interface Route {
   /** For broadcast (timetable screen): vehicles (id, departure offset) and the travel time to the next stop for each order. Attached by the server */
   vs?: [number, number][];
   legs?: number[];
+  /** Industry: a freight route. Only freight vehicles run on it, and passengers do not use it */
+  freight?: boolean;
 }
 
 /**
@@ -141,6 +146,8 @@ export interface Vehicle {
   load: number;
   /** Passengers aboard, per destination */
   cargo: Map<number, number>;
+  /** Freight vehicle: lots of cargo aboard [cargo type, units, stop loaded at] (load counts them too) */
+  freight?: ['ore' | 'steel' | 'goods', number, number][];
   cap: number;
   speed: number;
   /** Rail: the nodes from head to tail, and the number of tiles needed */

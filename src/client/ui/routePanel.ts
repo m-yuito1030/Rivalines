@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { confirmDialog } from './confirm';
-import { type Mode, clampCars, kindsFor, modelOf, modelsFor } from '../../shared/data/models';
+import { type Mode, clampCars, modelOf, modelsForRoute } from '../../shared/data/models';
 import type { Order, Route, Transit } from '../../shared/sim/network/transit';
 import { FARE_MUL_MAX, FARE_MUL_MIN, fareDemand, fareMulOf } from '../../shared/sim/network/fares';
 import { DAY_TICKS, type OrderCond, PERIOD_OPTIONS, RANKS, todOf } from '../../shared/sim/network/transit';
@@ -57,7 +57,9 @@ const ticksToMin = (t: number) => Math.round((t / DAY_TICKS) * 24 * 60);
  */
 export class RoutePanel {
   /** The kind and stops (in order) of the route being created */
-  building: { kind: Mode; stops: number[] } | null = null;
+  building: { kind: Mode; stops: number[]; freight?: boolean } | null = null;
+  /** Industry: the world has it (freight routes can be made). Set by main */
+  freightOn = false;
   /** Inserting a stop (order) into an existing route: it goes at position `index` */
   inserting: { routeId: number; index: number } | null = null;
   /** Expand/collapse of the list: category -> route -> vehicle */
@@ -84,8 +86,8 @@ export class RoutePanel {
     el.addEventListener('change', (e) => this.onChange(e));
   }
 
-  startBuild(kind: Mode): void {
-    this.building = { kind, stops: [] };
+  startBuild(kind: Mode, freight = false): void {
+    this.building = { kind, stops: [], ...(freight ? { freight: true } : {}) };
     this.onStartBuild();
     this.render();
   }
@@ -105,7 +107,7 @@ export class RoutePanel {
   finishBuild(): void {
     const b = this.building;
     if (b && b.stops.length >= 2) {
-      void net.cmd({ t: 'routeCreate', stops: b.stops }).then((r) => {
+      void net.cmd({ t: 'routeCreate', stops: b.stops, ...(b.freight ? { freight: true } : {}) }).then((r) => {
         if (r.ok && r.id !== undefined) {
           this.openMode = b.kind;
           this.openRoute = r.id;
@@ -142,7 +144,9 @@ export class RoutePanel {
 
   /** Fine to call every frame (redraws only when something changed) */
   refresh(live = true): void {
-    const key = (this.building ? this.building.kind + this.building.stops.join(',') : '') + (this.inserting ? `i${this.inserting.routeId}:${this.inserting.index}` : '');
+    const key =
+      (this.building ? this.building.kind + (this.building.freight ? 'f' : '') + this.building.stops.join(',') : '') +
+      (this.inserting ? `i${this.inserting.routeId}:${this.inserting.index}` : '');
     if (this.transit.version !== this.seen || key !== this.seenBuild) this.render();
     else if (live) this.updateLive();
   }
@@ -153,15 +157,22 @@ export class RoutePanel {
 
   private render(): void {
     this.seen = this.transit.version;
-    this.seenBuild = (this.building ? this.building.kind + this.building.stops.join(',') : '') + (this.inserting ? `i${this.inserting.routeId}:${this.inserting.index}` : '');
+    this.seenBuild =
+      (this.building ? this.building.kind + (this.building.freight ? 'f' : '') + this.building.stops.join(',') : '') +
+      (this.inserting ? `i${this.inserting.routeId}:${this.inserting.index}` : '');
     const t = this.transit;
     let html = `<div class="ph">${tr('路線')} <span>
       <button data-act="build" data-kind="road" title="${tr('バス路線を作成')}">${tr('＋🚌')}</button>
       <button data-act="build" data-kind="rail" title="${tr('鉄道路線を作成')}">${tr('＋🚆')}</button>
-      <button data-act="build" data-kind="air" title="${tr('航空路線を作成')}">${tr('＋✈')}</button> <button data-act="close" title="${tr('閉じる')}">✕</button></span></div>`;
+      <button data-act="build" data-kind="air" title="${tr('航空路線を作成')}">${tr('＋✈')}</button>${
+        this.freightOn ? ` <button data-act="build" data-kind="road" data-freight="1" title="${tr('貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)')}">${tr('＋貨物')}</button>` : ''
+      } <button data-act="close" title="${tr('閉じる')}">✕</button></span></div>`;
     if (this.building) {
       const b = this.building;
-      html += `<div class="build">${tr('{kind} {kind2}路線: {kind3}', { kind: MODE_ICON[b.kind], kind2: MODE_LABEL[b.kind], kind3: KIND_HINT[b.kind] })}<ol>${b.stops.map((id) => `<li>${this.stopName(id)}</li>`).join('')}</ol>
+      const head = b.freight
+        ? tr('貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします')
+        : tr('{kind} {kind2}路線: {kind3}', { kind: MODE_ICON[b.kind], kind2: MODE_LABEL[b.kind], kind3: KIND_HINT[b.kind] });
+      html += `<div class="build">${head}<ol>${b.stops.map((id) => `<li>${this.stopName(id)}</li>`).join('')}</ol>
         <button data-act="finish" ${b.stops.length < 2 ? 'disabled' : ''}>${tr('確定 (Enter)')}</button>
         <button data-act="cancel">${tr('キャンセル (Esc)')}</button></div>`;
     }
@@ -197,6 +208,10 @@ export class RoutePanel {
     if (d) set(d, String(Math.floor(this.transit.delivered)));
     const tf = this.el.querySelector('#transfers');
     if (tf) set(tf, String(Math.floor(this.transit.transfers)));
+    this.el.querySelectorAll('[data-cwait]').forEach((el) => {
+      const c = this.transit.stops.get(Number((el as HTMLElement).dataset.cwait))?.cargo;
+      set(el, String(Math.floor((c?.ore ?? 0) + (c?.steel ?? 0) + (c?.goods ?? 0))));
+    });
     this.el.querySelectorAll('[data-wait]').forEach((el) => set(el, String(Math.floor(this.transit.stops.get(Number((el as HTMLElement).dataset.wait))?.waiting ?? 0))));
     this.el.querySelectorAll('[data-load]').forEach((el) => {
       const rid = Number((el as HTMLElement).dataset.load);
@@ -233,7 +248,9 @@ export class RoutePanel {
         this.transit.stops.get(o.stopId)?.waypoint
           ? `<div class="orderw muted" data-r="${r.id}" data-o="${i}">${tr('{i}. ↪ 経由 {stopId} {i2}', { i: i + 1, stopId: this.stopName(o.stopId), i2: this.orderBtns(r, i) })}</div>`
           : `<div class="order" data-r="${r.id}" data-o="${i}">
-        <span class="stopn">${i + 1}. ${this.stopName(o.stopId)} <em>${tr('待ち')}<span data-wait="${o.stopId}">0</span>${tr('人')}</em> ${this.more ? `<label class="pass" title="${tr('通過: この駅には停まらず通り抜ける(快速・特急)')}"><input type="checkbox" data-f="pass" ${o.pass ? 'checked' : ''}> ${tr('通過')}</label>` : ''} ${this.orderBtns(r, i)}</span>
+        <span class="stopn">${i + 1}. ${this.stopName(o.stopId)} ${
+          r.freight ? `<em>${tr('貨物の待ち')}<span data-cwait="${o.stopId}">0</span>${tr('トン')}</em>` : `<em>${tr('待ち')}<span data-wait="${o.stopId}">0</span>${tr('人')}</em>`
+        } ${this.more ? `<label class="pass" title="${tr('通過: この駅には停まらず通り抜ける(快速・特急)')}"><input type="checkbox" data-f="pass" ${o.pass ? 'checked' : ''}> ${tr('通過')}</label>` : ''} ${this.orderBtns(r, i)}</span>
         ${
           this.more
             ? `
@@ -247,14 +264,15 @@ export class RoutePanel {
       )
       .join('');
     const cur = modelOf(r.modelId);
-    const kinds = kindsFor(r.mode)
-      .map((k) => `<option value="${esc(k)}" ${k === cur.kind ? 'selected' : ''}>${esc(k)}</option>`)
+    const kinds = [...new Set(modelsForRoute(r.mode, r.freight).map((m) => m.kind))]
+      .map((k) => `<option value="${esc(k)}" ${k === cur.kind ? 'selected' : ''}>${esc(r.freight ? tr(k) : k)}</option>`)
       .join('');
-    const models = modelsFor(r.mode)
+    const models = modelsForRoute(r.mode, r.freight)
       .filter((m) => m.kind === cur.kind)
       .map((m) => {
-        const spec =
-          r.mode === 'rail'
+        const spec = m.freight
+          ? tr('積載{cap}トン', { cap: m.cap })
+          : r.mode === 'rail'
             ? tr('1両{cap}人・{maxCars}', { cap: m.cap, maxCars: m.minCars === m.maxCars ? tr('単行') : tr('{minCars}〜{maxCars}両', { minCars: m.minCars, maxCars: m.maxCars }) })
             : tr('定員{cap}', { cap: m.cap });
         return `<option value="${m.id}" ${m.id === cur.id ? 'selected' : ''}>${esc(m.name)} (${spec})</option>`;
@@ -344,7 +362,7 @@ export class RoutePanel {
     const rid = Number(b.dataset.r);
     const tx = (m: 'removeRoute' | 'moveOrder' | 'removeOrder' | 'shareRoute' | 'unshareRoute' | 'autoTimetable' | 'removeVehicle', a: number[]) =>
       void this.send({ t: 'tx', m, a });
-    if (act === 'build') this.startBuild(b.dataset.kind as Mode);
+    if (act === 'build') this.startBuild(b.dataset.kind as Mode, b.dataset.freight === '1');
     else if (act === 'gen') {
       const k = b.dataset.kind as Mode;
       this.openMode = this.openMode === k ? null : k;
@@ -393,7 +411,7 @@ export class RoutePanel {
     if (f === 'rname') return set({ name: el.value });
     if (f === 'rank') return void this.send({ t: 'routeRank', routeId: route.id, rank: Number(el.value), copy: false });
     if (f === 'mkind') {
-      const first = modelsFor(route.mode).find((m) => m.kind === el.value);
+      const first = modelsForRoute(route.mode, route.freight).find((m) => m.kind === el.value);
       if (first) set({ modelId: first.id });
       return;
     }

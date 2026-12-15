@@ -8,9 +8,10 @@ import { FR_UI } from './fr/ui';
 import { FR_CENTER } from './fr/center';
 import { FR_SOCIAL } from './fr/social';
 import { FR_GOVERNMENT } from './fr/government';
+import { FR_INDUSTRY } from './fr/industry';
 
 /** Français. Les textes manquants (p. ex. les noms des designs d'installations) sont complétés par l'anglais, puis par le japonais */
-export const FR: Catalog = { ...FR_UI, ...FR_RULES, ...FR_CLIENT, ...FR_SERVER, ...FR_PANELS, ...FR_SOCIAL, ...FR_GOVERNMENT, ...FR_CENTER };
+export const FR: Catalog = { ...FR_UI, ...FR_RULES, ...FR_CLIENT, ...FR_SERVER, ...FR_PANELS, ...FR_SOCIAL, ...FR_GOVERNMENT, ...FR_INDUSTRY, ...FR_CENTER };
 
 export class Fr extends En {
   override readonly code: LangCode = 'fr';

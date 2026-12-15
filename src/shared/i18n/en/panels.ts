@@ -66,7 +66,7 @@ export const EN_PANELS: Catalog = {
   'ja:入札': 'Bid',
   'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
     "Exclusive rights are auctioned per town. If you win, only your company can build that type of facility within the town's range (a radius set by the town's size). You pay when you win; if you lack the cash, the auction fails.",
-  'ja:開催中の競売(締め切りまで3日・2日ごとに新規)': 'Open auctions (3 days to close; new ones every 2 days)',
+  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Open auctions (each lasts 3 days, with new auctions every 2 days)',
   'ja:独占権': 'Exclusive right',
   'ja:現在の最高額': 'Current highest bid',
   'ja:次の最低額': 'Next minimum bid',
@@ -90,14 +90,15 @@ export const EN_PANELS: Catalog = {
   'ja:間隔': 'Interval',
   'ja:分': 'min',
   'ja:始発': 'First departure',
-  'ja:この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)': 'Duplicate this route in the opposite direction (the timetable is rebuilt; buy vehicles separately)',
+  'ja:この路線を複製して、逆方向の路線を作ります。時刻表は自動で組み直します。車両は別途購入してください。':
+    'Create a copy of this route running in reverse. The timetable updates automatically. Buy vehicles separately.',
   'ja:↔ 逆向きに複製': '↔ Duplicate reversed',
   'ja:ずらし': 'Offset',
   'ja:種別': 'Service type',
   'ja:この路線を元に、通過駅を自動で選んだ種別の路線を作る(元の路線は変わらない。時刻表は走行時間から組み直す)':
     'Create a route of the chosen service type from this one, with pass-through stations chosen automatically (the original is unchanged; the timetable is rebuilt from running times)',
   'ja:🚄 種別の路線を作る': '🚄 Create service-type route',
-  'ja:時刻表を指定の分だけずらして複製': 'Duplicate the timetable shifted by the given minutes',
+  'ja:時刻表を複製し、各時刻を指定した分数だけずらします。': 'Copy the timetable and shift all times by the number of minutes you enter.',
   'ja:⏱ ずらして複製': '⏱ Duplicate with offset',
   'ja:待避の提案': 'Passing-loop suggestions',
   'ja:({tracks}線)': '({tracks} tracks)',
@@ -144,7 +145,8 @@ export const EN_PANELS: Catalog = {
   'ja:法人税率': 'Corporate tax rate',
   'ja:{TAX_RATE}%(繰越欠損金で相殺)': '{TAX_RATE}% (offset by loss carry-forward)',
   'ja:配当性向:': 'Payout ratio:',
-  'ja:決算で当期純利益の何割を配当に回すか(株価にやや好影響)': 'Share of net income paid out as dividends at settlement (slightly boosts the share price)',
+  'ja:決算時に純利益の何％を配当に回すかを選びます。配当は株価に少しプラスに働きます。':
+    'Choose how much of this period’s net profit to pay out as dividends. Dividends give the share price a small boost.',
   'ja:期': 'FY',
   'ja:売上高': 'Revenue',
   'ja:営業利益': 'Operating profit',
@@ -186,7 +188,8 @@ export const EN_PANELS: Catalog = {
     'You have no routes yet. Start by building two stops in busy towns and running a bus between them: use the Bus stop and Road tools on the left, make a route, and buy a vehicle.',
   'ja:契約する(初回 {fee})': 'Sign up (first fee {fee})',
   'ja:現金 {cash}': 'Cash {cash}',
-  'ja:借入が {loan} あり、現金に余裕があります。利息を減らすため、返済を考えましょう。': 'You owe {loan} and have spare cash. Consider repaying to cut interest.',
+  'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
+    'You owe {loan}. Use some of your spare cash to pay down the loan and save on interest.',
   'ja:交通のない街: {name}(人口 {pop})。近くに停留所を作ると、乗客が見込めます。': 'Town with no service: {name} (population {pop}). A stop nearby should bring passengers.',
   'ja:おすすめ': 'Advice',
   'ja:いまのところ、特におすすめはありません。順調です。': 'Nothing to recommend right now. Things look good.',
@@ -231,7 +234,7 @@ export const EN_PANELS: Catalog = {
   'ja:割引': 'Discount',
   'ja:申し込む': 'Propose',
   'ja:申し込める会社がありません': 'No companies to propose to.',
-  'ja:競合会社(買収できます)': 'Competitors (can be acquired)',
+  'ja:買収できる競合会社': 'Competitors you can acquire',
   'ja:会社': 'Company',
   'ja:企業価値': 'Company value',
   'ja:利益/日': 'Profit/day',
@@ -250,7 +253,7 @@ export const EN_PANELS: Catalog = {
   'ja:売却': 'Sell',
   'ja:施設(百貨店・モール・スタジアムなど)を建てると、近くの駅・バス停に来た人が売上になります。':
     'Build facilities (department stores, malls, stadiums, etc.) and people arriving at nearby stations and bus stops become sales.',
-  'ja:他社の施設(買収できます)': "Other companies' facilities (can be acquired)",
+  'ja:買収できる他社の施設': 'Facilities you can buy from other companies',
   'ja:評価額(買収額)': 'Appraised value (price)',
   'ja:街が大きくなると、民間の百貨店・ホテル・モールが建ちます。買収すると自社の売上になります。':
     'As towns grow, private department stores, hotels and malls appear. Acquire them to earn their sales.',
@@ -270,7 +273,7 @@ export const EN_PANELS: Catalog = {
   'ja:この場所へ移動': 'Go to this location',
   'ja:付近': 'Near',
   'ja:購入': 'Buy',
-  'ja:いま売り出し中の物件はありません': 'No properties for sale right now.',
+  'ja:現在、売り出し中の物件はありません。': 'No properties are currently for sale.',
   'ja:全{length}件のうち、残り日数の短い{length2}件を表示しています': 'Showing the {length2} with the fewest days left, out of {length}.',
   'ja:(いま)': '(current)',
   'ja:デザイン変更(大きさ {w}×{h} のまま)': 'Change design (size stays {w}×{h})',

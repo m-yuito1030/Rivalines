@@ -4,10 +4,10 @@ import type { Catalog } from '../locale';
 export const ES_SOCIAL: Catalog = {
   'ja:発言を入力してください': 'Escribe un mensaje.',
   'ja:発言は100文字までです': 'Los mensajes pueden tener hasta 100 caracteres.',
-  'ja:発言を停止されています': 'Se te ha silenciado en el chat.',
-  'ja:発言が多すぎます。少し待ってください': 'Estás enviando demasiados mensajes. Espera un momento.',
+  'ja:現在、チャットでの発言が制限されています。': 'Por ahora no puedes escribir en el chat.',
+  'ja:続けて送信しています。少し待ってから次のメッセージを送ってください。': 'Estás enviando mensajes muy rápido. Espera un momento antes de enviar otro.',
   'ja:同じ発言を続けて送れません': 'No puedes enviar el mismo mensaje dos veces seguidas.',
-  'ja:通報しました。運営が確認します': 'Denuncia enviada. Los operadores la revisarán.',
+  'ja:通報を受け付けました。運営が内容を確認します。': 'Hemos recibido tu reporte. El equipo de moderación lo revisará.',
   'ja:自分は通報できません': 'No puedes denunciarte a ti mismo.',
   'ja:理由を書いてください': 'Escribe un motivo.',
   'ja:理由は200文字までです': 'El motivo puede tener hasta 200 caracteres.',
@@ -40,7 +40,7 @@ export const ES_SOCIAL: Catalog = {
   'ja:新規登録': 'Registrarse',
   'ja:名前とパスワードだけで登録できます。メールアドレスや本名は要りません。':
     'Puedes registrarte solo con un nombre y una contraseña. No se necesita correo electrónico ni nombre real.',
-  'ja:名前(2〜16文字。文字・数字・_ -)': 'Nombre (2-16 caracteres: letras, números, _ o -)',
+  'ja:名前(半角英数字と「_」で2〜16文字)': 'Nombre (2–16 caracteres: A–Z, a–z, 0–9, _)',
   'ja:パスワード(6文字以上)': 'Contraseña (al menos 6 caracteres)',
   'ja:パスワード(もう一度)': 'Contraseña (de nuevo)',
   'ja:名前は、ほかのプレイヤーにも見えます。本名は使わないでください。': 'Tu nombre es visible para otros jugadores. No uses tu nombre real.',

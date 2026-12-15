@@ -84,7 +84,7 @@ export class ForSalePanel extends ModalPanel {
             return `<tr><td>${spec.icon} <a href="#" data-jx="${f.x0}" data-jy="${f.y0}" title="${tr('この場所へ移動')}">${esc(f.name)}</a></td><td>${f.size ? SIZE_NAME[f.size] : '-'}(${f.w}×${f.h})</td><td>${town ? esc(town.name) + tr('付近') : '-'}</td><td>${yen(f.income ?? 0)}</td><td>${yen(price)}</td><td class="${left <= 7 ? 'neg' : ''}">${tr('あと{left}日', { left })}</td><td><button data-buy="${f.id}" ${cash < price ? 'disabled' : ''}>${tr('購入')}</button></td></tr>`;
           })
           .join('')}</table>`
-      : `<div>${tr('いま売り出し中の物件はありません')}</div>`;
+      : `<div>${tr('現在、売り出し中の物件はありません。')}</div>`;
     if (all.length > list.length)
       h += `<div class="muted">${tr('全{length}件のうち、残り日数の短い{length2}件を表示しています', { length: all.length, length2: list.length })}</div>`;
     this.body.innerHTML = h;

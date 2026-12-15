@@ -59,13 +59,13 @@ export class DiagramPanel extends ModalPanel {
       <details class="dmore"><summary>${tr('くわしい設定')}</summary>
       <div class="drow">
         <button data-d="auto" title="${tr('走行時間から時刻表(各駅の発車時刻と周期)を作る')}">${tr('時刻表を自動作成')}</button>
-        <button data-d="rev" title="${tr('この路線を逆向きの路線として複製(時刻表も組み直す。車両は別に購入)')}">${tr('↔ 逆向きに複製')}</button>
+        <button data-d="rev" title="${tr('この路線を複製して、逆方向の路線を作ります。時刻表は自動で組み直します。車両は別途購入してください。')}">${tr('↔ 逆向きに複製')}</button>
         <label>${tr('ずらし')} <input data-d="shift" type="number" value="30" style="width:4em">${tr('分')}</label>
         <label>${tr('種別')} <select data-d="rank">${RANKS.slice(1)
           .map((k, i) => `<option value="${i + 1}" ${i === 1 ? 'selected' : ''}>${k.name}</option>`)
           .join('')}</select></label>
         <button data-d="rankcopy" title="${tr('この路線を元に、通過駅を自動で選んだ種別の路線を作る(元の路線は変わらない。時刻表は走行時間から組み直す)')}">${tr('🚄 種別の路線を作る')}</button>
-        <button data-d="shiftcopy" title="${tr('時刻表を指定の分だけずらして複製')}">${tr('⏱ ずらして複製')}</button>
+        <button data-d="shiftcopy" title="${tr('時刻表を複製し、各時刻を指定した分数だけずらします。')}">${tr('⏱ ずらして複製')}</button>
       </div>
       </details>
       <canvas data-d="cv" style="width:100%;height:340px;background:#0b1420;border-radius:8px;touch-action:none"></canvas>

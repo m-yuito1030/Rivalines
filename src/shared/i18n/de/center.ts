@@ -3,7 +3,8 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const DE_CENTER: Catalog = {
   'ui.tool.center': '🏭 Betriebshof',
-  'ui.tool.center.title': 'Betriebshof. Ein Depot für viele Züge. Anzahl und Länge der Gleise wählen und auf freiem Gelände bauen. Dann die Einfahrt an die Strecke anschließen.',
+  'ui.tool.center.title':
+    'Betriebshof. Anzahl und Länge der Gleise wählen, auf freier Fläche bauen und die Zufahrt mit der Hauptstrecke verbinden. Hier können mehrere Züge stehen.',
   'ui.tool.subcenter': '🚇 Betriebshof',
   'ui.tool.subcenter.title': 'Unterirdischer Betriebshof. Anzahl, Länge und Tiefe der Gleise wählen. Dann die Einfahrt an die U-Bahn-Strecke anschließen.',
   'ui.centerOpts.title': '🏭 Betriebshof',
@@ -28,7 +29,7 @@ export const DE_CENTER: Catalog = {
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Abgestellte Züge {used}/{all} (je bis {cars} Wagen)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'Die Einfahrt ist nicht angeschlossen. Verlege ein Gleis bis zur Strecke.',
   'ja:出す路線': 'Auf Linie',
-  'ja:電車の路線がありません。先に路線を作成してください。': 'Es gibt keine Zuglinie. Erstelle zuerst eine Linie.',
+  'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Lege zuerst eine Bahnlinie an, um einen Zug einzusetzen.',
   'ja:番線を増やす {cost}': 'Gleis hinzufügen {cost}',
   'ja:番線を減らす': 'Gleis entfernen',
   'ja:車両センター「{name}」を撤去します。元に戻せません。よろしいですか？': 'Betriebshof „{name}“ entfernen? Das kann nicht rückgängig gemacht werden.',
