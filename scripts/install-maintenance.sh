@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Set up the weekly maintenance on the public server. Run once on the VPS, in the repository, with the site already running:
+# Set up the daily maintenance on the public server. Run once on the VPS, in the repository, with the site already running:
 #   sudo bash scripts/install-maintenance.sh
-# Default time: every Tuesday 06:00 (Japan time). Another time: sudo SCHEDULE='*-*-* 06:00:00 Asia/Tokyo' bash scripts/install-maintenance.sh
+# Default time: every day 02:00 (Japan time), 30 minutes. Another time: sudo SCHEDULE='*-*-* 06:00:00 Asia/Tokyo' bash scripts/install-maintenance.sh
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "sudo で実行してください" >&2; exit 1; }
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 OWNER=$(stat -c %U "$REPO")
 LIVE_SRC=$(dirname "$REPO")/rivalines-live
-SCHEDULE=${SCHEDULE:-Tue *-*-* 06:00:00 Asia/Tokyo}
+SCHEDULE=${SCHEDULE:-*-*-* 02:00:00 Asia/Tokyo}
 systemd-analyze calendar "$SCHEDULE" >/dev/null
 g() { runuser -u "$OWNER" -- git -C "$REPO" "$@"; }
 
@@ -22,7 +22,7 @@ grep -q '^LIVE_SRC=' "$REPO/.env" || printf '\n# The code of the main world (see
 
 cat >/etc/systemd/system/rivalines-maintenance.service <<EOF
 [Unit]
-Description=Rivalines weekly maintenance
+Description=Rivalines daily maintenance
 After=docker.service network-online.target
 Wants=network-online.target
 
@@ -48,7 +48,7 @@ WantedBy=multi-user.target
 EOF
 cat >/etc/systemd/system/rivalines-maintenance.timer <<EOF
 [Unit]
-Description=Rivalines weekly maintenance
+Description=Rivalines daily maintenance
 
 [Timer]
 OnCalendar=$SCHEDULE
