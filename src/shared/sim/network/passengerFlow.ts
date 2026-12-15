@@ -9,6 +9,10 @@ import type { Transit } from './transit';
 import type { Facility } from '../../world/facilities';
 import { stationTile } from '../../world/stations';
 
+function stopCentres(s: Stop): [number, number][] {
+  return [[s.x, s.y], ...(s.parts ?? []).map((p) => stationTile(p, p.tracks >> 1, p.len >> 1))];
+}
+
 /** Passenger generation, waiting counts, boarding/alighting, catchment areas, and facility demand */
 export class PassengerFlow {
   constructor(private readonly t: Transit) {}
@@ -22,8 +26,7 @@ export class PassengerFlow {
     let bestPop = 0;
     const byTown = new Map<number, number>();
     // A station with several platform groups draws from around each group's middle (a tile near two of them counts once)
-    const centres: [number, number][] = [[s.x, s.y]];
-    for (const p of s.parts ?? []) centres.push(stationTile(p, p.tracks >> 1, p.len >> 1));
+    const centres = stopCentres(s);
     const seen = new Set<number>();
     const facs = new Map<number, Facility>();
     for (const [cx, cy] of centres) {
@@ -51,16 +54,22 @@ export class PassengerFlow {
     }
     s.pop = pop;
     if (best) s.townId = best;
-    // Industry (only when it is on): industries whose square touches the catchment
-    if (this.t.industriesNear) {
-      const ids = new Set<number>();
-      for (const [cx, cy] of centres) for (const id of this.t.industriesNear(cx - R, cy - R, cx + R, cy + R)) ids.add(id);
-      if (ids.size) s.inds = [...ids].sort((a, b) => a - b);
-      else delete s.inds;
-    }
+    this.refreshIndustryCatchment(s, centres);
     const near = [...facs.values()];
     s.facs = near.map((f) => f.id);
     s.fpop = near.reduce((a, f) => a + facilityAttract(f), 0);
+  }
+
+  /** Refresh the industries served by a stop, without recounting passengers. */
+  refreshIndustryCatchment(s: Stop, centres = stopCentres(s)): void {
+    if (!this.t.industriesNear) return;
+    const radius = CATCH[s.kind];
+    const ids = new Set<number>();
+    for (const [cx, cy] of centres) {
+      for (const id of this.t.industriesNear(cx - radius, cy - radius, cx + radius, cy + radius)) ids.add(id);
+    }
+    if (ids.size) s.inds = [...ids].sort((a, b) => a - b);
+    else delete s.inds;
   }
 
   facilityDemand(s: Stop, tick: number): number {

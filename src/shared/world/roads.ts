@@ -21,7 +21,7 @@ export function canConnect(map: GameMap, x: number, y: number, d: number, slope 
   const a = map.idx(x, y);
   const b = map.idx(nx, ny);
   if (map.span.get(a) || map.span.get(b)) return false;
-  if (map.building.get(a) || map.building.get(b) || map.air.get(a) || map.air.get(b)) return false;
+  if (map.surfaceBuildingAt(a) || map.surfaceBuildingAt(b) || map.air.get(a) || map.air.get(b)) return false;
   // A crossing with rail is allowed only when straight and perpendicular
   return crossingOk(map.road.get(a) | CONN(d), map.rail.get(a)) && crossingOk(map.road.get(b) | CONN(opposite(d)), map.rail.get(b));
 }

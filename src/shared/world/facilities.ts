@@ -538,7 +538,7 @@ export function planFacility(map: GameMap, cx: number, cy: number, type: Facilit
   for (const [x, y] of tiles) {
     if (map.levelAt(x, y) !== lv) return fail('敷地を同じ高さの平地にしてください');
     const i = map.idx(x, y);
-    if (map.building.get(i) || map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・線路・空港・橋があります');
+    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・線路・空港・橋があります');
     if (occupied(i)) return fail('停留所や車両基地と重なっています');
   }
   const why = siteRule(map, type, x0, y0, w, h, lv);

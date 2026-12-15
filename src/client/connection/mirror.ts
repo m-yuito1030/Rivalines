@@ -9,6 +9,7 @@ import type { TownNews } from '../../shared/world/districts';
 import type { WeeklyState } from '../../shared/sim/economy/weekly';
 import type { GovInfo } from '../../shared/sim/economy/government';
 import type { Route, Stop, Depot, Vehicle } from '../../shared/sim/network/transit';
+import { IND_SIZE } from '../../shared/sim/industry/config';
 import type { IndustryView } from '../../shared/sim/industry/types';
 
 /** Reflect the world that arrived from the server into the GameMap / Simulation used for drawing and UI (the client does not advance the world) */
@@ -122,6 +123,10 @@ export class Mirror {
         this.news = msg.news ?? this.news;
         if (msg.ind) {
           this.industries = msg.ind;
+          map.industryTiles.clear();
+          for (const industry of msg.ind) {
+            if (!industry.unreserved) map.reserveIndustrySite(industry.x, industry.y, IND_SIZE[industry.kind]);
+          }
           // Cargo waiting at stops: what the server listed, and nothing at the rest
           const got = new Map((msg.cargoWait ?? []).map(([id, ore, steel, goods]) => [id, { ore, steel, goods }]));
           for (const s of sim.transit.stops.values()) {

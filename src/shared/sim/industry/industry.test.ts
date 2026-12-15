@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { SEA_LEVEL } from '../../world/constants';
 import { GameMap } from '../../world/gameMap';
 import { generateTerrain } from '../../world/terrain';
-import { connect } from '../../world/roads';
+import { connect, canConnect } from '../../world/roads';
+import { canConnectRail } from '../../world/rails';
+import { canTerraform } from '../../world/terraform';
+import { canPlaceAirport } from '../../world/airports';
+import { planStation } from '../../world/stations';
+import { planFacility } from '../../world/facilities';
+import { layNewSubway } from '../../world/subway';
+import { tryPlaceHouse } from '../../world/towns';
 import { FREIGHT_MODELS, modelsFor } from '../../data/models';
 import { Transit } from '../network/transit';
 import { CARGO_FARE, cargoFare } from '../network/fares';
 import { Simulation } from '../simulation';
-import { IND_EVERY, INDUSTRY_SPECS, PRICE_MAX, PRICE_MIN, RATE_MIN, RATE_START } from './config';
+import { IND_EVERY, IND_SIZE, INDUSTRY_SPECS, PRICE_MAX, PRICE_MIN, RATE_MIN, RATE_START } from './config';
 import { mineOutputMultiplier, produce, receive, stepPrice, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { Industries } from './industries';
 import { newIndustry, placeIndustriesRegion } from './placement';
@@ -296,6 +303,89 @@ describe('鉄鉱山から街までの貨物輸送', () => {
     expect(demand.stock).toBeGreaterThan(0);
     expect(town.pax).toBeGreaterThan(0);
     for (const route of routes) expect(fares.get(route.id) ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe('産業施設の敷地', () => {
+  const flatWorld = () => {
+    const size = 64;
+    const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
+    const transit = new Transit(map);
+    return { map, transit, ind: new Industries(map, transit) };
+  };
+
+  it('施設の種類に応じた広さを確保し、地上の建設と整地を防ぐ', () => {
+    const { map, ind } = flatWorld();
+    const industries = [newIndustry(1, 'mine', 12, 12), newIndustry(2, 'mill', 22, 12), newIndustry(3, 'factory', 32, 12)];
+    for (const site of industries) {
+      ind.place(site);
+      const size = IND_SIZE[site.kind];
+      expect(ind.near(site.x + size - 1, site.y + size - 1, site.x + size - 1, site.y + size - 1)).toContain(site);
+      expect(ind.near(site.x + size, site.y, site.x + size, site.y)).not.toContain(site);
+    }
+    expect(map.industryTiles.size).toBe(4 + 16 + 9);
+    expect(canConnect(map, 11, 12, 1)).toBe(false);
+    expect(canConnectRail(map, 11, 12, 1)).toBe(false);
+    expect(canConnect(map, 10, 12, 1)).toBe(true);
+    expect(canTerraform(map, 13, 13)).toBe(false);
+    expect(canTerraform(map, 14, 13)).toBe(true);
+    expect(canPlaceAirport(map, 12, 12)).toBe(false);
+    expect(planStation(map, 12, 12, { axis: 0, len: 2, tracks: 1, design: 0 }, () => false).ok).toBe(false);
+    expect(planFacility(map, 12, 12, 'stadium', () => false).ok).toBe(false);
+
+    layNewSubway(map, { x: 11, y: 12 }, { x: 14, y: 12 }, 1, 1, { afford: () => true, pay: () => true, msg: () => {} });
+    expect(map.subway.get(map.idx(12, 12))).not.toBe(0);
+  });
+
+  it('街は産業施設の敷地に家を建てない', () => {
+    const { map, ind } = flatWorld();
+    ind.place(newIndustry(1, 'mine', 12, 12));
+    connect(map, 11, 12, 0, false);
+    const town = { id: 1, name: '試験市', x: 11, y: 12, pop: 500, houses: 0, roads: [map.idx(11, 12)], nextGrowth: Infinity, pax: 0 };
+    // The first draw picks the only road, the second picks the east side of it.
+    const rng = (() => {
+      let called = 0;
+      return () => (called++ % 2 ? 0.3 : 0);
+    })();
+    expect(tryPlaceHouse(map, town, rng)).toBe(false);
+    expect(map.building.get(map.idx(12, 12))).toBe(0);
+  });
+
+  it('旧セーブの道路と他の施設を残し、バス停の集客圏を優先して重なった施設を移す', () => {
+    const { map, transit, ind } = flatWorld();
+    // A mill used to overlap a road through the first row of its footprint.
+    for (let x = 22; x < 31; x++) connect(map, x, 22, 1, false);
+    const stop = transit.addStop(24, 22)!;
+    stop.inds = [1];
+    const road = map.road.get(stop.idx);
+    const mill = { ...newIndustry(1, 'mill', 24, 22), stock: 37 };
+    const mine = newIndustry(2, 'mine', 24, 23);
+    ind.restore({ v: 1, list: [mill, mine], towns: [], regions: [0], month: 0 });
+
+    expect(map.road.get(stop.idx)).toBe(road);
+    expect(map.industryTiles.has(stop.idx)).toBe(false);
+    expect(ind.get(mine.id)).toMatchObject({ x: mine.x, y: mine.y });
+    expect(ind.get(mill.id)).toMatchObject({ stock: 37 });
+    expect(ind.get(mill.id)).not.toMatchObject({ x: mill.x, y: mill.y });
+    expect(map.industryTiles.size).toBe(20);
+    expect(stop.inds).toContain(mill.id);
+
+    const saved = ind.save();
+    ind.restore(saved);
+    expect(ind.save()).toEqual(saved);
+  });
+
+  it('近くに空き地がない場合は既存の建物を残し、施設の操業を続ける', () => {
+    const { map, ind } = flatWorld();
+    for (let y = 0; y < map.size; y++) for (let x = 0; x < map.size; x++) map.building.set(map.idx(x, y), 1);
+    const mine = newIndustry(1, 'mine', 30, 30);
+    ind.restore({ v: 1, list: [mine], towns: [], regions: [0], month: 0 });
+
+    expect(map.industryTiles.size).toBe(0);
+    expect(map.building.get(map.idx(mine.x, mine.y))).toBe(1);
+    ind.step();
+    expect(ind.get(mine.id)!.mProd).toBeGreaterThan(0);
+    expect(ind.view(ind.get(mine.id)!)).toMatchObject({ x: mine.x, y: mine.y, unreserved: true });
   });
 });
 

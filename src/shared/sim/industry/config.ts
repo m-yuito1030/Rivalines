@@ -70,7 +70,8 @@ export const FACTORY_TOWN_MAX = 70;
 /** Industries keep at least this far apart */
 export const IND_SPACING = 24;
 /** Footprint drawn on the map and used for catchment (tiles, square) */
-export const IND_SIZE = 3;
+export const IND_SIZE: Record<IndustryKind, number> = { mine: 2, mill: 4, factory: 3 };
+export const MAX_IND_SIZE = Math.max(...Object.values(IND_SIZE));
 
 /** Month-to-month output variation around the base amount for a mine */
 export const MINE_OUTPUT_VARIATION = 0.1;

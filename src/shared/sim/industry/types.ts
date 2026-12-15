@@ -1,6 +1,6 @@
 import type { CargoKey, IndustryKind } from './config';
 
-/** One industry. Its position is the top-left tile of an IND_SIZE x IND_SIZE square */
+/** One industry. Its position is the top-left tile of a square whose size depends on the industry kind */
 export interface Industry {
   /** Stable id: decided by the region and the order of placement, so it does not depend on which regions were discovered first */
   id: number;
@@ -70,4 +70,6 @@ export interface IndustryView {
   share: number;
   /** A processor is standing still for lack of input. */
   idle: boolean;
+  /** A legacy site kept in place because no nearby footprint was free. */
+  unreserved?: true;
 }

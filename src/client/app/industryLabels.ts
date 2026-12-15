@@ -37,15 +37,16 @@ export class IndustryLabels {
     const seen = new Set<number>();
     if (camera.zoom >= INDUSTRY_MIN_ZOOM) {
       for (const i of this.list()) {
-        const lvl = this.map.levelAt(i.x + 1, i.y + 1);
+        const size = IND_SIZE[i.kind];
+        const lvl = this.map.levelAt(i.x + Math.floor(size / 2), i.y + Math.floor(size / 2));
         const pt = (tx: number, ty: number) => {
           const wp = Camera.tileToWorld(tx, ty);
           return { x: (wp.x - camera.x) * camera.zoom + w / 2, y: (wp.y - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 };
         };
-        const c = pt(i.x + IND_SIZE / 2, i.y + IND_SIZE / 2);
+        const c = pt(i.x + size / 2, i.y + size / 2);
         if (c.x < -200 || c.x > w + 200 || c.y < -80 || c.y > h + 80) continue;
-        const corners = [pt(i.x, i.y), pt(i.x + IND_SIZE, i.y), pt(i.x + IND_SIZE, i.y + IND_SIZE), pt(i.x, i.y + IND_SIZE)];
-        this.g.poly(corners.flatMap((p) => [p.x, p.y])).fill({ color: COLOR[i.kind], alpha: 0.35 });
+        const corners = [pt(i.x, i.y), pt(i.x + size, i.y), pt(i.x + size, i.y + size), pt(i.x, i.y + size)];
+        this.g.poly(corners.flatMap((p) => [p.x, p.y])).fill({ color: COLOR[i.kind], alpha: i.unreserved ? 0.12 : 0.35 });
         this.g.poly(corners.flatMap((p) => [p.x, p.y])).stroke({ color: COLOR[i.kind], width: 2, alpha: 0.9 });
         const label = this.labelFor(i.id);
         const text = `${tr(INDUSTRY_SPECS[i.kind].name)}\n${industryStatus(i)}`;

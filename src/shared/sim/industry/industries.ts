@@ -1,9 +1,10 @@
 import type { GameMap } from '../../world/gameMap';
 import type { Route, Stop, Transit, Vehicle } from '../network/transit';
+import { CATCH } from '../network/types';
 import { cargoFare, fareDemand, fareMulOf } from '../network/fares';
-import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, type IndustryKind, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, INDUSTRY_SPECS } from './config';
+import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, type IndustryKind, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, MAX_IND_SIZE, INDUSTRY_SPECS } from './config';
 import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
-import { placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
+import { industrySiteFree, nearbyIndustrySite, placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustryView, TownDemand } from './types';
 
 export * from './config';
@@ -29,6 +30,7 @@ export * from './types';
 export class Industries {
   readonly list: Industry[] = [];
   private byId = new Map<number, Industry>();
+  private unreserved = new Set<number>();
   private byRegion = new Map<number, Industry[]>();
   readonly towns = new Map<number, TownDemand>();
   readonly regions = new Set<number>();
@@ -53,6 +55,9 @@ export class Industries {
   /** Put an industry in (placement, loading, and tests) */
   place(ind: Industry): void {
     if (this.byId.has(ind.id)) return;
+    const size = IND_SIZE[ind.kind];
+    if (industrySiteFree(this.map, ind.x, ind.y, size)) this.map.reserveIndustrySite(ind.x, ind.y, size);
+    else this.unreserved.add(ind.id);
     this.list.push(ind);
     this.byId.set(ind.id, ind);
     const key = regionKey(this.map.size, Math.floor(ind.x / IND_REGION), Math.floor(ind.y / IND_REGION));
@@ -82,14 +87,15 @@ export class Industries {
     const out: Industry[] = [];
     const n = regionsPerSide(this.map.size);
     // An industry belongs to the region of its top-left tile, so look one region further up and left
-    const rx0 = Math.max(0, Math.floor((x0 - IND_SIZE) / IND_REGION));
-    const ry0 = Math.max(0, Math.floor((y0 - IND_SIZE) / IND_REGION));
+    const rx0 = Math.max(0, Math.floor((x0 - MAX_IND_SIZE + 1) / IND_REGION));
+    const ry0 = Math.max(0, Math.floor((y0 - MAX_IND_SIZE + 1) / IND_REGION));
     const rx1 = Math.min(n - 1, Math.floor(x1 / IND_REGION));
     const ry1 = Math.min(n - 1, Math.floor(y1 / IND_REGION));
     for (let ry = ry0; ry <= ry1; ry++)
       for (let rx = rx0; rx <= rx1; rx++)
         for (const ind of this.byRegion.get(ry * n + rx) ?? []) {
-          if (ind.x + IND_SIZE - 1 >= x0 && ind.x <= x1 && ind.y + IND_SIZE - 1 >= y0 && ind.y <= y1) out.push(ind);
+          const end = IND_SIZE[ind.kind] - 1;
+          if (ind.x + end >= x0 && ind.x <= x1 && ind.y + end >= y0 && ind.y <= y1) out.push(ind);
         }
     return out;
   }
@@ -264,10 +270,35 @@ export class Industries {
     this.list.length = 0;
     this.byId.clear();
     this.byRegion.clear();
+    this.map.industryTiles.clear();
+    this.unreserved.clear();
+    const overlapping: Industry[] = [];
+    // Reserve the valid saved sites first, so a relocated industry cannot displace one.
     for (const { sites: _sites, gen: _gen, life: _life, ...ind } of d.list ?? []) {
-      // The saved location stays active, including mines that had already moved in an older save.
+      if (industrySiteFree(this.map, ind.x, ind.y, IND_SIZE[ind.kind])) this.place(ind);
+      else overlapping.push(ind);
+    }
+    const stopsByIndustry = new Map<number, Stop[]>();
+    if (overlapping.length) {
+      for (const stop of this.t.stops.values()) {
+        if (stop.kind !== 'road') continue;
+        for (const id of stop.inds ?? []) {
+          let stops = stopsByIndustry.get(id);
+          if (!stops) stopsByIndustry.set(id, (stops = []));
+          stops.push(stop);
+        }
+      }
+    }
+    for (const ind of overlapping) {
+      const stops = stopsByIndustry.get(ind.id) ?? [];
+      const edge = IND_SIZE[ind.kind] - 1;
+      const radius = CATCH.road;
+      const site = nearbyIndustrySite(this.map, ind, (x, y) => stops.every((s) => x <= s.x + radius && y <= s.y + radius && x + edge >= s.x - radius && y + edge >= s.y - radius));
+      if (site) [ind.x, ind.y] = site;
+      // Keep it operating at the old location if every nearby footprint is occupied.
       this.place(ind);
     }
+    for (const s of this.t.stops.values()) if (!s.waypoint) this.t.flow.refreshIndustryCatchment(s);
     this.towns.clear();
     for (const t of d.towns ?? []) this.towns.set(t.id, { ...t });
     this.regions.clear();
@@ -288,6 +319,7 @@ export class Industries {
       prod: i.lastProd,
       share: Math.round(i.lastShare * 100),
       idle: !!i.idle,
+      ...(this.unreserved.has(i.id) ? { unreserved: true } : {}),
     };
   }
 }

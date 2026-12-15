@@ -19,7 +19,7 @@ export function canPlaceAirport(map: GameMap, x: number, y: number, size: Airpor
 export function airportTileOk(map: GameMap, x: number, y: number, lv: number): boolean {
   if (!map.inBounds(x, y) || lv === 0 || map.levelAt(x, y) !== lv) return false;
   const k = map.idx(x, y);
-  return !(map.road.get(k) || map.rail.get(k) || map.building.get(k) || map.air.get(k) || map.span.get(k));
+  return !(map.road.get(k) || map.rail.get(k) || map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k));
 }
 
 /** Place it. Returns the coordinates of the terminal tile (the stop), or null if it cannot be placed */
