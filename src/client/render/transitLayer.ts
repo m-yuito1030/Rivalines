@@ -616,28 +616,32 @@ export class TransitLayer {
     }
   }
 
-  /**
-   * A colour-light signal facing the approaching train (travel direction (fx, fy)): a foot, a post, a two-lamp head with visors, and a glow on the lit lamp.
-   * Red = the block ahead is in use, green = clear.
-   */
+  /** A two-aspect railway signal with a rounded backboard and hooded lenses. */
   private drawSignal(cu: number, cv: number, lvl: number, fx: number, fy: number, red: boolean): void {
-    const face = (d: number) => [cu - fx * d, cv - fy * d] as const; // a point d in front of the post, toward the train (d < 0: the back side)
-    this.box(cu, cv, lvl, fx, fy, 0.1, 0.1, 3, 0x5a5f69); // concrete foot
-    this.box(cu, cv, lvl, fx, fy, 0.035, 0.035, 18, 0x8b919b, 3); // post
-    this.box(cu, cv, lvl, fx, fy, 0.075, 0.11, 13, 0x1b1e23, 17); // lamp head
-    const lamps = [
-      { z: 19, on: !red, lit: 0x35e07a, dim: 0x123a22 }, // green (lower)
-      { z: 25, on: red, lit: 0xff3b30, dim: 0x4a1612 }, // red (upper)
-    ];
-    // The head shows the same aspect on both faces, so the state can be read from whichever side the camera sees
-    for (const side of [1, -1]) {
-      for (const l of lamps) {
-        const [lu, lv] = face(0.043 * side);
-        if (l.on) this.box(lu, lv, lvl, fx, fy, 0.01, 0.1, 6.5, l.lit, l.z - 1.2, 0.3); // glow
-        this.box(lu, lv, lvl, fx, fy, 0.014, 0.065, 4, l.on ? l.lit : l.dim, l.z); // lens
-        const [vu, vv] = face(0.056 * side);
-        this.box(vu, vv, lvl, fx, fy, 0.03, 0.082, 1.2, 0x0e1013, l.z + 4); // visor
-      }
+    this.box(cu, cv, lvl, fx, fy, 0.13, 0.13, 2, 0x85837b);
+    this.box(cu, cv, lvl, fx, fy, 0.055, 0.055, 17, 0xaab1b4, 2);
+    this.box(cu, cv, lvl, fx, fy, 0.085, 0.085, 2, 0x555e64, 6);
+
+    const x = this.wx(cu, cv);
+    const top = this.wy(cu, cv, lvl, 32);
+    // Foreshorten the backboard for side views while keeping the aspect legible at every rail angle.
+    const width = 7 + 3 * Math.abs(fx + fy) * Math.SQRT1_2;
+    const side = Math.sign((fx + fy) * (fx - fy) || fx - fy);
+    const left = x - width / 2;
+    const g = this.gfx;
+    g.roundRect(left + side * 1.8, top - 1, width, 18, 3).fill(0x424a50);
+    g.roundRect(left, top, width, 18, 3).fill(0x14191d).stroke({ width: 0.7, color: 0x697278 });
+
+    const lensRadius = width * 0.23;
+    for (const stop of [true, false]) {
+      const y = top + (stop ? 5.3 : 12.7);
+      const lit = red === stop;
+      const color = stop ? 0xff5550 : 0x54f6a3;
+      // The hood projects above the lens and leaves the lower rim exposed.
+      g.ellipse(x, y - 0.85, lensRadius + 0.9, 3.25).fill(0x4b555b);
+      g.ellipse(x, y + 0.2, lensRadius + 0.55, 2.6).fill(0x0c1114);
+      g.ellipse(x, y + 0.3, lensRadius, 1.95).fill(lit ? color : 0x30393d);
+      if (lit) g.ellipse(x, y - 0.2, lensRadius * 0.46, 0.65).fill(stop ? 0xffc1a7 : 0xc0ffda);
     }
   }
 
