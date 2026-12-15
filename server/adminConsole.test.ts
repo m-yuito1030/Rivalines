@@ -9,7 +9,10 @@ afterEach(() => {
 });
 async function start(key = 'secret-key') {
   const calls: (string | undefined)[][] = [];
-  const s = createAdminConsole(key, async (...a) => (calls.push(a), { ok: true, msg: 'done' }));
+  const s = createAdminConsole(key, async (...a) => {
+    calls.push(a);
+    return a[0] === 'overview' ? { ok: true, msg: 'done', data: { online: 2 } } : { ok: true, msg: 'done' };
+  });
   servers.push(s);
   await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
@@ -25,6 +28,22 @@ describe('管理画面', () => {
     expect(calls).toEqual([]);
     expect((await post('secret-key')).status).toBe(200);
     expect(calls).toEqual([['kick', '#1', '', '127.0.0.1']]);
+  });
+
+  it('認証済みの概要だけに、管理用のプロセス計測値を添える', async () => {
+    const { base, post } = await start();
+    const req = { action: 'overview' };
+    const unauthorized = await post('wrong', req);
+    expect(unauthorized.status).toBe(403);
+    expect(await unauthorized.json()).not.toHaveProperty('data');
+    const overview = await (await post('secret-key', req)).json();
+    expect(overview.data.online).toBe(2);
+    expect(overview.data.process.memoryRssBytes).toBeGreaterThan(0);
+    expect(overview.data.process.uptimeSeconds).toBeGreaterThanOrEqual(0);
+    expect(overview.data.process).toHaveProperty('cpuPercent');
+    expect(overview.data.process).toHaveProperty('cpuWindowSeconds');
+    expect(await (await post('secret-key', { action: 'usage' })).json()).not.toHaveProperty('data');
+    expect((await fetch(base + '/api/status')).status).toBe(404);
   });
 
   it('鍵が空なら、何を送っても操作しない', async () => {
