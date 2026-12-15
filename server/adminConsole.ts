@@ -59,6 +59,27 @@ const sameKey = (a: string, b: string): boolean => {
 };
 
 export function createAdminConsole(key: string, run: AdminRun, denied: (ip: string) => void = () => {}): Server {
+  // A baseline scoped to the private console. No sampler, polling, or game-loop hook.
+  let cpuBaseline = { at: process.hrtime.bigint(), usage: process.cpuUsage() };
+  let lastCpuPercent: number | null = null;
+  let lastCpuWindowSeconds: number | null = null;
+  function diagnostics() {
+    const now = process.hrtime.bigint();
+    const usage = process.cpuUsage();
+    const elapsedMicros = Number(now - cpuBaseline.at) / 1000;
+    if (elapsedMicros >= 1_000_000) {
+      const cpuMicros = usage.user - cpuBaseline.usage.user + usage.system - cpuBaseline.usage.system;
+      lastCpuPercent = Math.round((cpuMicros / elapsedMicros) * 1000) / 10;
+      lastCpuWindowSeconds = Math.round(elapsedMicros / 1_000_000);
+      cpuBaseline = { at: now, usage };
+    }
+    return {
+      cpuPercent: lastCpuPercent,
+      cpuWindowSeconds: lastCpuWindowSeconds,
+      memoryRssBytes: process.memoryUsage.rss(),
+      uptimeSeconds: Math.floor(process.uptime()),
+    };
+  }
   const failures = new Map<string, number[]>();
   const recent = (ip: string) => (failures.get(ip) ?? []).filter((t) => Date.now() - t < 60000);
   return createServer(async (req, res) => {
@@ -78,7 +99,12 @@ export function createAdminConsole(key: string, run: AdminRun, denied: (ip: stri
         return json(res, 403, { ok: false, msg: '鍵が違います' });
       }
       const b = await readJson(req);
-      return json(res, 200, await run(String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? ''), ip));
+      const action = String(b.action ?? '');
+      const result = await run(action, String(b.who ?? ''), String(b.text ?? ''), ip);
+      if (action === 'overview' && result.ok && result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
+        return json(res, 200, { ...result, data: { ...result.data, process: diagnostics() } });
+      }
+      return json(res, 200, result);
     } catch {
       if (!res.destroyed) json(res, 400, { ok: false, msg: '不正なリクエスト' });
     }
