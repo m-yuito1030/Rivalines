@@ -27,3 +27,20 @@ th, td { border-bottom: 1px solid #28435f; padding: 4px 8px; text-align: right; 
 th:first-child, td:first-child { text-align: left; }
 th { color: #9fb3c8; font-weight: normal; }
 .scroll { overflow-x: auto; }
+
+select { font: inherit; color: inherit; background: #08131f; border: 1px solid #3a5a80; border-radius: 6px; padding: 8px 12px; max-width: 100%; }
+.period { display: inline-block; margin-bottom: 12px; }
+.panel { padding: 16px; }
+.panel h2 { margin: 0 0 8px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: 8px; margin: 12px 0; }
+.metric { margin: 0; background: #101f33; }
+.metric dd { font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: #9fb3c8; padding: 4px 0 10px; }
+
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr)); gap: 10px; }
+.bars { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.bars li { display: grid; grid-template-columns: minmax(4.5rem, 1fr) minmax(4rem, 2fr) minmax(2rem, auto); gap: 8px; align-items: center; font-size: 13px; }
+.bars strong { text-align: right; font-variant-numeric: tabular-nums; }
+.bars meter { width: 100%; height: 14px; }
+.bars meter::-webkit-meter-optimum-value { background: #73b9ff; }
+.hours summary { cursor: pointer; font-weight: 600; }
