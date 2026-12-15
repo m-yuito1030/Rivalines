@@ -129,6 +129,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
   const i = map.idx(p.x, p.y);
   const v = map.subway.get(i);
   if (!hasSub(v)) return void io.msg('地下鉄の線路の上をクリックしてください');
+  if (map.industryTiles.has(i)) return void io.msg('建物・道路・線路などがあります');
   if (map.rail.get(i)) return void io.msg('地上の線路の真下は、出入口にできません');
   if (subDepth(v) !== 1) return void io.msg('出入口にできるのは、いちばん浅い(深さ1)線路のはしだけです');
   const conn = subConn(v);

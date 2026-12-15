@@ -27,9 +27,17 @@ export function routeCreate(cmd: Extract<Cmd, { t: 'routeCreate' }>, ctx: Comman
   if (new Set(cmd.stops).size < 2) return fail(tr('路線には異なる停留所を2つ以上選んでください'));
   const foreign = cmd.stops.map((id) => t.stops.get(id)).find((s) => s && !t.mayUse(s, who));
   if (foreign) return fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません', { name: foreign.name }));
-  const r = t.addRoute(cmd.stops);
+  if (cmd.freight && !ctx.sim.industry) return fail(tr('このワールドでは貨物を運べません'));
+  if (cmd.freight && cmd.stops.some((id) => t.stops.get(id)?.kind !== 'road')) return fail(tr('貨物の路線は、いまはバス停だけで作れます'));
+  const r = t.addRoute(cmd.stops, !!cmd.freight);
   return r
-    ? { ok: true, id: r.id, msg: tr('路線「{name}」を作りました。路線パネルの「＋車両」で車両を買うと走り出します', { name: r.name }) }
+    ? {
+        ok: true,
+        id: r.id,
+        msg: r.freight
+          ? tr('貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します', { name: r.name })
+          : tr('路線「{name}」を作りました。路線パネルの「＋車両」で車両を買うと走り出します', { name: r.name }),
+      }
     : fail(tr('路線を作れません(同じ種別の停留所を2つ以上選んでください)'));
 }
 
@@ -147,6 +155,7 @@ export function routeSet(cmd: Extract<Cmd, { t: 'routeSet' }>, ctx: CommandConte
   if (p.modelId !== undefined) {
     const m = modelOf(p.modelId);
     if (m.mode !== r.mode) return fail(tr('種別が違います'));
+    if (!!m.freight !== !!r.freight) return fail(tr(r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます'));
     r.modelId = m.id;
     r.cars = m.defaultCars;
   }

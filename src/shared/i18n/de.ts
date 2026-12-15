@@ -8,9 +8,10 @@ import { DE_UI } from './de/ui';
 import { DE_CENTER } from './de/center';
 import { DE_SOCIAL } from './de/social';
 import { DE_GOVERNMENT } from './de/government';
+import { DE_INDUSTRY } from './de/industry';
 
 /** Deutsch. Fehlende Texte (z. B. die Namen der Anlagen-Designs) werden aus dem Englischen ergänzt, danach aus dem Japanischen */
-export const DE: Catalog = { ...DE_UI, ...DE_RULES, ...DE_CLIENT, ...DE_SERVER, ...DE_PANELS, ...DE_SOCIAL, ...DE_GOVERNMENT, ...DE_CENTER };
+export const DE: Catalog = { ...DE_UI, ...DE_RULES, ...DE_CLIENT, ...DE_SERVER, ...DE_PANELS, ...DE_SOCIAL, ...DE_GOVERNMENT, ...DE_INDUSTRY, ...DE_CENTER };
 
 export class De extends En {
   override readonly code: LangCode = 'de';

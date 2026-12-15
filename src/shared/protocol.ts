@@ -70,7 +70,8 @@ export type Cmd =
     }
   /** under: for a rail stop, whether the player is looking at the subway (a tile can have a station on each) */
   | { t: 'ensureStop'; x: number; y: number; kind: Mode; under?: boolean }
-  | { t: 'routeCreate'; stops: number[] }
+  /** freight: a freight route (only in worlds with industry) */
+  | { t: 'routeCreate'; stops: number[]; freight?: boolean }
   | { t: 'tx'; m: TxMethod; a: number[] }
   | { t: 'routeSet'; routeId: number; patch: { name?: string; modelId?: string; cars?: number; period?: number; fareMul?: number } }
   | { t: 'orderSet'; routeId: number; index: number; patch: Record<string, unknown> }
@@ -247,7 +248,8 @@ export type ServerMsg =
   | { type: 'chatlog'; list: ChatMsg[] }
   /** A new announcement has been posted (the client fetches /api/announcements) */
   | { type: 'notice' }
-  | { type: 'init'; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string }
+  /** industry: the world has industry turned on (freight routes, cargo, industries on the map) */
+  | { type: 'init'; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string; industry?: boolean }
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | { type: 'frame'; tick: number; veh: VehMsg[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }
@@ -272,6 +274,9 @@ export type ServerMsg =
       gov?: GovInfo;
       /** The latest news about the towns (district plans, rebuilding, population marks) */
       news?: import('./world/districts').TownNews[];
+      /** Industry (only in worlds with it): industries around the view, and cargo waiting at stops [stop id, ore, steel, goods] */
+      ind?: import('./sim/industry/types').IndustryView[];
+      cargoWait?: [number, number, number, number][];
     }
   | { type: 'towns'; towns: unknown[] }
   | { type: 'fac'; facilities: unknown[] }
