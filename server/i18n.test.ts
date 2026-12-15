@@ -1,7 +1,6 @@
 import { ZHTW } from '../src/shared/i18n/zh-TW';
 import { KO } from '../src/shared/i18n/ko';
 import { TH } from '../src/shared/i18n/th';
-import { validName } from '../src/shared/accountName';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -177,10 +176,6 @@ describe('繁体字中国語・韓国語・タイ語', () => {
     expect(detectLang(null, ['zh-CN', 'ko-KR'])).toBe('ko');
     expect(detectLang(null, ['th_TH'])).toBe('th');
     expect(detectLang('ja', ['zh-TW'])).toBe('ja');
-  });
-  it('タイ文字の母音と声調記号は子音に続く場合だけ使える', () => {
-    for (const name of ['臺北交通', '한강철도', 'รถไฟฟ้า', 'น้ำ', 'ชื่อ']) expect(validName(name)).toBe(true);
-    for (const name of ['่่', '่ก', 'a่', 'ก'.repeat(17), 'a b']) expect(validName(name)).toBe(false);
   });
   it('各言語の日付にゲーム内の西暦と曜日を表示する', () => {
     expect(LOCALES['zh-TW'].date(2026, 4, 1, 3)).toBe('2026年4月1日（三）');
