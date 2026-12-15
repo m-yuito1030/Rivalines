@@ -8,7 +8,7 @@ export const heightOfLevel = (lvl: number): number => (lvl <= 0 ? SEA_LEVEL - 6 
 export function canTerraform(map: GameMap, x: number, y: number): boolean {
   if (!map.inBounds(x, y)) return false;
   const i = map.idx(x, y);
-  return !(map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.building.get(i));
+  return !(map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.surfaceBuildingAt(i));
 }
 
 /** Set a tile to the given level. True if it changed */

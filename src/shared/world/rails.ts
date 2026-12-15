@@ -25,7 +25,7 @@ export function canConnectRail(map: GameMap, x: number, y: number, d: number, sl
   if (map.span.get(a) || map.span.get(b)) return false;
   // No surface rail on the subway side of a portal (see isPortalSubway)
   if (isPortalSubway(map, a) || isPortalSubway(map, b)) return false;
-  if (map.building.get(a) || map.building.get(b) || map.air.get(a) || map.air.get(b)) return false;
+  if (map.surfaceBuildingAt(a) || map.surfaceBuildingAt(b) || map.air.get(a) || map.air.get(b)) return false;
   if (isDiag(d)) {
     // Cannot cross a diagonal track that connects the two tiles sharing a corner
     if (!map.inBounds(x + DX8[d], y) || !map.inBounds(x, y + DY8[d])) return false;

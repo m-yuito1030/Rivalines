@@ -9,8 +9,9 @@ import { KO_PANELS } from './ko/panels';
 import { KO_CENTER } from './ko/center';
 import { KO_SOCIAL } from './ko/social';
 import { KO_GOVERNMENT } from './ko/government';
+import { KO_INDUSTRY } from './ko/industry';
 
-export const KO: Catalog = { ...KO_UI, ...KO_CLIENT, ...KO_RULES, ...KO_SERVER, ...KO_PANELS, ...KO_CENTER, ...KO_SOCIAL, ...KO_GOVERNMENT };
+export const KO: Catalog = { ...KO_UI, ...KO_CLIENT, ...KO_RULES, ...KO_SERVER, ...KO_PANELS, ...KO_CENTER, ...KO_SOCIAL, ...KO_GOVERNMENT, ...KO_INDUSTRY };
 
 export class Ko extends En {
   override readonly code: LangCode = 'ko';

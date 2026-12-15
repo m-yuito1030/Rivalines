@@ -144,7 +144,7 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
     if (!map.inBounds(x, y)) return fail('マップの範囲外です');
     if (map.levelAt(x, y) !== lv || lv === 0) return fail('全タイルを同じ高さの陸地にしてください');
     const i = map.idx(x, y);
-    if (map.building.get(i) || map.road.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・空港・橋があります');
+    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・空港・橋があります');
     if (isPortalSubway(map, i)) return fail('出入口の真上には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const r = map.rail.get(i);

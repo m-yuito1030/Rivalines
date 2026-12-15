@@ -4,7 +4,7 @@ import { SignalSystem } from './signalSystem';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
-import { type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
+import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
 import { CONN, DX8, DY8 } from '../../world/directions';
 import type { GameMap } from '../../world/gameMap';
 import { AirTraffic } from './airTraffic';
@@ -112,6 +112,10 @@ export class Transit {
   speedMul?: (owner: number | undefined) => number;
   /** n people arrived and got off at `stop` (for counting facility visitors) */
   onVisit?: (stop: Stop, n: number, tick: number) => void;
+  /** Industry (set only when it is on): industries within a rectangle, cargo loading at a stop, and cargo delivery at a stop */
+  industriesNear?: (x0: number, y0: number, x1: number, y1: number) => number[];
+  cargoLoad?: (v: Vehicle, route: Route, stop: Stop) => void;
+  cargoUnload?: (v: Vehicle, route: Route, stop: Stop) => void;
   router = new Router(
     () => this.realRoutes(),
     (id) => (this.stops.get(id)?.pop ?? 0) + (this.stops.get(id)?.fpop ?? 0) + 1,
@@ -164,9 +168,10 @@ export class Transit {
     return this.map.node(s.idx, !!s.under);
   }
 
-  /** Routes without waypoints (for the passenger route table) */
+  /** Routes without waypoints (for the passenger route table). Freight routes are left out: passengers never use them */
   *realRoutes(): Generator<Route> {
     for (const r of this.routes.values()) {
+      if (r.freight) continue;
       yield r.orders.some((o) => o.pass || this.stops.get(o.stopId)?.waypoint) ? { ...r, orders: r.orders.filter((o) => !o.pass && !this.stops.get(o.stopId)?.waypoint) } : r;
     }
   }
@@ -452,7 +457,7 @@ export class Transit {
     return !s.owner || !who || s.owner === who || !!s.allow?.includes(who) || !!this.grants.get(s.owner)?.has(who);
   }
 
-  addRoute(stopIds: number[]): Route | null {
+  addRoute(stopIds: number[], freight = false): Route | null {
     if (stopIds.length < 2) return null;
     if (
       this.actor &&
@@ -465,20 +470,22 @@ export class Transit {
     const first = this.stops.get(stopIds[0]);
     if (!first || stopIds.some((id) => this.stops.get(id)?.kind !== first.kind)) return null;
     if (stopIds.filter((id) => !this.stops.get(id)?.waypoint).length < 2) return null;
+    if (freight && first.kind !== 'road') return null; // phase 1: freight goes by bus only
     const id = this.nextId++;
     const mode = first.kind;
     const route: Route = {
       id,
-      name: `${mode === 'road' ? 'バス' : mode === 'rail' ? '鉄道' : '航空'}${this.routes.size + 1}`,
+      name: `${freight ? '貨物' : mode === 'road' ? 'バス' : mode === 'rail' ? '鉄道' : '航空'}${this.routes.size + 1}`,
       color: ROUTE_COLORS[this.routes.size % ROUTE_COLORS.length],
       mode,
-      modelId: defaultModel(mode),
+      modelId: freight ? FREIGHT_MODELS[0].id : defaultModel(mode),
       period: DAY_TICKS,
       late: 0,
       carried: 0,
       orders: stopIds.map((stopId) => ({ stopId, kind: 'dwell', dwell: DEFAULT_DWELL[mode], maxWait: 300, departTod: 0 })),
       owner: this.actor || undefined,
     };
+    if (freight) route.freight = true;
     this.routes.set(id, route);
     this.version++;
     return route;
@@ -664,6 +671,7 @@ export class Transit {
     if (!d || !r) return { reason: '車両基地または路線がありません' };
     const model = modelOf(modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
+    if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (d.kind === 'air') {
       const why = this.aircraftFits(
         model,
@@ -788,6 +796,7 @@ export class Transit {
     if (!yard) return { reason: 'この車両基地には留置線がありません' };
     const model = modelOf(sv.modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
+    if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };

@@ -50,7 +50,7 @@ function townName(rng: () => number, used: Set<string>): string {
 function isFree(map: GameMap, x: number, y: number): boolean {
   if (!map.inBounds(x, y)) return false;
   const i = map.idx(x, y);
-  return map.levelAt(x, y) > 0 && map.road.get(i) === 0 && map.building.get(i) === 0 && map.rail.get(i) === 0 && map.air.get(i) === 0;
+  return map.levelAt(x, y) > 0 && map.road.get(i) === 0 && !map.surfaceBuildingAt(i) && map.rail.get(i) === 0 && map.air.get(i) === 0;
 }
 
 /** Baseline (ticks) for a town to grow by one building. The larger, the slower it grows */

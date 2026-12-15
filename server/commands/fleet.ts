@@ -41,6 +41,7 @@ export function buyVehicle(cmd: Extract<Cmd, { t: 'buyVehicle' }>, ctx: CommandC
   if (!depot) return fail(tr('車両基地がありません。先に車両基地を置いてください'));
   if (depot.owner && depot.owner !== who) return fail(tr('他社の車両基地は使えません'));
   const m = modelOf(cmd.modelId);
+  if (m.freight && !ctx.sim.industry) return fail(tr('このワールドでは貨物を運べません'));
   const cars = m.mode === 'rail' ? clampCars(m, cmd.cars) : 1;
   const price = vehiclePrice(m, cars);
   if (!co.afford(price)) return fail(tr('資金が足りません(車両 {price} / 現金 {co})。経営画面(F)で融資を受けられます', { price: yen(price), co: yen(co.cash) }));
@@ -58,6 +59,7 @@ export function buyStock(cmd: Extract<Cmd, { t: 'buyStock' }>, ctx: CommandConte
   if (!depot) return fail(tr('車両基地がありません'));
   if (depot.owner && depot.owner !== who) return fail(tr('他社の車両基地は使えません'));
   const m = modelOf(cmd.modelId);
+  if (m.freight && !ctx.sim.industry) return fail(tr('このワールドでは貨物を運べません'));
   const cars = m.mode === 'rail' ? clampCars(m, cmd.cars) : 1;
   const price = vehiclePrice(m, cars);
   if (!co.afford(price)) return fail(tr('資金が足りません(車両 {price} / 現金 {co})。経営画面(F)で融資を受けられます', { price: yen(price), co: yen(co.cash) }));

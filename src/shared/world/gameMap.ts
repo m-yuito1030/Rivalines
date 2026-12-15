@@ -101,6 +101,19 @@ export class GameMap {
   readonly construction: TileLayer;
   /** Server: tiles under construction (index) -> the tick they finish */
   readonly sites = new Map<number, number>();
+  /** Surface tiles reserved by industry. Rebuilt from industry state on load and from the visible industries on the client. */
+  readonly industryTiles = new Set<number>();
+
+  /** A building or industrial site blocks use of this tile at the surface. */
+  surfaceBuildingAt(i: number): boolean {
+    return this.building.get(i) !== 0 || this.industryTiles.has(i);
+  }
+
+  reserveIndustrySite(x0: number, y0: number, size: number): void {
+    for (let y = y0; y < y0 + size; y++) {
+      for (let x = x0; x < x0 + size; x++) this.industryTiles.add(this.idx(x, y));
+    }
+  }
   /** ID of the town a building belongs to (0 = none) */
   readonly owner: TileLayer<Uint16Array>;
   /** Multiplayer: the company (account ID) that laid the road or rail. 0 = none / unowned */
