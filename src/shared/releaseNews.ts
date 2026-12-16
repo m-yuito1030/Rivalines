@@ -13,7 +13,7 @@ export const releases: ReleaseNote[] = [
   {
     id: 1,
     version: '1.5.0',
-    icon: '🌏',
+    icon: '🌐',
     text: {
       ja: '繁体字中国語、韓国語、タイ語を追加しました。言語は設定から切り替えられます。',
       en: 'Traditional Chinese, Korean and Thai are now available in Settings.',
@@ -29,7 +29,7 @@ export const releases: ReleaseNote[] = [
   {
     id: 2,
     version: '1.6.0',
-    icon: '🕑',
+    icon: '📅',
     text: {
       ja: '公開サーバーの定期メンテナンスは毎日午前2時（日本時間）から約30分間になりました。',
       en: 'Scheduled maintenance on the public server now starts daily at 02:00 Japan time and lasts about 30 minutes.',

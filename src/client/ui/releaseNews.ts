@@ -40,7 +40,7 @@ export function initReleaseNews() {
   document.body.appendChild(dialog);
   const render = () => {
     const [title, history, preview, unread] = labels[lang()];
-    opener.textContent = '🗞️ ' + title;
+    opener.textContent = '📣 ' + title;
     opener.hidden = false;
     opener.classList.toggle('unread', state.seen < state.latest);
     const rows = notes.map(
@@ -48,7 +48,7 @@ export function initReleaseNews() {
         `<article><small>${note.version ? 'v' + note.version : preview} · #${note.id} ${note.id > state.seen ? '<b>' + unread + '</b>' : ''}</small><div><span aria-hidden="true">${note.icon}</span><p>${esc(note.text[lang()])}</p></div></article>`,
     );
     const count = Math.max(1, notes.filter((n) => n.id > state.seen).length);
-    dialog.innerHTML = `<h2 id="release-heading">🗞️ ${title}</h2><section>${rows.slice(0, count).join('')}${count < rows.length ? '<details><summary>' + history + '</summary>' + rows.slice(count).join('') + '</details>' : ''}</section>
+    dialog.innerHTML = `<h2 id="release-heading">📣 ${title}</h2><section>${rows.slice(0, count).join('')}${count < rows.length ? '<details><summary>' + history + '</summary>' + rows.slice(count).join('') + '</details>' : ''}</section>
   <footer><a href="${lang() === 'ja' ? './whatsnew.html' : './whatsnew.en.html'}" target="_blank" rel="noopener">${history} ↗</a><form method="dialog"><button autofocus>${esc(tr('閉じる'))}</button></form></footer>`;
   };
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
