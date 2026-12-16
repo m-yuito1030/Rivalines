@@ -19,6 +19,7 @@ import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat } from './chat';
 import { AiPlanner } from './ai';
+import { editions } from '../src/shared/releaseNews';
 import { Announcements, shownIn, type NoticeOptions, type NoticeTarget } from './announcements';
 import { execute } from './commands/index';
 import { Replicator, type Client } from './replicate';
@@ -53,6 +54,8 @@ const sameCode = (a: string, b: string): boolean => {
  * The same name and password work in both worlds; each world keeps its own company data.
  */
 const ENV_NAME = process.env.ENV_NAME ?? 'live';
+const preview = ENV_NAME === 'next';
+const latestRelease = editions(preview)[0].id;
 const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? 'メインワールド' : 'テストワールド');
 const APP_VERSION = process.env.APP_VERSION ?? 'dev';
 /** Game version (package.json). Sent to the client on every connect so a stale open page can prompt a reload */
@@ -617,11 +620,14 @@ server.on('upgrade', (req, socket, head) => {
     if (!usage.hasFirstStop(a.id) && ownsStop(a.id)) usage.firstStop(a.id, Date.now(), true);
     if (!usage.hasFirstRoute(a.id) && ownsRoute(a.id)) usage.firstRoute(a.id, Date.now(), true);
     stamps.set(c, accounts.sessionStamp(a.id));
+    // First visit to this world: leave the screen free for the beginner guide.
+    const seen = accounts.releaseAtLogin(a.id, latestRelease, sim.players.has(a.id));
     sim.playerCompany(a.id);
     syncOnline();
     ws.send(
       JSON.stringify({
         type: 'init',
+        releases: { seen, latest: latestRelease, preview },
         you: a.name,
         id: a.id,
         world: { size: SIZE, seed: SEED },
@@ -661,6 +667,10 @@ server.on('upgrade', (req, socket, head) => {
         return;
       }
       if (!m || typeof m !== 'object') return;
+      if (m.type === 'readRelease') {
+        if (m.id === latestRelease) accounts.markReleaseSeen(c.id, latestRelease);
+        return;
+      }
       if (m.type === 'view') {
         // View updates are limited to one per 0.1 s (stops an attack that keeps the server generating map data for ever-changing wide views). Throttled ones keep only the latest
         const wait = 100 - (Date.now() - lastViewAt);
@@ -744,7 +754,7 @@ function status() {
   return {
     captcha: captcha ? { provider: 'turnstile', siteKey: captcha.siteKey } : null,
     mail: recovery.mailEnabled,
-    env: { name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION, accountsFollowed: accounts.readOnly },
+    env: { gameVersion: GAME_VERSION, latestRelease, name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION, accountsFollowed: accounts.readOnly },
     tick: sim.tick,
     date: `${d.year}/${d.month}/${d.day}`,
     world: { size: SIZE, seed: SEED },
