@@ -22,6 +22,8 @@ export class ChatPanel {
   private list: ChatMsg[] = [];
   private hidden = new Set<number>(this.loadHidden());
   private unreadCount = 0;
+  /** True while the browser is composing text through an IME (Japanese, Chinese, etc.). */
+  private composing = false;
 
   constructor(
     private readonly notify: (msg: string) => void,
@@ -33,8 +35,17 @@ export class ChatPanel {
     $('chatFoot').textContent = tr('非表示にした人の発言は出ません');
     $('chatBtn').addEventListener('click', () => this.toggle());
     $('chatClose').addEventListener('click', () => this.close());
+    this.input.addEventListener('compositionstart', () => {
+      this.composing = true;
+    });
+    this.input.addEventListener('compositionend', () => {
+      this.composing = false;
+    });
     $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      // iOS can submit a form when confirming an IME candidate. Do not send
+      // the half-composed value (and do not clear it) in that case.
+      if (this.composing) return;
       const text = this.input.value.trim();
       if (!text) return;
       this.input.value = '';
@@ -61,6 +72,9 @@ export class ChatPanel {
     // Do not take typed characters (W, A, S, D, F, I, etc.) as game key controls
     this.input.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      // Enter/Process events generated during Japanese IME composition must
+      // stay inside the input and must not trigger chat submission.
+      if ((this.composing || e.isComposing) && (e.key === 'Enter' || e.key === 'Process')) e.preventDefault();
       if (e.key === 'Escape') this.close();
     });
     window.addEventListener('keydown', (e) => {
