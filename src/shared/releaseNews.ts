@@ -1,0 +1,81 @@
+import type { LangCode } from './i18n/locale';
+
+export type Translation = Record<LangCode, string>;
+export interface ReleaseNote {
+  id: number;
+  version: string | null;
+  icon: string;
+  text: Translation;
+}
+
+// Append only. A null version is visible in the test world until release.
+export const releases: ReleaseNote[] = [
+  {
+    id: 1,
+    version: '1.5.0',
+    icon: '🌏',
+    text: {
+      ja: '繁体字中国語、韓国語、タイ語を追加しました。言語は設定から切り替えられます。',
+      en: 'Traditional Chinese, Korean and Thai are now available in Settings.',
+      de: 'In den Einstellungen stehen jetzt traditionelles Chinesisch, Koreanisch und Thai zur Auswahl.',
+      fr: 'Le chinois traditionnel, le coréen et le thaï sont disponibles dans les paramètres.',
+      es: 'Ahora puedes elegir chino tradicional, coreano y tailandés en los ajustes.',
+      pt: 'Agora você pode escolher chinês tradicional, coreano e tailandês nas configurações.',
+      'zh-TW': '現在可以在設定中選擇繁體中文、韓文及泰文。',
+      ko: '설정에서 중국어 번체, 한국어, 태국어를 선택할 수 있습니다.',
+      th: 'ตอนนี้เลือกภาษาจีนตัวเต็ม เกาหลี และไทยได้ในการตั้งค่า',
+    },
+  },
+  {
+    id: 2,
+    version: '1.6.0',
+    icon: '🕑',
+    text: {
+      ja: '公開サーバーの定期メンテナンスは毎日午前2時（日本時間）から約30分間になりました。',
+      en: 'Scheduled maintenance on the public server now starts daily at 02:00 Japan time and lasts about 30 minutes.',
+      de: 'Die Wartung des öffentlichen Servers beginnt jetzt täglich um 02:00 Uhr japanischer Zeit und dauert etwa 30 Minuten.',
+      fr: 'La maintenance du serveur public commence chaque jour à 2 h, heure du Japon, et dure environ 30 minutes.',
+      es: 'El mantenimiento del servidor público comienza cada día a las 02:00 (hora de Japón) y dura unos 30 minutos.',
+      pt: 'A manutenção do servidor público começa diariamente às 2h (horário do Japão) e dura cerca de 30 minutos.',
+      'zh-TW': '公開伺服器改為每天日本時間凌晨 2 點開始維護，約需 30 分鐘。',
+      ko: '공개 서버 정기 점검이 매일 일본 시간 오전 2시부터 약 30분간 진행됩니다.',
+      th: 'เซิร์ฟเวอร์สาธารณะปิดปรับปรุงทุกวันเวลา 02:00 น. ตามเวลาญี่ปุ่น ประมาณ 30 นาที',
+    },
+  },
+  {
+    id: 3,
+    version: null,
+    icon: '🚌',
+    text: {
+      ja: '最初のバスを買うまで、次に押すボタンが光ります。メニューの「はじめかた」からいつでも再開できます。',
+      en: 'Buttons now light up to guide you to your first bus. Reopen the getting started guide from the menu at any time.',
+      de: 'Leuchtende Schaltflächen führen zum ersten Bus. Die Anleitung lässt sich im Menü erneut öffnen.',
+      fr: 'Les boutons à utiliser pour acheter votre premier bus s’illuminent. Retrouvez le guide dans le menu.',
+      es: 'Los botones se iluminan para guiarte hasta comprar tu primer autobús. Puedes retomar la guía desde el menú.',
+      pt: 'Os botões se iluminam para ajudar você a comprar o primeiro ônibus. Retome o guia pelo menu.',
+      'zh-TW': '購買第一輛公車前，下一步要按的按鈕會發光。隨時都能從選單重新開啟教學。',
+      ko: '첫 버스를 구매할 때까지 다음에 누를 버튼이 빛납니다. 메뉴에서 언제든지 안내를 다시 열 수 있습니다.',
+      th: 'ปุ่มจะแสดงแสงนำทางจนกว่าคุณจะซื้อรถเมล์คันแรก เปิดคู่มืออีกครั้งได้ทุกเมื่อจากเมนู',
+    },
+  },
+  {
+    id: 4,
+    version: null,
+    icon: '📰',
+    text: {
+      ja: 'アップデート後に変更点をお知らせします。過去の記事もメニューの「Rivalines ニュース」で読めます。',
+      en: 'See what changed after an update. Open Rivalines News in the menu to read earlier issues.',
+      de: 'Nach Updates siehst du die Änderungen. Ältere Ausgaben findest du im Menü unter Rivalines Nachrichten.',
+      fr: 'Découvrez les changements après chaque mise à jour. Retrouvez les anciens articles dans le menu Actualités Rivalines.',
+      es: 'Tras cada actualización verás las novedades. Consulta las anteriores en Noticias de Rivalines en el menú.',
+      pt: 'Veja o que mudou após cada atualização. Leia as edições anteriores em Notícias do Rivalines no menu.',
+      'zh-TW': '更新後會顯示改動內容，也能在選單的「Rivalines 新聞」閱讀歷史消息。',
+      ko: '업데이트 후 변경 사항을 알려 드립니다. 메뉴의 Rivalines 뉴스에서 이전 소식도 읽을 수 있습니다.',
+      th: 'ดูสิ่งที่เปลี่ยนไปหลังอัปเดตและอ่านข่าวย้อนหลังได้ในเมนูข่าว Rivalines',
+    },
+  },
+];
+
+export function editions(preview: boolean) {
+  return releases.filter((note) => preview || note.version !== null).reverse();
+}
