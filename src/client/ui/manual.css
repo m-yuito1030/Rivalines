@@ -1,0 +1,14 @@
+#game-manual {
+  width: min(860px, 96vw); height: 92dvh; padding: 0;
+  border: 2px solid #0855dd; border-radius: 8px; background: #ece9d8;
+  color: #14233a; overflow: hidden; box-shadow: 0 12px 42px #0006;
+}
+#game-manual[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#game-manual::backdrop { background: #07152988; }
+#game-manual header { padding: 6px 10px; background: linear-gradient(#387ef2, #1045ae); }
+#game-manual button { min-height: 44px; padding: 4px 14px; font-size: 15px; cursor: pointer; }
+#game-manual .reader {
+  overflow: auto; overscroll-behavior: contain; user-select: text; -webkit-user-select: text;
+  background: var(--face); color: var(--ink); font: 15px/1.8 system-ui, sans-serif;
+  touch-action: pan-x pan-y pinch-zoom;
+}

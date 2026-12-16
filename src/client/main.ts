@@ -1,3 +1,4 @@
+import { initManual } from './ui/manual';
 import { StopLabels } from './app/stopLabels';
 import { initMusic } from './audio/musicUi';
 import { startIcons } from './ui/icons';
@@ -700,7 +701,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const townNews = new TownNewsPanel(() => mirror.news, newsSheet);
   window.setInterval(() => townNews.update(), 2000);
   // The first-steps card for a company that has no bus running yet, and the menu entries that bring it (and the manual) back
-  const openManual = () => window.open(document.querySelector<HTMLAnchorElement>('a[data-legal=manual]')!.href, '_blank', 'noopener');
+  const openManual = initManual(() => settingsSheet.close());
   const guide = new FirstGuide(transit, {
     stop: () => setTool('stop'),
     depot: () => setTool('depot'),

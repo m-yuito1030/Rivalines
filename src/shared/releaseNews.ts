@@ -74,6 +74,22 @@ export const releases: ReleaseNote[] = [
       th: 'ดูสิ่งที่เปลี่ยนไปหลังอัปเดตและอ่านข่าวย้อนหลังได้ในเมนูข่าว Rivalines',
     },
   },
+  {
+    id: 5,
+    version: null,
+    icon: '📖',
+    text: {
+      ja: 'マニュアルをゲーム内で読めます。上部の「ゲームに戻る」を押すと、元の地図に戻ります。',
+      en: 'Read the manual in the game. Select “Back to game” at the top to return to your map.',
+      de: 'Das Handbuch öffnet sich im Spiel. Oben geht es mit „Zurück zum Spiel“ wieder zur Karte.',
+      fr: 'Consultez le manuel en jeu. En haut, « Retour au jeu » vous ramène à votre carte.',
+      es: 'Lee el manual dentro del juego. Pulsa «Volver al juego» arriba para regresar al mapa.',
+      pt: 'Leia o manual no jogo. Use “Voltar ao jogo” no topo para retornar ao mapa.',
+      'zh-TW': '可在遊戲中閱讀手冊。按上方的「返回遊戲」即可回到原本的地圖。',
+      ko: '게임 안에서 설명서를 읽고 상단의 ‘게임으로 돌아가기’를 눌러 원래 지도로 돌아갈 수 있습니다.',
+      th: 'อ่านคู่มือในเกมได้แล้ว กด “กลับเข้าเกม” ด้านบนเพื่อกลับไปยังแผนที่เดิม',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
