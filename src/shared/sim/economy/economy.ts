@@ -12,7 +12,7 @@ import type { Rival } from './rivals';
 import { fiscalRange } from '../world/calendar';
 import { devIncome } from './development';
 import { CONSULT } from './consultTerms';
-import { DEFAULT_BUDGET, STAFF, type StaffBudget, requiredStaff, staffMulOf, staffRatio } from './staff';
+import { DEFAULT_BUDGET, STAFF, type StaffBudget, crewSize, requiredStaff, staffMulOf, staffRatio } from './staff';
 
 /** A company's management (funds, sales, costs, loans, acquisitions). Amounts in yen. */
 export const START_CASH = 50_000_000;
@@ -46,8 +46,26 @@ export function vehiclePrice(model: VehicleModel, cars = 1): number {
   const per = model.mode === 'road' ? model.cap * 3000 : model.mode === 'rail' ? model.cap * 2500 * (0.8 + model.speed * 0.4) : model.cap * 20000;
   return Math.round((per * (model.mode === 'rail' ? cars : 1)) / 1000) * 1000;
 }
-/** Vehicle running cost (per day): 3% of the price */
-export const RUNNING_RATE = 0.03;
+/** Fixed daily rate. Energy is priced per seat and tile, including empty trips. */
+export const RUNNING_RATE = 0.05;
+const ENERGY: Record<Mode, number> = { road: 1.5, rail: 1.6, air: 11 };
+
+export function billVehicle(v: Transit['vehicles'][number], multiplier: number): number {
+  const m = modelOf(v.modelId);
+  const distance = v.unbilledDistance ?? 0;
+  v.unbilledDistance = 0;
+  v.mileage = (v.mileage ?? 0) + distance;
+  v.serviceHours = (v.serviceHours ?? 0) + 1;
+  // Age and use each add up to half the base fee. Faster modes cover more tiles.
+  const lifetime = { road: 200000, rail: 400000, air: 1000000 }[m.mode];
+  const wear = 0.5 * (Math.min(1, v.serviceHours / (24 * 360)) + Math.min(1, v.mileage / lifetime));
+  const fixed = (vehiclePrice(m, v.cars) * RUNNING_RATE) / 24;
+  const fuel = distance * ENERGY[m.mode] * m.cap * (m.mode === 'rail' ? v.cars : 1);
+  const exact = (fixed * (1 + wear) + fuel) * multiplier + (v.costRemainder ?? 0);
+  const cost = Math.floor(exact);
+  v.costRemainder = exact - cost;
+  return cost;
+}
 
 /** Stock: number of issued shares (fixed) */
 export const SHARES = 100_000;
@@ -320,13 +338,8 @@ export class Company {
     return pay;
   }
 
-  /** Day close: pay running costs, upkeep, and interest, receive subsidiaries' profit, update rating and share price, and record */
+  /** Day close: pay wages, upkeep, and interest, receive subsidiaries' profit, update rating and share price, and record */
   endOfDay(day: number, map: GameMap, transit: Transit, rating: number, rivals: Rival[] = [], ownerId?: number): void {
-    // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
-    let running = 0;
-    const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
-    for (const v of transit.vehicles) if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE;
-    this.pay('running', Math.round(running * this.costMul * this.govRunMul));
     // Upkeep of stations, stops, depots, and facilities
     let upkeep = 0;
     for (const s of transit.stops.values()) if (ownerId === undefined || s.owner === ownerId) upkeep += stopUpkeep(s);
@@ -380,7 +393,14 @@ export class Company {
       this.skill = 100;
       this.staffReady = true;
     }
-    this.pay('wage', Math.round(this.staff * STAFF.wage));
+    const payroll = Math.round(this.staff * STAFF.wage);
+    this.pay('wage', payroll);
+    // Allocate only paid crew wages. Station and surplus staff stay at company level.
+    const perWorker = payroll / Math.max(1, req, this.staff);
+    for (const v of transit.vehicles) {
+      const r = transit.routes.get(v.routeId);
+      if (r && (ownerId === undefined || r.owner === ownerId)) r.dayRunning = (r.dayRunning ?? 0) + crewSize(v) * perWorker;
+    }
     const b = this.staffBudget;
     const want = this.staff < req * STAFF.hireUntil + 5;
     if (want && b.hire > 0 && this.afford(b.hire + b.ad)) {

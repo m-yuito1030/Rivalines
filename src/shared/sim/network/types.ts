@@ -79,6 +79,7 @@ export interface Route {
   modelId: string; // model added by the "+ vehicle" button
   /** Fare income today, and income / profit per recent day (yen; for rankings) */
   dayRevenue?: number;
+  dayRunning?: number;
   /** Tolls paid today for running over other companies' roads and tracks, and the same per day as a moving average */
   dayToll?: number;
   toll?: number;
@@ -129,7 +130,19 @@ export interface Flight {
 }
 
 export type VehicleState = 'move' | 'load' | 'noroute';
-export interface Vehicle {
+export interface ServiceRecord {
+  /** Persisted across saves. Old fleets start with no accumulated wear. */
+  serviceHours?: number;
+  mileage?: number;
+  unbilledDistance?: number;
+  costRemainder?: number;
+}
+
+export function serviceRecord({ serviceHours, mileage, unbilledDistance, costRemainder }: ServiceRecord): ServiceRecord {
+  return { serviceHours, mileage, unbilledDistance, costRemainder };
+}
+
+export interface Vehicle extends ServiceRecord {
   id: number;
   routeId: number;
   modelId: string;
@@ -203,7 +216,7 @@ export interface Depot {
 }
 
 /** A vehicle parked in a depot: it has no route yet (it becomes a real Vehicle when assigned to one) */
-export interface StockVehicle {
+export interface StockVehicle extends ServiceRecord {
   id: number;
   modelId: string;
   cars: number;

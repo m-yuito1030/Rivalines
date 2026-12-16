@@ -490,7 +490,7 @@ export class InfoPanel {
     }
     const intro = d.center
       ? ''
-      : `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>`;
+      : `<div class="im">${tr('車両は現金で購入します。運行費は1時間ごとに支払います。基本額は1日あたり車両価格の5%で、燃料費と整備費が加わります。配属先の路線のオーダーに従って走ります。')}</div>`;
     const removeLabel = d.center ? tr('車両センターを撤去') : tr('車両基地を撤去');
     const buyBox = `<div class="ib"><div class="ibt">${d.center ? tr('電車を買う') : tr('車両を購入')}</div>
         <div>${tr('種別')} <select data-buy="kind">${kinds}</select></div>

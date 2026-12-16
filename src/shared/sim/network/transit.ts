@@ -1,3 +1,4 @@
+import { serviceRecord } from './types';
 import { CenterOps } from './centerOps';
 import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
@@ -804,6 +805,7 @@ export class Transit {
       return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     const v = this.addVehicle(routeId, tick, this.freeOffset(r), { modelId: sv.modelId, cars: sv.cars, tile: yard[0], via: yard[1] });
     if (!v) return { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
+    Object.assign(v, serviceRecord(sv));
     d.stock = d.stock!.filter((x) => x.id !== stockId);
     this.version++;
     return { vehicle: v };

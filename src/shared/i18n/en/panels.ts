@@ -318,8 +318,8 @@ export const EN_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} stops, {length2} vehicles)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'No routes of this type. Create one in the route panel first.',
   'ja:車両基地を撤去': 'Remove depot',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    "Buy vehicles here (paid from cash; running cost is 0.2% of the price per day). They share the assigned route's orders (stops and conditions) with its other vehicles.",
+  'ja:車両は現金で購入します。運行費は1時間ごとに支払います。基本額は1日あたり車両価格の5%で、燃料費と整備費が加わります。配属先の路線のオーダーに従って走ります。':
+    'Buy vehicles with cash. Running costs are charged hourly at a base rate of 5% of the price per day plus fuel and maintenance. Vehicles follow their route orders.',
   'ja:車両を購入': 'Buy vehicle',
   'ja:車種': 'Model',
   'ja:配属する路線': 'Assigned route',
@@ -445,7 +445,7 @@ export const EN_PANELS: Catalog = {
   'ja:停留所がありません': 'No stops.',
   'ja:収入/日': 'Income/day',
   'ja:輸送人数': 'Passengers carried',
-  'ja:利益=運賃収入 − 車両の運行費。1日が終わるごとに更新されます。': 'Profit = fare income − vehicle running costs. Updated at the end of each day.',
+  'ja:運賃収入から運行費、乗務員の人件費、通行料を引いた利益を毎日更新します。': 'Daily profit is fare income minus running costs, crew wages and tolls.',
   'ja:路線がありません': 'No routes.',
   'ja:バス': 'Bus',
   'ja:鉄道': 'Rail',

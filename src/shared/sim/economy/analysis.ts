@@ -63,9 +63,10 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
     const vs = t.vehicles.filter((v) => v.routeId === r.id);
     const cap = vs.reduce((s, v) => s + v.cap, 0);
     const load = vs.reduce((s, v) => s + v.load, 0);
-    const running = vs.reduce((s, v) => s + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
+    const estimate = vs.reduce((s, v) => s + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
     const income = r.income ?? 0;
     const toll = r.toll ?? 0;
+    const running = r.profit === undefined ? estimate : Math.max(0, income - toll - r.profit);
     out.push({
       id: r.id,
       name: r.name,
@@ -75,7 +76,7 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
       income,
       running,
       toll,
-      profit: income - running - toll,
+      profit: r.profit ?? income - running - toll,
       loadPct: cap ? Math.round((load / cap) * 100) : null,
       carried: Math.floor(r.carried ?? 0),
     });

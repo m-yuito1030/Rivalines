@@ -45,13 +45,16 @@ export const DEFAULT_BUDGET: StaffBudget = { hire: 100_000, ad: 50_000, edu: 0 }
 const AIRCRAFT_CREW = { S: 4, M: 8, L: 14 } as const;
 const AIRPORT_STAFF = { legacy: 4, S: 8, M: 20, L: 50, H: 120 } as const;
 
+export function crewSize(v: Transit['vehicles'][number]): number {
+  return v.mode === 'road' ? 1 : v.mode === 'rail' ? 2 + v.cars : AIRCRAFT_CREW[aircraftClass(modelOf(v.modelId))];
+}
+
 /** Employees needed to run everything the company has (ownerId undefined = the single-player company) */
 export function requiredStaff(map: GameMap, transit: Transit, ownerId?: number): number {
   let n = 0;
   for (const v of transit.vehicles) {
     if (ownerId !== undefined && transit.routes.get(v.routeId)?.owner !== ownerId) continue;
-    const m = modelOf(v.modelId);
-    n += v.mode === 'road' ? 1 : v.mode === 'rail' ? 2 + v.cars : AIRCRAFT_CREW[aircraftClass(m)];
+    n += crewSize(v);
   }
   for (const s of transit.stops.values()) {
     if (s.waypoint || (ownerId !== undefined && s.owner !== ownerId)) continue;

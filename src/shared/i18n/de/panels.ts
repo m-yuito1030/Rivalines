@@ -323,8 +323,8 @@ export const DE_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} Halte, {length2} Fahrzeuge)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Keine Linien dieser Art. Erstelle zuerst eine im Linienfenster.',
   'ja:車両基地を撤去': 'Depot entfernen',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    'Hier kaufst du Fahrzeuge (bezahlt aus dem Bargeld; Betriebskosten 0,2 % des Preises pro Tag). Sie teilen die Aufträge (Halte und Bedingungen) der zugewiesenen Linie mit deren anderen Fahrzeugen.',
+  'ja:車両は現金で購入します。運行費は1時間ごとに支払います。基本額は1日あたり車両価格の5%で、燃料費と整備費が加わります。配属先の路線のオーダーに従って走ります。':
+    'Fahrzeuge werden bar bezahlt. Die stündlichen Kosten umfassen täglich 5 % des Kaufpreises plus Kraftstoff und Wartung. Fahrzeuge folgen den Aufträgen ihrer Linie.',
   'ja:車両を購入': 'Fahrzeug kaufen',
   'ja:車種': 'Modell',
   'ja:配属する路線': 'Zugewiesene Linie',
@@ -451,7 +451,7 @@ export const DE_PANELS: Catalog = {
   'ja:停留所がありません': 'Keine Haltestellen.',
   'ja:収入/日': 'Einnahmen/Tag',
   'ja:輸送人数': 'Beförderte Fahrgäste',
-  'ja:利益=運賃収入 − 車両の運行費。1日が終わるごとに更新されます。': 'Gewinn = Fahrgeld − Betriebskosten der Fahrzeuge. Wird am Ende jedes Tages aktualisiert.',
+  'ja:運賃収入から運行費、乗務員の人件費、通行料を引いた利益を毎日更新します。': 'Tagesgewinn = Fahrgeldeinnahmen abzüglich Betriebskosten, Löhnen des Fahrpersonals und Maut.',
   'ja:路線がありません': 'Keine Linien.',
   'ja:バス': 'Bus',
   'ja:鉄道': 'Bahn',
