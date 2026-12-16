@@ -7,7 +7,7 @@ import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
 import { type RatingState, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
-import { Company, FIRST_OWNER, RUNNING_RATE, TAX_RATE, TOLL, type CompanyState, vehiclePrice } from './economy/economy';
+import { Company, FIRST_OWNER, billVehicle, TAX_RATE, TOLL, type CompanyState } from './economy/economy';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
 import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
@@ -18,7 +18,7 @@ import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
 import { assetValue, type FiscalReport } from './economy/economy';
-import { modelOf } from '../data/models';
+
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
 import { IND_EVERY, Industries, type IndustrySave } from './industry/industries';
@@ -355,11 +355,33 @@ export class Simulation {
     if (this.news.length > 60) this.news.splice(0, this.news.length - 60);
   };
 
+  private billFleet(): void {
+    const fleet = new Map<number, number>();
+    if (this.multi) {
+      const policy = policyOfDay(this.map.seed, Math.floor((this.tick - 1 + TICKS_PER_DAY / 4) / TICKS_PER_DAY));
+      for (const v of this.transit.vehicles) {
+        const id = this.transit.routes.get(v.routeId)?.owner;
+        if (id !== undefined) fleet.set(id, (fleet.get(id) ?? 0) + 1);
+      }
+      for (const [id, c] of this.players) if (this.online.has(id)) c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
+    }
+    for (const v of this.transit.vehicles) {
+      const r = this.transit.routes.get(v.routeId);
+      if (!r) continue;
+      const c = this.multi ? (r.owner !== undefined && this.online.has(r.owner) ? this.players.get(r.owner) : undefined) : this.company;
+      if (!c) continue;
+      const amount = billVehicle(v, c.costMul * c.govRunMul);
+      c.pay('running', amount);
+      r.dayRunning = (r.dayRunning ?? 0) + amount;
+    }
+  }
+
   step(): void {
     this.tick++;
     if (this.tick % 100 === 0) this.finishSites();
     for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews);
     this.transit.step(this.tick);
+    if (this.tick % (TICKS_PER_DAY / 24) === 0) this.billFleet();
     if (this.industry && this.tick % IND_EVERY === 0) this.industry.step();
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);
     if (this.tick % RATING_EVERY === 0) stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, this.multi ? 0 : -this.company.cash) / 1_000_000));
@@ -387,19 +409,12 @@ export class Simulation {
         this.multi ? POLICIES[policyOfDay(this.map.seed, ended)].visitorMul : 1,
       );
       if (this.multi) {
-        // The national policy of the day being closed sets the running-cost multiplier (a larger fleet pays more under an environmental policy)
-        const policy = policyOfDay(this.map.seed, ended);
-        const fleet = new Map<number, number>();
-        for (const v of this.transit.vehicles) {
-          const owner = this.transit.routes.get(v.routeId)?.owner;
-          if (owner) fleet.set(owner, (fleet.get(owner) ?? 0) + 1);
-        }
         let first = true;
         for (const [id, c] of this.players) {
           if (!this.online.has(id)) continue; // a disconnected company is left frozen
           if (first) FIRST_OWNER.id = id;
           first = false;
-          c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
+
           c.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals, id);
         }
         this.governmentDay(ended);
@@ -436,13 +451,13 @@ export class Simulation {
           this.onFiscalClose?.(rep);
         }
       }
-      // Income and profit per day for each route (fare income - vehicle running cost)
+      // Apply the same smoothing to receipts and all costs, including allocated wages.
       for (const r of this.transit.routes.values()) {
-        const run = this.transit.vehicles.filter((v) => v.routeId === r.id).reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
+        if (this.multi && r.owner !== undefined && this.transit.frozen.has(r.owner)) continue;
         r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
         r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
-        // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
-        r.profit = r.income - run - r.toll;
+        r.profit = (r.profit ?? 0) * 0.8 + ((r.dayRevenue ?? 0) - (r.dayRunning ?? 0) - (r.dayToll ?? 0)) * 0.2;
+        r.dayRunning = 0;
         r.dayRevenue = 0;
         r.dayToll = 0;
       }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { modelOf } from '../../data/models';
+import { modelOf, modelsFor } from '../../data/models';
 import { SEA_LEVEL } from '../../world/constants';
 import { FACILITY_SPECS, planFacility, placeFacility } from '../../world/facilities';
 import { GameMap } from '../../world/gameMap';
 import { connect } from '../../world/roads';
-import { Company, START_CASH, TAX_RATE, assetValue, facilityValue, gradeOf, vehiclePrice } from './economy';
+import { billVehicle, Company, START_CASH, TAX_RATE, assetValue, facilityValue, gradeOf, vehiclePrice } from './economy';
 import { acquirePrice, acquireRival, createRivals, divestPrice, divestRival, stepRivals } from './rivals';
 import { companyRanking, playerRank, routeRanking, stopRanking, townRanking } from './ranking';
 import { Simulation, TICKS_PER_DAY } from '../simulation';
@@ -58,7 +58,7 @@ function line() {
 }
 
 describe('売上(運賃・施設)と費用', () => {
-  it('運賃: 乗車で基本運賃、停留所到着で距離運賃が入る。1日の締めで運行費・維持費・利払いが引かれる', () => {
+  it('運賃: 乗車で基本運賃、停留所到着で距離運賃が入る。時間ごとに運行費、1日の締めで維持費・利払いが引かれる', () => {
     const map = line();
     const sim = new Simulation(map);
     const tr = sim.transit;
@@ -344,5 +344,60 @@ describe('暦と決算期', () => {
     expect(sim.company.reports).toHaveLength(1);
     expect(sim.company.reports[0].from).toBe('2026/4/1');
     expect(sim.company.period).toBe(2);
+  });
+});
+
+describe('車両の時間精算', () => {
+  it('日付が変わる前に精算し、保存しても未精算の距離を失わない', () => {
+    const sim = new Simulation(line());
+    const t = sim.transit;
+    const r = t.addRoute([t.addStop(7, 20)!.id, t.addStop(56, 20)!.id])!;
+    const v = t.addVehicle(r.id, 0)!;
+    const hour = TICKS_PER_DAY / 24;
+    while (sim.tick < hour - 1) sim.step();
+    expect(v.unbilledDistance).toBeGreaterThan(0);
+    expect(sim.company.total.running).toBeUndefined();
+    const copy = new Simulation(line(), JSON.parse(JSON.stringify(sim.state())));
+    sim.step();
+    copy.step();
+    expect(v.serviceHours).toBe(1);
+    expect(v.unbilledDistance).toBe(0);
+    expect(sim.company.total.running).toBeGreaterThan((vehiclePrice(modelOf(v.modelId)) * 0.05) / 24);
+    expect(copy.company.total.running).toBe(sim.company.total.running);
+    expect(r.dayRunning).toBe(sim.company.total.running);
+    while (sim.tick < TICKS_PER_DAY * 0.75) sim.step();
+    expect(v.serviceHours).toBe(18);
+    expect(r.profit).toBeCloseTo(r.income! - r.toll! - (sim.company.total.running + 2000) * 0.2);
+    expect(r.dayRunning).toBe(0);
+  });
+});
+
+describe('車両別の燃料費と整備費', () => {
+  it.each(['road', 'rail', 'air'] as const)('%s: 空車でも移動距離に応じて課金し、車齢と累計距離で整備費が増す', (mode) => {
+    const model = modelsFor(mode)[0];
+    const vehicle = { mode, modelId: model.id, cars: mode === 'rail' ? 4 : 1, load: 0 } as Transit['vehicles'][number];
+    const cost = (unbilledDistance: number, serviceHours = 0, mileage = 0) => billVehicle({ ...vehicle, unbilledDistance, serviceHours, mileage }, 1);
+    expect(cost(0)).toBeGreaterThan(0);
+    expect(cost(100)).toBeGreaterThan(cost(0));
+    expect(cost(100, 8640)).toBeGreaterThan(cost(100));
+    expect(cost(100, 0, 1000000)).toBeGreaterThan(cost(100));
+  });
+  it('オフライン中の車両の費用と車齢は変わらず、復帰時には所有者だけに請求する', () => {
+    const sim = new Simulation(line(), undefined, { multi: true });
+    const t = sim.transit;
+    const r = t.addRoute([t.addStop(7, 20)!.id, t.addStop(56, 20)!.id])!;
+    r.owner = 7;
+    const v = t.addVehicle(r.id, 0)!;
+    const owner = sim.playerCompany(7),
+      other = sim.playerCompany(8);
+    sim.setOnline([8]);
+    for (let i = 0; i < TICKS_PER_DAY / 24; i++) sim.step();
+    expect(owner.total.running).toBeUndefined();
+    expect(v.serviceHours).toBeUndefined();
+    sim.setOnline([7, 8]);
+    for (let i = 0; i < TICKS_PER_DAY / 24; i++) sim.step();
+    expect(owner.total.running).toBeGreaterThan(0);
+    expect(other.total.running).toBeUndefined();
+    expect(v.serviceHours).toBe(1);
   });
 });

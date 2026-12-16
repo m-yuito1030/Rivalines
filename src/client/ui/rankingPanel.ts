@@ -110,7 +110,7 @@ export class RankingPanel extends ModalPanel {
               (r, i) =>
                 `<tr><td>${this.medal(i)}</td><td>${ICON[r.mode]} ${esc(r.name)}</td><td class="${r.profit < 0 ? 'neg' : ''}">${yen(r.profit)}</td><td>${yen(r.income)}</td><td>${r.carried}</td><td>${r.vehicles}</td></tr>`,
             )
-            .join('')}</table><div class="muted">${tr('利益=運賃収入 − 車両の運行費。1日が終わるごとに更新されます。')}</div>`
+            .join('')}</table><div class="muted">${tr('運賃収入から運行費、乗務員の人件費、通行料を引いた利益を毎日更新します。')}</div>`
         : `<div class="muted">${tr('路線がありません')}</div>`;
     }
     if (h !== this.last) {

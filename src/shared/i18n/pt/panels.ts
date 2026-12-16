@@ -322,8 +322,8 @@ export const PT_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} paradas, {length2} veículos)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Nenhuma linha deste tipo. Crie uma no painel de linhas primeiro.',
   'ja:車両基地を撤去': 'Remover garagem',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    'Compre veículos aqui (pago do caixa; o custo operacional é 0,2% do preço por dia). Ao ser atribuído a uma linha, ele compartilha as ordens da linha (paradas e condições) com os outros veículos dela.',
+  'ja:車両は現金で購入します。運行費は1時間ごとに支払います。基本額は1日あたり車両価格の5%で、燃料費と整備費が加わります。配属先の路線のオーダーに従って走ります。':
+    'Compra à vista. Cobrança por hora: 5% do preço por dia mais combustível e manutenção. Os veículos seguem as ordens da linha.',
   'ja:車両を購入': 'Comprar veículo',
   'ja:車種': 'Modelo',
   'ja:配属する路線': 'Linha atribuída',
@@ -451,7 +451,7 @@ export const PT_PANELS: Catalog = {
   'ja:停留所がありません': 'Sem paradas.',
   'ja:収入/日': 'Receita/dia',
   'ja:輸送人数': 'Passageiros transportados',
-  'ja:利益=運賃収入 − 車両の運行費。1日が終わるごとに更新されます。': 'Lucro = receita de tarifas − custos operacionais dos veículos. Atualizado ao final de cada dia.',
+  'ja:運賃収入から運行費、乗務員の人件費、通行料を引いた利益を毎日更新します。': 'Lucro diário = receitas de tarifas menos custos operacionais, salários da tripulação e pedágios.',
   'ja:路線がありません': 'Sem linhas.',
   'ja:バス': 'Ônibus',
   'ja:鉄道': 'Trem',

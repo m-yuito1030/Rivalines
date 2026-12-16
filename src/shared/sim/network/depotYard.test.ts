@@ -41,7 +41,10 @@ describe('depot siding (yard)', () => {
       ids.push(r.stock!.id);
     }
     expect(tr.buyToStock(d.id, 'bus-s', 1).reason).toContain('いっぱい');
+    const record = { serviceHours: 31, mileage: 1000, unbilledDistance: 9, costRemainder: 0.4 };
+    Object.assign(d.stock![0], record);
     const out = tr.assignStock(d.id, ids[0], route.id, 0);
+    expect(out.vehicle).toMatchObject(record);
     expect(out.vehicle).toBeDefined();
     expect(d.stock!.length).toBe(7);
     expect(tr.buyToStock(d.id, 'bus-s', 1).stock).toBeDefined();

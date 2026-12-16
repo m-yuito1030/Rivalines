@@ -18,7 +18,9 @@ export class Motion {
       v.state = 'load';
       return true;
     }
-    f.done += v.speed * this.staffMul(route) * speedAt(f, f.done);
+    const distance = Math.min(Math.max(0, f.dist - f.done), v.speed * this.staffMul(route) * speedAt(f, f.done));
+    v.unbilledDistance = (v.unbilledDistance ?? 0) + distance;
+    f.done += distance;
     if (f.done >= f.dist) {
       f.done = f.dist;
       this.t.air.onFlightEnd(v, route, tick);
@@ -46,6 +48,7 @@ export class Motion {
       if (this.t.lane.get(cur0 * 4 + v.dir) === v.id) this.t.lane.delete(cur0 * 4 + v.dir);
       v.pi++;
       if (this.t.onTile) this.t.onTile(v, route, v.path[v.pi]);
+      v.unbilledDistance = (v.unbilledDistance ?? 0) + 1;
       v.dir = d0;
       v.stuck = 0;
       this.t.lane.set(nk, v.id);
@@ -104,6 +107,7 @@ export class Motion {
       v.t -= 1;
       v.pi++;
       const cur = v.path[v.pi];
+      v.unbilledDistance = (v.unbilledDistance ?? 0) + (dirBetween(v.path[v.pi - 1], cur, s) >= 4 ? Math.SQRT2 : 1);
       if (this.t.onTile) this.t.onTile(v, route, cur);
       if (m.railAt(cur) === 0) {
         v.cap = 0; // the track was removed: remove the train

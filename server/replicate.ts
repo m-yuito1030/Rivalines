@@ -43,7 +43,7 @@ export interface Client {
 /** The structure without anything about money or ridership, for watchers */
 function publicStruct(msg: string): string {
   const s = JSON.parse(msg) as { routes: Record<string, unknown>[]; grants: unknown[] };
-  for (const r of s.routes) for (const k of ['dayRevenue', 'dayToll', 'toll', 'income', 'profit', 'carried', 'fareMul', 'late', 'legMeasured']) delete r[k];
+  for (const r of s.routes) for (const k of ['dayRevenue', 'dayRunning', 'dayToll', 'toll', 'income', 'profit', 'carried', 'fareMul', 'late', 'legMeasured']) delete r[k];
   s.grants = [];
   return JSON.stringify(s);
 }

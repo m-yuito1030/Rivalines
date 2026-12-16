@@ -1,7 +1,7 @@
 import { modelOf } from '../../data/models';
 import { CENTER_MAX_TRACKS, CenterShape, centerBlocked, centerTiles, layCenterTrack, sidingTiles, validCenterShape } from '../../world/vehicleCenter';
 import { subDepth } from '../../world/subway';
-import type { Depot, Vehicle } from './types';
+import { serviceRecord, type Depot, type Vehicle } from './types';
 import type { Transit } from './transit';
 
 /** Vehicle centers: depots made of parallel sidings that hold one train per track (see world/vehicleCenter) */
@@ -137,7 +137,7 @@ export class CenterOps {
       v.home = undefined;
       return false;
     }
-    (d.stock ??= []).push({ id: this.t.nextId++, modelId: v.modelId, cars: v.cars, slot: this.freeSlot(d) });
+    (d.stock ??= []).push({ id: this.t.nextId++, ...serviceRecord(v), modelId: v.modelId, cars: v.cars, slot: this.freeSlot(d) });
     return true;
   }
 }
