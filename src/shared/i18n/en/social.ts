@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** チャット・お知らせの英訳(キーは `ja:` + 日本語の文) */
 export const EN_SOCIAL: Catalog = {
+  'ja:地図でバス停を順に選びます ({n}/2)': 'Select the bus stops in order on the map ({n}/2)',
   'ja:発言を入力してください': 'Please enter a message.',
   'ja:発言は100文字までです': 'Messages can be up to 100 characters.',
   'ja:現在、チャットでの発言が制限されています。': 'You’re currently muted in chat.',

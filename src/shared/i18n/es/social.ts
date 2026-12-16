@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** Traducción al español del chat y los avisos (la clave es `ja:` + la frase en japonés) */
 export const ES_SOCIAL: Catalog = {
+  'ja:地図でバス停を順に選びます ({n}/2)': 'Selecciona las paradas en orden en el mapa ({n}/2)',
   'ja:発言を入力してください': 'Escribe un mensaje.',
   'ja:発言は100文字までです': 'Los mensajes pueden tener hasta 100 caracteres.',
   'ja:現在、チャットでの発言が制限されています。': 'Por ahora no puedes escribir en el chat.',

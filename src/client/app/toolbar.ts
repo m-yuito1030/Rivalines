@@ -51,6 +51,12 @@ export class Toolbar {
     document.addEventListener('click', () => this.closeAll());
   }
 
+  guideButton(selector: string) {
+    const entry = this.menus.find(({ menu }) => menu.querySelector(selector));
+    if (!entry) return document.querySelector<HTMLButtonElement>(selector);
+    return entry.menu.classList.contains('open') ? entry.menu.querySelector<HTMLButtonElement>(selector) : entry.btn;
+  }
+
   private closeAll(): void {
     this.menus.forEach((m) => m.menu.classList.remove('open'));
   }

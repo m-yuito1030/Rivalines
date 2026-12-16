@@ -190,7 +190,7 @@ export class RoutePanel {
       if (!open) continue;
       for (const r of rs) {
         const on = this.openRoute === r.id;
-        html += `<div class="rl"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: t.vehicles.filter((v) => v.routeId === r.id).length })}</em></button></div>`;
+        html += `<div class="rl" data-mode="${m}"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: t.vehicles.filter((v) => v.routeId === r.id).length })}</em></button></div>`;
         if (on) html += this.routeHtml(r);
       }
     }
@@ -287,7 +287,7 @@ export class RoutePanel {
           : `<label>${tr('編成')} <input data-f="cars" type="number" min="${cur.minCars}" max="${cur.maxCars}" value="${cars}">${tr('両({minCars}〜{maxCars})・定員{cars}人', { minCars: cur.minCars, maxCars: cur.maxCars, cars: cur.cap * cars })}</label>`
         : '';
     const periods = PERIODS.map(([l, v]) => `<option value="${v}" ${v === r.period ? 'selected' : ''}>${l}</option>`).join('');
-    return `<div class="route" data-r="${r.id}">
+    return `<div class="route" data-mode="${r.mode}" data-r="${r.id}">
       <div class="rh"><i style="background:${hex(r.color)}"></i><b>${MODE_ICON[r.mode]}</b> <input data-f="rname" type="text" maxlength="24" value="${esc(r.name)}" title="${tr('路線名(入力して確定)')}" style="width:9em"> <em class="muted">ID:${r.id}</em> ${tr('車両 {veh}', { veh })}
         <button data-act="addveh" data-r="${r.id}" title="${tr('最寄りの車両基地から、この路線の既定の車種・両数で購入')}">${tr('＋車両')}</button>
         <button data-act="delveh" data-r="${r.id}" ${veh ? '' : 'disabled'}>${tr('－')}</button>
