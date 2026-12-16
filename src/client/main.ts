@@ -705,8 +705,10 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     depot: () => setTool('depot'),
     routes: () => routesWin.open(),
     manual: openManual,
+    state: () => ({ toolbar, tool: tools.tool, building: panel.building }),
   });
   window.setInterval(() => guide.update(), 1500);
+  window.setInterval(() => guide.refreshCue(), 180);
   $('guideBtn').addEventListener('click', () => guide.show());
   $('manualBtn').addEventListener('click', openManual);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
