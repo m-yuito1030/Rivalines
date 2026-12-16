@@ -112,7 +112,12 @@ export class Camera {
     );
     const isEditable = (e: KeyboardEvent) => {
       const target = e.target;
-      return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLElement && target.isContentEditable);
+      return (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      );
     };
     window.addEventListener('keydown', (e) => {
       if (!isEditable(e) && !e.isComposing) this.keys.add(e.key.toLowerCase());
