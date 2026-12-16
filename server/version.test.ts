@@ -1,3 +1,5 @@
+import { editions, releases } from '../src/shared/releaseNews';
+import { LANG_CODES } from '../src/shared/i18n';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -27,5 +29,31 @@ describe('バージョン管理(docs/VERSIONING.md)', () => {
     const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
     expect(html).toContain('id="verLine"');
     expect(html).toContain('id="updateBar"');
+  });
+});
+
+describe('Rivalines ニュース', () => {
+  it('最新の公開記事と更新履歴が現在の版に対応する', () => {
+    expect(editions(false)[0]?.version).toBe(pkg.version);
+    for (const page of ['whatsnew.html', 'whatsnew.en.html']) {
+      const html = readFileSync(join(ROOT, 'public', page), 'utf8');
+      expect(html.match(/<h2 id="v([\d-]+)"/)?.[1]).toBe(pkg.version.replaceAll('.', '-'));
+    }
+  });
+  it('記事番号は昇順で、公開済みの記事を先に置き、全言語で本文を用意する', () => {
+    let previous = 0;
+    let preview = false;
+    for (const note of releases) {
+      expect(Number.isSafeInteger(note.id) && note.id > previous).toBe(true);
+      previous = note.id;
+      if (note.version === null) preview = true;
+      else {
+        expect(preview).toBe(false);
+        expect(note.version).toMatch(/^\d+\.\d+\.\d+$/);
+      }
+      for (const code of LANG_CODES) expect(note.text[code]?.trim(), note.id + ' ' + code).toBeTruthy();
+    }
+    expect(editions(true).map((n) => n.id)).toEqual(releases.map((n) => n.id).reverse());
+    expect(editions(false).every((n) => n.version !== null)).toBe(true);
   });
 });

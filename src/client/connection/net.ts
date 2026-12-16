@@ -67,6 +67,10 @@ export class Net {
   }
   you = '';
   id = 0;
+  releases?: Extract<ServerMsg, { type: 'init' }>['releases'];
+  readRelease(id: number) {
+    this.send({ type: 'readRelease', id });
+  }
 
   /**
    * The saved session (to skip the login). The next-version world has its own token (the live token is not valid there); a session saved
@@ -159,6 +163,7 @@ export class Net {
           inited = true;
           this.you = m.you;
           this.id = m.id;
+          this.releases = m.releases;
           resolve(m);
         }
         this.onMessage(m);

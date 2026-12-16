@@ -1,0 +1,24 @@
+#release-news {
+  width: min(30rem, 92vw); padding: 0; border: 2px solid #204f91; border-radius: 9px;
+  color: #172c46; background: #fffdf6; box-shadow: 0 14px 50px #07152966;
+  font: 15px/1.6 system-ui, sans-serif; overflow-wrap: anywhere;
+}
+#release-news[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; max-height: 85dvh; }
+#release-news::backdrop { background: #07152988; }
+#release-news h2 { font-size: 18px; background: linear-gradient(#377bd5,#174997); color: white; margin: 0; padding: 9px 16px; }
+#release-news section { overflow: auto; padding: 0 18px; overscroll-behavior: contain; }
+#release-news article { padding: 14px 0; border-bottom: 1px dashed #c6bab0; }
+#release-news article div { display: flex; gap: 12px; align-items: start; margin-top: 5px; }
+#release-news article span { font-size: 24px; }
+#release-news p { margin: 0; }
+#release-news small { color: #345474; font-weight: bold; }
+#release-news b { background: #af302a; color: white; border-radius: 4px; padding: 1px 6px; margin-left: 6px; }
+#release-news summary { cursor: pointer; padding: 10px 0; }
+#release-news footer { background: #edf2f9; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#release-news a { color: #184886; }
+#release-news button { min-height: 42px; padding: 5px 18px; cursor: pointer; }
+#updateBar:not([hidden]) {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 99; width: max-content; max-width: 88vw; background: #fff4ce; color: #382900;
+  padding: 8px 12px; border: 1px solid #996e00; border-radius: 6px; pointer-events: auto;
+}

@@ -56,6 +56,7 @@ import { findVehicle } from './ui/vehicleSelect';
 import { TransitLayer } from './render/transitLayer';
 import { ChatPanel } from './ui/chatPanel';
 import { GovPanel } from './ui/govPanel';
+import { initReleaseNews } from './ui/releaseNews';
 import { NewsPanel } from './ui/newsPanel';
 import { TownNewsPanel } from './ui/townNews';
 import { FirstGuide } from './ui/guide';
@@ -715,7 +716,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const showDots = () => {
     const news = newsPanel.hasUnread;
     $('newsBtn').classList.toggle('unread', news);
-    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news);
+    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news || $('releaseBtn').classList.contains('unread'));
   };
   document.addEventListener('rivalines:unread', showDots);
   new SettingsMenu({ players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: settingsSheet });
@@ -738,6 +739,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
   $('start').hidden = true;
   $('hud').hidden = false;
+  initReleaseNews();
+  showDots();
 
   let uiAt = 0;
   let mmZoom = -1;

@@ -11,6 +11,7 @@ export interface Account {
   salt: string;
   hash: string;
   createdAt: number;
+  releaseSeen?: number;
   /** Company color */
   color: number;
   /** Company name (display name; falls back to the account name) and profile (self-introduction) */
@@ -62,7 +63,7 @@ export interface AccountsOptions {
 }
 
 /** Per-world values kept in follower mode */
-type Overlay = Pick<Account, 'color' | 'company' | 'bio' | 'last'>;
+type Overlay = Pick<Account, 'color' | 'company' | 'bio' | 'last' | 'releaseSeen'>;
 
 /** Account storage (a JSON file; writes go through a temporary file so they are atomic) */
 export class Accounts {
@@ -157,6 +158,7 @@ export class Accounts {
       if (o.color !== undefined) a.color = o.color;
       if ('company' in o) a.company = o.company || undefined;
       if ('bio' in o) a.bio = o.bio || undefined;
+      a.releaseSeen = o.releaseSeen;
       if (o.last) a.last = o.last;
       this.index(a);
     }
@@ -175,7 +177,7 @@ export class Accounts {
 
   /** Follower mode: record this world's own values */
   private recordOverlay(a: Account): void {
-    this.overlay[a.id] = { color: a.color, company: a.company ?? '', bio: a.bio ?? '', last: a.last };
+    this.overlay[a.id] = { color: a.color, company: a.company ?? '', bio: a.bio ?? '', last: a.last, releaseSeen: a.releaseSeen };
   }
 
   private index(a: Account): void {
@@ -346,6 +348,21 @@ export class Accounts {
     if (this.followDir) this.recordOverlay(a);
     this.save();
     return null;
+  }
+
+  releaseAtLogin(id: number, latest: number, hasCompany: boolean): number {
+    const a = this.byId(id);
+    if (!a) return 0;
+    if (a.releaseSeen === undefined && !a.last && !hasCompany) this.markReleaseSeen(id, latest);
+    return a.releaseSeen ?? 0;
+  }
+
+  markReleaseSeen(id: number, latest: number): void {
+    const a = this.byId(id);
+    if (!a || (a.releaseSeen ?? 0) >= latest) return;
+    a.releaseSeen = latest;
+    if (this.followDir) this.recordOverlay(a);
+    this.save();
   }
 
   setLast(id: number, x: number, y: number): void {
