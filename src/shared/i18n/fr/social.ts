@@ -2,6 +2,7 @@ import type { Catalog } from '../locale';
 
 /** Français : chat, signalements, inscription, annonces (clé : `ja:` + phrase japonaise) */
 export const FR_SOCIAL: Catalog = {
+  'ja:地図でバス停を順に選びます ({n}/2)': 'Sélectionnez les arrêts dans l’ordre sur la carte ({n}/2)',
   'ja:発言を入力してください': 'Veuillez saisir un message.',
   'ja:発言は100文字までです': 'Les messages font 100 caractères au maximum.',
   'ja:現在、チャットでの発言が制限されています。': 'Vous ne pouvez pas écrire dans le chat pour le moment.',

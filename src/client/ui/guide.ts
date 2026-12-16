@@ -1,4 +1,5 @@
 import './guide.css';
+import { GuideCue, nextCue, type GuideState } from './guideCue';
 import { esc } from '../app/dom';
 import { tr } from '../i18n';
 import { net } from '../connection/net';
@@ -21,6 +22,17 @@ interface Step {
  */
 export class FirstGuide {
   private readonly el = document.createElement('div');
+  private cue = new GuideCue();
+  private current = -1;
+  private hint = '';
+  refreshCue() {
+    if (this.current < 0 || this.el.hidden || !this.el.getClientRects().length) return this.cue.show(null);
+    const { target, label } = nextCue(this.current, this.actions.state());
+    this.cue.show(target, label);
+    const hint = this.el.querySelector('small');
+    const text = label ?? this.hint;
+    if (hint && hint.textContent !== text) hint.textContent = text;
+  }
   private lastKey = '';
   private mini = false;
   /** The player asked for the card from the menu: show it even when every step is done (as the "what next" card) */
@@ -31,7 +43,7 @@ export class FirstGuide {
 
   constructor(
     private readonly transit: Transit,
-    private readonly actions: { stop: () => void; depot: () => void; routes: () => void; manual: () => void },
+    private readonly actions: { stop: () => void; depot: () => void; routes: () => void; manual: () => void; state: () => GuideState },
   ) {
     this.el.id = 'guide';
     this.el.hidden = true;
@@ -74,6 +86,7 @@ export class FirstGuide {
   private close(): void {
     this.asked = false;
     this.justDone = false;
+    this.cue.show(null);
     localStorage.setItem(OFF_KEY, '1');
     this.el.hidden = true;
   }
@@ -118,6 +131,9 @@ export class FirstGuide {
     if (document.querySelector('#subwayOpts:not([hidden]), #stationOpts:not([hidden]), #facilityOpts:not([hidden]), #bulldozeOpts:not([hidden]), #signalOpts:not([hidden])'))
       return void (this.el.hidden = true);
     const steps = this.steps();
+    this.current = steps.findIndex((s) => !s.done);
+    this.hint = steps[this.current]?.hint ?? '';
+    if (this.current < 0) this.cue.show(null);
     const doneN = steps.filter((s) => s.done).length;
     // The last step was just finished while playing: say so, and what to do next
     if (doneN === steps.length && this.lastDone === steps.length - 1) this.justDone = true;
@@ -143,7 +159,7 @@ export class FirstGuide {
         </ol><div class="foot">${esc(tr('くわしくは'))} <a href="#" data-g="manual">${esc(tr('マニュアル'))}</a></div></div>`;
       return;
     }
-    const now = steps.findIndex((s) => !s.done);
+    const now = this.current;
     const key = `${steps.map((s) => (s.done ? 1 : 0)).join('')}|${this.mini ? 1 : 0}|${steps[0].hint}`;
     this.el.hidden = false;
     if (key === this.lastKey) return;
@@ -151,12 +167,12 @@ export class FirstGuide {
     this.el.classList.toggle('mini', this.mini);
     this.stepActions = steps.map((s) => s.action?.run ?? (() => {}));
     this.el.innerHTML = this.mini
-      ? `<h3>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}: ${esc(steps[now].title)}</h3>`
+      ? `<h3>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}: ${esc(steps[now].title)}<button type="button" data-g="close" title="${esc(tr('閉じる'))}">✕</button></h3><small>${esc(this.hint)}</small>`
       : `<h3><span>❓ ${esc(tr('はじめかた'))} ${doneN}/${steps.length}</span><button type="button" data-g="close" title="${esc(tr('閉じる(メニューからまた開けます)'))}">✕</button></h3>
         <div class="body"><ol>${steps
           .map(
             (s, i) =>
-              `<li class="${s.done ? 'done' : i === now ? 'now' : ''}"><span class="mark">${s.done ? '✓' : i + 1}</span><div class="t">${esc(s.title)}<small>${esc(s.hint)}</small>${
+              `<li class="${s.done ? 'done' : i === now ? 'now' : ''}"><span class="mark">${s.done ? '✓' : i + 1}</span><div class="t">${esc(s.title)}${i === now ? '<small>' + esc(s.hint) + '</small>' : ''}${
                 i === now && s.action ? `<button type="button" data-g-step="${i}">${esc(s.action.label)}</button>` : ''
               }</div></li>`,
           )
