@@ -1,0 +1,18 @@
+#companyColors { font-size: 12px; min-width: 0; }
+#colorChoices { margin-top: 4px; }
+#colorChoices summary, #colorPresets button, #menu #colorChoices label {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; box-sizing: border-box;
+  min-height: 44px; cursor: pointer; font-size: 13px; text-align: left; overflow-wrap: anywhere;
+}
+#colorChoices summary { border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(white,#ece9d8); list-style: none; }
+#colorChoices summary::-webkit-details-marker { display: none; }
+#colorChoices summary::after { content: '▾'; }
+#colorChoices[open] summary::after { content: '▴'; }
+#colorChoices summary:hover { box-shadow: inset 0 0 0 2px #f7b13c; }
+#colorChoices code { margin-left: auto; color: #484941; white-space: nowrap; }
+#colorChoices i { flex: none; width: 32px; height: 22px; border: 1px solid #0005; border-radius: 3px; box-shadow: inset 0 1px 0 #fff6; }
+#colorPresets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(185px,100%),1fr)); gap: 5px; margin: 6px 0; }
+#colorPresets button[aria-pressed=true] { background: #dcecff; box-shadow: inset 0 0 0 2px #316ac5; }
+#colorPresets button[aria-pressed=true]::after { content: '✓'; margin-left: auto; color: #003c74; }
+#menu #colorChoices label { background: white; border: 1px solid #7f9db9; }
+#menu #profColor { width: 44px; height: 32px; cursor: pointer; padding: 0; }
