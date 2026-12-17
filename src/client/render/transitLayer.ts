@@ -225,12 +225,12 @@ export class TransitLayer {
     // Keep it small and chunky: this reads as infrastructure at normal zoom,
     // rather than as a modern glass building.
     this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.58, 0.34, 2, 0x77736b);
-    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.50, 0.28, 2.5, 0x9b9a91, 2);
+    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.5, 0.28, 2.5, 0x9b9a91, 2);
     // Short dark shelter walls and a warm, low pitched-looking roof slab.
     this.box(x + 0.27, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
     this.box(x + 0.69, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
-    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.70, 0.42, 3, 0x315c88, 12.5);
-    this.box(x + 0.48, y + 0.30, lvl, 1, 0, 0.40, 0.08, 2, 0x765335, 5);
+    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.7, 0.42, 3, 0x315c88, 12.5);
+    this.box(x + 0.48, y + 0.3, lvl, 1, 0, 0.4, 0.08, 2, 0x765335, 5);
     // A simple roadside stop board, with the selected colour as its stripe.
     this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
     this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);

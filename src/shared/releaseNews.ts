@@ -90,6 +90,22 @@ export const releases: ReleaseNote[] = [
       th: 'อ่านคู่มือในเกมได้แล้ว กด “กลับเข้าเกม” ด้านบนเพื่อกลับไปยังแผนที่เดิม',
     },
   },
+  {
+    id: 6,
+    version: null,
+    icon: '🚌',
+    text: {
+      ja: '設定の「会社カラー」に、交通会社をイメージした8色を用意しました。好きな色を選んで「保存」を押してください。',
+      en: 'Choose from eight transit-inspired company colors in Settings, then select Save.',
+      de: 'Wähle in den Einstellungen eine von acht Farben für dein Verkehrsunternehmen und speichere die Auswahl.',
+      fr: 'Dans les paramètres, choisissez une des huit couleurs inspirées des réseaux de transport, puis enregistrez.',
+      es: 'Elige entre ocho colores inspirados en empresas de transporte en los ajustes y guarda tu elección.',
+      pt: 'Escolha uma das oito cores inspiradas em empresas de transporte nas configurações e salve.',
+      'zh-TW': '設定中的公司顏色新增八種以交通公司為靈感的配色。選好後按下儲存。',
+      ko: '설정에서 운송 회사를 테마로 한 8가지 회사 색상 중 하나를 선택하고 저장하세요.',
+      th: 'เลือกสีบริษัทจาก 8 สีที่ได้แรงบันดาลใจจากบริษัทขนส่งในการตั้งค่า แล้วกดบันทึก',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
