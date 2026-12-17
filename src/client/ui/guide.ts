@@ -52,7 +52,10 @@ export class FirstGuide {
     this.el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('[data-g=close]')) return this.close();
-      if (t.closest('[data-g=manual]')) return this.actions.manual();
+      if (t.closest('[data-g=manual]')) {
+        e.preventDefault();
+        return this.actions.manual();
+      }
       const step = t.closest<HTMLElement>('[data-g-step]');
       if (step) {
         this.stepActions[Number(step.dataset.gStep)]?.();
