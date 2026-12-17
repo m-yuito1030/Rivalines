@@ -218,23 +218,23 @@ export class TransitLayer {
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
   }
 
-  /** A small roadside bus shelter and stop sign, drawn in the same pixel-box style as the buildings. */
+  /** A compact classic isometric bus stop: a low shelter, sign and curb marker. */
   private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number): void {
     const x = s.x;
     const y = s.y;
-    // The shelter sits on the sidewalk side of the road. Its blue frame and
-    // translucent wall remain recognizable when the map is zoomed out.
-    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.62, 0.30, 2.5, 0x303b52);
-    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.54, 0.08, 13, 0x4b638a, 2.5);
-    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.66, 0.36, 3.2, color, 15.5);
-    this.box(x + 0.22, y + 0.20, lvl, 1, 0, 0.06, 0.28, 13, 0x58739c, 2.5);
-    this.box(x + 0.74, y + 0.20, lvl, 1, 0, 0.06, 0.28, 13, 0x58739c, 2.5);
-    // Bench inside the shelter.
-    this.box(x + 0.48, y + 0.27, lvl, 1, 0, 0.38, 0.10, 2.2, 0xc28b55, 5);
-    // Tall signpost with a bright square stop marker.
-    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.08, 0.08, 22, 0x26354d);
-    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.30, 0.30, 4, 0xffffff, 22);
-    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.20, 0.20, 2, color, 26);
+    // Keep it small and chunky: this reads as infrastructure at normal zoom,
+    // rather than as a modern glass building.
+    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.58, 0.34, 2, 0x77736b);
+    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.50, 0.28, 2.5, 0x9b9a91, 2);
+    // Short dark shelter walls and a warm, low pitched-looking roof slab.
+    this.box(x + 0.27, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
+    this.box(x + 0.69, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
+    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.70, 0.42, 3, 0x315c88, 12.5);
+    this.box(x + 0.48, y + 0.30, lvl, 1, 0, 0.40, 0.08, 2, 0x765335, 5);
+    // A simple roadside stop board, with the selected colour as its stripe.
+    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
+    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
+    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
   }
 
   /** Draw large facilities (stadium, amusement park, mall, park) with boxes and shapes */
