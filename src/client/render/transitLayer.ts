@@ -218,23 +218,37 @@ export class TransitLayer {
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
   }
 
-  /** A compact classic isometric bus stop: a low shelter, sign and curb marker. */
-  private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number): void {
+  /** A compact classic isometric bus stop, placed on the sidewalk side of a straight road. */
+  private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number, road: number): void {
     const x = s.x;
     const y = s.y;
-    // Keep it small and chunky: this reads as infrastructure at normal zoom,
-    // rather than as a modern glass building.
-    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.58, 0.34, 2, 0x77736b);
-    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.5, 0.28, 2.5, 0x9b9a91, 2);
-    // Short dark shelter walls and a warm, low pitched-looking roof slab.
-    this.box(x + 0.27, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
-    this.box(x + 0.69, y + 0.21, lvl, 1, 0, 0.08, 0.28, 10, 0x4f5966, 2.5);
-    this.box(x + 0.48, y + 0.21, lvl, 1, 0, 0.7, 0.42, 3, 0x315c88, 12.5);
-    this.box(x + 0.48, y + 0.3, lvl, 1, 0, 0.4, 0.08, 2, 0x765335, 5);
+    const rc = road & 15;
+    const straightEW = rc === (CONN(1) | CONN(3));
+    const straightNS = rc === (CONN(0) | CONN(2));
+
+    // A shelter is only drawn on a straight road. At corners and intersections
+    // the sidewalk geometry is ambiguous, so leave the road clear and use only
+    // a small stop board at the tile edge.
+    if (straightEW || straightNS) {
+      const alongX = straightEW;
+      const cu = x + (alongX ? 0.5 : 0.78);
+      const cv = y + (alongX ? 0.78 : 0.5);
+      const ax = alongX ? 1 : 0;
+      const ay = alongX ? 0 : 1;
+      this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
+      this.box(cu, cv, lvl, ax, ay, 0.50, 0.28, 2.5, 0x9b9a91, 2);
+      this.box(cu - (alongX ? 0 : 0.2), cv - (alongX ? 0.2 : 0), lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu + (alongX ? 0 : 0.2), cv + (alongX ? 0.2 : 0), lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu, cv, lvl, ax, ay, 0.70, 0.42, 3, 0x315c88, 12.5);
+      this.box(cu, cv + (alongX ? 0.09 : 0), lvl, ax, ay, 0.40, 0.08, 2, 0x765335, 5);
+    }
+
     // A simple roadside stop board, with the selected colour as its stripe.
-    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
-    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
-    this.box(x + 0.88, y + 0.13, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
+    const su = x + (straightNS ? 0.88 : 0.5);
+    const sv = y + (straightEW ? 0.13 : 0.5);
+    this.box(su, sv, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
+    this.box(su, sv, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
+    this.box(su, sv, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
   }
 
   /** Draw large facilities (stadium, amusement park, mall, park) with boxes and shapes */
@@ -547,7 +561,7 @@ export class TransitLayer {
       const sel = highlight.has(s.id);
       const col = sel ? 0xff9a2f : 0x2f7dd1;
       if (s.kind === 'road') {
-        this.drawBusStop(s, lvl, col);
+        this.drawBusStop(s, lvl, col, m.road.get(s.idx));
         // People waiting at a bus stop (lined up on the sidewalk)
         const n = this.crowdShown(s, this.crowdTarget(s, 10, 4), this.shownDt);
         for (let i = 0; i < n; i++) this.person(s.x + 0.52 + (i % 5) * 0.085, s.y + 0.08 + Math.floor(i / 5) * 0.1, lvl, 0, i, s.id);
