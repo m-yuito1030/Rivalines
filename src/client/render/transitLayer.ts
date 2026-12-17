@@ -218,6 +218,25 @@ export class TransitLayer {
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
   }
 
+  /** A small roadside bus shelter and stop sign, drawn in the same pixel-box style as the buildings. */
+  private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number): void {
+    const x = s.x;
+    const y = s.y;
+    // The shelter sits on the sidewalk side of the road. Its blue frame and
+    // translucent wall remain recognizable when the map is zoomed out.
+    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.62, 0.30, 2.5, 0x303b52);
+    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.54, 0.08, 13, 0x4b638a, 2.5);
+    this.box(x + 0.48, y + 0.20, lvl, 1, 0, 0.66, 0.36, 3.2, color, 15.5);
+    this.box(x + 0.22, y + 0.20, lvl, 1, 0, 0.06, 0.28, 13, 0x58739c, 2.5);
+    this.box(x + 0.74, y + 0.20, lvl, 1, 0, 0.06, 0.28, 13, 0x58739c, 2.5);
+    // Bench inside the shelter.
+    this.box(x + 0.48, y + 0.27, lvl, 1, 0, 0.38, 0.10, 2.2, 0xc28b55, 5);
+    // Tall signpost with a bright square stop marker.
+    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.08, 0.08, 22, 0x26354d);
+    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.30, 0.30, 4, 0xffffff, 22);
+    this.box(x + 0.86, y + 0.14, lvl, 1, 0, 0.20, 0.20, 2, color, 26);
+  }
+
   /** Draw large facilities (stadium, amusement park, mall, park) with boxes and shapes */
   private drawFacility(f: Facility, lvl: number, selected: boolean): void {
     const g = this.gfx;
@@ -528,8 +547,7 @@ export class TransitLayer {
       const sel = highlight.has(s.id);
       const col = sel ? 0xff9a2f : 0x2f7dd1;
       if (s.kind === 'road') {
-        this.box(s.x + 0.86, s.y + 0.14, lvl, 1, 0, 0.12, 0.12, 22, col);
-        this.box(s.x + 0.86, s.y + 0.14, lvl, 1, 0, 0.3, 0.3, 4, 0xffffff);
+        this.drawBusStop(s, lvl, col);
         // People waiting at a bus stop (lined up on the sidewalk)
         const n = this.crowdShown(s, this.crowdTarget(s, 10, 4), this.shownDt);
         for (let i = 0; i < n; i++) this.person(s.x + 0.52 + (i % 5) * 0.085, s.y + 0.08 + Math.floor(i / 5) * 0.1, lvl, 0, i, s.id);
