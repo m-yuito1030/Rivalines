@@ -106,6 +106,22 @@ export const releases: ReleaseNote[] = [
       th: 'เลือกสีบริษัทจาก 8 สีที่ได้แรงบันดาลใจจากบริษัทขนส่งในการตั้งค่า แล้วกดบันทึก',
     },
   },
+  {
+    id: 8,
+    version: null,
+    icon: '🚌',
+    text: {
+      ja: 'バス停が手前の建物に重なって表示される不具合を修正しました。',
+      en: 'Fixed an issue where bus stops were drawn over buildings in front of them.',
+      de: 'Beseitigt: Bushaltestellen wurden fälschlicherweise über davor liegenden Gebäuden dargestellt.',
+      fr: 'Les arrêts de bus ne s’affichent plus par-dessus les bâtiments situés devant eux.',
+      es: 'Se ha corregido un error que mostraba las paradas de autobús por encima de los edificios situados delante.',
+      pt: 'Corrigido um erro que fazia os pontos de ônibus aparecerem por cima dos edifícios à frente.',
+      'zh-TW': '修正公車站錯誤顯示在前方建築物上方的問題。',
+      ko: '버스 정류장이 앞쪽 건물을 가리는 표시 오류를 수정했습니다.',
+      th: 'แก้ไขข้อผิดพลาดที่ทำให้ป้ายรถเมล์แสดงทับอาคารด้านหน้า',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
