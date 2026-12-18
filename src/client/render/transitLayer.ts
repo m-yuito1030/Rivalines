@@ -218,34 +218,45 @@ export class TransitLayer {
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
   }
 
-  /** A compact classic isometric bus stop, placed on the sidewalk side of a straight road. */
+  /** A compact classic bus stop whose shelter follows the road connection pattern. */
   private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number, road: number): void {
     const x = s.x;
     const y = s.y;
     const rc = road & 15;
+    const count = [0, 1, 2, 3].filter((d) => rc & CONN(d)).length;
     const straightEW = rc === (CONN(1) | CONN(3));
     const straightNS = rc === (CONN(0) | CONN(2));
+    let shelter: [number, number, number, number] | null = null;
 
-    // A shelter is only drawn on a straight road. At corners and intersections
-    // the sidewalk geometry is ambiguous, so leave the road clear and use only
-    // a small stop board at the tile edge.
-    if (straightEW || straightNS) {
-      const alongX = straightEW;
-      const cu = x + (alongX ? 0.5 : 0.78);
-      const cv = y + (alongX ? 0.78 : 0.5);
-      const ax = alongX ? 1 : 0;
-      const ay = alongX ? 0 : 1;
-      this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
-      this.box(cu, cv, lvl, ax, ay, 0.50, 0.28, 2.5, 0x9b9a91, 2);
-      this.box(cu - (alongX ? 0 : 0.2), cv - (alongX ? 0.2 : 0), lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
-      this.box(cu + (alongX ? 0 : 0.2), cv + (alongX ? 0.2 : 0), lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
-      this.box(cu, cv, lvl, ax, ay, 0.70, 0.42, 3, 0x315c88, 12.5);
-      this.box(cu, cv + (alongX ? 0.09 : 0), lvl, ax, ay, 0.40, 0.08, 2, 0x765335, 5);
+    if (straightEW) shelter = [x + 0.5, y + 0.78, 1, 0];
+    else if (straightNS) shelter = [x + 0.78, y + 0.5, 0, 1];
+    else if (count === 2) {
+      // Four corner variants: put the shelter in the outside corner.
+      const corner = rc === (CONN(0) | CONN(1)) ? [0.22, 0.78] : rc === (CONN(1) | CONN(2)) ? [0.22, 0.22] : rc === (CONN(2) | CONN(3)) ? [0.78, 0.22] : [0.78, 0.78];
+      shelter = [x + corner[0], y + corner[1], 1, 0];
+    } else if (count === 3) {
+      // T-junction variants: use the sidewalk on the missing arm.
+      const missing = [0, 1, 2, 3].find((d) => !(rc & CONN(d))) ?? 0;
+      shelter = missing === 0 ? [x + 0.5, y + 0.78, 1, 0] : missing === 1 ? [x + 0.22, y + 0.5, 0, 1] : missing === 2 ? [x + 0.5, y + 0.22, 1, 0] : [x + 0.78, y + 0.5, 0, 1];
+    } else if (count === 4) {
+      // A crossroad has no continuous shelter side; use a compact corner stop.
+      shelter = [x + 0.78, y + 0.78, 1, 0];
     }
 
-    // A simple roadside stop board, with the selected colour as its stripe.
-    const su = x + (straightNS ? 0.88 : 0.5);
-    const sv = y + (straightEW ? 0.13 : 0.5);
+    if (shelter) {
+      const [cu, cv, ax, ay] = shelter;
+      this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
+      this.box(cu, cv, lvl, ax, ay, 0.50, 0.28, 2.5, 0x9b9a91, 2);
+      this.box(cu - ay * 0.2, cv + ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu + ay * 0.2, cv - ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu, cv, lvl, ax, ay, 0.70, 0.42, 3, 0x315c88, 12.5);
+      this.box(cu - ay * 0.09, cv + ax * 0.09, lvl, ax, ay, 0.40, 0.08, 2, 0x765335, 5);
+    }
+
+    // The sign follows the shelter; for a junction it stays in the selected
+    // outer corner rather than being drawn over the road centre.
+    const su = shelter ? shelter[0] + (shelter[2] ? 0.38 : 0.10) : x + 0.82;
+    const sv = shelter ? shelter[1] - (shelter[3] ? 0.38 : 0.10) : y + 0.82;
     this.box(su, sv, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
     this.box(su, sv, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
     this.box(su, sv, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
