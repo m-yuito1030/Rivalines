@@ -261,4 +261,15 @@ export const DE_UI: Catalog = {
   'ui.airport.size.H': 'Hub',
   'ui.airportOpts.note':
     'Klicke auf eine freie, ebene Fläche, um die Mitte des Flughafens festzulegen. Größere Flughäfen können größere Maschinen und mehr Flüge zugleich abfertigen.',
+  'ja:バス停の形式': 'Haltestellenform',
+  'ja:通常型・左側': 'Normal, linke Seite',
+  'ja:通常型・右側': 'Normal, rechte Seite',
+  'ja:通過型': 'Durchfahrt',
+  'ja:道路端型': 'Straßenende',
+  'ja:道路との接続': 'Straßenanbindung',
+  'ja:設置可能タイルのみ表示': 'Nur platzierbare Felder anzeigen',
+  'ja:決定': 'OK',
+  'ja:「{form}」は{where}にだけ置けます': '„{form}“ lässt sich nur auf {where} bauen.',
+  'ja:まっすぐな道路': 'einer geraden Straße',
+  'ja:行き止まりの道路の端': 'dem Ende einer Sackgasse',
 };

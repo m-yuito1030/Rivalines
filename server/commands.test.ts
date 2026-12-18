@@ -1132,6 +1132,24 @@ describe('操作の結果の知らせ', () => {
     expect(again.msg).toContain('すでに');
   });
 
+  it('バス停の形式: 道路の形に合う形式だけ置け、不正な形式は断られる', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    execute(sim, 1, { t: 'build', tool: 'road', a: { x: 90, y: 100 }, b: { x: 120, y: 100 } });
+    const wrong = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100, stopForm: 'end' });
+    expect(wrong.ok).toBe(false);
+    expect(wrong.msg).toContain('行き止まり');
+    const bad = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100, stopForm: 'zzz' as never });
+    expect(bad.ok).toBe(false);
+    const ok = execute(sim, 1, { t: 'place', tool: 'stop', x: 100, y: 100, stopForm: 'right' });
+    expect(ok.ok).toBe(true);
+    expect([...sim.transit.stops.values()].find((s) => s.x === 100 && s.y === 100)?.form).toBe('right');
+    const end = execute(sim, 1, { t: 'place', tool: 'stop', x: 90, y: 100, stopForm: 'end' });
+    expect(end.ok).toBe(true);
+    const mid = execute(sim, 1, { t: 'place', tool: 'stop', x: 110, y: 100, stopForm: 'left' });
+    expect(mid.ok).toBe(true);
+  });
+
   it('路線を作ると、次にやること(車両を買う)を知らせる', () => {
     const sim = world();
     sim.setOnline([1]);

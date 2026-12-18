@@ -2,6 +2,7 @@
 import type { DragTool } from './world/buildApply';
 import type { StationOptions } from './world/stations';
 import type { Mode } from './data/models';
+import type { StopForm } from './sim/network/stopForm';
 import type { NewFacilityType } from './world/facilities';
 import type { PactState } from './sim/economy/pacts';
 import type { AuctionState } from './sim/economy/auctions';
@@ -65,6 +66,8 @@ export type Cmd =
       /** For depots: which kind when the tile could be either (a street above a subway) */ kind?: Mode;
       /** For depots, waypoints, and signals: in the subway (true) or on the surface (false). Left out: the surface if there is rail there */
       under?: boolean;
+      /** For bus stops: the form (see sim/network/stopForm.ts). Left out: drawn by the road pattern alone */
+      stopForm?: StopForm;
       fac?: { design: number; size: 'S' | 'M' | 'L' };
       air?: { size: 'S' | 'M' | 'L' | 'H'; axis: 'x' | 'y'; design?: number };
     }

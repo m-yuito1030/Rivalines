@@ -6,6 +6,7 @@ import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
 import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
 import { CONN, DX8, DY8 } from '../../world/directions';
+import { type StopForm, canPlaceForm } from './stopForm';
 import type { GameMap } from '../../world/gameMap';
 import { AirTraffic } from './airTraffic';
 import { airportAt, findTerminal } from '../../world/airports';
@@ -408,7 +409,7 @@ export class Transit {
     return kind === 'road' ? m.road.get(node) !== 0 : m.air.get(node) === 3;
   }
 
-  addStop(x: number, y: number, kind: Mode = 'road', under?: boolean): Stop | null {
+  addStop(x: number, y: number, kind: Mode = 'road', under?: boolean, form?: StopForm): Stop | null {
     const m = this.map;
     if (!m.inBounds(x, y)) return null;
     if (kind === 'air') {
@@ -423,8 +424,9 @@ export class Transit {
     if (!this.tileValid(kind, node)) return null;
     const ex = this.stopAtTile(x, y, kind, u);
     if (ex) return ex;
+    if (form && (kind !== 'road' || !canPlaceForm(form, m.road.get(idx)))) return null;
     const id = this.nextId++;
-    const stop: Stop = { id, name: '', kind, idx, under: u || undefined, x, y, waiting: 0, wait: new Map(), frac: 0, pop: 0, townId: 0, owner: this.actor || undefined };
+    const stop: Stop = { id, name: '', kind, idx, under: u || undefined, form, x, y, waiting: 0, wait: new Map(), frac: 0, pop: 0, townId: 0, owner: this.actor || undefined };
     this.flow.refreshCatchment(stop);
     const town = m.towns[stop.townId - 1];
     stop.name = `${town ? town.name : '郊外'}${KIND_NAME[kind]}${id}`;
