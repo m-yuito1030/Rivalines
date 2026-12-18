@@ -48,7 +48,7 @@ detect_compose() {
 dc() {
   LIVE_SRC=$LIVE_SRC \
     LIVE_VERSION=$(g -C "$LIVE_SRC" describe --tags --always 2>/dev/null || echo dev) \
-    NEXT_VERSION=$(g -C "$REPO" describe --tags --always 2>/dev/null || echo dev) \
+    NEXT_VERSION=v$(sed -n 's/.*"version": "\(.*\)".*/\1/p' "$REPO/package.json" | head -1)+$(g -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo dev) \
     "${COMPOSE[@]}" "$@"
 }
 
