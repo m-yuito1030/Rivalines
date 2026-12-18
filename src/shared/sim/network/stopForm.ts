@@ -144,13 +144,13 @@ export function stopLayout(form: StopForm, roadBits: number): StopLayout | null 
   const ev = DY[dir];
   const ax = Math.abs(eu);
   const ay = Math.abs(ev);
-  const pu = -eu * 0.27;
-  const pv = -ev * 0.27;
+  const pu = -eu * 0.22;
+  const pv = -ev * 0.22;
   const cu = 0.5 + pu;
   const cv = 0.5 + pv;
-  // The plaza: long axis across the road, 0.46 deep
-  add(cu, cv, ay, ax, 0.96, 0.46, 2, PAD);
-  add(cu, cv, ay, ax, 0.9, 0.4, 0.5, PAD_TOP, 2);
+  // The plaza: long axis across the road, 0.4 deep; it keeps a margin from the tile edge so it does not run into the next tile's building
+  add(cu, cv, ay, ax, 0.84, 0.4, 2, PAD);
+  add(cu, cv, ay, ax, 0.78, 0.34, 0.5, PAD_TOP, 2);
   // The stopping box in the road just before the plaza
   const lu = 0.5 + eu * 0.1;
   const lv = 0.5 + ev * 0.1;
@@ -158,12 +158,12 @@ export function stopLayout(form: StopForm, roadBits: number): StopLayout | null 
   add(lu, lv, ay, ax, 0.5, 0.025, 0.4, PAINT);
   add(lu + eu * 0.14, lv + ev * 0.14, ay, ax, 0.5, 0.025, 0.4, PAINT);
   // Railings on the far edge and the two sides
-  add(0.5 - eu * 0.47, 0.5 - ev * 0.47, ay, ax, 0.96, 0.03, 6, RAIL, 2);
-  add(cu + ay * 0.47, cv + ax * 0.47, ay, ax, 0.03, 0.46, 6, RAIL, 2);
-  add(cu - ay * 0.47, cv - ax * 0.47, ay, ax, 0.03, 0.46, 6, RAIL, 2);
+  add(0.5 - eu * 0.4, 0.5 - ev * 0.4, ay, ax, 0.84, 0.03, 6, RAIL, 2);
+  add(cu + ay * 0.41, cv + ax * 0.41, ay, ax, 0.03, 0.4, 6, RAIL, 2);
+  add(cu - ay * 0.41, cv - ax * 0.41, ay, ax, 0.03, 0.4, 6, RAIL, 2);
   // The shelter on the far side of the plaza, its back to the railing
   shelter(cu - eu * 0.02, cv - ev * 0.02, ay, ax, -eu, -ev);
-  sign(cu + ay * 0.34, cv + ax * 0.34);
+  sign(cu + ay * 0.3, cv + ax * 0.3);
   return { boxes: sortBoxes(boxes), queue: { u: cu - ay * 0.3 + eu * 0.1, v: cv - ax * 0.3 + ev * 0.1, du: ay * 0.085, dv: ax * 0.085 } };
 }
 
