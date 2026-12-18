@@ -9,7 +9,7 @@ import { hash2 } from './terrainDraw';
 import type { View } from './chunkRenderer';
 
 /**
- * Front buildings: stations, depots, large facilities, and vehicles are drawn on a layer separate from town buildings, so as-is they would cover even the buildings in front of them.
+ * Front buildings: bus stops, stations, depots, large facilities, and vehicles are drawn on a layer separate from town buildings, so as-is they would cover even the buildings in front of them.
  * Only the buildings in front of those (town buildings and sprite facilities) are redrawn on an upper layer so the front/back order is right.
  */
 export class FrontOverlay {
@@ -35,9 +35,9 @@ export class FrontOverlay {
     this.vehTiles.length = 0;
   }
 
-  /** Buildings (tile indexes) in front of stations, depots, and large facilities. Recomputed only when the structure changes */
+  /** Buildings (tile indexes) in front of bus stops, stations, depots, and large facilities. Recomputed only when the structure changes */
   private staticFront: number[] = [];
-  /** Likewise, sprite facilities in front of stations, depots, and large facilities (so station roofs and the like do not cover them) */
+  /** Likewise, sprite facilities in front of bus stops, stations, depots, and large facilities (so station roofs and the like do not cover them) */
   private staticFacs: Facility[] = [];
   /** Tiles where a vehicle was drawn in the current frame (with duplicates) */
   private vehTiles: number[] = [];
@@ -48,7 +48,7 @@ export class FrontOverlay {
   /**
    * Stations, depots, large facilities, and vehicles are drawn on a layer separate from town buildings, so as-is they always cover even the buildings in front of them.
    * Only the buildings in front of them (the side with larger x+y) are redrawn on top so the front/back order is right.
-   * Here we work out the part for stations, depots, and facilities (the vehicle part is added every frame in renderFront).
+   * Here we work out the part for bus stops, stations, depots, and facilities (the vehicle part is added every frame in renderFront).
    */
   computeStatic(view: View): void {
     const m = this.map;
@@ -104,8 +104,11 @@ export class FrontOverlay {
       }
     };
     for (const s of this.transit.stops.values()) {
-      if (s.waypoint || s.kind !== 'rail') continue;
-      scan(s.station ? allStationTiles(s) : [[s.x, s.y]]);
+      if (s.waypoint) continue;
+      // Road stops share the infrastructure layer with stations, so they need the same foreground occlusion.
+      // Their entire shelter (and waiting passengers) belongs to the stop's road tile.
+      if (s.kind === 'road') scan([[s.x, s.y]]);
+      else if (s.kind === 'rail') scan(s.station ? allStationTiles(s) : [[s.x, s.y]]);
     }
     for (const d of this.transit.depots.values()) scan([[d.x, d.y]]);
     for (const f of m.facilities) {
@@ -163,7 +166,7 @@ export class FrontOverlay {
       const tx = k % m.size;
       const ty = Math.floor(k / m.size);
       const b = m.building.get(k);
-      if (!b) continue;
+      if (!b || m.construction.get(k)) continue;
       const r = buildingSpriteRect(b, hash2(tx, ty, m.seed + 17));
       if (!r) continue;
       const lvl = m.levelAt(tx, ty);
