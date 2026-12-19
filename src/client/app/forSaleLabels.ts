@@ -4,7 +4,7 @@ import { tr } from '../i18n';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { Facility } from '../../shared/world/facilities';
 import type { GameMap } from '../../shared/world/gameMap';
-import { askingPrice, isForSale, listingLeft } from '../../shared/sim/facility/listings';
+import { askingPrice, isOpenForSale, listingLeft } from '../../shared/sim/facility/listings';
 import { yen } from '../../shared/sim/economy/economy';
 
 /** So it is clear a property is for sale, show "For sale ¥price N days left" above it (only when zoomed in; zoomed far out it would be all text) */
@@ -27,7 +27,7 @@ export class ForSaleLabels {
     const now = performance.now();
     if (now - this.listedAt < 500) return;
     this.listedAt = now;
-    this.listed = this.map.facilities.filter(isForSale);
+    this.listed = this.map.facilities.filter(isOpenForSale);
     this.listedIds = new Set(this.listed.map((f) => f.id));
   }
 
