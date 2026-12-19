@@ -12,6 +12,10 @@ export const FORSALE_MIN_ZOOM = 0.18;
 
 export class ForSaleLabels {
   private texts = new Map<number, Text>();
+  /** The properties for sale, refreshed twice a second: scanning every facility of the world each frame (and again for each label) made frames slow in a big world */
+  private listed: Facility[] = [];
+  private listedIds = new Set<number>();
+  private listedAt = -Infinity;
 
   constructor(
     private layer: Container,
@@ -19,13 +23,20 @@ export class ForSaleLabels {
     private day: () => number,
   ) {}
 
+  private refresh(): void {
+    const now = performance.now();
+    if (now - this.listedAt < 500) return;
+    this.listedAt = now;
+    this.listed = this.map.facilities.filter(isForSale);
+    this.listedIds = new Set(this.listed.map((f) => f.id));
+  }
+
   update(camera: { x: number; y: number; zoom: number }, w: number, h: number): void {
+    this.refresh();
     const seen = new Set<number>();
     const day = this.day();
     if (camera.zoom >= FORSALE_MIN_ZOOM) {
-      for (const f of this.map.facilities) {
-        if (!isForSale(f)) continue;
-        const label = this.labelFor(f);
+      for (const f of this.listed) {
         // A little above the centre of the site (by the facility's height)
         const cx = f.x0 + f.w / 2;
         const cy = f.y0 + f.h / 2;
@@ -33,10 +44,8 @@ export class ForSaleLabels {
         const lvl = this.map.levelAt(Math.floor(cx), Math.floor(cy));
         const x = (wp.x - camera.x) * camera.zoom + w / 2;
         const y = (wp.y - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 - (40 + 22 * f.w) * camera.zoom;
-        if (x < -140 || x > w + 140 || y < -40 || y > h + 40) {
-          label.visible = false;
-          continue;
-        }
+        if (x < -140 || x > w + 140 || y < -40 || y > h + 40) continue; // off screen: no label is made for it
+        const label = this.labelFor(f);
         const text = tr('売出 {price} あと{days}日', { price: yen(askingPrice(f)), days: listingLeft(f, day) });
         if (label.text !== text) label.text = text;
         label.visible = true;
@@ -47,7 +56,7 @@ export class ForSaleLabels {
     for (const [id, t] of this.texts) {
       if (seen.has(id)) continue;
       // Clean up the labels of properties no longer for sale (bought or demolished)
-      if (!this.map.facilities.some((f) => f.id === id && isForSale(f))) {
+      if (!this.listedIds.has(id)) {
         t.destroy();
         this.texts.delete(id);
       } else t.visible = false;
