@@ -114,7 +114,7 @@ export const releases: ReleaseNote[] = [
       ja: 'チャットで日本語を入力するとき、変換中の文字が消えないようにしました。',
       en: 'Text being converted while typing Japanese in chat is no longer lost.',
       de: 'Beim Eingeben von Japanisch im Chat geht der gerade umgewandelte Text nicht mehr verloren.',
-      fr: 'Le texte en cours de conversion lors de la saisie du japonais dans le chat n\'est plus perdu.',
+      fr: "Le texte en cours de conversion lors de la saisie du japonais dans le chat n'est plus perdu.",
       es: 'El texto en conversión al escribir japonés en el chat ya no se pierde.',
       pt: 'O texto em conversão ao digitar japonês no chat não se perde mais.',
       'zh-TW': '在聊天中輸入日文時，轉換中的文字不會再消失。',
