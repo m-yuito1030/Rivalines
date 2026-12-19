@@ -1,0 +1,129 @@
+import type { LangCode } from './i18n/locale';
+
+export type Translation = Record<LangCode, string>;
+export interface ReleaseNote {
+  id: number;
+  version: string | null;
+  icon: string;
+  text: Translation;
+}
+
+// Append only. A null version is visible in the test world until release.
+export const releases: ReleaseNote[] = [
+  {
+    id: 1,
+    version: '1.5.0',
+    icon: '🌐',
+    text: {
+      ja: '繁体字中国語、韓国語、タイ語を追加しました。言語は設定から切り替えられます。',
+      en: 'Traditional Chinese, Korean and Thai are now available in Settings.',
+      de: 'In den Einstellungen stehen jetzt traditionelles Chinesisch, Koreanisch und Thai zur Auswahl.',
+      fr: 'Le chinois traditionnel, le coréen et le thaï sont disponibles dans les paramètres.',
+      es: 'Ahora puedes elegir chino tradicional, coreano y tailandés en los ajustes.',
+      pt: 'Agora você pode escolher chinês tradicional, coreano e tailandês nas configurações.',
+      'zh-TW': '現在可以在設定中選擇繁體中文、韓文及泰文。',
+      ko: '설정에서 중국어 번체, 한국어, 태국어를 선택할 수 있습니다.',
+      th: 'ตอนนี้เลือกภาษาจีนตัวเต็ม เกาหลี และไทยได้ในการตั้งค่า',
+    },
+  },
+  {
+    id: 2,
+    version: '1.6.0',
+    icon: '📅',
+    text: {
+      ja: '公開サーバーの定期メンテナンスは毎日午前2時（日本時間）から約30分間になりました。',
+      en: 'Scheduled maintenance on the public server now starts daily at 02:00 Japan time and lasts about 30 minutes.',
+      de: 'Die Wartung des öffentlichen Servers beginnt jetzt täglich um 02:00 Uhr japanischer Zeit und dauert etwa 30 Minuten.',
+      fr: 'La maintenance du serveur public commence chaque jour à 2 h, heure du Japon, et dure environ 30 minutes.',
+      es: 'El mantenimiento del servidor público comienza cada día a las 02:00 (hora de Japón) y dura unos 30 minutos.',
+      pt: 'A manutenção do servidor público começa diariamente às 2h (horário do Japão) e dura cerca de 30 minutos.',
+      'zh-TW': '公開伺服器改為每天日本時間凌晨 2 點開始維護，約需 30 分鐘。',
+      ko: '공개 서버 정기 점검이 매일 일본 시간 오전 2시부터 약 30분간 진행됩니다.',
+      th: 'เซิร์ฟเวอร์สาธารณะปิดปรับปรุงทุกวันเวลา 02:00 น. ตามเวลาญี่ปุ่น ประมาณ 30 นาที',
+    },
+  },
+  {
+    id: 3,
+    version: '1.7.0',
+    icon: '🚌',
+    text: {
+      ja: '最初のバスを買うまで、次に押すボタンが光ります。メニューの「はじめかた」からいつでも再開できます。',
+      en: 'Buttons now light up to guide you to your first bus. Reopen the getting started guide from the menu at any time.',
+      de: 'Leuchtende Schaltflächen führen zum ersten Bus. Die Anleitung lässt sich im Menü erneut öffnen.',
+      fr: 'Les boutons à utiliser pour acheter votre premier bus s’illuminent. Retrouvez le guide dans le menu.',
+      es: 'Los botones se iluminan para guiarte hasta comprar tu primer autobús. Puedes retomar la guía desde el menú.',
+      pt: 'Os botões se iluminam para ajudar você a comprar o primeiro ônibus. Retome o guia pelo menu.',
+      'zh-TW': '購買第一輛公車前，下一步要按的按鈕會發光。隨時都能從選單重新開啟教學。',
+      ko: '첫 버스를 구매할 때까지 다음에 누를 버튼이 빛납니다. 메뉴에서 언제든지 안내를 다시 열 수 있습니다.',
+      th: 'ปุ่มจะแสดงแสงนำทางจนกว่าคุณจะซื้อรถเมล์คันแรก เปิดคู่มืออีกครั้งได้ทุกเมื่อจากเมนู',
+    },
+  },
+  {
+    id: 4,
+    version: '1.7.0',
+    icon: '📰',
+    text: {
+      ja: 'アップデート後に変更点をお知らせします。過去の記事もメニューの「Rivalines ニュース」で読めます。',
+      en: 'See what changed after an update. Open Rivalines News in the menu to read earlier issues.',
+      de: 'Nach Updates siehst du die Änderungen. Ältere Ausgaben findest du im Menü unter Rivalines Nachrichten.',
+      fr: 'Découvrez les changements après chaque mise à jour. Retrouvez les anciens articles dans le menu Actualités Rivalines.',
+      es: 'Tras cada actualización verás las novedades. Consulta las anteriores en Noticias de Rivalines en el menú.',
+      pt: 'Veja o que mudou após cada atualização. Leia as edições anteriores em Notícias do Rivalines no menu.',
+      'zh-TW': '更新後會顯示改動內容，也能在選單的「Rivalines 新聞」閱讀歷史消息。',
+      ko: '업데이트 후 변경 사항을 알려 드립니다. 메뉴의 Rivalines 뉴스에서 이전 소식도 읽을 수 있습니다.',
+      th: 'ดูสิ่งที่เปลี่ยนไปหลังอัปเดตและอ่านข่าวย้อนหลังได้ในเมนูข่าว Rivalines',
+    },
+  },
+  {
+    id: 5,
+    version: '1.7.0',
+    icon: '📖',
+    text: {
+      ja: 'マニュアルをゲーム内で読めます。上部の「ゲームに戻る」を押すと、元の地図に戻ります。',
+      en: 'Read the manual in the game. Select “Back to game” at the top to return to your map.',
+      de: 'Das Handbuch öffnet sich im Spiel. Oben geht es mit „Zurück zum Spiel“ wieder zur Karte.',
+      fr: 'Consultez le manuel en jeu. En haut, « Retour au jeu » vous ramène à votre carte.',
+      es: 'Lee el manual dentro del juego. Pulsa «Volver al juego» arriba para regresar al mapa.',
+      pt: 'Leia o manual no jogo. Use “Voltar ao jogo” no topo para retornar ao mapa.',
+      'zh-TW': '可在遊戲中閱讀手冊。按上方的「返回遊戲」即可回到原本的地圖。',
+      ko: '게임 안에서 설명서를 읽고 상단의 ‘게임으로 돌아가기’를 눌러 원래 지도로 돌아갈 수 있습니다.',
+      th: 'อ่านคู่มือในเกมได้แล้ว กด “กลับเข้าเกม” ด้านบนเพื่อกลับไปยังแผนที่เดิม',
+    },
+  },
+  {
+    id: 6,
+    version: '1.7.0',
+    icon: '🚌',
+    text: {
+      ja: '設定の「会社カラー」に、交通会社をイメージした8色を用意しました。好きな色を選んで「保存」を押してください。',
+      en: 'Choose from eight transit-inspired company colors in Settings, then select Save.',
+      de: 'Wähle in den Einstellungen eine von acht Farben für dein Verkehrsunternehmen und speichere die Auswahl.',
+      fr: 'Dans les paramètres, choisissez une des huit couleurs inspirées des réseaux de transport, puis enregistrez.',
+      es: 'Elige entre ocho colores inspirados en empresas de transporte en los ajustes y guarda tu elección.',
+      pt: 'Escolha uma das oito cores inspiradas em empresas de transporte nas configurações e salve.',
+      'zh-TW': '設定中的公司顏色新增八種以交通公司為靈感的配色。選好後按下儲存。',
+      ko: '설정에서 운송 회사를 테마로 한 8가지 회사 색상 중 하나를 선택하고 저장하세요.',
+      th: 'เลือกสีบริษัทจาก 8 สีที่ได้แรงบันดาลใจจากบริษัทขนส่งในการตั้งค่า แล้วกดบันทึก',
+    },
+  },
+  {
+    id: 7,
+    version: '1.7.0',
+    icon: '💬',
+    text: {
+      ja: 'チャットで日本語を入力するとき、変換中の文字が消えないようにしました。',
+      en: 'Text being converted while typing Japanese in chat is no longer lost.',
+      de: 'Beim Eingeben von Japanisch im Chat geht der gerade umgewandelte Text nicht mehr verloren.',
+      fr: "Le texte en cours de conversion lors de la saisie du japonais dans le chat n'est plus perdu.",
+      es: 'El texto en conversión al escribir japonés en el chat ya no se pierde.',
+      pt: 'O texto em conversão ao digitar japonês no chat não se perde mais.',
+      'zh-TW': '在聊天中輸入日文時，轉換中的文字不會再消失。',
+      ko: '채팅에서 일본어를 입력할 때 변환 중인 글자가 사라지지 않습니다.',
+      th: 'เมื่อพิมพ์ภาษาญี่ปุ่นในแชท ตัวอักษรที่กำลังแปลงจะไม่หายไปอีก',
+    },
+  },
+];
+
+export function editions(preview: boolean) {
+  return releases.filter((note) => preview || note.version !== null).reverse();
+}

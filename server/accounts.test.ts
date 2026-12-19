@@ -111,6 +111,21 @@ describe('追随モード(次期バージョンが本稼働側のアカウント
     const next = new Accounts(join(mine, 'accounts.json'), { followFrom: shared, refreshMs: 0 });
     return { owner, shared, mine, live, next };
   };
+  it('初回は案内を優先し、既読は端末を替えてもワールド別に保つ', async () => {
+    const { owner, shared, mine, live, next } = await setup();
+    expect(live.releaseAtLogin(1, 2, false)).toBe(2);
+    expect(live.releaseAtLogin(1, 3, true)).toBe(2);
+    expect(next.releaseAtLogin(1, 4, true)).toBe(0);
+    next.markReleaseSeen(1, 4);
+    next.markReleaseSeen(1, 2);
+    next.setLast(1, 3, 4);
+    next.flush();
+    expect(new Accounts(join(mine, 'accounts.json'), { followFrom: shared }).byId(1)?.releaseSeen).toBe(4);
+    const again = new Accounts(join(owner, 'accounts.json'));
+    expect(again.releaseAtLogin(1, 4, true)).toBe(2);
+    again.markReleaseSeen(1, 4);
+    expect(new Accounts(join(owner, 'accounts.json')).releaseAtLogin(1, 4, true)).toBe(4);
+  });
   it('本稼働のログインで、次期用のトークンももらえる。次期用のトークンは次期でだけ、本稼働のトークンは本稼働でだけ有効', async () => {
     const { live, next } = await setup();
     const nt = live.issueNextToken(1);

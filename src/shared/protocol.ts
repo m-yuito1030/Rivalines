@@ -137,8 +137,15 @@ export interface CmdResult {
   data?: unknown;
 }
 
+export interface ReleaseState {
+  seen: number;
+  latest: number;
+  preview: boolean;
+}
+
 /** Client -> server */
 export type ClientMsg =
+  | { type: 'readRelease'; id: number }
   | { type: 'cmd'; req: number; cmd: Cmd }
   | { type: 'profile'; req: number; company: string; bio: string; color: number }
   | { type: 'report'; req: number; target: number; reason: string }
@@ -249,7 +256,7 @@ export type ServerMsg =
   /** A new announcement has been posted (the client fetches /api/announcements) */
   | { type: 'notice' }
   /** industry: the world has industry turned on (freight routes, cargo, industries on the map) */
-  | { type: 'init'; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string; industry?: boolean }
+  | { type: 'init'; releases?: ReleaseState; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string; industry?: boolean }
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | { type: 'frame'; tick: number; veh: VehMsg[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }

@@ -110,8 +110,21 @@ export class Camera {
       },
       { passive: false },
     );
-    window.addEventListener('keydown', (e) => this.keys.add(e.key.toLowerCase()));
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
+    const isEditable = (e: KeyboardEvent) => {
+      const target = e.target;
+      return (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      );
+    };
+    window.addEventListener('keydown', (e) => {
+      if (!isEditable(e) && !e.isComposing) this.keys.add(e.key.toLowerCase());
+    });
+    window.addEventListener('keyup', (e) => {
+      if (!isEditable(e)) this.keys.delete(e.key.toLowerCase());
+    });
     window.addEventListener('blur', () => this.keys.clear());
   }
 

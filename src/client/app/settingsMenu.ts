@@ -1,3 +1,4 @@
+import { CompanyColors } from './companyColors';
 import type { PlayerInfo } from '../../shared/protocol';
 import { net, toLoginScreen } from '../connection/net';
 import { tr } from '../i18n';
@@ -15,6 +16,8 @@ interface Deps {
 /** Settings: what is shown, language and currency, your company's name, profile and color, and the account (password, leaving, logout) */
 export class SettingsMenu {
   private readonly color = $<HTMLInputElement>('profColor');
+
+  private readonly choices = new CompanyColors(this.color);
 
   constructor(private readonly d: Deps) {
     $('profSave').addEventListener('click', () => {
@@ -99,6 +102,6 @@ export class SettingsMenu {
     if (!me) return;
     $<HTMLInputElement>('profCompany').value = me.company === me.name ? '' : me.company;
     $<HTMLTextAreaElement>('profBio').value = me.bio;
-    this.color.value = `#${me.color.toString(16).padStart(6, '0')}`;
+    this.choices.reset(me.color);
   }
 }

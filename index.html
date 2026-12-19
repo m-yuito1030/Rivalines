@@ -145,6 +145,7 @@
               </div>
               <div class="ddgroup">
                 <div class="ddhead" data-i18n="ui.ddg.social">情報・交流</div>
+                <button id="releaseBtn" type="button" hidden></button>
                 <button id="newsBtn" type="button" title="運営からのお知らせと、街のニュース" data-i18n="ui.newsBtn" data-i18n-title="ui.newsBtn.title">📰 ニュース</button>
                 <button id="playersBtn" type="button" title="ほかの会社の一覧。送金・通報・全駅の許可ができます。" data-i18n="ui.playersBtn" data-i18n-title="ui.playersBtn.title">👥 プレイヤー</button>
               </div>
@@ -255,7 +256,14 @@
           <h3 data-i18n="ui.set.company">会社</h3>
           <label><span data-i18n="ui.profileBox.t2">会社名</span> <input id="profCompany" maxlength="20" placeholder="例：白見急行電鉄" data-i18n-placeholder="ui.profCompany.placeholder"></label>
           <label><span data-i18n="ui.profileBox.t3">プロフィール</span> <textarea id="profBio" maxlength="120" rows="3" placeholder="自己紹介（120文字以内）" data-i18n-placeholder="ui.profBio.placeholder"></textarea></label>
-          <label><span data-i18n="ui.profileBox.t4">会社カラー</span> <input id="profColor" type="color"></label>
+          <div id="companyColors" role="group" aria-labelledby="companyColorLabel">
+            <span id="companyColorLabel" data-i18n="ui.profileBox.t4">会社カラー</span>
+            <details id="colorChoices">
+              <summary><i aria-hidden="true"></i><span id="colorName"></span><code id="colorHex"></code></summary>
+              <div id="colorPresets"></div>
+              <label><input id="profColor" type="color"><span id="customColorName"></span></label>
+            </details>
+          </div>
           <button type="button" id="profSave" data-i18n="ui.profSave">保存</button>
         </section>
         <section class="set">

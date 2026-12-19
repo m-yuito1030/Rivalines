@@ -1,3 +1,4 @@
+import { promptReload } from '../ui/releaseNews';
 import { Simulation, type SimState } from '../../shared/sim/simulation';
 import { makeWorldMap } from '../../shared/world/bigTerrain';
 import type { GameMap } from '../../shared/world/gameMap';
@@ -63,13 +64,7 @@ export function initAuth(startGame: StartGame): void {
     note.textContent = fresh ? tr('アカウントを作成しました。ワールドに入っています…') : tr('サーバーに接続中…');
     const init = await net.connect(token);
     // When the server's version differs from the version of the page now open (a stale page left open after an update), prompt a reload
-    if (init.version && init.version !== __APP_VERSION__) {
-      $('updateText').textContent = tr('新しい版({version})が出ました。画面を再読み込みしてください。', { version: init.version });
-      const btn = $<HTMLButtonElement>('updateReload');
-      btn.textContent = tr('再読み込み');
-      btn.onclick = () => location.reload();
-      $('updateBar').hidden = false;
-    }
+    if (init.version && init.version !== __APP_VERSION__) promptReload(init.version);
     const map = makeWorldMap(init.world.size, init.world.seed);
     const sim = new Simulation(map, emptyState(), { multi: true });
     const mirror = new Mirror(map, sim);

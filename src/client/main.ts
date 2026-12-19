@@ -1,3 +1,4 @@
+import { initManual } from './ui/manual';
 import { StopLabels } from './app/stopLabels';
 import { initMusic } from './audio/musicUi';
 import { startIcons } from './ui/icons';
@@ -56,6 +57,7 @@ import { findVehicle } from './ui/vehicleSelect';
 import { TransitLayer } from './render/transitLayer';
 import { ChatPanel } from './ui/chatPanel';
 import { GovPanel } from './ui/govPanel';
+import { initReleaseNews } from './ui/releaseNews';
 import { NewsPanel } from './ui/newsPanel';
 import { TownNewsPanel } from './ui/townNews';
 import { FirstGuide } from './ui/guide';
@@ -699,21 +701,23 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const townNews = new TownNewsPanel(() => mirror.news, newsSheet);
   window.setInterval(() => townNews.update(), 2000);
   // The first-steps card for a company that has no bus running yet, and the menu entries that bring it (and the manual) back
-  const openManual = () => window.open(document.querySelector<HTMLAnchorElement>('a[data-legal=manual]')!.href, '_blank', 'noopener');
+  const openManual = initManual(() => settingsSheet.close());
   const guide = new FirstGuide(transit, {
     stop: () => setTool('stop'),
     depot: () => setTool('depot'),
     routes: () => routesWin.open(),
     manual: openManual,
+    state: () => ({ toolbar, tool: tools.tool, building: panel.building }),
   });
   window.setInterval(() => guide.update(), 1500);
+  window.setInterval(() => guide.refreshCue(), 180);
   $('guideBtn').addEventListener('click', () => guide.show());
   $('manualBtn').addEventListener('click', openManual);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
   const showDots = () => {
     const news = newsPanel.hasUnread;
     $('newsBtn').classList.toggle('unread', news);
-    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news);
+    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news || $('releaseBtn').classList.contains('unread'));
   };
   document.addEventListener('rivalines:unread', showDots);
   new SettingsMenu({ players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: settingsSheet });
@@ -736,6 +740,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
   $('start').hidden = true;
   $('hud').hidden = false;
+  initReleaseNews();
+  showDots();
 
   let uiAt = 0;
   let mmZoom = -1;
