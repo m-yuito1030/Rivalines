@@ -9,6 +9,7 @@ import { STATIONMALL_RANGE, nearRailStop } from '../../src/shared/world/faciliti
 import { DESIGN_COUNT, FACILITY_SPECS, FACILITY_TYPES, SPRITE_TYPES, facilityCost, facilityDims, placeFacility, planFacility } from '../../src/shared/world/facilities';
 import type { FacilitySize, FacilityType } from '../../src/shared/world/facilities';
 import { AIRPORT_PRICES, PRICES, yen } from '../economyApi';
+import { canPlaceForm, isStopForm, STOP_FORM_NAMES } from '../../src/shared/sim/network/stopForm';
 
 /** Why a stop cannot go on this tile (in plain words, for the message) */
 function stopWhy(ctx: CommandContext, x: number, y: number, kind: 'road' | 'rail' | 'air'): string {
@@ -49,8 +50,14 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
   if (!Number.isInteger(x) || !Number.isInteger(y)) return fail(tr('不正な操作です'));
   if (tool === 'stop') {
     const had = !!t.stopAtTile(x, y, 'road');
+    if (cmd.stopForm !== undefined && !isStopForm(cmd.stopForm)) return fail(tr('不正な操作です'));
+    // A form fits only some roads: normal and through stops a straight road, the road end form a dead end
+    if (!had && cmd.stopForm && map.inBounds(x, y) && map.road.get(map.idx(x, y)) !== 0 && !canPlaceForm(cmd.stopForm, map.road.get(map.idx(x, y))))
+      return fail(
+        tr('「{form}」は{where}にだけ置けます', { form: tr(STOP_FORM_NAMES[cmd.stopForm]), where: cmd.stopForm === 'end' ? tr('行き止まりの道路の端') : tr('まっすぐな道路') }),
+      );
     if (!had && !co.afford(PRICES.stop)) return fail(tr('資金が足りません(バス停 {PRICES})', { PRICES: yen(PRICES.stop) }));
-    const st = t.addStop(x, y, 'road');
+    const st = t.addStop(x, y, 'road', undefined, had ? undefined : cmd.stopForm);
     if (!st) return fail(stopWhy(ctx, x, y, 'road'));
     if (!had) co.spend('build', PRICES.stop);
     // Only the first stop needs the "place one more" advice

@@ -7,6 +7,7 @@ import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { CONN, DX8, DY8 } from '../../shared/world/directions';
+import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
 import type { View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
@@ -216,6 +217,57 @@ export class TransitLayer {
     const c = colors[((idx * 2654435761 + salt * 40503) >>> 8) % colors.length];
     this.box(u, v, lvl, 1, 0, 0.07, 0.07, 7.5, c, z);
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
+  }
+
+  /** A compact classic bus stop whose shelter follows the road connection pattern. */
+  private drawBusStop(s: import('../../shared/sim/network/transit').Stop, lvl: number, color: number, road: number): StopQueue | null {
+    const x = s.x;
+    const y = s.y;
+    // A stop with a form the player picked (and a road that still fits it) is drawn by that form
+    const lay = s.form ? stopLayout(s.form, road) : null;
+    if (lay) {
+      for (const b of lay.boxes) this.box(x + b.cu, y + b.cv, lvl, b.ax, b.ay, b.len, b.wid, b.h, b.color === 'accent' ? color : b.color, b.z);
+      return lay.queue;
+    }
+    const rc = road & 15;
+    const count = [0, 1, 2, 3].filter((d) => rc & CONN(d)).length;
+    const straightEW = rc === (CONN(1) | CONN(3));
+    const straightNS = rc === (CONN(0) | CONN(2));
+    let shelter: [number, number, number, number] | null = null;
+
+    if (straightEW) shelter = [x + 0.5, y + 0.78, 1, 0];
+    else if (straightNS) shelter = [x + 0.78, y + 0.5, 0, 1];
+    else if (count === 2) {
+      // Four corner variants: put the shelter in the outside corner.
+      const corner = rc === (CONN(0) | CONN(1)) ? [0.22, 0.78] : rc === (CONN(1) | CONN(2)) ? [0.22, 0.22] : rc === (CONN(2) | CONN(3)) ? [0.78, 0.22] : [0.78, 0.78];
+      shelter = [x + corner[0], y + corner[1], 1, 0];
+    } else if (count === 3) {
+      // T-junction variants: use the sidewalk on the missing arm.
+      const missing = [0, 1, 2, 3].find((d) => !(rc & CONN(d))) ?? 0;
+      shelter = missing === 0 ? [x + 0.5, y + 0.78, 1, 0] : missing === 1 ? [x + 0.22, y + 0.5, 0, 1] : missing === 2 ? [x + 0.5, y + 0.22, 1, 0] : [x + 0.78, y + 0.5, 0, 1];
+    } else if (count === 4) {
+      // A crossroad has no continuous shelter side; use a compact corner stop.
+      shelter = [x + 0.78, y + 0.78, 1, 0];
+    }
+
+    if (shelter) {
+      const [cu, cv, ax, ay] = shelter;
+      this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
+      this.box(cu, cv, lvl, ax, ay, 0.5, 0.28, 2.5, 0x9b9a91, 2);
+      this.box(cu - ay * 0.2, cv + ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu + ay * 0.2, cv - ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
+      this.box(cu, cv, lvl, ax, ay, 0.7, 0.42, 3, 0x315c88, 12.5);
+      this.box(cu - ay * 0.09, cv + ax * 0.09, lvl, ax, ay, 0.4, 0.08, 2, 0x765335, 5);
+    }
+
+    // The sign follows the shelter; for a junction it stays in the selected
+    // outer corner rather than being drawn over the road centre.
+    const su = shelter ? shelter[0] + (shelter[2] ? 0.38 : 0.1) : x + 0.82;
+    const sv = shelter ? shelter[1] - (shelter[3] ? 0.38 : 0.1) : y + 0.82;
+    this.box(su, sv, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
+    this.box(su, sv, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
+    this.box(su, sv, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
+    return null;
   }
 
   /** Draw large facilities (stadium, amusement park, mall, park) with boxes and shapes */
@@ -528,11 +580,21 @@ export class TransitLayer {
       const sel = highlight.has(s.id);
       const col = sel ? 0xff9a2f : 0x2f7dd1;
       if (s.kind === 'road') {
-        this.box(s.x + 0.86, s.y + 0.14, lvl, 1, 0, 0.12, 0.12, 22, col);
-        this.box(s.x + 0.86, s.y + 0.14, lvl, 1, 0, 0.3, 0.3, 4, 0xffffff);
+        const queue = this.drawBusStop(s, lvl, col, m.road.get(s.idx));
         // People waiting at a bus stop (lined up on the sidewalk)
         const n = this.crowdShown(s, this.crowdTarget(s, 10, 4), this.shownDt);
-        for (let i = 0; i < n; i++) this.person(s.x + 0.52 + (i % 5) * 0.085, s.y + 0.08 + Math.floor(i / 5) * 0.1, lvl, 0, i, s.id);
+        for (let i = 0; i < n; i++) {
+          if (queue)
+            this.person(
+              s.x + queue.u + (i % 5) * queue.du - Math.floor(i / 5) * queue.dv * 1.2,
+              s.y + queue.v + (i % 5) * queue.dv + Math.floor(i / 5) * queue.du * 1.2,
+              lvl,
+              2.5,
+              i,
+              s.id,
+            );
+          else this.person(s.x + 0.52 + (i % 5) * 0.085, s.y + 0.08 + Math.floor(i / 5) * 0.1, lvl, 0, i, s.id);
+        }
       } else if (s.kind === 'rail') {
         if (s.waypoint) this.drawWaypoint(s.x, s.y, lvl, col);
         else this.drawStation(s, lvl, sel);

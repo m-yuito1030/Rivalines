@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
+import { type StopForm, canPlaceForm } from '../../shared/sim/network/stopForm';
 import { Graphics } from 'pixi.js';
-import type { Camera } from '../render/camera';
+import { Camera } from '../render/camera';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { canConnect, lineTiles } from '../../shared/world/roads';
@@ -123,6 +124,8 @@ export class ToolController {
   airportSel: { sel: { size: AirportSize; axis: AirportAxis; design: number }; origin: (x: number, y: number) => { x: number; y: number } } | null = null;
   /** Checking the placement area of large facilities (set by main) */
   facilityPlanner: ((x: number, y: number, type: FacilityType) => FacilityPlan) | null = null;
+  /** The chosen bus stop form (null: no form, plain blue hover). onlyValid shows every road tile that fits the form in green */
+  stopForm: { form: StopForm; onlyValid: boolean } | null = null;
   private start: Tile | null = null;
   private hover: Tile | null = null;
   private downAt = { x: 0, y: 0 };
@@ -208,6 +211,7 @@ export class ToolController {
     if (this.tool === 'pan') return;
     const w = 2.5 / this.camera.zoom;
     if ((this.tool === 'center' || this.tool === 'subcenter') && this.centerTool) return this.drawCenterPreview(g, w);
+    if (this.tool === 'stop' && this.stopForm) return this.drawStopFormPreview(g, w);
     if (!this.hover) return;
     if (RECT.includes(this.tool)) {
       const tl = this.start ? this.rect(this.start, this.hover) : [this.hover];
@@ -273,6 +277,37 @@ export class ToolController {
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
         .fill({ color, alpha: 0.25 })
         .stroke({ width: w, color, alpha: 0.9 });
+    }
+  }
+
+  /** Bus stop tool: the hovered tile in green/red by whether the chosen form fits, and (if asked) every fitting road tile in view */
+  private drawStopFormPreview(g: Graphics, w: number): void {
+    const sel = this.stopForm!;
+    const diamond = (x: number, y: number, color: number, fill: number, line: number) => {
+      const lvl = this.map.levelAt(x, y);
+      const wx = (x - y) * 32;
+      const wy = (x + y) * 16 - lvl * LEVEL_PX;
+      g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
+        .fill({ color, alpha: fill })
+        .stroke({ width: w, color, alpha: line });
+    };
+    const fits = (x: number, y: number) => this.map.inBounds(x, y) && canPlaceForm(sel.form, this.map.road.get(this.map.idx(x, y)));
+    if (sel.onlyValid) {
+      // Visible tile range from the screen corners
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const cs = [this.camera.screenToWorld(0, 0), this.camera.screenToWorld(W, 0), this.camera.screenToWorld(0, H), this.camera.screenToWorld(W, H)].map((c) =>
+        Camera.worldToTile(c.x, c.y),
+      );
+      const x0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.x))) - 2);
+      const x1 = Math.min(this.map.size - 1, Math.ceil(Math.max(...cs.map((c) => c.x))) + 4);
+      const y0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.y))) - 2);
+      const y1 = Math.min(this.map.size - 1, Math.ceil(Math.max(...cs.map((c) => c.y))) + 4);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (fits(x, y)) diamond(x, y, 0x66ff99, 0.3, 0.8);
+    }
+    if (this.hover && this.map.inBounds(this.hover.x, this.hover.y)) {
+      const ok = fits(this.hover.x, this.hover.y);
+      diamond(this.hover.x, this.hover.y, ok ? 0x66ff99 : 0xff4455, 0.4, 1);
     }
   }
 
