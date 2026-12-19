@@ -44,7 +44,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 3,
-    version: null,
+    version: '1.7.0',
     icon: '🚌',
     text: {
       ja: '最初のバスを買うまで、次に押すボタンが光ります。メニューの「はじめかた」からいつでも再開できます。',
@@ -60,7 +60,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 4,
-    version: null,
+    version: '1.7.0',
     icon: '📰',
     text: {
       ja: 'アップデート後に変更点をお知らせします。過去の記事もメニューの「Rivalines ニュース」で読めます。',
@@ -76,7 +76,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 5,
-    version: null,
+    version: '1.7.0',
     icon: '📖',
     text: {
       ja: 'マニュアルをゲーム内で読めます。上部の「ゲームに戻る」を押すと、元の地図に戻ります。',
@@ -92,7 +92,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 6,
-    version: null,
+    version: '1.7.0',
     icon: '🚌',
     text: {
       ja: '設定の「会社カラー」に、交通会社をイメージした8色を用意しました。好きな色を選んで「保存」を押してください。',
@@ -104,6 +104,22 @@ export const releases: ReleaseNote[] = [
       'zh-TW': '設定中的公司顏色新增八種以交通公司為靈感的配色。選好後按下儲存。',
       ko: '설정에서 운송 회사를 테마로 한 8가지 회사 색상 중 하나를 선택하고 저장하세요.',
       th: 'เลือกสีบริษัทจาก 8 สีที่ได้แรงบันดาลใจจากบริษัทขนส่งในการตั้งค่า แล้วกดบันทึก',
+    },
+  },
+  {
+    id: 7,
+    version: '1.7.0',
+    icon: '💬',
+    text: {
+      ja: 'チャットで日本語を入力するとき、変換中の文字が消えないようにしました。',
+      en: 'Text being converted while typing Japanese in chat is no longer lost.',
+      de: 'Beim Eingeben von Japanisch im Chat geht der gerade umgewandelte Text nicht mehr verloren.',
+      fr: 'Le texte en cours de conversion lors de la saisie du japonais dans le chat n\'est plus perdu.',
+      es: 'El texto en conversión al escribir japonés en el chat ya no se pierde.',
+      pt: 'O texto em conversão ao digitar japonês no chat não se perde mais.',
+      'zh-TW': '在聊天中輸入日文時，轉換中的文字不會再消失。',
+      ko: '채팅에서 일본어를 입력할 때 변환 중인 글자가 사라지지 않습니다.',
+      th: 'เมื่อพิมพ์ภาษาญี่ปุ่นในแชท ตัวอักษรที่กำลังแปลงจะไม่หายไปอีก',
     },
   },
 ];
