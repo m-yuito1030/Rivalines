@@ -122,6 +122,22 @@ export const releases: ReleaseNote[] = [
       th: 'เมื่อพิมพ์ภาษาญี่ปุ่นในแชท ตัวอักษรที่กำลังแปลงจะไม่หายไปอีก',
     },
   },
+  {
+    id: 8,
+    version: null,
+    icon: '🚌',
+    text: {
+      ja: 'コンピューターが運営するバス会社などの計画で、画面が一瞬止まるのを減らしました。あわせて、AI のバスと路線の数を減らしました。',
+      en: 'Computer-run companies no longer make the game freeze briefly while planning, and they now run fewer buses and routes.',
+      de: 'Computergesteuerte Unternehmen lassen das Spiel beim Planen nicht mehr kurz einfrieren und betreiben jetzt weniger Busse und Linien.',
+      fr: "Les entreprises gérées par l'ordinateur ne figent plus brièvement le jeu pendant leur planification, et exploitent désormais moins de bus et de lignes.",
+      es: 'Las empresas controladas por el ordenador ya no congelan el juego un instante al planificar, y ahora tienen menos autobuses y líneas.',
+      pt: 'As empresas controladas pelo computador não travam mais o jogo por instantes ao planejar, e agora têm menos ônibus e linhas.',
+      'zh-TW': '電腦經營的公司在規劃時不再讓遊戲瞬間停頓，電腦公司的巴士與路線也變少了。',
+      ko: '컴퓨터가 운영하는 회사가 계획을 세울 때 게임이 잠깐 멈추는 현상을 줄였고, 버스와 노선 수도 줄였습니다.',
+      th: 'บริษัทที่คอมพิวเตอร์บริหารไม่ทำให้เกมสะดุดชั่วขณะตอนวางแผนอีกต่อไป และมีรถเมล์กับเส้นทางน้อยลง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

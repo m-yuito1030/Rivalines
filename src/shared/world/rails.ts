@@ -133,6 +133,15 @@ class Heap {
  * and edges that cannot be placed (buildings, crossings, water, differences of two or more levels, diagonal height differences) are not used. Null if none is found. The search is limited to 60000 nodes and distance 600.
  */
 export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number; d: number }[] | null {
+  const it = autoRailPathSteps(map, a, b);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The same search as autoRailPath, as a generator that pauses every 250 expanded nodes (so the AI can spread it over several game ticks). The return value is the path (or null) */
+export function* autoRailPathSteps(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }): Generator<void, { x: number; y: number; d: number }[] | null> {
   if (!map.inBounds(a.x, a.y) || !map.inBounds(b.x, b.y)) return null;
   if (a.x === b.x && a.y === b.y) return null;
   if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) > 600) return null;
@@ -170,6 +179,7 @@ export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: 
       });
     }
     if (++expanded > 30000) return null;
+    if (expanded % 250 === 0) yield;
     const cg = g.get(cur)!;
     const cx = cur % S;
     const cy = (cur - cx) / S;
