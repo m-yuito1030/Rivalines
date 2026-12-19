@@ -124,7 +124,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 8,
-    version: null,
+    version: '1.8.0',
     icon: '🚌',
     text: {
       ja: 'コンピューターが運営するバス会社などの計画で、画面が一瞬止まるのを減らしました。あわせて、AI のバスと路線の数を減らしました。',
@@ -140,7 +140,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 9,
-    version: null,
+    version: '1.8.0',
     icon: '🚏',
     text: {
       ja: 'バス停を置く前に、形式を選べるようになりました。通常型(左側・右側)と通過型はまっすぐな道路に、道路端型は行き止まりの道路の端に置けます。',
@@ -156,7 +156,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 10,
-    version: null,
+    version: '1.8.0',
     icon: '🚏',
     text: {
       ja: 'バス停の見た目を新しくしました。道路の形に合わせて配置が変わり、交差点にはみ出さないようになりました。',
