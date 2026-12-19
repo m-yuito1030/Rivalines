@@ -452,6 +452,10 @@ export interface Facility {
   renov?: number;
   /** For a listed property, the day it was listed (running day number). If no buyer comes within LISTING_DAYS days, it is demolished */
   listedDay?: number;
+  /** Sold by its company today: it still earns and pays for this company until the day close, then it is listed */
+  selling?: boolean;
+  /** Bought today (player id): it belongs to nobody until the day close, so the buyer earns and pays from the next day */
+  buyer?: number;
   /** Cumulative visitors (people) */
   visits?: number;
   /** Today's sales (yen) and the sales per day recently (exponential moving average) */

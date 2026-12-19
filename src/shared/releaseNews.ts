@@ -202,6 +202,22 @@ export const releases: ReleaseNote[] = [
       th: 'แก้ปัญหาเกมช้าในโลกหลักที่ใหญ่ขึ้น การแสดงรายการทรัพย์สินที่ประกาศขายเบาลงมาก',
     },
   },
+  {
+    id: 13,
+    version: null,
+    icon: '🏘',
+    text: {
+      ja: '施設の売却と購入は、日の終わりに持ち主が変わるようになりました。売った会社は、その日の収益と費用まで受け持ち、売り出しと購入できるのは翌日からです。買った会社は、翌日から収益と費用を受け持ちます。',
+      en: "Selling and buying a facility now takes effect at the end of the day. The seller keeps that day's sales and costs, and the property goes on sale from the next day. The buyer earns and pays from the next day.",
+      de: 'Verkauf und Kauf einer Einrichtung wirken jetzt zum Tagesende. Der Verkäufer behält die Einnahmen und Kosten dieses Tages, und die Immobilie wird ab dem nächsten Tag angeboten. Der Käufer trägt Einnahmen und Kosten ab dem nächsten Tag.',
+      fr: "La vente et l'achat d'un établissement prennent désormais effet à la fin de la journée. Le vendeur garde les recettes et les coûts du jour, et le bien est mis en vente dès le lendemain. L'acheteur encaisse et paie à partir du lendemain.",
+      es: 'La venta y la compra de una instalación ahora se hacen efectivas al final del día. El vendedor conserva los ingresos y costes de ese día, y el inmueble se pone a la venta al día siguiente. El comprador cobra y paga desde el día siguiente.',
+      pt: 'A venda e a compra de uma instalação agora valem no fim do dia. O vendedor fica com as receitas e os custos desse dia, e o imóvel é listado no dia seguinte. O comprador recebe e paga a partir do dia seguinte.',
+      'zh-TW': '設施的出售與購買改為在日終時換主。賣方負責當天的收益與費用，隔天起才掛牌並可購買；買方從隔天起承擔收益與費用。',
+      ko: '시설의 매각과 구매는 하루가 끝날 때 주인이 바뀝니다. 판 회사는 그날의 수익과 비용까지 맡고, 다음 날부터 매물로 나와 구매할 수 있습니다. 산 회사는 다음 날부터 수익과 비용을 맡습니다.',
+      th: 'การขายและการซื้อสถานที่จะมีผลเมื่อสิ้นวัน ผู้ขายรับผิดชอบรายได้และต้นทุนของวันนั้น และทรัพย์สินจะประกาศขายตั้งแต่วันถัดไป ผู้ซื้อจะรับรายได้และต้นทุนตั้งแต่วันถัดไป',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
