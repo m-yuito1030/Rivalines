@@ -341,7 +341,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     }
   });
   let clockTaps: number[] = [];
-  $('clock').addEventListener('click', () => {
+  // pointerdown, not click: the clock's inner elements are replaced several times a second, and a tap whose target is replaced before the finger lifts gets no click
+  $('clock').addEventListener('pointerdown', () => {
     const now = performance.now();
     clockTaps = [...clockTaps.filter((t) => now - t < 2000), now];
     if (clockTaps.length >= 5) {
