@@ -188,7 +188,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 12,
-    version: null,
+    version: '1.8.2',
     icon: '🚌',
     text: {
       ja: '街が増えたメインワールドで、画面が重くなる問題を直しました。売り出し中の物件の表示を、軽くしました。',
