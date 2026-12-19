@@ -532,12 +532,12 @@ export class TransitLayer {
       this.stations.clear();
       return;
     }
-    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 0.25 s passes
+    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 1 s passes
     const now = performance.now();
     const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
-    if (!inside || now - this.infraAt > 250 || this.infraVer !== this.transit.version || key !== this.infraKey) {
+    if (!inside || now - this.infraAt > 1000 || this.infraVer !== this.transit.version || key !== this.infraKey) {
       const w = view.right - view.left;
       const h = view.bottom - view.top;
       const wide: View = { left: view.left - w * 0.5, right: view.right + w * 0.5, top: view.top - h * 0.5, bottom: view.bottom + h * 0.5, zoom: view.zoom };
