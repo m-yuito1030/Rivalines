@@ -186,6 +186,22 @@ export const releases: ReleaseNote[] = [
       th: 'หน้าจอสำหรับนักพัฒนา (FPS เป็นต้น) อ่านง่ายขึ้นบนสมาร์ตโฟน แตะนาฬิกาด้านบนห้าครั้งเพื่อเปิด',
     },
   },
+  {
+    id: 12,
+    version: '1.8.2',
+    icon: '🚌',
+    text: {
+      ja: '街が増えたメインワールドで、画面が重くなる問題を直しました。売り出し中の物件の表示を、軽くしました。',
+      en: 'Fixed the slowdown in the main world as it grew. Listings for properties on sale are now much lighter to draw.',
+      de: 'Die Verlangsamung in der gewachsenen Hauptwelt wurde behoben. Angebote zum Verkauf stehender Grundstücke werden deutlich schneller gezeichnet.',
+      fr: "Le ralentissement du monde principal, devenu plus grand, est corrigé. L'affichage des biens à vendre est beaucoup plus léger.",
+      es: 'Se corrigió la lentitud del mundo principal al crecer. Los anuncios de propiedades en venta ahora son mucho más ligeros.',
+      pt: 'Corrigimos a lentidão do mundo principal à medida que ele crescia. Os anúncios de propriedades à venda agora são bem mais leves.',
+      'zh-TW': '修正了主世界變大後畫面變慢的問題。出售中物件的標示現在輕量許多。',
+      ko: '커진 메인 월드에서 화면이 느려지던 문제를 고쳤습니다. 매물 표시가 훨씬 가벼워졌습니다.',
+      th: 'แก้ปัญหาเกมช้าในโลกหลักที่ใหญ่ขึ้น การแสดงรายการทรัพย์สินที่ประกาศขายเบาลงมาก',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
