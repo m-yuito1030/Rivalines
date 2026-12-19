@@ -62,6 +62,10 @@ export class TransitLayer {
   private texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private infraView: View | null = null;
   private infraAt = 0;
+  /** The area, structure key, and time of the last front/back computation (see draw) */
+  private frontView: View | null = null;
+  private frontKey = '';
+  private frontAt = 0;
   /** Seconds since the last redraw (for the animation of people appearing and disappearing) */
   private shownDt = 0;
   private infraVer = -1;
@@ -528,12 +532,12 @@ export class TransitLayer {
       this.stations.clear();
       return;
     }
-    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 0.25 s passes
+    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 1 s passes
     const now = performance.now();
     const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
-    if (!inside || now - this.infraAt > 250 || this.infraVer !== this.transit.version || key !== this.infraKey) {
+    if (!inside || now - this.infraAt > 1000 || this.infraVer !== this.transit.version || key !== this.infraKey) {
       const w = view.right - view.left;
       const h = view.bottom - view.top;
       const wide: View = { left: view.left - w * 0.5, right: view.right + w * 0.5, top: view.top - h * 0.5, bottom: view.bottom + h * 0.5, zoom: view.zoom };
@@ -543,7 +547,16 @@ export class TransitLayer {
       this.roofG.clear();
       this.gfx = this.infra;
       this.drawInfra(wide, highlight);
-      this.front.computeStatic(wide);
+      // Which buildings stand in front of stations, depots, and facilities changes only with the structure, the view, or town growth: not every 0.25 s
+      const frontKey = `${this.transit.version}|${this.map.facilityVer}|${key}`;
+      const fv = this.frontView;
+      const frontInside = fv && view.zoom === fv.zoom && view.left >= fv.left && view.right <= fv.right && view.top >= fv.top && view.bottom <= fv.bottom;
+      if (!frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000) {
+        this.front.computeStatic(wide);
+        this.frontView = wide;
+        this.frontKey = frontKey;
+        this.frontAt = now;
+      }
       this.infraView = wide;
       this.infraAt = now;
       this.infraVer = this.transit.version;
@@ -775,7 +788,10 @@ export class TransitLayer {
       else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);
     }
-    this.drawParked(m, inView);
+    // A depot's siding runs up to a few dozen tiles from the depot: depots farther than that from the view are skipped before any work
+    const yardMargin = 1500;
+    const nearDepot = (wx: number, wy: number) => wx > view.left - yardMargin && wx < view.right + yardMargin && wy > view.top - yardMargin && wy < view.bottom + yardMargin;
+    this.drawParked(m, inView, nearDepot);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
   }
@@ -952,9 +968,10 @@ export class TransitLayer {
   }
 
   /** Vehicles parked in depot sidings: buses two to a tile, trains end to end, all nose-out toward the exit */
-  private drawParked(m: GameMap, inView: (x: number, y: number) => boolean): void {
+  private drawParked(m: GameMap, inView: (x: number, y: number) => boolean, nearDepot: (x: number, y: number) => boolean): void {
     for (const d of this.transit.depots.values()) {
       if (!d.stock?.length) continue;
+      if (!nearDepot(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
       // (each car of a parked train is sorted by layer in drawCars; a bus depot is always on the surface)
       if (!this.showAll && d.kind !== 'rail' && this.underground) continue;
       if (d.center) {

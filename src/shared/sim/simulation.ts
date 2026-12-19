@@ -133,7 +133,13 @@ export class Simulation {
     for (const g of this.transit.grants.values()) g.delete(id);
     let touched = false;
     for (const f of this.map.facilities) {
+      if (f.buyer === id) {
+        f.buyer = undefined; // the deleted company's purchase is cancelled
+        touched = true;
+      }
       if (f.playerId !== id) continue;
+      f.selling = undefined;
+      f.buyer = undefined;
       f.owner = 'city';
       f.ownerId = undefined;
       f.playerId = undefined;

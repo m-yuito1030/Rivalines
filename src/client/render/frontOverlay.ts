@@ -55,7 +55,7 @@ export class FrontOverlay {
     const inView = (wx: number, wy: number) => wx > view.left - 160 && wx < view.right + 160 && wy > view.top - 320 && wy < view.bottom + 160;
     const out = new Set<number>();
     const outFacs = new Set<Facility>();
-    const spriteFacs = m.facilities.filter(isSpriteFacility);
+    const spriteAt = this.spriteFacilityIndex();
     const R = 7; // how many tiles to the front and around to check, to allow for building height
     const scan = (tiles: [number, number][]) => {
       let x0 = Infinity,
@@ -86,21 +86,23 @@ export class FrontOverlay {
           if (tx + ty > bsum) out.add(m.idx(tx, ty));
         }
       }
-      // Sprite facilities: only those whose front tile (the site tile with the largest x+y) is in front of the nearest tile
-      for (const f of spriteFacs) {
-        const ax = f.x0 + f.w - 1;
-        const ay = f.y0 + f.h - 1;
-        if (ax < x0 - 2 || ax > x1 + R || ay < y0 - 2 || ay > y1 + R) continue;
-        let best = Infinity;
-        let bsum = 0;
-        for (const [x, y] of tiles) {
-          const d = Math.abs(ax - x) + Math.abs(ay - y);
-          if (d < best) {
-            best = d;
-            bsum = x + y;
+      // Sprite facilities: only those whose front tile (the site tile with the largest x+y) is in front of the nearest tile.
+      // Only the sprite facilities whose front tile is in the checked area are looked up, instead of testing every sprite facility of the world
+      for (let ay = Math.max(0, y0 - 2); ay <= Math.min(m.size - 1, y1 + R); ay++) {
+        for (let ax = Math.max(0, x0 - 2); ax <= Math.min(m.size - 1, x1 + R); ax++) {
+          const f = spriteAt.get(m.idx(ax, ay));
+          if (!f) continue;
+          let best = Infinity;
+          let bsum = 0;
+          for (const [x, y] of tiles) {
+            const d = Math.abs(ax - x) + Math.abs(ay - y);
+            if (d < best) {
+              best = d;
+              bsum = x + y;
+            }
           }
+          if (ax + ay > bsum) outFacs.add(f);
         }
-        if (ax + ay > bsum) outFacs.add(f);
       }
     };
     for (const s of this.transit.stops.values()) {
@@ -110,12 +112,27 @@ export class FrontOverlay {
     for (const d of this.transit.depots.values()) scan([[d.x, d.y]]);
     for (const f of m.facilities) {
       if (isSpriteFacility(f)) continue; // sprite facilities are on the same layer as buildings
+      if (!inView((f.x0 - f.y0) * 32, (f.x0 + f.y0) * 16)) continue; // off screen: skip before building the tile list
       const tiles: [number, number][] = [];
       for (let y = f.y0; y < f.y0 + f.h; y++) for (let x = f.x0; x < f.x0 + f.w; x++) tiles.push([x, y]);
       scan(tiles);
     }
     this.staticFront = [...out];
     this.staticFacs = [...outFacs];
+  }
+
+  /** The sprite facilities by their front tile (the site tile with the largest x+y), rebuilt only when the facility list changes */
+  private spriteIndex = new Map<number, Facility>();
+  private spriteIndexVer = -1;
+  private spriteIndexLen = -1;
+  private spriteFacilityIndex(): Map<number, Facility> {
+    const m = this.map;
+    if (this.spriteIndexVer === m.facilityVer && this.spriteIndexLen === m.facilities.length) return this.spriteIndex;
+    this.spriteIndex = new Map();
+    for (const f of m.facilities) if (isSpriteFacility(f)) this.spriteIndex.set(m.idx(f.x0 + f.w - 1, f.y0 + f.h - 1), f);
+    this.spriteIndexVer = m.facilityVer;
+    this.spriteIndexLen = m.facilities.length;
+    return this.spriteIndex;
   }
 
   /** Buildings in front of the tile a vehicle is on (so the vehicle is hidden behind buildings) */

@@ -91,8 +91,11 @@ export const PT_SERVER: Catalog = {
   'ja:買収できません': 'Não é possível adquirir.',
   'ja:資金が足りません(買収額 {v})': 'Fundos insuficientes (preço de aquisição {v}).',
   'ja:{name}を {v} で購入しました': '{name} comprada por {v}.',
-  'ja:{name}を {get} で売却しました。不動産物件として売りに出され、{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
-    '{name} vendida por {get}. Ela fica listada como imóvel; se nenhum comprador aparecer em {LISTING_DAYS} dias, é demolida e o terreno fica vazio.',
+  'ja:{name}を {get} で売却しました。きょうの収益と費用は自社のもので、あすから不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
+    '{name} vendida por {get}. As receitas e os custos de hoje continuam sendo seus; a partir de amanhã ela fica listada como imóvel. Se nenhum comprador aparecer em {LISTING_DAYS} dias, é demolida e o terreno fica vazio.',
+  'ja:すでに売却の手続き中です': 'Já está sendo vendida.',
+  'ja:ほかの会社が購入の手続き中です': 'Outra empresa já está comprando.',
+  'ja:{name}を {v} で購入しました。収益と費用は、あすから自社のものになります': '{name} comprada por {v}. As receitas e os custos passam a ser seus a partir de amanhã.',
   'ja:名前を入力してください': 'Digite um nome.',
   'ja:他社のものは名前を変えられません': 'Você não pode renomear a propriedade de outra empresa.',
   'ja:自社の路線ではありません': 'Essa linha não é sua.',

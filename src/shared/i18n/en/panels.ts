@@ -382,6 +382,8 @@ export const EN_PANELS: Catalog = {
   'ja:他社(民間)': 'Another company (private)',
   'ja:・ 評価額 {v} ・ 来場者 {f}人 ・ 売上/日 {f2}': '・ appraised value {v} ・ visitors {f} ・ sales/day {f2}',
   'ja:売却(評価額の60%)': 'Sell (60% of appraised value)',
+  'ja:売却の手続き中(あすから売りに出されます)': 'Sale in progress (listed from tomorrow)',
+  'ja:購入の手続き中(あすから持ち主が変わります)': 'Purchase in progress (changes hands tomorrow)',
   'ja:撤去: 🧹撤去ツールで敷地をクリック': 'To remove: click the lot with the 🧹 bulldoze tool.',
   'ja:🏘 売り出し中の物件': '🏘 Property for sale',
   'ja:(評価額) ・ 残り': ' (appraised) ・ remaining',
