@@ -57,6 +57,18 @@ class Heap {
  * Returns null if there is no way within the search limit.
  */
 export function planRoad(map: GameMap, from: Tile, to: Tile): Tile[] | null {
+  const it = planRoadSteps(map, from, to);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** Nodes expanded between two pauses of an incremental search */
+export const SEARCH_CHUNK = 800;
+
+/** The same search as planRoad, as a generator: it pauses every SEARCH_CHUNK nodes, so a caller can spread the work over several game ticks. The return value is the path (or null) */
+export function* planRoadSteps(map: GameMap, from: Tile, to: Tile): Generator<void, Tile[] | null> {
   if (!map.inBounds(from.x, from.y) || !map.inBounds(to.x, to.y)) return null;
   const x0 = Math.max(0, Math.min(from.x, to.x) - MARGIN);
   const x1 = Math.min(map.size - 1, Math.max(from.x, to.x) + MARGIN);
@@ -71,6 +83,7 @@ export function planRoad(map: GameMap, from: Tile, to: Tile): Tile[] | null {
   heap.push(h(from.x, from.y), start);
   let nodes = 0;
   while (heap.size && nodes++ < MAX_NODES) {
+    if (nodes % SEARCH_CHUNK === 0) yield;
     const [, cur] = heap.pop();
     if (cur === goal) {
       const path: Tile[] = [];

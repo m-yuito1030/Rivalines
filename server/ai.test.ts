@@ -3,7 +3,8 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { Simulation } from '../src/shared/sim/simulation';
 import { AI_ID_BASE, aiProfile, isAiId, AI_PROFILES, AI_MAX } from '../src/shared/sim/economy/aiCompanies';
 import { facilityValue } from '../src/shared/sim/economy/economy';
-import { planRoad } from '../src/shared/sim/ai/roadPlanner';
+import { planRoad, planRoadSteps } from '../src/shared/sim/ai/roadPlanner';
+import { autoRailPath, autoRailPathSteps } from '../src/shared/world/rails';
 import { CONN } from '../src/shared/world/directions';
 import { AiPlanner, NEAR_START } from './ai';
 import { Accounts } from './accounts';
@@ -46,6 +47,28 @@ describe('道の探索', () => {
     expect(path[0]).toEqual(from);
     expect(path.at(-1)).toEqual(to);
     for (let i = 1; i < path.length; i++) expect(Math.abs(path[i].x - path[i - 1].x) + Math.abs(path[i].y - path[i - 1].y)).toBe(1);
+  });
+
+  it('the step-by-step searches pause often (so the server is not stalled) and give the same path as the one-shot ones', () => {
+    const sim = newWorld();
+    const [a, b] = sim.map.towns;
+    const near = (t: { roads: number[] }) => ({ x: t.roads[0] % sim.map.size, y: Math.floor(t.roads[0] / sim.map.size) });
+    const from = near(a);
+    const to = near(b);
+    const run = <T>(it: Generator<void, T>) => {
+      let pauses = 0;
+      for (;;) {
+        const r = it.next();
+        if (r.done) return { value: r.value, pauses };
+        pauses++;
+      }
+    };
+    const road = run(planRoadSteps(sim.map, from, to));
+    expect(road.value).toEqual(planRoad(sim.map, from, to));
+    const rail = run(autoRailPathSteps(sim.map, from, to));
+    expect(rail.value).toEqual(autoRailPath(sim.map, from, to));
+    if (road.value) expect(road.pauses).toBeGreaterThan(0);
+    if (rail.value) expect(rail.pauses).toBeGreaterThan(0);
   });
 });
 
@@ -185,7 +208,7 @@ describe('AI 会社の専門と性格', () => {
     const ai = new AiPlanner(sim, 6);
     ai.init();
     sim.setOnline(ai.ids);
-    for (let i = 0; i < 22_000; i++) {
+    for (let i = 0; i < 30_000; i++) {
       sim.step();
       ai.step();
     }
