@@ -122,6 +122,38 @@ export const releases: ReleaseNote[] = [
       th: 'ตอนนี้เลือกรูปแบบป้ายรถเมล์ก่อนวางได้แล้ว แบบปกติ (ซ้าย/ขวา) และแบบผ่านวางบนถนนตรง ส่วนแบบปลายถนนวางที่ปลายถนนตัน',
     },
   },
+  {
+    id: 8,
+    version: null,
+    icon: '🚏',
+    text: {
+      ja: 'バス停の見た目を新しくしました。道路の形に合わせて配置が変わり、交差点にはみ出さないようになりました。',
+      en: 'Bus stops have a new look. Their layout now follows the shape of the road, and they no longer spill into junctions.',
+      de: 'Haltestellen sehen jetzt neu aus. Ihre Anordnung folgt der Straßenform, und sie ragen nicht mehr in Kreuzungen hinein.',
+      fr: 'Les arrêts de bus ont un nouveau look. Leur disposition suit la forme de la route et ils ne débordent plus sur les carrefours.',
+      es: 'Las paradas de autobús tienen un nuevo aspecto. Su disposición sigue la forma de la carretera y ya no invaden los cruces.',
+      pt: 'As paradas de ônibus têm um novo visual. A disposição segue o formato da estrada e elas não invadem mais os cruzamentos.',
+      'zh-TW': '站牌換上了新外觀。配置會依道路形狀調整，也不會再延伸到路口。',
+      ko: '정류장의 모습이 새로워졌습니다. 도로 모양에 맞춰 배치가 바뀌고, 교차로를 침범하지 않습니다.',
+      th: 'ป้ายรถเมล์มีหน้าตาใหม่ การจัดวางปรับตามรูปทรงของถนน และไม่ล้ำเข้าไปในทางแยกอีกต่อไป',
+    },
+  },
+  {
+    id: 9,
+    version: null,
+    icon: '💬',
+    text: {
+      ja: 'チャットで日本語を入力するとき、変換中の文字が消えないようにしました。',
+      en: 'Text being converted while typing Japanese in chat is no longer lost.',
+      de: 'Beim Eingeben von Japanisch im Chat geht der gerade umgewandelte Text nicht mehr verloren.',
+      fr: "Le texte en cours de conversion lors de la saisie du japonais dans le chat n'est plus perdu.",
+      es: 'El texto en conversión al escribir japonés en el chat ya no se pierde.',
+      pt: 'O texto em conversão ao digitar japonês no chat não se perde mais.',
+      'zh-TW': '在聊天中輸入日文時，轉換中的文字不會再消失。',
+      ko: '채팅에서 일본어를 입력할 때 변환 중인 글자가 사라지지 않습니다.',
+      th: 'เมื่อพิมพ์ภาษาญี่ปุ่นในแชท ตัวอักษรที่กำลังแปลงจะไม่หายไปอีก',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
