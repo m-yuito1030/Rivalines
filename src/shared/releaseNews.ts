@@ -170,6 +170,22 @@ export const releases: ReleaseNote[] = [
       th: 'ป้ายรถเมล์มีหน้าตาใหม่ การจัดวางปรับตามรูปทรงของถนน และไม่ล้ำเข้าไปในทางแยกอีกต่อไป',
     },
   },
+  {
+    id: 11,
+    version: '1.8.1',
+    icon: '💬',
+    text: {
+      ja: '開発用の表示(FPS など)を、スマホでも読みやすくしました。画面上部の時計を5回タップすると開きます。',
+      en: 'The developer display (FPS and more) is now easier to read on phones. Tap the clock at the top five times to open it.',
+      de: 'Die Entwickleranzeige (FPS usw.) ist auf dem Smartphone jetzt besser lesbar. Fünfmal auf die Uhr oben tippen öffnet sie.',
+      fr: "L'affichage développeur (FPS, etc.) est plus lisible sur téléphone. Touchez cinq fois l'horloge en haut pour l'ouvrir.",
+      es: 'La pantalla de desarrollo (FPS y más) se lee mejor en el móvil. Toca cinco veces el reloj de arriba para abrirla.',
+      pt: 'O painel de desenvolvimento (FPS etc.) ficou mais fácil de ler no celular. Toque cinco vezes no relógio no topo para abri-lo.',
+      'zh-TW': '開發用的顯示（FPS 等）在手機上更容易閱讀了。連續點擊上方的時鐘五次即可開啟。',
+      ko: '개발용 표시(FPS 등)를 스마트폰에서도 읽기 쉽게 했습니다. 화면 위쪽의 시계를 다섯 번 누르면 열립니다.',
+      th: 'หน้าจอสำหรับนักพัฒนา (FPS เป็นต้น) อ่านง่ายขึ้นบนสมาร์ตโฟน แตะนาฬิกาด้านบนห้าครั้งเพื่อเปิด',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
