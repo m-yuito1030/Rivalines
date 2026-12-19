@@ -246,17 +246,17 @@ export class TransitLayer {
     if (shelter) {
       const [cu, cv, ax, ay] = shelter;
       this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
-      this.box(cu, cv, lvl, ax, ay, 0.50, 0.28, 2.5, 0x9b9a91, 2);
+      this.box(cu, cv, lvl, ax, ay, 0.5, 0.28, 2.5, 0x9b9a91, 2);
       this.box(cu - ay * 0.2, cv + ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
       this.box(cu + ay * 0.2, cv - ax * 0.2, lvl, ax, ay, 0.08, 0.28, 10, 0x4f5966, 2.5);
-      this.box(cu, cv, lvl, ax, ay, 0.70, 0.42, 3, 0x315c88, 12.5);
-      this.box(cu - ay * 0.09, cv + ax * 0.09, lvl, ax, ay, 0.40, 0.08, 2, 0x765335, 5);
+      this.box(cu, cv, lvl, ax, ay, 0.7, 0.42, 3, 0x315c88, 12.5);
+      this.box(cu - ay * 0.09, cv + ax * 0.09, lvl, ax, ay, 0.4, 0.08, 2, 0x765335, 5);
     }
 
     // The sign follows the shelter; for a junction it stays in the selected
     // outer corner rather than being drawn over the road centre.
-    const su = shelter ? shelter[0] + (shelter[2] ? 0.38 : 0.10) : x + 0.82;
-    const sv = shelter ? shelter[1] - (shelter[3] ? 0.38 : 0.10) : y + 0.82;
+    const su = shelter ? shelter[0] + (shelter[2] ? 0.38 : 0.1) : x + 0.82;
+    const sv = shelter ? shelter[1] - (shelter[3] ? 0.38 : 0.1) : y + 0.82;
     this.box(su, sv, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
     this.box(su, sv, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
     this.box(su, sv, lvl, 1, 0, 0.22, 0.05, 2, color, 23);

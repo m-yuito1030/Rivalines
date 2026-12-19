@@ -3,13 +3,13 @@ import { TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import type { Town } from '../src/shared/world/town';
 import { CONN, DX, DY } from '../src/shared/world/directions';
 import { DX8, DY8 } from '../src/shared/world/directions';
-import { autoRailPath } from '../src/shared/world/rails';
+import { autoRailPathSteps } from '../src/shared/world/rails';
 import { DESIGN_COUNT, facilityCost, type FacilityType } from '../src/shared/world/facilities';
 import type { PlaceTool } from '../src/shared/protocol';
 import { listedFacilities } from '../src/shared/sim/facility/listings';
 import { AI_ID_BASE, AI_MAX, AI_PROFILES, type AiKind, type AiStyle } from '../src/shared/sim/economy/aiCompanies';
 import { hash01 } from '../src/shared/sim/world/events';
-import { planRoad, type Tile } from '../src/shared/sim/ai/roadPlanner';
+import { planRoadSteps, type Tile } from '../src/shared/sim/ai/roadPlanner';
 import { TRAIN_MODELS, clampCars, modelOf } from '../src/shared/data/models';
 import { facilityValue, vehiclePrice } from '../src/shared/sim/economy/economy';
 import { execute } from './commands/index';
@@ -20,6 +20,9 @@ import { lineTiles } from '../src/shared/world/roads';
 
 /** Game ticks between one AI action and the next, before the company's style speeds it up or slows it down */
 export const AI_STEP_TICKS = 100;
+/** Ticks between two slices of a path search, and the most milliseconds one slice may take (a tick is 100 ms) */
+const PLAN_STEP_TICKS = 20;
+const SEARCH_MS = 6;
 /** Road / rail edges laid per action (kept small, so a line visibly grows instead of appearing at once) */
 export const EDGES_PER_STEP = 12;
 /** Towns closer than this (tiles) are not linked */
@@ -40,15 +43,15 @@ export const STYLES: Record<
   AiStyle,
   { pace: number; reserve: number; borrow: boolean; maxRoutes: number; maxDist: number; wantBonus: number; cooldown: number; estateMax: number; railCars: number }
 > = {
-  aggressive: { pace: 0.6, reserve: 3_000_000, borrow: true, maxRoutes: 12, maxDist: 320, wantBonus: 1, cooldown: 600, estateMax: 14, railCars: 6 },
-  cautious: { pace: 1.6, reserve: 12_000_000, borrow: false, maxRoutes: 5, maxDist: 220, wantBonus: 0, cooldown: 3600, estateMax: 6, railCars: 4 },
+  aggressive: { pace: 0.6, reserve: 3_000_000, borrow: true, maxRoutes: 8, maxDist: 320, wantBonus: 1, cooldown: 600, estateMax: 14, railCars: 6 },
+  cautious: { pace: 1.6, reserve: 12_000_000, borrow: false, maxRoutes: 4, maxDist: 220, wantBonus: 0, cooldown: 3600, estateMax: 6, railCars: 4 },
 };
 /** The most an aggressive company borrows in total */
 const BORROW_CAP = 25_000_000;
 const BORROW_STEP = 5_000_000;
 
-type BusStage = 'road' | 'stops' | 'depot' | 'route' | 'fleet';
-type RailStage = 'stations' | 'lay' | 'depot' | 'route' | 'fleet';
+type BusStage = 'plan' | 'road' | 'stops' | 'depot' | 'route' | 'fleet';
+type RailStage = 'stations' | 'plan' | 'lay' | 'depot' | 'route' | 'fleet';
 
 interface Edge {
   a: Tile;
@@ -60,6 +63,11 @@ interface BusProject {
   a: Town;
   b: Town;
   path: Tile[];
+  /** The road search in progress (stage 'plan'): it is advanced a little each action, so planning never stalls the server */
+  search?: Generator<void, Tile[] | null>;
+  /** After the world changed under the plan: the part of the road already laid (the new search starts where it ends), and how many times we re-planned */
+  prefix?: Tile[];
+  replans?: number;
   cursor: number;
   stage: BusStage;
   stops: number[];
@@ -83,6 +91,8 @@ interface RailProject {
   routeId?: number;
   /** A subway project: the tiles of the line with their depths (the line has two stops, one tile in from each end) */
   sub?: { x: number; y: number; depth: number }[];
+  /** The track search in progress (stage 'plan') */
+  search?: Generator<void, { x: number; y: number; d: number }[] | null>;
 }
 
 type Project = BusProject | RailProject;
@@ -257,29 +267,30 @@ export class AiPlanner {
     const pair = this.choosePair(s);
     if (!pair) return null;
     const ends = this.townEnds(pair.a, pair.b);
-    const path = ends ? planRoad(this.sim.map, ends.a, ends.b) : null;
-    if (!path || path.length < 2) {
+    if (!ends) {
       s.failed.add(pairKey(pair.a, pair.b));
       return null;
     }
-    if (!this.canSpend(s, path.length * PRICES.road * 1.3)) return null; // too poor for this road for now
     const pop = Math.min(pair.a.pop, pair.b.pop);
     const st = STYLES[s.style];
     return {
       type: 'bus',
       a: pair.a,
       b: pair.b,
-      path,
+      path: [],
+      search: planRoadSteps(this.sim.map, ends.a, ends.b),
       cursor: 0,
-      stage: 'road',
+      stage: 'plan',
       stops: [],
-      want: Math.min(6, 2 + st.wantBonus + Math.floor(pop / 500)),
+      want: Math.min(3, 1 + st.wantBonus + Math.floor(pop / 1500)),
       model: pop >= 400 ? 'bus-l' : 'bus-s',
     };
   }
 
   private busStep(s: AiState, p: BusProject): number {
     switch (p.stage) {
+      case 'plan':
+        return this.planBus(s, p);
       case 'road':
         return this.layRoad(s, p);
       case 'stops':
@@ -291,6 +302,45 @@ export class AiPlanner {
       case 'fleet':
         return this.buyBuses(s, p);
     }
+  }
+
+  /** Advance a search for a few milliseconds. Returns the result once it is done */
+  private advance<T>(search: Generator<void, T>): { done: true; value: T } | { done: false } {
+    const t0 = performance.now();
+    do {
+      const r = search.next();
+      if (r.done) return { done: true, value: r.value };
+    } while (performance.now() - t0 < SEARCH_MS);
+    return { done: false };
+  }
+
+  /** The road search, a little at a time. When it ends, check the money and start laying the road */
+  private planBus(s: AiState, p: BusProject): number {
+    const r = this.advance(p.search!);
+    if (!r.done) return PLAN_STEP_TICKS;
+    p.search = undefined;
+    const path = r.value;
+    if (!path || path.length < 2) return this.giveUp(s, p);
+    if (!this.canSpend(s, path.length * PRICES.road * 1.3)) {
+      s.project = undefined; // too poor for this road for now
+      return RETRY * 2;
+    }
+    p.path = [...(p.prefix ?? []), ...path];
+    p.prefix = undefined;
+    p.stage = 'road';
+    return AI_STEP_TICKS;
+  }
+
+  /** The planned road no longer fits (something was built on it meanwhile): search again from where the road stops, up to twice, before giving the pair up */
+  private replan(s: AiState, p: BusProject): number {
+    const from = p.path[p.cursor];
+    const to = p.path[p.path.length - 1];
+    if ((p.replans ?? 0) >= 2 || !from) return this.giveUp(s, p);
+    p.replans = (p.replans ?? 0) + 1;
+    p.prefix = p.path.slice(0, p.cursor);
+    p.search = planRoadSteps(this.sim.map, from, to);
+    p.stage = 'plan';
+    return PLAN_STEP_TICKS;
   }
 
   private layRoad(s: AiState, p: BusProject): number {
@@ -306,7 +356,7 @@ export class AiPlanner {
       if (!(map.road.get(ia) & CONN(d))) {
         if (co.cash < PRICES.road * 2) return RETRY; // wait for money (stay where we are)
         execute(this.sim, s.id, { t: 'build', tool: 'road', a, b });
-        if (!(map.road.get(ia) & CONN(d))) return this.giveUp(s, p); // the world changed under the plan: try another pair
+        if (!(map.road.get(ia) & CONN(d))) return this.replan(s, p); // the world changed under the plan
       }
       p.cursor++;
       laid++;
@@ -338,12 +388,27 @@ export class AiPlanner {
     const have = t.vehicles.filter((v) => v.routeId === p.routeId).length;
     if (have >= p.want) return this.finish(s, p);
     if (!this.canSpend(s, vehiclePrice(modelOf(p.model), 1) * 1.2)) return RETRY;
-    const r = execute(this.sim, s.id, { t: 'buyVehicle', routeId: p.routeId!, modelId: p.model, cars: 1 });
+    const r = execute(this.sim, s.id, { t: 'buyVehicle', routeId: p.routeId!, modelId: p.model, cars: 1, depotId: this.ownDepot(s, 'road', p.path[0]) });
     if (!r.ok && have === 0) return this.giveUp(s, p); // not even one bus could run: the route is no use
     return AI_STEP_TICKS * 3;
   }
 
   // ---- steps shared by bus and rail ----
+
+  /** The company's own depot of this kind nearest to a tile (the game's nearest depot could be another company's, which cannot be used) */
+  private ownDepot(s: AiState, kind: 'road' | 'rail', near: Tile | undefined): number | undefined {
+    let best: number | undefined;
+    let bd = Infinity;
+    for (const d of this.sim.transit.depots.values()) {
+      if (d.owner !== s.id || d.kind !== kind) continue;
+      const k = near ? dist(d, near) : 0;
+      if (k < bd) {
+        bd = k;
+        best = d.id;
+      }
+    }
+    return best;
+  }
 
   /** A depot of the given kind near the start of the line (reused if the company already has one nearby) */
   private placeDepot(s: AiState, p: Project, kind: 'road' | 'rail', tiles: Tile[], from: number, upTo: number): number {
@@ -399,6 +464,8 @@ export class AiPlanner {
     switch (p.stage) {
       case 'stations':
         return this.placeStations(s, p);
+      case 'plan':
+        return this.planRail(s, p);
       case 'lay':
         return this.layRail(s, p);
       case 'depot':
@@ -434,10 +501,21 @@ export class AiPlanner {
     const sa = this.placeStation(s, p.a, p.b);
     const sb = sa ? this.placeStation(s, p.b, p.a) : null;
     if (!sa || !sb) return this.giveUp(s, p);
-    const path = autoRailPath(this.sim.map, sa.out, sb.out);
-    if (!path || path.length < 2) return this.giveUp(s, p);
     p.stations = [sa.id, sb.id];
     p.ends = [sa, sb];
+    p.search = autoRailPathSteps(this.sim.map, sa.out, sb.out);
+    p.stage = 'plan';
+    return PLAN_STEP_TICKS;
+  }
+
+  /** The track search, a little at a time; when it ends the line and its edges are known */
+  private planRail(s: AiState, p: RailProject): number {
+    const r = this.advance(p.search!);
+    if (!r.done) return PLAN_STEP_TICKS;
+    p.search = undefined;
+    const path = r.value;
+    if (!path || path.length < 2) return this.giveUp(s, p);
+    const [sa, sb] = p.ends;
     p.line = path.map((t) => ({ x: t.x, y: t.y }));
     p.edges = [{ a: sa.end, b: sa.out }, ...path.slice(0, -1).map((t, i) => ({ a: { x: t.x, y: t.y }, b: { x: path[i + 1].x, y: path[i + 1].y } })), { a: sb.out, b: sb.end }];
     p.stage = 'lay';
@@ -522,7 +600,7 @@ export class AiPlanner {
     const m = TRAIN_MODELS.find((x) => x.kind === 'ローカル') ?? TRAIN_MODELS[0];
     const cars = clampCars(m, STYLES[s.style].railCars);
     if (!this.canSpend(s, vehiclePrice(m, cars) * 1.2)) return RETRY;
-    const r = execute(this.sim, s.id, { t: 'buyVehicle', routeId: p.routeId!, modelId: m.id, cars });
+    const r = execute(this.sim, s.id, { t: 'buyVehicle', routeId: p.routeId!, modelId: m.id, cars, depotId: this.ownDepot(s, 'rail', p.line[0]) });
     if (!r.ok) return this.giveUp(s, p);
     return AI_STEP_TICKS * 3;
   }
