@@ -259,4 +259,15 @@ export const ES_UI: Catalog = {
   'ui.airport.size.H': 'Hub',
   'ui.airportOpts.note':
     'Haz clic en un terreno llano y despejado para fijar el centro del aeropuerto. Cuanto mayor sea, más vuelos podrá atender a la vez y más grandes serán los aviones que admita.',
+  'ja:バス停の形式': 'Tipo de parada',
+  'ja:通常型・左側': 'Normal, lado izquierdo',
+  'ja:通常型・右側': 'Normal, lado derecho',
+  'ja:通過型': 'De paso',
+  'ja:道路端型': 'Fin de calle',
+  'ja:道路との接続': 'Conexión con la carretera',
+  'ja:設置可能タイルのみ表示': 'Mostrar solo casillas válidas',
+  'ja:決定': 'Aceptar',
+  'ja:「{form}」は{where}にだけ置けます': '«{form}» solo se puede colocar en {where}.',
+  'ja:まっすぐな道路': 'una carretera recta',
+  'ja:行き止まりの道路の端': 'el final de una carretera sin salida',
 };

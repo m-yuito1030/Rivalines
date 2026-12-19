@@ -2,6 +2,7 @@ import type { CenterShape } from '../../world/vehicleCenter';
 import { DX8, DY8 } from '../../world/directions';
 import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
+import type { StopForm } from './stopForm';
 export const DAY_TICKS = 30 * 60 * 10;
 /** The game starts at 06:00 */
 export const START_TOD = DAY_TICKS / 4;
@@ -13,6 +14,8 @@ export interface Stop {
   kind: Mode;
   /** Tile index */
   idx: number;
+  /** Road: the form of the bus stop the player picked (absent: drawn by the road pattern alone) */
+  form?: StopForm;
   /** Rail: it is in the subway, not on the surface (a tile can have one of each) */
   under?: boolean;
   x: number;

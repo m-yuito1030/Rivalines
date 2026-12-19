@@ -17,6 +17,7 @@ import { bulldozeTargets } from './app/bulldozeTargets';
 import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
+import { BusStopPicker } from './app/busStopPicker';
 import { Toolbar } from './app/toolbar';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
@@ -147,6 +148,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const bulldozeOptions = new BulldozeOptions();
   const facilityPicker = new FacilityPicker();
   const airportPicker = new AirportPicker();
+  const busStopPicker = new BusStopPicker();
   const toast = new Toast();
   /** Send an action to the server and show the result message */
   const run = async (cmd: Cmd): Promise<CmdResult> => {
@@ -189,6 +191,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         x: tile.x,
         y: tile.y,
         under: layer(),
+        ...(tool === 'stop' ? { stopForm: busStopPicker.form } : {}),
         ...(tool === 'airport' ? { air: { ...airportPicker.sel } } : {}),
         ...(FacilityPicker.choosable(tool) ? { fac: { ...facilityPicker.sel } } : {}),
       });
@@ -373,12 +376,25 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const toolbar = new Toolbar();
   // When the language changes, also relabel the dropdown buttons
   onLangChange(() => toolbar.highlight(tools.tool));
+  const syncStopForm = () => {
+    tools.stopForm = tools.tool === 'stop' ? { form: busStopPicker.form, onlyValid: busStopPicker.onlyValid } : null;
+  };
+  busStopPicker.onChange = syncStopForm;
+  busStopPicker.onCancel = () => setToolRef?.('pan');
   const setTool = (t: Tool) => {
     tools.setTool(t);
     stationPicker.setVisible(t === 'station' || t === 'substation', t === 'substation');
     facilityPicker.setTool(t);
     centerPicker.setVisible(t === 'center' || t === 'subcenter', t === 'subcenter');
     airportPicker.setVisible(t === 'airport');
+    // The bus stop form dialog opens whenever the bus stop tool is chosen (also again by choosing it a second time)
+    if (t === 'stop') {
+      syncStopForm();
+      busStopPicker.open();
+    } else {
+      if (busStopPicker.isOpen) busStopPicker.close();
+      tools.stopForm = null;
+    }
     $('signalOpts').hidden = t !== 'signalline';
     // Every subway tool shows the underground (and the how-to panel)
     const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subcenter';

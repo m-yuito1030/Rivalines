@@ -138,6 +138,38 @@ export const releases: ReleaseNote[] = [
       th: 'บริษัทที่คอมพิวเตอร์บริหารไม่ทำให้เกมสะดุดชั่วขณะตอนวางแผนอีกต่อไป และมีรถเมล์กับเส้นทางน้อยลง',
     },
   },
+  {
+    id: 9,
+    version: null,
+    icon: '🚏',
+    text: {
+      ja: 'バス停を置く前に、形式を選べるようになりました。通常型(左側・右側)と通過型はまっすぐな道路に、道路端型は行き止まりの道路の端に置けます。',
+      en: 'You can now choose a bus stop form before placing it. Normal (left or right) and pass-through stops go on straight roads; road-end stops go at the end of a dead-end road.',
+      de: 'Vor dem Bau einer Haltestelle kannst du jetzt ihre Form wählen. Normale (links oder rechts) und Durchfahrt-Haltestellen stehen an geraden Straßen, Straßenende-Haltestellen am Ende einer Sackgasse.',
+      fr: "Vous pouvez désormais choisir le type d'arrêt avant de le poser. Les arrêts classiques (gauche ou droite) et de passage se posent sur une route droite, ceux de bout de route au bout d'une impasse.",
+      es: 'Ahora puedes elegir el tipo de parada antes de colocarla. Las normales (izquierda o derecha) y de paso van en carreteras rectas; las de fin de calle, al final de una carretera sin salida.',
+      pt: 'Agora você pode escolher o tipo de parada antes de colocá-la. As normais (esquerda ou direita) e de passagem vão em estradas retas; as de fim de rua, no fim de uma estrada sem saída.',
+      'zh-TW': '設置站牌前可以先選擇形式。一般型（左側、右側）與通過型可設在筆直的道路上，道路盡頭型則設在死路的盡頭。',
+      ko: '정류장을 설치하기 전에 형태를 고를 수 있습니다. 일반형(왼쪽·오른쪽)과 통과형은 직선 도로에, 도로 끝형은 막다른 도로의 끝에 설치할 수 있습니다.',
+      th: 'ตอนนี้เลือกรูปแบบป้ายรถเมล์ก่อนวางได้แล้ว แบบปกติ (ซ้าย/ขวา) และแบบผ่านวางบนถนนตรง ส่วนแบบปลายถนนวางที่ปลายถนนตัน',
+    },
+  },
+  {
+    id: 10,
+    version: null,
+    icon: '🚏',
+    text: {
+      ja: 'バス停の見た目を新しくしました。道路の形に合わせて配置が変わり、交差点にはみ出さないようになりました。',
+      en: 'Bus stops have a new look. Their layout now follows the shape of the road, and they no longer spill into junctions.',
+      de: 'Haltestellen sehen jetzt neu aus. Ihre Anordnung folgt der Straßenform, und sie ragen nicht mehr in Kreuzungen hinein.',
+      fr: 'Les arrêts de bus ont un nouveau look. Leur disposition suit la forme de la route et ils ne débordent plus sur les carrefours.',
+      es: 'Las paradas de autobús tienen un nuevo aspecto. Su disposición sigue la forma de la carretera y ya no invaden los cruces.',
+      pt: 'As paradas de ônibus têm um novo visual. A disposição segue o formato da estrada e elas não invadem mais os cruzamentos.',
+      'zh-TW': '站牌換上了新外觀。配置會依道路形狀調整，也不會再延伸到路口。',
+      ko: '정류장의 모습이 새로워졌습니다. 도로 모양에 맞춰 배치가 바뀌고, 교차로를 침범하지 않습니다.',
+      th: 'ป้ายรถเมล์มีหน้าตาใหม่ การจัดวางปรับตามรูปทรงของถนน และไม่ล้ำเข้าไปในทางแยกอีกต่อไป',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
