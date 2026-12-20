@@ -234,6 +234,22 @@ export const releases: ReleaseNote[] = [
       th: 'แก้ปัญหาเกมช้าในโลกหลักที่มีสถานที่จำนวนมากเพิ่มเติม การวาดบริเวณสถานี สถานที่ และโรงจอดเบาลงมาก',
     },
   },
+  {
+    id: 15,
+    version: '1.8.4',
+    icon: '🚌',
+    text: {
+      ja: '地下鉄のメニューに「信号」と「信号を並べる」を足しました。地下の線路にも信号を置けます。あわせて、施設が多いワールドでの画面のカクつきを和らげました。',
+      en: 'The subway menu now has "Signal" and "Place signals in a row", so signals can be placed on underground track too. The stutter in worlds with many facilities was also eased.',
+      de: 'Das U-Bahn-Menü bietet jetzt „Signal“ und „Signale in Reihe“, sodass auch auf unterirdischen Gleisen Signale gesetzt werden können. Das Ruckeln in Welten mit vielen Einrichtungen wurde außerdem gemildert.',
+      fr: 'Le menu du métro propose désormais « Signal » et « Aligner des signaux » : on peut aussi poser des signaux sur les voies souterraines. Les saccades dans les mondes riches en établissements sont également atténuées.',
+      es: 'El menú del metro ahora tiene «Señal» y «Colocar señales en fila», de modo que también se pueden poner señales en la vía subterránea. Además, se redujeron los tirones en mundos con muchas instalaciones.',
+      pt: 'O menu do metrô agora tem "Sinal" e "Colocar sinais em fila", e dá para pôr sinais também nos trilhos subterrâneos. Também reduzimos os travamentos em mundos com muitas instalações.',
+      'zh-TW': '地鐵選單新增了「號誌」與「連續設置號誌」，地下軌道也能設置號誌。同時減輕了設施眾多的世界裡畫面卡頓的情形。',
+      ko: '지하철 메뉴에 「신호」와 「신호 나란히 놓기」를 추가했습니다. 지하 선로에도 신호를 놓을 수 있습니다. 시설이 많은 월드에서 화면이 끊기는 현상도 줄였습니다.',
+      th: 'เมนูรถไฟใต้ดินมี "สัญญาณ" และ "วางสัญญาณเป็นแถว" เพิ่มแล้ว วางสัญญาณบนรางใต้ดินได้ด้วย และลดอาการกระตุกในโลกที่มีสถานที่จำนวนมากแล้ว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
