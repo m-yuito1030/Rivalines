@@ -609,4 +609,8 @@ export const EN_PANELS: Catalog = {
   'ja:この間隔で走らせる': 'Run at this interval',
   'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
     'This route has no timetable. Create one with "Run at this interval", or "Create timetable automatically" under "More settings".',
+  'ja:人手と技能': 'Staff & skills',
+  'ja:運行の効率': 'Operating efficiency',
+  'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} stop(s) are barely used, lowering your rating',
+  'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} vehicle(s) carry almost no passengers, lowering your rating',
 };

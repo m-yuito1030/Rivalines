@@ -616,4 +616,8 @@ export const FR_PANELS: Catalog = {
   'ja:この間隔で走らせる': 'Circuler à cet intervalle',
   'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
     "Cette ligne n'a pas d'horaire. Créez-en un avec « Circuler à cet intervalle », ou « Créer l'horaire automatiquement » dans « Plus de réglages ».",
+  'ja:人手と技能': 'Personnel et compétences',
+  'ja:運行の効率': 'Efficacité d’exploitation',
+  'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} arrêt(s) à peine utilisé(s) font baisser la note',
+  'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} véhicule(s) transportent presque personne et font baisser la note',
 };

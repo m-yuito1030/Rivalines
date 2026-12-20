@@ -266,6 +266,22 @@ export const releases: ReleaseNote[] = [
       th: 'เพิ่มสถานที่ใหม่ 4 ประเภท ได้แก่ ที่จอดรถ ซูเปอร์มาร์เก็ต รีสอร์ตโฮเทล และออนเซ็นขนาดใหญ่ รีสอร์ตโฮเทลต้องใช้พื้นที่กว้างและมีค่าก่อสร้างกับค่าดูแลสูง แต่ทำรายได้ได้มากกว่ามาก',
     },
   },
+  {
+    id: 17,
+    version: null,
+    icon: '📊',
+    text: {
+      ja: '会社の評価を、会社ごとに計算するようにしました。人手と技能、運行の効率が加わり、使われていない停留所や車両があると下がります。',
+      en: 'Company ratings are now worked out per company. Staff and skills and operating efficiency count too, and unused stops or vehicles lower the rating.',
+      de: 'Die Bewertung wird jetzt je Unternehmen berechnet. Personal und Können sowie Betriebseffizienz zählen mit; ungenutzte Haltestellen und Fahrzeuge senken sie.',
+      fr: 'La note est désormais calculée pour chaque entreprise. Le personnel, les compétences et l’efficacité comptent, et les arrêts ou véhicules inutilisés la font baisser.',
+      es: 'La valoración se calcula ahora para cada empresa. Cuentan el personal, la habilidad y la eficiencia, y las paradas o vehículos sin uso la bajan.',
+      pt: 'A avaliação agora é calculada por empresa. Pessoal, habilidade e eficiência contam, e paradas ou veículos sem uso a reduzem.',
+      'zh-TW': '評價改為依各公司個別計算。人力與技能、營運效率也列入，閒置的站牌或車輛會拉低評價。',
+      ko: '평가를 회사별로 계산합니다. 인력과 숙련도, 운행 효율이 더해지고, 쓰이지 않는 정류장이나 차량이 있으면 내려갑니다.',
+      th: 'คะแนนประเมินคำนวณแยกตามบริษัทแล้ว นับกำลังคน ทักษะ และประสิทธิภาพการเดินรถด้วย และป้ายหรือยานพาหนะที่ไม่ได้ใช้จะทำให้คะแนนลดลง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
