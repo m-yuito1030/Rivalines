@@ -387,7 +387,7 @@ export class Replicator {
         tick: sim.tick,
         company: sim.playerCompany(c.id).toJSON(),
         rivals: sim.rivals,
-        rating: sim.rating,
+        rating: sim.multi ? sim.ratingOf(c.id) : sim.rating,
         delivered: sim.transit.delivered,
         transfers: sim.transit.transfers,
         waiting,

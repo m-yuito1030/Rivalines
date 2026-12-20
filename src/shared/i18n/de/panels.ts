@@ -616,4 +616,8 @@ export const DE_PANELS: Catalog = {
   'ja:この間隔で走らせる': 'In diesem Takt fahren',
   'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
     'Diese Linie hat keinen Fahrplan. Erstelle ihn mit „In diesem Takt fahren“ oder „Fahrplan automatisch erstellen“ unter „Weitere Einstellungen“.',
+  'ja:人手と技能': 'Personal & Können',
+  'ja:運行の効率': 'Betriebseffizienz',
+  'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} Haltestelle(n) werden kaum genutzt und senken die Bewertung',
+  'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} Fahrzeug(e) befördern kaum Fahrgäste und senken die Bewertung',
 };

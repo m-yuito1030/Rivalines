@@ -85,7 +85,11 @@ export class StatsPanel extends ModalPanel {
       bar(tr('運行範囲(人口カバー率)'), rt.parts.coverage) +
       bar(tr('待ち人数の少なさ'), rt.parts.waiting) +
       bar(tr('渋滞のなさ'), rt.parts.flow) +
-      bar(tr('定時性'), rt.parts.punctual);
+      bar(tr('定時性'), rt.parts.punctual) +
+      bar(tr('人手と技能'), rt.parts.staff) +
+      bar(tr('運行の効率'), rt.parts.efficiency);
+    if (rt.parts.idleStops > 0) h += `<div class="bad">${tr('使われていない停留所が{n}か所あり、評価が下がっています', { n: rt.parts.idleStops })}</div>`;
+    if (rt.parts.idleVehicles > 0) h += `<div class="bad">${tr('ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています', { n: rt.parts.idleVehicles })}</div>`;
     h += `<div>${tr('移住した人:')} <b>${Math.floor(this.migrated())}</b>${tr('人(運行が始まった地域へ)')}</div>`;
     h += `<h3>${tr('路線別')}</h3>`;
     h += rs.length

@@ -5,9 +5,10 @@ import type { TownNews } from '../world/districts';
 import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
-import { type RatingState, newRating, stepRating } from './economy/rating';
+import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
 import { Company, FIRST_OWNER, RUNNING_RATE, TAX_RATE, TOLL, type CompanyState, vehiclePrice } from './economy/economy';
+import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
 import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
@@ -44,6 +45,8 @@ export interface SimState {
   players?: [number, CompanyState][];
   transit: TransitSave;
   rating?: RatingState;
+  /** Multiplayer: each company's own rating */
+  ratings?: [number, RatingState][];
   migrated?: number;
   facilities?: import('../world/facilities').Facility[];
   company?: CompanyState;
@@ -60,6 +63,8 @@ export interface SimState {
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
 export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_DAY = 30 * 60 * TICKS_PER_SECOND;
+/** The staff side of a company's rating: the skill-weighted share of the needed staff (from the last day close) and the training level */
+const staffQuality = (c: Company): StaffQuality => ({ ratio: Math.max(0, Math.min(1, (c.staffMul - STAFF.floor) / (1 - STAFF.floor))), training: c.training });
 /** Interval (ticks) for updating the company rating */
 export const RATING_EVERY = 600;
 /** Interval (ticks) for attempting migration */
@@ -79,6 +84,8 @@ export class Simulation {
   readonly transit: Transit;
   /** Company rating (updated every minute) */
   rating: RatingState = newRating();
+  /** Multiplayer: every company has its own rating (its own stops, vehicles, staff). `rating` is for single player */
+  readonly ratings = new Map<number, RatingState>();
   /** Multiplayer: companies (account ID -> company). A disconnected company's daily and fiscal processing stops */
   readonly players = new Map<number, Company>();
   readonly online = new Set<number>();
@@ -226,6 +233,7 @@ export class Simulation {
       this.transit.restore(restore.transit);
       this.transit.repair(); // fix broken routes left in saved data by earlier bugs when loading
       if (restore.rating) this.rating = restore.rating;
+      for (const [id, r] of restore.ratings ?? []) this.ratings.set(id, r);
       this.migrated = restore.migrated ?? 0;
       map.facilities.push(...(restore.facilities ?? []));
       map.facilityVer++;
@@ -309,6 +317,7 @@ export class Simulation {
       townRegions: [...this.map.townRegions],
       transit: this.transit.save(),
       rating: this.rating,
+      ratings: [...this.ratings],
       migrated: this.migrated,
       facilities: this.map.facilities,
       company: this.company.toJSON(),
@@ -361,6 +370,13 @@ export class Simulation {
     if (this.news.length > 60) this.news.splice(0, this.news.length - 60);
   };
 
+  /** A company's rating (multiplayer). Created on first use */
+  ratingOf(id: number): RatingState {
+    let r = this.ratings.get(id);
+    if (!r) this.ratings.set(id, (r = newRating()));
+    return r;
+  }
+
   step(): void {
     this.tick++;
     if (this.tick % 100 === 0) this.finishSites();
@@ -368,7 +384,12 @@ export class Simulation {
     this.transit.step(this.tick);
     if (this.industry && this.tick % IND_EVERY === 0) this.industry.step();
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);
-    if (this.tick % RATING_EVERY === 0) stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, this.multi ? 0 : -this.company.cash) / 1_000_000));
+    if (this.tick % RATING_EVERY === 0) {
+      if (this.multi) {
+        // A disconnected company is left frozen, so its rating is not updated either
+        for (const [id, c] of this.players) if (this.online.has(id)) stepRating(this.ratingOf(id), this.map, this.transit, 0, { ownerId: id, staff: staffQuality(c) }, this.tick);
+      } else stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, -this.company.cash) / 1_000_000), { staff: staffQuality(this.company) }, this.tick);
+    }
     if (this.tick % CITY_EVERY === 0) {
       spawnCityBusiness(this.map, this.transit, this.rng, 0.35, this.rivals);
       placePublicFacilities(this.map, this.transit, this.pubRng);
@@ -406,7 +427,7 @@ export class Simulation {
           if (first) FIRST_OWNER.id = id;
           first = false;
           c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
-          c.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals, id);
+          c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, this.rivals, id);
         }
         this.governmentDay(ended);
       } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals);

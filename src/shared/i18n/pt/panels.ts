@@ -616,4 +616,8 @@ export const PT_PANELS: Catalog = {
   'ja:この間隔で走らせる': 'Operar com este intervalo',
   'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
     'Esta linha não tem horário. Crie um com "Operar com este intervalo", ou "Criar horário automaticamente" em "Mais configurações".',
+  'ja:人手と技能': 'Pessoal e habilidade',
+  'ja:運行の効率': 'Eficiência operacional',
+  'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} parada(s) quase não são usadas e baixam a avaliação',
+  'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} veículo(s) quase não levam passageiros e baixam a avaliação',
 };

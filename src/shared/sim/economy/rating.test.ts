@@ -4,7 +4,7 @@ import { GameMap } from '../../world/gameMap';
 import { connect } from '../../world/roads';
 import { makeRng } from '../../world/towns';
 import { Simulation } from '../simulation';
-import { LOCK_BELOW, LOCK_RELEASE, RATING_START, newRating, ratingName, stepRating } from './rating';
+import { LOCK_BELOW, LOCK_RELEASE, RATING_START, idleCounts, measureRating, newRating, ratingName, stepRating, takeUsage } from './rating';
 import { migrateStep, servedAreas } from '../world/migration';
 import { Transit, WAIT_CAP } from '../network/transit';
 
@@ -47,9 +47,11 @@ describe('会社の評価', () => {
     // 悪化: 待ちが上限の半分以上、車両が全て停滞
     a.waiting = b.waiting = WAIT_CAP.road;
     tr.vehicles[0].stuck = 100;
+    // Staff are also short (this company is badly run overall)
+    const shortStaff = { staff: { ratio: 0, training: 0 } };
     let locked = false;
     for (let i = 0; i < 60; i++) {
-      stepRating(r, map, tr);
+      stepRating(r, map, tr, 0, shortStaff);
       if (r.locked) locked = true;
     }
     expect(r.score).toBeLessThan(good);
@@ -60,12 +62,56 @@ describe('会社の評価', () => {
     tr.vehicles[0].stuck = 0;
     let stillLockedMid = false;
     for (let i = 0; i < 80 && r.locked; i++) {
-      stepRating(r, map, tr);
+      stepRating(r, map, tr, 0, shortStaff);
       if (r.locked && r.score >= LOCK_BELOW && r.score < LOCK_RELEASE) stillLockedMid = true;
     }
     expect(r.locked).toBe(false);
     expect(r.score).toBeGreaterThanOrEqual(LOCK_RELEASE);
     expect(stillLockedMid).toBe(true);
+  });
+});
+
+describe('評価の新しい項目', () => {
+  it('人手が足りず研修もないと、人手と技能の項目が下がり、研修で上がる', () => {
+    const { map, tr } = line();
+    const full = measureRating(map, tr, { staff: { ratio: 1, training: 0 } })!;
+    const short = measureRating(map, tr, { staff: { ratio: 0.3, training: 0 } })!;
+    const trained = measureRating(map, tr, { staff: { ratio: 0.3, training: 5 } })!;
+    expect(short.parts.staff).toBeLessThan(full.parts.staff);
+    expect(short.target).toBeLessThan(full.target);
+    expect(trained.parts.staff).toBeGreaterThan(short.parts.staff);
+    expect(trained.target).toBeGreaterThan(short.target);
+  });
+  it('乗客が多く黒字だと運行の効率が高い', () => {
+    const { map, tr } = line();
+    const v = tr.vehicles[0];
+    v.load = 0;
+    const empty = measureRating(map, tr)!.parts.efficiency;
+    v.load = Math.ceil(v.cap * 0.7);
+    const loaded = measureRating(map, tr)!.parts.efficiency;
+    expect(loaded).toBeGreaterThan(empty);
+  });
+  it('使われていない停留所と車両は減点され、作ったばかりの設備には猶予がある', () => {
+    const { map, tr, a, b } = line();
+    const since = takeUsage(tr, 0);
+    // nobody boarded since the snapshot
+    const base = measureRating(map, tr)!.target;
+    const idle = idleCounts(tr, { since });
+    expect(idle.stops).toBe(2);
+    expect(idle.vehicles).toBe(1);
+    const penalized = measureRating(map, tr, { since })!;
+    expect(penalized.target).toBeLessThan(base);
+    expect(base - penalized.target).toBeLessThanOrEqual(15);
+    // busy stops and routes are not idle
+    a.traffic = (a.traffic ?? 0) + 50;
+    b.traffic = (b.traffic ?? 0) + 50;
+    tr.routes.get(tr.vehicles[0].routeId)!.carried = 100;
+    expect(idleCounts(tr, { since }).stops).toBe(0);
+    expect(idleCounts(tr, { since }).vehicles).toBe(0);
+    // a stop built after the snapshot gets a grace period
+    const c = tr.addStop(20, 10)!;
+    expect(c).toBeTruthy();
+    expect(idleCounts(tr, { since }).stops).toBe(0);
   });
 });
 
