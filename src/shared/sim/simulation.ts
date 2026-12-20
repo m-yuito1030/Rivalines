@@ -2,7 +2,7 @@ import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
 import type { TownNews } from '../world/districts';
-import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, type Rng } from '../world/towns';
+import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, renameNumberedTowns, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
 import { type RatingState, newRating, stepRating } from './economy/rating';
@@ -222,6 +222,7 @@ export class Simulation {
       this.speed = restore.speed;
       this.rng.setState(restore.rng);
       map.towns.push(...restore.towns);
+      renameNumberedTowns(map); // a saved world may have towns named with a number ("街621")
       for (const r of restore.townRegions ?? []) map.townRegions.add(r);
       this.transit.restore(restore.transit);
       this.transit.repair(); // fix broken routes left in saved data by earlier bugs when loading
