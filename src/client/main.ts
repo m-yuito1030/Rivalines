@@ -1004,6 +1004,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       }) +
       ` labels ${perfLabels.toFixed(1)}ms` +
       '\n' +
+      `infra ${transitLayer.perf.infra.text()} front ${transitLayer.perf.front.text()} veh ${transitLayer.perf.veh.text()} overlay ${transitLayer.perf.overlay.text()} (avg/peak ms)` +
+      '\n' +
       tr('map {size}² seed {seed}  街 {towns} 総人口 {pop}', { size: map.size, seed: map.seed, towns: map.towns.length, pop }) +
       '\n' +
       tr('chunks {chunks} (待ち {pending}) cache {cache}MB  tick/日 {ticks}', {

@@ -1,5 +1,6 @@
 import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
 import { FrontOverlay } from './frontOverlay';
+import { PerfStat } from './perfStat';
 import { StationSprites, stationSpritesReady } from './stationSprites';
 import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
 import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP, trainLen } from '../../shared/sim/network/transit';
@@ -61,6 +62,8 @@ export class TransitLayer {
   private roofG = new Graphics();
   private texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private infraView: View | null = null;
+  /** Times of the parts of draw (ms), shown in the debug panel: static drawing, front/back computation, vehicles, and the buildings redrawn in front */
+  readonly perf = { infra: new PerfStat(), front: new PerfStat(), veh: new PerfStat(), overlay: new PerfStat() };
   private infraAt = 0;
   /** The area, structure key, and time of the last front/back computation (see draw) */
   private frontView: View | null = null;
@@ -546,13 +549,17 @@ export class TransitLayer {
       this.infra.clear();
       this.roofG.clear();
       this.gfx = this.infra;
+      const t0 = performance.now();
       this.drawInfra(wide, highlight);
+      this.perf.infra.add(performance.now() - t0);
       // Which buildings stand in front of stations, depots, and facilities changes only with the structure, the view, or town growth: not every 0.25 s
       const frontKey = `${this.transit.version}|${this.map.facilityVer}|${key}`;
       const fv = this.frontView;
       const frontInside = fv && view.zoom === fv.zoom && view.left >= fv.left && view.right <= fv.right && view.top >= fv.top && view.bottom <= fv.bottom;
       if (!frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000) {
+        const t1 = performance.now();
         this.front.computeStatic(wide);
+        this.perf.front.add(performance.now() - t1);
         this.frontView = wide;
         this.frontKey = frontKey;
         this.frontAt = now;
@@ -562,8 +569,12 @@ export class TransitLayer {
       this.infraVer = this.transit.version;
       this.infraKey = key;
     }
+    const t2 = performance.now();
     this.drawVehicles(view);
+    const t3 = performance.now();
     this.front.render();
+    this.perf.veh.add(t3 - t2);
+    this.perf.overlay.add(performance.now() - t3);
   }
 
   private drawInfra(view: View, highlight: Set<number>): void {
