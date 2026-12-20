@@ -72,6 +72,10 @@ import iRoute from 'lucide-static/icons/route.svg?raw';
 import iSchool from 'lucide-static/icons/school.svg?raw';
 import iSettings from 'lucide-static/icons/settings.svg?raw';
 import iShoppingBag from 'lucide-static/icons/shopping-bag.svg?raw';
+import iShoppingCart from 'lucide-static/icons/shopping-cart.svg?raw';
+import iSquareParking from 'lucide-static/icons/square-parking.svg?raw';
+import iTreePalm from 'lucide-static/icons/tree-palm.svg?raw';
+import iBath from 'lucide-static/icons/bath.svg?raw';
 import iSignpost from 'lucide-static/icons/signpost.svg?raw';
 import iSkipForward from 'lucide-static/icons/skip-forward.svg?raw';
 import iSnowflake from 'lucide-static/icons/snowflake.svg?raw';
@@ -81,7 +85,6 @@ import iSun from 'lucide-static/icons/sun.svg?raw';
 import iTimer from 'lucide-static/icons/timer.svg?raw';
 import iTrafficCone from 'lucide-static/icons/traffic-cone.svg?raw';
 import iTrainFront from 'lucide-static/icons/train-front.svg?raw';
-import iTreePalm from 'lucide-static/icons/tree-palm.svg?raw';
 import iTrees from 'lucide-static/icons/trees.svg?raw';
 import iTrendingDown from 'lucide-static/icons/trending-down.svg?raw';
 import iTrendingUp from 'lucide-static/icons/trending-up.svg?raw';
@@ -136,6 +139,10 @@ export const ICONS: Readonly<Record<string, string>> = {
   '🏛': iLandmark,
   '⛩': iGem,
   '🛍': iShoppingBag,
+  '🅿': iSquareParking,
+  '🛒': iShoppingCart,
+  '🌴': iTreePalm,
+  '♨': iBath,
   '☰': pxMenu,
   '❓': iCircleQuestionMark,
   '📖': iBookOpen,

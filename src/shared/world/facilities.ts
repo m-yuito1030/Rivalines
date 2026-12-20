@@ -3,7 +3,23 @@ import { gradeCapMul, gradeOf, gradeUpkeepMul } from './facilityQuality';
 
 /** Large facilities (stadiums, amusement parks, etc.). They raise passenger demand at nearby stops */
 /** Facilities added later where the player picks the design and size (cinema, zoo, ski resort, beach, arena, convention centre, business hotel, university, golf course, hospital, station building) */
-export const NEW_FACILITY_TYPES = ['cinema', 'zoo', 'ski', 'beach', 'arena', 'convention', 'bizhotel', 'campus', 'golf', 'hospital', 'stationmall'] as const;
+export const NEW_FACILITY_TYPES = [
+  'cinema',
+  'zoo',
+  'ski',
+  'beach',
+  'arena',
+  'convention',
+  'bizhotel',
+  'campus',
+  'golf',
+  'hospital',
+  'stationmall',
+  'parking',
+  'supermarket',
+  'resort',
+  'onsen',
+] as const;
 export type NewFacilityType = (typeof NEW_FACILITY_TYPES)[number];
 export type FacilityType = 'stadium' | 'amusement' | 'mall' | 'park' | 'department' | 'hotel' | 'school' | 'cityhall' | 'sight' | NewFacilityType;
 
@@ -336,6 +352,67 @@ export const FACILITY_SPECS: Record<FacilityType, FacilitySpec> = {
     spend: 1800,
     conversion: 0.5,
   },
+  parking: {
+    type: 'parking',
+    name: '駐車場',
+    icon: '🅿',
+    w: 3,
+    h: 3,
+    attract: 700,
+    hours: [8, 21],
+    desc: '車で出かける人が停めます。日中(8〜21時)に使われ、休日に増えます。1台あたりの料金は安いので、台数で稼ぐ施設です。維持費は軽く、すぐに元が取れます',
+    cost: 2_000_000,
+    upkeep: 10_000,
+    spend: 900,
+    conversion: 0.9,
+  },
+  supermarket: {
+    type: 'supermarket',
+    name: 'スーパー',
+    icon: '🛒',
+    w: 3,
+    h: 3,
+    attract: 1800,
+    hours: [9, 21],
+    windows: [
+      [10, 13],
+      [16, 20],
+    ],
+    base: 0.3,
+    desc: '昼前(10〜13時)と夕方(16〜20時)に近所の人が買い物に来ます。天気や季節に左右されず、街の人口に応じて安定して売れます',
+    cost: 4_000_000,
+    upkeep: 26_000,
+    spend: 2200,
+    conversion: 0.6,
+  },
+  resort: {
+    type: 'resort',
+    name: 'リゾートホテル',
+    icon: '🌴',
+    w: 4,
+    h: 4,
+    attract: 1400,
+    hours: [0, 24],
+    desc: '広い敷地が必要な高級ホテルです(小で2×2、中で3×3、大で4×4タイル)。建設費も維持費も高い代わりに、1人あたりの売上が大きくなります。休日と行楽の季節に強く、雨や雪の日は少し減ります',
+    cost: 15_000_000,
+    upkeep: 85_000,
+    spend: 9000,
+    conversion: 0.5,
+  },
+  onsen: {
+    type: 'onsen',
+    name: 'スーパー温泉',
+    icon: '♨',
+    w: 3,
+    h: 3,
+    attract: 1200,
+    hours: [10, 24],
+    desc: '午後から夜(10〜24時)にかけて、家族連れや仕事帰りの人が訪れます。冬と休日に強く、一年を通して安定して売れます',
+    cost: 6_000_000,
+    upkeep: 38_000,
+    spend: 2600,
+    conversion: 0.6,
+  },
 };
 /**
  * Facilities drawn with sprites (school, town hall, department store, shopping mall). Only those whose design is decided.
@@ -351,18 +428,24 @@ export const DESIGN_COUNT: Partial<Record<FacilityType, number>> = {
   hotel: 30,
   park: 20,
   ...Object.fromEntries(NEW_FACILITY_TYPES.map((t) => [t, 16])),
+  // The v2 facilities have 6 designs and 4 recolors
+  parking: 10,
+  supermarket: 10,
+  resort: 10,
+  onsen: 10,
   amusement: 16,
   stadium: 16,
 };
 export const CHOOSABLE: FacilityType[] = ['hotel', 'park', 'department', 'mall', ...NEW_FACILITY_TYPES, 'amusement', 'stadium'];
 /** Facilities whose sizes S/M/L are 1x1 / 2x2 / 3x3 tiles (other sprite facilities are 1x1 / 1x1 / 2x2) */
-export const SIZED3: FacilityType[] = ['hotel', 'park', ...NEW_FACILITY_TYPES];
+export const SIZED3: FacilityType[] = ['hotel', 'park', ...NEW_FACILITY_TYPES.filter((t) => t !== 'resort')];
 /** Sprite facilities whose cells differ by size (the site is n x n tiles). In addition to SIZED3, the large amusement park and stadium */
-export const SIZED_TYPES: FacilityType[] = [...SIZED3, 'amusement', 'stadium'];
+export const SIZED_TYPES: FacilityType[] = [...SIZED3, 'resort', 'amusement', 'stadium'];
 /** Side length in tiles of sizes S/M/L (SIZED3 members not listed here use 1/2/3). For large facilities, the earlier size (amusement park 5x5, stadium 4x4) is L */
 const SIDE_TILES: Partial<Record<FacilityType, Record<FacilitySize, number>>> = {
   amusement: { S: 3, M: 4, L: 5 },
   stadium: { S: 2, M: 3, L: 4 },
+  resort: { S: 2, M: 3, L: 4 },
 };
 /** Multiplier by size (construction cost, upkeep, visitor cap). Hotels and parks: S=1x1 M=2x2 L=3x3; department stores and malls: S/M=1x1 L=2x2 */
 const SIZE_MUL: Partial<Record<FacilityType, Record<FacilitySize, number>>> = {

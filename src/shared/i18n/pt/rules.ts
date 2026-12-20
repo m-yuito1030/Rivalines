@@ -43,6 +43,10 @@ export const PT_RULES: Catalog = {
   'ja:オープンキャンパス': 'Dia de portas abertas',
   'ja:コンペ': 'Torneio',
   'ja:フェア': 'Feira',
+  'ja:近くでイベント': 'Evento por perto',
+  'ja:特売日': 'Dia de promoções',
+  'ja:団体予約': 'Reserva de grupo',
+  'ja:湯めぐりフェア': 'Feira de banhos termais',
   'ja:花見': 'Observação de cerejeiras',
   'ja:紅葉まつり': 'Festival das folhas de outono',
   // Company rating
@@ -78,6 +82,10 @@ export const PT_RULES: Catalog = {
   'ja:ゴルフ場': 'Campo de golfe',
   'ja:病院': 'Hospital',
   'ja:駅ビル': 'Shopping da estação',
+  'ja:駐車場': 'Estacionamento',
+  'ja:スーパー': 'Supermercado',
+  'ja:リゾートホテル': 'Hotel resort',
+  'ja:スーパー温泉': 'Centro de águas termais',
   // Sea or land
   'ja:海': 'Mar',
   'ja:陸': 'Terra',

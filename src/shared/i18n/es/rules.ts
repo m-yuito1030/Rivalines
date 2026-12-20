@@ -43,6 +43,10 @@ export const ES_RULES: Catalog = {
   'ja:オープンキャンパス': 'Jornada de puertas abiertas',
   'ja:コンペ': 'Torneo',
   'ja:フェア': 'Feria',
+  'ja:近くでイベント': 'Evento cercano',
+  'ja:特売日': 'Día de ofertas',
+  'ja:団体予約': 'Reserva de grupo',
+  'ja:湯めぐりフェア': 'Feria de baños termales',
   'ja:花見': 'Contemplación de los cerezos',
   'ja:紅葉まつり': 'Festival de hojas de otoño',
   // Calificación de la empresa
@@ -78,6 +82,10 @@ export const ES_RULES: Catalog = {
   'ja:ゴルフ場': 'Campo de golf',
   'ja:病院': 'Hospital',
   'ja:駅ビル': 'Centro comercial de estación',
+  'ja:駐車場': 'Aparcamiento',
+  'ja:スーパー': 'Supermercado',
+  'ja:リゾートホテル': 'Hotel resort',
+  'ja:スーパー温泉': 'Centro de aguas termales',
   // Mar o tierra
   'ja:海': 'Mar',
   'ja:陸': 'Tierra',
