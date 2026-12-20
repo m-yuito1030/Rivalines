@@ -42,12 +42,13 @@ const dirIndex = (dx: number, dy: number) => (Math.round(Math.atan2(dy, dx) / (M
  * and vehicles are drawn as sprites of textures built once per "model, color, direction" (polygons are not rebuilt every frame).
  */
 /** The parts of the static redraw, one per frame: stops and stations, large facilities, depots and signals, and the front/back computation */
-const PHASES = 4;
+const PHASES = 5;
 
 export class TransitLayer {
   readonly g = new Container();
   private infra = new Graphics();
   /** The large facilities and the depots (with signals) are drawn on their own layers, in this order after the stops, so that each can be redrawn in a different frame */
+  private infraRail = new Graphics();
   private infraFac = new Graphics();
   private infraDep = new Graphics();
   private veh = new Container();
@@ -69,13 +70,23 @@ export class TransitLayer {
   private texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private infraView: View | null = null;
   /** Times of the parts of draw (ms), shown in the debug panel: static drawing, front/back computation, vehicles, and the buildings redrawn in front */
-  readonly perf = { stops: new PerfStat(), facs: new PerfStat(), depots: new PerfStat(), front: new PerfStat(), veh: new PerfStat(), overlay: new PerfStat() };
+  readonly perf = {
+    roads: new PerfStat(),
+    rails: new PerfStat(),
+    facs: new PerfStat(),
+    depots: new PerfStat(),
+    front: new PerfStat(),
+    veh: new PerfStat(),
+    overlay: new PerfStat(),
+  };
   private infraAt = 0;
   /** The static redraw in progress: the area, the selection, the next part to draw (PHASES = done), and whether the front/back computation is due */
   private pendView: View | null = null;
   private pendHighlight = new Set<number>();
   private phase = PHASES;
   private pendFront = false;
+  private pendFrontKey = '';
+  private frontSteps: Generator<void, void, void> | null = null;
   /** The area, structure key, and time of the last front/back computation (see draw) */
   private frontView: View | null = null;
   private frontKey = '';
@@ -551,10 +562,12 @@ export class TransitLayer {
     setVehicleSmoothing(view.zoom);
     if (view.zoom < 0.12) {
       this.infra.clear();
+      this.infraRail.clear();
       this.infraFac.clear();
       this.infraDep.clear();
       this.roofG.clear();
       this.infraView = null;
+      this.frontSteps = null;
       this.phase = PHASES;
       this.hideSprites(0);
       this.front.clear();
@@ -566,7 +579,7 @@ export class TransitLayer {
     const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
-    if (!inside || now - this.infraAt > 1000 || this.infraVer !== this.transit.version || key !== this.infraKey) {
+    if (!inside || (now - this.infraAt > 1000 && this.phase >= PHASES) || this.infraVer !== this.transit.version || key !== this.infraKey) {
       const w = view.right - view.left;
       const h = view.bottom - view.top;
       // The drawn area is the view plus 30% on each side (a wider margin means 4x the area drawn, which made each redraw slow)
@@ -581,18 +594,19 @@ export class TransitLayer {
       const frontKey = `${this.transit.version}|${this.map.facilityVer}|${key}`;
       const fv = this.frontView;
       const frontInside = fv && view.zoom === fv.zoom && view.left >= fv.left && view.right <= fv.right && view.top >= fv.top && view.bottom <= fv.bottom;
+      this.frontSteps = null; // a computation still running is for an older area: start over
       this.pendFront = !frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000;
-      if (this.pendFront) {
-        this.frontView = wide;
-        this.frontKey = frontKey;
-        this.frontAt = now;
-      }
+      this.pendFrontKey = frontKey;
       this.infraView = wide;
       this.infraAt = now;
       this.infraVer = this.transit.version;
       this.infraKey = key;
     }
-    if (this.phase < PHASES) this.runPhase(this.phase++);
+    if (this.phase < PHASES) {
+      const ph = this.phase;
+      this.phase++;
+      this.runPhase(ph);
+    }
     const t2 = performance.now();
     this.drawVehicles(view);
     const t3 = performance.now();
@@ -601,31 +615,51 @@ export class TransitLayer {
     this.perf.overlay.add(performance.now() - t3);
   }
 
-  /** Draw one part of the static redraw (see PHASES) */
+  /** Draw one part of the static redraw (see PHASES). The front/back computation (the last part) takes as many frames as it needs, a few ms each */
   private runPhase(phase: number): void {
     const view = this.pendView;
     if (!view) return;
     const t0 = performance.now();
+    if (phase === 4) {
+      if (!this.pendFront) return;
+      this.frontSteps ??= this.front.computeStaticSteps(view);
+      while (performance.now() - t0 < 4) {
+        if (this.frontSteps.next().done) {
+          this.frontSteps = null;
+          this.phase = PHASES; // finished
+          this.frontView = view;
+          this.frontKey = this.pendFrontKey;
+          this.frontAt = performance.now();
+          break;
+        }
+      }
+      if (this.frontSteps) this.phase = 4; // not finished: come back next frame
+      this.perf.front.add(performance.now() - t0);
+      return;
+    }
     if (phase === 0) {
       this.infra.clear();
-      this.roofG.clear();
       this.gfx = this.infra;
-      this.drawInfraStops(view, this.pendHighlight);
+      this.drawInfraStops(view, this.pendHighlight, true);
+      this.perf.roads.add(performance.now() - t0);
     } else if (phase === 1) {
+      this.infraRail.clear();
+      this.roofG.clear();
+      this.gfx = this.infraRail;
+      this.drawInfraStops(view, this.pendHighlight, false);
+      this.perf.rails.add(performance.now() - t0);
+    } else if (phase === 2) {
       this.infraFac.clear();
       this.gfx = this.infraFac;
       this.drawInfraFacilities(view, this.pendHighlight);
-    } else if (phase === 2) {
+      this.perf.facs.add(performance.now() - t0);
+    } else {
       this.infraDep.clear();
       this.gfx = this.infraDep;
       this.drawInfraDepots(view, this.pendHighlight);
-    } else if (this.pendFront) {
-      this.front.computeStatic(view);
-      this.perf.front.add(performance.now() - t0);
-      return;
-    } else return;
+      this.perf.depots.add(performance.now() - t0);
+    }
     this.gfx = this.infra;
-    (phase === 0 ? this.perf.stops : phase === 1 ? this.perf.facs : this.perf.depots).add(performance.now() - t0);
   }
 
   private inViewOf(view: View): (wx: number, wy: number) => boolean {
@@ -633,11 +667,13 @@ export class TransitLayer {
     return (wx, wy) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
   }
 
-  private drawInfraStops(view: View, highlight: Set<number>): void {
+  /** roads = the bus stops; otherwise the stations (rail) and airports */
+  private drawInfraStops(view: View, highlight: Set<number>, roads: boolean): void {
     const m = this.map;
     const inView = this.inViewOf(view);
-    this.stations.begin();
+    if (!roads) this.stations.begin();
     for (const s of this.transit.stops.values()) {
+      if ((s.kind === 'road') !== roads) continue;
       const under = !!s.under;
       // On the surface, an underground station shows only its entrance (the stairs down)
       const entranceOnly = under && !this.underground && !this.showAll;
@@ -685,7 +721,7 @@ export class TransitLayer {
       }
     }
 
-    this.stations.end();
+    if (!roads) this.stations.end();
   }
 
   private drawInfraFacilities(view: View, highlight: Set<number>): void {
