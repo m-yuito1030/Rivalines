@@ -765,7 +765,14 @@ function status() {
     online: clients.size, // the count only (no names)
     maxOnline: MAX_ONLINE,
     watch: watch.max > 0,
-    perf: { simMs: +perf.sim.toFixed(1), replMs: +perf.repl.toFixed(1), loopMs: +perf.loop.toFixed(1), throttled: sim.throttled },
+    perf: {
+      simMs: +perf.sim.toFixed(1),
+      replMs: +perf.repl.toFixed(1),
+      loopMs: +perf.loop.toFixed(1),
+      throttled: sim.throttled,
+      facMsgs: repl.facStats.msgs,
+      facKB: Math.round(repl.facStats.bytes / 1024),
+    },
   };
 }
 

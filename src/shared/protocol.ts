@@ -290,4 +290,6 @@ export type ServerMsg =
     }
   | { type: 'towns'; towns: unknown[] }
   | { type: 'fac'; facilities: unknown[] }
+  /** Only what changed since the previous facility version: facilities that are new or changed (by id), and ids that are gone */
+  | { type: 'facd'; up: unknown[]; del: number[] }
   | { type: 'res'; req: number; res: CmdResult };
