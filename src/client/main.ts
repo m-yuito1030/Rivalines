@@ -56,6 +56,7 @@ import { ratingName } from '../shared/sim/economy/rating';
 import { InfoPanel, type Selection, findSelection } from './ui/infoPanel';
 import { findVehicle } from './ui/vehicleSelect';
 import { TransitLayer } from './render/transitLayer';
+import { FRAME_BUDGET, LongFrames } from './render/frameBudget';
 import { ChatPanel } from './ui/chatPanel';
 import { GovPanel } from './ui/govPanel';
 import { initReleaseNews } from './ui/releaseNews';
@@ -772,7 +773,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   let fpsAcc = 0;
   let fpsN = 0;
   let fps = 0;
+  const longFrames = new LongFrames();
   app.ticker.add((t) => {
+    longFrames.add(performance.now(), t.deltaMS);
     const dt = Math.min(0.1, t.deltaMS / 1000);
     const tA = performance.now();
     const tB = performance.now();
@@ -1006,6 +1009,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       ` labels ${perfLabels.toFixed(1)}ms` +
       '\n' +
       `roads ${transitLayer.perf.roads.text()} rails ${transitLayer.perf.rails.text()} facs ${transitLayer.perf.facs.text()} depots ${transitLayer.perf.depots.text()} front ${transitLayer.perf.front.text()} veh ${transitLayer.perf.veh.text()} overlay ${transitLayer.perf.overlay.text()} (avg/peak ms)` +
+      '\n' +
+      `long frames (>${FRAME_BUDGET.longFrameMs}ms / >${FRAME_BUDGET.veryLongFrameMs}ms, 10 s) ${longFrames.text()}` +
       '\n' +
       tr('map {size}² seed {seed}  街 {towns} 総人口 {pop}', { size: map.size, seed: map.seed, towns: map.towns.length, pop }) +
       '\n' +

@@ -1,5 +1,6 @@
 import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
 import { FrontOverlay } from './frontOverlay';
+import { FRAME_BUDGET } from './frameBudget';
 import { PerfStat } from './perfStat';
 import { StationSprites, stationSpritesReady } from './stationSprites';
 import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
@@ -623,7 +624,7 @@ export class TransitLayer {
     if (phase === 4) {
       if (!this.pendFront) return;
       this.frontSteps ??= this.front.computeStaticSteps(view);
-      while (performance.now() - t0 < 4) {
+      while (performance.now() - t0 < FRAME_BUDGET.frontStepMs) {
         if (this.frontSteps.next().done) {
           this.frontSteps = null;
           this.phase = PHASES; // finished
