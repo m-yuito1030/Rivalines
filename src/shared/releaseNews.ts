@@ -250,6 +250,22 @@ export const releases: ReleaseNote[] = [
       th: 'เมนูรถไฟใต้ดินมี "สัญญาณ" และ "วางสัญญาณเป็นแถว" เพิ่มแล้ว วางสัญญาณบนรางใต้ดินได้ด้วย และลดอาการกระตุกในโลกที่มีสถานที่จำนวนมากแล้ว',
     },
   },
+  {
+    id: 16,
+    version: '1.8.5',
+    icon: '🏘',
+    text: {
+      ja: '街の名前を、約1万通りの日本語名から付けるようにしました。「街621」のように番号になっていた街にも、名前が付きました。',
+      en: 'Towns are now named from about 10,000 Japanese names. Towns that were shown with a number, like "Town 621", now have real names.',
+      de: 'Städte werden jetzt aus rund 10.000 japanischen Namen benannt. Städte, die nur eine Nummer trugen, etwa „Stadt 621“, haben jetzt richtige Namen.',
+      fr: 'Les villes reçoivent désormais un nom parmi environ 10 000 noms japonais. Les villes affichées avec un numéro, comme « Ville 621 », ont maintenant un vrai nom.',
+      es: 'Las ciudades ahora reciben nombre de entre unos 10 000 nombres japoneses. Las que se mostraban con un número, como «Ciudad 621», ya tienen un nombre propio.',
+      pt: 'As cidades agora recebem nomes de cerca de 10.000 nomes japoneses. As que apareciam com número, como "Cidade 621", agora têm nomes de verdade.',
+      'zh-TW': '城鎮現在會從約一萬個日文地名中取名。原本顯示為編號的城鎮（例如「街621」）也有了正式名稱。',
+      ko: '마을 이름을 약 1만 개의 일본어 이름에서 붙이도록 했습니다. 「街621」처럼 번호로 표시되던 마을에도 이름이 생겼습니다.',
+      th: 'เมืองจะได้ชื่อจากชื่อภาษาญี่ปุ่นราว 10,000 ชื่อ เมืองที่เคยแสดงเป็นตัวเลข เช่น "街621" ก็มีชื่อจริงแล้ว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
