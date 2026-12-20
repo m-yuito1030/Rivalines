@@ -1,5 +1,4 @@
 import { type Container, Text } from 'pixi.js';
-import { Camera } from '../render/camera';
 import { onLangChange } from '../i18n';
 import type { Mode } from '../../shared/data/models';
 import type { Transit } from '../../shared/sim/network/transit';
@@ -67,12 +66,17 @@ export class StopLabels {
         if (label) label.visible = false;
         continue;
       }
+      const wpx = (s.x - s.y) * 32; // the isometric position, worked out in place (this runs for every stop every frame)
+      const x = (wpx - camera.x) * camera.zoom + w / 2;
+      if (x < -120 || x > w + 120) {
+        if (label) label.visible = false;
+        continue;
+      }
       const lvl = this.map.levelAt(s.x, s.y);
-      const wp = Camera.tileToWorld(s.x + 0.5, s.y + 0.5);
-      const x = (wp.x - camera.x) * camera.zoom + w / 2;
+      const wpy = (s.x + s.y + 1) * 16;
       // A subway station right under a surface one: its name goes a line higher, so that both can be read
       const stacked = under && !this.underground() && this.transit.stopAtTile(s.x, s.y, 'rail', false) ? 15 : 0;
-      const y = (wp.y - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 - (s.kind === 'rail' ? 22 : 14) - stacked;
+      const y = (wpy - lvl * LEVEL_PX - camera.y) * camera.zoom + h / 2 - (s.kind === 'rail' ? 22 : 14) - stacked;
       if (x < -120 || x > w + 120 || y < -40 || y > h + 40) {
         if (label) label.visible = false;
         continue;

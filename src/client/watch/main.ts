@@ -79,6 +79,8 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   const labels = new Container();
   app.stage.addChild(world, tint, labels);
   const transitLayer = new TransitLayer(map, sim.transit, app.renderer);
+  // For tools/perf-watch: lets a measuring script read the drawing times
+  (window as unknown as { __perf?: unknown }).__perf = transitLayer.perf;
   const construction = new ConstructionFx(map);
   world.addChild(transitLayer.g, construction.g);
   // The camera follows by itself; the visitor may only zoom

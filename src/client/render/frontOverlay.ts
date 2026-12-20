@@ -51,6 +51,12 @@ export class FrontOverlay {
    * Here we work out the part for stations, depots, and facilities (the vehicle part is added every frame in renderFront).
    */
   computeStatic(view: View): void {
+    const steps = this.computeStaticSteps(view);
+    while (!steps.next().done);
+  }
+
+  /** The same computation as computeStatic, in steps (it pauses after each station, depot, or facility) so that it can be spread over several frames; the result is published only when it ends */
+  *computeStaticSteps(view: View): Generator<void, void, void> {
     const m = this.map;
     const inView = (wx: number, wy: number) => wx > view.left - 160 && wx < view.right + 160 && wy > view.top - 320 && wy < view.bottom + 160;
     const out = new Set<number>();
@@ -108,14 +114,19 @@ export class FrontOverlay {
     for (const s of this.transit.stops.values()) {
       if (s.waypoint || s.kind !== 'rail') continue;
       scan(s.station ? allStationTiles(s) : [[s.x, s.y]]);
+      yield;
     }
-    for (const d of this.transit.depots.values()) scan([[d.x, d.y]]);
+    for (const d of this.transit.depots.values()) {
+      scan([[d.x, d.y]]);
+      yield;
+    }
     for (const f of m.facilities) {
       if (isSpriteFacility(f)) continue; // sprite facilities are on the same layer as buildings
       if (!inView((f.x0 - f.y0) * 32, (f.x0 + f.y0) * 16)) continue; // off screen: skip before building the tile list
       const tiles: [number, number][] = [];
       for (let y = f.y0; y < f.y0 + f.h; y++) for (let x = f.x0; x < f.x0 + f.w; x++) tiles.push([x, y]);
       scan(tiles);
+      yield;
     }
     this.staticFront = [...out];
     this.staticFacs = [...outFacs];
