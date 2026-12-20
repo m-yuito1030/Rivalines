@@ -34,7 +34,7 @@ export class MirrorSync {
   }
 
   /** Client: apply the latest state of in-view vehicles (a path arrives only when it changes, so keep the previous one) */
-  mirrorVehicles(list: (Omit<Vehicle, 'path' | 'cargo'> & { path?: number[] })[], gone: number[]): void {
+  mirrorVehicles(list: (Partial<Omit<Vehicle, 'path' | 'cargo'>> & { id: number; path?: number[] })[], gone: number[]): void {
     for (const id of gone) {
       this.t.mirrorVeh.delete(id);
       this.t.snaps.delete(id);
@@ -45,20 +45,35 @@ export class MirrorSync {
       const prev = this.t.mirrorVeh.get(m.id);
       const path = m.path ? Float64Array.from(m.path) : prev?.path;
       if (!path) continue; // the path has not arrived yet (normally does not happen)
-      // An aircraft's path arrives once (when it changes); afterwards only how far it has gone
-      const fm = m.flight as unknown as { id: number; done: number; dist?: number; pts?: number[]; sp?: number[] } | null;
-      let flight: Flight | null = null;
-      if (fm) {
+      const old = this.t.snaps.get(m.id);
+      // Only the fields that changed arrive: the others keep their last value. The position fields (pi, t, trail) on screen are interpolated,
+      // so the last values the server sent are kept in the snapshot, and a field that did not arrive is taken from there
+      const pi = m.pi ?? old?.cur.pi ?? prev?.pi ?? 0;
+      const tt = m.t ?? old?.cur.t ?? prev?.t ?? 0;
+      const trail = m.trail ?? old?.cur.trail ?? prev?.trail ?? [];
+      // An aircraft's path arrives once (when it changes); afterwards only how far it has gone. No flight field at all = no change
+      const fm = m.flight as unknown as { id: number; done: number; dist?: number; pts?: number[]; sp?: number[] } | null | undefined;
+      let flight: Flight | null = prev?.flight ?? null;
+      if (fm === null) flight = null;
+      else if (fm) {
         if (fm.pts && fm.sp && fm.dist !== undefined) flight = { id: fm.id, pts: fm.pts, sp: fm.sp, cum: cumulative(fm.pts), dist: fm.dist, done: fm.done };
         else if (prev?.flight && prev.flight.id === fm.id) {
           flight = prev.flight;
           flight.done = fm.done;
-        }
+        } else flight = null;
       }
-      this.t.mirrorVeh.set(m.id, { ...(prev ?? ({ arrived: 0, until: 0, retryAt: 0, offset: 0 } as Vehicle)), ...m, flight, path, cargo: prev?.cargo ?? new Map() } as Vehicle);
+      this.t.mirrorVeh.set(m.id, {
+        ...(prev ?? ({ arrived: 0, until: 0, retryAt: 0, offset: 0 } as Vehicle)),
+        ...m,
+        pi,
+        t: tt,
+        trail,
+        flight,
+        path,
+        cargo: prev?.cargo ?? new Map(),
+      } as Vehicle);
       if (!prev) changed = true;
       // Record this state for interpolation (only when the path is the same can we interpolate between the previous state and this one)
-      const old = this.t.snaps.get(m.id);
       // A new aircraft path (another leg: taxiing, the flight, a lap of the holding pattern...) cannot be interpolated from the previous one
       const same = old !== undefined && old.path === path && (old.cur.fid ?? -1) === (flight?.id ?? -1);
       // Start from what is on screen now (not from the previous server state), so a late or bunched-up delivery never makes the train jump.
@@ -71,7 +86,7 @@ export class MirrorSync {
         prev: from,
         prevAt: same ? (undrawn ? old.prevAt : now - Math.min(STALL_GLIDE, Math.max(NORMAL_GAP, now - old.curAt))) : now,
         curAt: now,
-        cur: { pi: m.pi, t: m.t, trail: m.trail, done: flight ? flight.done : 0, fid: flight?.id },
+        cur: { pi, t: tt, trail, done: !flight ? 0 : fm ? flight.done : (old?.cur.done ?? flight.done), fid: flight?.id },
       });
     }
     this.t.vehicles = [...this.t.mirrorVeh.values()];
