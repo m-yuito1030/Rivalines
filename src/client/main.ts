@@ -416,6 +416,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => {
       if (isTouch) routesWin.close(); // phone: selecting a tool closes the route sheet
+      if (b.dataset.under) setUnderground(true); // the signal tools in the subway menu work on the underground track
       setTool(b.dataset.tool as Tool);
     }),
   );
