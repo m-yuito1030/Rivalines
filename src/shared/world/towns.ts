@@ -5,6 +5,7 @@ import { canConnect, connect, hasRoad } from './roads';
 import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
 import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type Town } from './town';
+import { isNumberedTownName, pickTownName } from './townNames';
 import { POP_MARKS, demolishMisfit, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
 
 /** The shares of the three sizes of housing-complex block: small (1x1), medium (2x2), large (3x3) */
@@ -32,18 +33,18 @@ export function makeRng(seed: number): Rng {
   return f;
 }
 
-const PREFIX = ['青', '白', '緑', '朝', '夕', '星', '月', '霧', '桜', '松', '朱', '雲', '風', '光', '銀', '金', '深', '新', '大', '小', '東', '西', '南', '北', '千', '八'];
-const SUFFIX = ['原', '野', '崎', '浜', '台', '川', '丘', '橋', '里', '港', '沢', '見', '山', '島', '田'];
-
-function townName(rng: () => number, used: Set<string>): string {
-  for (let i = 0; i < 50; i++) {
-    const n = PREFIX[(rng() * PREFIX.length) | 0] + SUFFIX[(rng() * SUFFIX.length) | 0];
-    if (!used.has(n)) {
-      used.add(n);
-      return n;
-    }
+/** Give the towns still named with a number ("街621") a real name; towns that already have a name are left as they are. Returns how many were renamed */
+export function renameNumberedTowns(map: GameMap): number {
+  const used = new Set(map.towns.map((t) => t.name));
+  let n = 0;
+  for (const t of map.towns) {
+    if (!isNumberedTownName(t.name)) continue;
+    used.delete(t.name);
+    // The same town always gets the same name, whatever the order
+    t.name = pickTownName(makeRng((map.seed ^ Math.imul(t.id + 1, 0x9e3779b1)) >>> 0), used);
+    n++;
   }
-  return `街${used.size + 1}`;
+  return n;
 }
 
 /** Whether it is open ground where a building can go (land, no road, no building) */
@@ -119,7 +120,7 @@ export type FoundHook = (town: Town) => void;
 function foundTown(map: GameMap, x: number, y: number, used: Set<string>, rng: () => number, tier = 0, hook?: FoundHook): Town {
   const town: Town = {
     id: map.towns.length + 1,
-    name: townName(rng, used),
+    name: pickTownName(rng, used),
     x,
     y,
     pop: 0,
