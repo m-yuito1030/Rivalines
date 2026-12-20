@@ -1107,7 +1107,7 @@ export class Transit {
     return this.mirror.mirrorWaiting(list);
   }
 
-  mirrorVehicles(list: (Omit<Vehicle, 'path' | 'cargo'> & { path?: number[] })[], gone: number[]): void {
+  mirrorVehicles(list: (Partial<Omit<Vehicle, 'path' | 'cargo'>> & { id: number; path?: number[] })[], gone: number[]): void {
     return this.mirror.mirrorVehicles(list, gone);
   }
 
