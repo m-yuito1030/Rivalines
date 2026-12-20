@@ -2,7 +2,21 @@ import type { FacilityType } from '../../world/facilities';
 import { TIERS, townTier, type Town } from '../../world/town';
 
 /** Auctions and monopoly rights: a "monopoly right" per town and facility type is put up for auction. Only the winning company may build facilities of that type in that town (within its area) */
-export const AUCTION_TYPES: FacilityType[] = ['stadium', 'amusement', 'mall', 'department', 'hotel', 'arena', 'convention', 'zoo', 'ski', 'beach', 'stationmall'];
+export const AUCTION_TYPES: FacilityType[] = [
+  'stadium',
+  'amusement',
+  'mall',
+  'department',
+  'hotel',
+  'arena',
+  'convention',
+  'zoo',
+  'ski',
+  'beach',
+  'stationmall',
+  'resort',
+  'onsen',
+];
 /** Days a bid is open, number of auctions open at once, interval between auctions (days), and the minimum bid step (a multiple of the current amount) */
 export const LOT_DAYS = 3;
 export const MAX_LOTS = 6;

@@ -21,6 +21,10 @@ import campusUrl from '../assets/campus.png';
 import golfUrl from '../assets/golf.png';
 import hospitalUrl from '../assets/hospital.png';
 import stationmallUrl from '../assets/stationmall.png';
+import parkingUrl from '../assets/parking.png';
+import supermarketUrl from '../assets/supermarket.png';
+import resortUrl from '../assets/resort.png';
+import onsenUrl from '../assets/onsen.png';
 import amusementUrl from '../assets/amusement.png';
 import stadiumUrl from '../assets/stadium.png';
 import sheetInfo from '../../shared/data/facilitySprites.json';
@@ -75,6 +79,10 @@ const SIZED_URLS: Record<string, string> = {
   golf: golfUrl,
   hospital: hospitalUrl,
   stationmall: stationmallUrl,
+  parking: parkingUrl,
+  supermarket: supermarketUrl,
+  resort: resortUrl,
+  onsen: onsenUrl,
   amusement: amusementUrl,
   stadium: stadiumUrl,
 };

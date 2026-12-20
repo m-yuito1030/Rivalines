@@ -42,6 +42,10 @@ const BASE_ELASTICITY: Partial<Record<FacilityType, number>> = {
   golf: 0.6,
   hospital: 0.6,
   stationmall: 0.8,
+  parking: 1.2,
+  supermarket: 1.1,
+  resort: 0.5,
+  onsen: 0.8,
 };
 
 /**

@@ -25,12 +25,12 @@ const sheets = sheetInfo as unknown as Record<string, Sheet>;
 
 describe('新しい施設(映画館・動物園・スキー場・ビーチ・アリーナ・コンベンション・ビジネスホテル・大学・ゴルフ場・病院・駅ビル)', () => {
   it('全部、プレイヤーが建てられ、デザインと大きさを選べて、スプライトの枚数と一致する', () => {
-    expect(NEW_FACILITY_TYPES).toHaveLength(11);
+    expect(NEW_FACILITY_TYPES).toHaveLength(15);
     for (const t of NEW_FACILITY_TYPES) {
       expect(FACILITY_TYPES).toContain(t);
       expect(CHOOSABLE).toContain(t);
       expect(SPRITE_TYPES).toContain(t);
-      expect(SIZED3).toContain(t);
+      expect(t === 'resort' ? SIZED_TYPES : SIZED3).toContain(t);
       const sh = sheets[t];
       expect(sh, `${t} のアトラス情報`).toBeDefined();
       expect(sh.count).toBe(DESIGN_COUNT[t]);
@@ -39,9 +39,11 @@ describe('新しい施設(映画館・動物園・スキー場・ビーチ・ア
       // 大きさごとの帯が縦に積まれている(S → M → L)
       expect(sh.sizes.M.y0).toBeGreaterThan(sh.sizes.S.y0);
       expect(sh.sizes.L.y0).toBeGreaterThan(sh.sizes.M.y0);
-      expect(facilityDims(t, 'S')).toEqual({ w: 1, h: 1 });
-      expect(facilityDims(t, 'M')).toEqual({ w: 2, h: 2 });
-      expect(facilityDims(t, 'L')).toEqual({ w: 3, h: 3 });
+      // The resort hotel needs a wider site (2 / 3 / 4 tiles a side); the others are 1 / 2 / 3
+      const side = t === 'resort' ? 2 : 1;
+      expect(facilityDims(t, 'S')).toEqual({ w: side, h: side });
+      expect(facilityDims(t, 'M')).toEqual({ w: side + 1, h: side + 1 });
+      expect(facilityDims(t, 'L')).toEqual({ w: side + 2, h: side + 2 });
       expect(facilityCost(t, 'S')).toBeLessThan(facilityCost(t, 'M'));
       expect(facilityCost(t, 'M')).toBeLessThan(facilityCost(t, 'L'));
       expect(FACILITY_SPECS[t].desc.length).toBeGreaterThan(10);
@@ -121,5 +123,23 @@ describe('新しい施設(映画館・動物園・スキー場・ビーチ・ア
     // 敷地のセルの横幅は、敷地(n タイル)の対角線 n*64 以上
     expect(sheets.amusement.sizes.L.w).toBeGreaterThanOrEqual(5 * 64);
     expect(sheets.stadium.sizes.L.w).toBeGreaterThanOrEqual(4 * 64);
+  });
+
+  it('v2の4種(駐車場・スーパー・リゾートホテル・温泉): 特徴が数字に出ている', () => {
+    const f = FACILITY_SPECS;
+    // 駐車場は安くて軽い。スーパーは昼前と夕方の2山。リゾートは建設費・維持費・1人あたりの売上が、ホテルよりずっと高い
+    expect(f.parking.cost).toBeLessThan(f.hotel.cost);
+    expect(f.parking.spend).toBeLessThan(f.supermarket.spend);
+    expect(f.supermarket.windows).toHaveLength(2);
+    expect(f.resort.cost).toBeGreaterThan(f.hotel.cost * 3);
+    expect(f.resort.upkeep).toBeGreaterThan(f.hotel.upkeep * 3);
+    expect(f.resort.spend).toBeGreaterThan(f.hotel.spend * 2);
+    // 温泉は冬に強く、夏に弱い。スーパーは季節に左右されない
+    expect(seasonMul('onsen', 1)).toBeGreaterThan(seasonMul('onsen', 7));
+    for (let m = 1; m <= 12; m++) expect(seasonMul('supermarket', m)).toBe(1);
+    // 休日は駐車場・リゾート・温泉が増える
+    const hol = [4, 28].find((d) => isHoliday(d))!;
+    const wk = 1;
+    for (const t of ['parking', 'resort', 'onsen'] as const) expect(facilityDayMul(3, { id: 1, type: t }, hol)).toBeGreaterThan(facilityDayMul(3, { id: 1, type: t }, wk) * 0.9);
   });
 });

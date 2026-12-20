@@ -48,7 +48,7 @@ export function isHoliday(day: number): boolean {
   );
 }
 
-const LEISURE: FacilityType[] = ['stadium', 'amusement', 'park', 'mall', 'hotel', 'cinema', 'zoo', 'ski', 'beach', 'arena', 'golf'];
+const LEISURE: FacilityType[] = ['stadium', 'amusement', 'park', 'mall', 'hotel', 'cinema', 'zoo', 'ski', 'beach', 'arena', 'golf', 'parking', 'resort', 'onsen'];
 /** Facilities that do well on weekdays (customers drop on holidays; universities especially) */
 const BUSINESS: FacilityType[] = ['convention', 'bizhotel', 'campus'];
 
@@ -92,6 +92,12 @@ export function seasonMul(type: FacilityType, month: number): number {
       return month === 12 || month === 1 || month === 2 ? 1.2 : 1;
     case 'stationmall':
       return month === 12 ? 1.3 : month === 1 ? 1.1 : 1;
+    case 'parking':
+      return month === 12 ? 1.2 : 1;
+    case 'resort':
+      return month === 8 || month === 1 || month === 5 ? 1.4 : spring || autumn ? 1.15 : 1;
+    case 'onsen':
+      return month === 12 || month === 1 || month === 2 ? 1.4 : summer ? 0.8 : 1;
     default:
       return 1;
   }
@@ -113,6 +119,9 @@ export function weatherMul(type: FacilityType, w: Weather): number {
       arena: 0.9,
       golf: 0.3,
       stationmall: 1.1,
+      parking: 1.1,
+      resort: 0.8,
+      onsen: 1.1,
     };
     return m[type] ?? 1;
   }
@@ -130,11 +139,14 @@ export function weatherMul(type: FacilityType, w: Weather): number {
       arena: 0.8,
       golf: 0.2,
       stationmall: 0.9,
+      parking: 0.8,
+      resort: 0.7,
+      onsen: 1.3,
     };
     return m[type] ?? 1;
   }
   if (w === 'sunny') {
-    const m: Partial<Record<FacilityType, number>> = { beach: 1.3, golf: 1.1, zoo: 1.1, ski: 0.9 };
+    const m: Partial<Record<FacilityType, number>> = { beach: 1.3, golf: 1.1, zoo: 1.1, ski: 0.9, resort: 1.1 };
     return m[type] ?? 1;
   }
   return 1;
@@ -182,6 +194,14 @@ export function facilityEvent(seed: number, f: Pick<Facility, 'id' | 'type'>, da
       return hol && r < 0.15 ? { name: 'コンペ', mul: 1.8 } : null;
     case 'stationmall':
       return r < 0.15 ? { name: 'フェア', mul: 1.6 } : null;
+    case 'supermarket':
+      return r < 0.2 ? { name: '特売日', mul: 1.5 } : null;
+    case 'parking':
+      return hol && r < 0.15 ? { name: '近くでイベント', mul: 1.8 } : null;
+    case 'resort':
+      return r < 0.1 ? { name: '団体予約', mul: 1.6 } : null;
+    case 'onsen':
+      return r < 0.1 ? { name: '湯めぐりフェア', mul: 1.6 } : null;
     case 'park':
       if (c.month === 3 || c.month === 4) return r < 0.4 ? { name: '花見', mul: 3 } : null;
       if (c.month === 11) return r < 0.3 ? { name: '紅葉まつり', mul: 2.5 } : null;

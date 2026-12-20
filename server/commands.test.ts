@@ -988,6 +988,26 @@ describe('他社の停留所の使用許可', () => {
     // 来場者の対象(広告も出せる)
     expect(VISITOR_TYPES).toContain('cinema');
   });
+
+  it('v2の施設(駐車場・スーパー・リゾートホテル・スーパー温泉): 建てられ、リゾートホテルは広い敷地を使う', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    const dims = { parking: 3, supermarket: 3, resort: 4, onsen: 3 } as const;
+    let x = 30;
+    for (const [tool, side] of Object.entries(dims)) {
+      const r = execute(sim, 1, { t: 'place', tool: tool as 'parking', x, y: 40, fac: { design: 3, size: 'L' } });
+      expect(r.ok, `${tool}: ${r.msg}`).toBe(true);
+      const f = sim.map.facilities.find((q) => q.type === tool)!;
+      expect(f).toMatchObject({ design: 3, size: 'L', w: side, h: side, playerId: 1 });
+      expect(VISITOR_TYPES).toContain(tool);
+      x += 8;
+    }
+    // 小でも、リゾートは2×2の敷地が要る
+    expect(execute(sim, 1, { t: 'place', tool: 'resort', x: 100, y: 100, fac: { design: 0, size: 'S' } }).ok).toBe(true);
+    expect(sim.map.facilities.filter((q) => q.type === 'resort').pop()).toMatchObject({ w: 2, h: 2 });
+    // 範囲外のデザイン(10種類しかない)は不可
+    expect(execute(sim, 1, { t: 'place', tool: 'onsen', x: 120, y: 120, fac: { design: 10, size: 'L' } }).ok).toBe(false);
+  });
 });
 
 describe('施設の料金(コマンド)', () => {

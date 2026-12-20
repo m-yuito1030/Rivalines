@@ -6,13 +6,13 @@ from fackit import *
 
 TYPES = {}
 VAR_BASE = (0, 2, 5, 8)  # designs that get another color (+4 for each kind)
-def reg(name, names, geo=None):
+def reg(name, names, geo=None, var=VAR_BASE):
     base = len(names)
-    allnames = names + [names[b] + '(別色)' for b in VAR_BASE]
+    allnames = names + [names[b] + '(別色)' for b in var]
     def deco(fn):
         def wrapped(a):
             if a < base: return fn(a)
-            v = a - base; bi = VAR_BASE[v]
+            v = a - base; bi = var[v]
             sp = dict(fn(bi)); sp['pal'] = WARM[(bi * 3 + 5 + v * 2) % 10]
             return sp
         TYPES[name] = dict(names=allnames, fn=wrapped, geo=geo or GEO)
@@ -323,6 +323,65 @@ def stadium(a):
     elif a == 10: st = [S([PBOX(40, 10, 12, pitch='plain')], tile=(-.1, .3))]; cr = 'none'; LY = lay(Ltrack(.2, .46), Lplaza(.0))
     else: st = [S([PBOX(34, 34, 16, pitch='soccer')], tile=(-.15, -.1))]; LY = lay(Lplaza(.2), Lfield())
     return dict(st=st, cr=cr, pal=pal, kind=kind, base=base, layers=LY, trees=['bush', 'round'], tn={'S': 0, 'M': 4, 'L': 10})
+
+
+# ===== v2 facilities: parking, supermarket, resort hotel, super onsen (6 designs + 4 recolors each) =====
+V2VAR = (0, 1, 2, 3)
+PKN = ['平面の駐車場', '立体駐車場', '屋上つきの立体駐車場', '円形のスロープ駐車場', 'ゲートつきの小さな駐車場', 'タワーパーキング']
+@reg('parking', PKN, var=V2VAR)
+def parking(a):
+    pal = [(176, 176, 182), (214, 196, 160), (150, 160, 176), (190, 190, 196), (230, 226, 210), (130, 150, 170)][a % 6]
+    cr, kind, st = 'sign', 'concrete', None
+    LY = lay(Lasphalt(-.46, .46, -.46, .46), Lrails(-.3, .3, 3))
+    if a == 0: st = [S([B(12, 10, R=12, kind='plaster', roof=('hip', (200, 80, 60), 4))], off=(-24, 16))]; cr = 'none'
+    elif a == 1: st = [S([B(50, 40, R=36, kind='stripe', gr=True)])]; kind = 'stripe'
+    elif a == 2: st = [S([B(50, 34, R=36, kind='concrete', gr=True)]), S([LIFT(14)], off=(-20, -10), crown=False)]; cr = 'sign'
+    elif a == 3: st = [S([C(28, 34, rc=(150, 156, 166))])]; cr = 'sign'
+    elif a == 4: st = [S([B(14, 12, R=14, kind='plaster', roof=('gA', (90, 110, 130), 4))], off=(-22, 14))]; cr = 'flag'
+    else: st = [S([B(24, 64, R=24, kind='lattice')])]; cr = 'antenna'; kind = 'lattice'
+    return dict(st=st, cr=cr, pal=pal, kind=kind, base=0, layers=LY, trees=['bush'], tn={'S': 0, 'M': 2, 'L': 5})
+
+SMN = ['平屋の大型スーパー', 'ドラッグストア併設', '2階建てのスーパー', 'L字のショッピングセンター', '街の小さな食料品店', 'ガラス張りの高級スーパー']
+@reg('supermarket', SMN, var=V2VAR)
+def supermarket(a):
+    pal = [(236, 232, 220), (232, 220, 190), (214, 196, 160), (190, 98, 70), (230, 226, 210), (150, 190, 220)][a % 6]
+    cr, kind, st = 'sign', 'stripe', None
+    park = lambda s: [Lasphalt(-.46, -.1, -.44, .44)] if s != 'S' else [Lplaza(.46)]
+    if a == 0: st = [S([B(52, 20, R=38, kind='stripe', roof=('gA', (190, 70, 60), 5))])]
+    elif a == 1: st = [S([B(34, 20, R=30, kind='stripe')], off=(-14, -4), crown=False), S([B(20, 18, R=22, kind='plaster', roof=('hip', (60, 150, 90), 4))], off=(20, 8))]; cr = 'sign'
+    elif a == 2: st = [S([B(46, 34, R=36, kind='concrete', gr=True)])]; kind = 'concrete'
+    elif a == 3: st = [S([B(48, 20, R=18, kind='stripe')], off=(-8, -8), crown=False), S([B(18, 20, R=44, kind='concrete')], off=(20, 4), crown=False), S([B(20, 24, R=20, kind='stripe')], off=(0, 14))]
+    elif a == 4: st = [S([B(24, 16, R=22, kind='brick', roof=('gA', (110, 60, 50), 5))])]; kind = 'brick'
+    else: st = [S([B(46, 26, R=36, kind='glass')])]; kind = 'glass'; cr = 'neon'
+    return dict(st=st, cr=cr, pal=pal, kind=kind, base=0, layers=park, trees=['bush', 'round'], tn={'S': 0, 'M': 3, 'L': 8})
+
+RSN = ['海辺の低層リゾート', 'プール付きの高層リゾート', 'コテージ群のリゾート', '山のリゾート', '城郭風のリゾートホテル', 'ラグーンのヴィラ']
+@reg('resort', RSN, SGEO, var=V2VAR)
+def resort(a):
+    pal = [(244, 240, 230), (236, 232, 220), (214, 196, 160), (230, 226, 210), (232, 220, 190), (150, 190, 220)][a % 6]
+    cr, kind, st = 'palm', 'plaster', None
+    LY = lay(Lsea(.26), Lpond(-.12, .1, .2, .13))
+    if a == 0: st = [S([B(52, 18, R=26, kind='plaster', roof=('gA', (244, 240, 230), 4))], off=(-8, 6)), S([B(24, 12, R=20, kind='plaster', roof=('hip', (190, 98, 70), 4))], off=(-26, -10), crown=False)]; kind = 'plaster'
+    elif a == 1: st = [S([B(32, 56, R=28, kind='glass')], off=(8, -6)), S([B(26, 12, R=20, kind='plaster')], off=(-24, 12), crown=False)]; kind = 'glass'; cr = 'umbrella'; LY = lay(Lpond(-.2, .2, .22, .14), Lplaza(.2))
+    elif a == 2: st = [S([B(16, 12, R=16, kind='plaster', roof=('hip', (150, 70, 54), 4))], off=(-26, 8), crown=False), S([B(16, 12, R=16, kind='plaster', roof=('hip', (150, 70, 54), 4))], off=(4, -12), crown=False), S([B(16, 12, R=16, kind='plaster', roof=('hip', (150, 70, 54), 4))], off=(24, 12))]; cr = 'palm'; LY = lay(Lpond(-.05, .0, .18, .12), Lcross(.03))
+    elif a == 3: st = [S([B(40, 24, R=28, kind='brick', roof=('gA', (96, 70, 50), 7))])]; kind = 'brick'; cr = 'flag'; LY = lay(Lpond(.15, .2, .16, .1)); 
+    elif a == 4: st = [S([B(40, 28, R=30, kind='columns'), B(28, 14, R=22, kind='plaster')]), S([C(10, 44, rc=(236, 232, 220))], off=(-28, -8), crown=False), S([C(10, 44, rc=(236, 232, 220))], off=(28, -8), crown=False)]; kind = 'columns'; cr = 'gdome'
+    else: st = [S([B(30, 14, R=18, kind='plaster', roof=('hip', (200, 170, 110), 4))], off=(-18, -8), crown=False), S([B(30, 14, R=18, kind='plaster', roof=('hip', (200, 170, 110), 4))], off=(16, 10))]; cr = 'umbrella'; LY = lay(Lsea(.3), Lpond(.0, .0, .22, .14))
+    return dict(st=st, cr=cr, pal=pal, kind=kind, base=5, layers=LY, trees=['round', 'bush', 'tall'], tn={'S': 0, 'M': 6, 'L': 14})
+
+ONN = ['和風の大浴場', '煙突のあるスーパー銭湯', '露天風呂つきの温泉', '温泉街風の湯屋', '大型ヘルスセンター', '山あいの湯']
+@reg('onsen', ONN, var=V2VAR)
+def onsen(a):
+    pal = [(232, 220, 190), (214, 196, 160), (236, 232, 220), (190, 98, 70), (150, 190, 220), (200, 170, 110)][a % 6]
+    cr, kind, st = 'flag', 'plaster', None
+    LY = lay(Lplaza(.46))
+    if a == 0: st = [S([B(42, 18, R=30, kind='plaster', roof=('hip', (90, 70, 50), 8))])]; cr = 'bannerflags'
+    elif a == 1: st = [S([B(40, 20, R=30, kind='stripe')]), S([C(5, 40, rc=(176, 176, 182))], off=(22, -10), crown=False)]; kind = 'stripe'; cr = 'sign'
+    elif a == 2: st = [S([B(32, 16, R=24, kind='plaster', roof=('hip', (110, 70, 50), 6))], off=(-14, -6))]; LY = lay(Lpond(.2, .22, .22, .14), Lplaza(.2)); cr = 'bannerflags'
+    elif a == 3: st = [S([B(22, 16, R=18, kind='plaster', roof=('hip', (90, 70, 50), 6))], off=(-22, -6), crown=False), S([B(22, 16, R=18, kind='brick', roof=('hip', (110, 60, 50), 6))], off=(18, 8))]; cr = 'bannerflags'; LY = lay(Lcross(.05))
+    elif a == 4: st = [S([B(52, 26, R=38, kind='concrete', gr=True)])]; kind = 'concrete'; cr = 'neon'; LY = lay(Lasphalt(-.46, -.1, -.44, .44))
+    else: st = [S([B(34, 18, R=26, kind='plaster', roof=('hip', (96, 110, 100), 7))], off=(-10, -4))]; LY = lay(Lpond(.2, .24, .2, .12)); cr = 'flag'
+    return dict(st=st, cr=cr, pal=pal, kind=kind, base=5, layers=LY, trees=['conifer', 'round', 'bush'], tn={'S': 0, 'M': 5, 'L': 12})
 
 if __name__ == '__main__':
     for t in (sys.argv[1:] or list(TYPES)): export(t)

@@ -43,6 +43,10 @@ export const EN_RULES: Catalog = {
   'ja:オープンキャンパス': 'Open campus',
   'ja:コンペ': 'Tournament',
   'ja:フェア': 'Fair',
+  'ja:近くでイベント': 'Event nearby',
+  'ja:特売日': 'Sale day',
+  'ja:団体予約': 'Group booking',
+  'ja:湯めぐりフェア': 'Hot-spring fair',
   'ja:花見': 'Cherry-blossom viewing',
   'ja:紅葉まつり': 'Autumn-leaves festival',
   // 会社の評価
@@ -78,6 +82,10 @@ export const EN_RULES: Catalog = {
   'ja:ゴルフ場': 'Golf course',
   'ja:病院': 'Hospital',
   'ja:駅ビル': 'Station mall',
+  'ja:駐車場': 'Car park',
+  'ja:スーパー': 'Supermarket',
+  'ja:リゾートホテル': 'Resort hotel',
+  'ja:スーパー温泉': 'Super hot spring',
   // 海か陸か
   'ja:海': 'Sea',
   'ja:陸': 'Land',

@@ -250,6 +250,22 @@ export const releases: ReleaseNote[] = [
       th: 'เมนูรถไฟใต้ดินมี "สัญญาณ" และ "วางสัญญาณเป็นแถว" เพิ่มแล้ว วางสัญญาณบนรางใต้ดินได้ด้วย และลดอาการกระตุกในโลกที่มีสถานที่จำนวนมากแล้ว',
     },
   },
+  {
+    id: 16,
+    version: null,
+    icon: '🌴',
+    text: {
+      ja: '新しい施設を4種類追加しました。駐車場、スーパー、リゾートホテル、スーパー温泉です。リゾートホテルは広い敷地が必要で、建設費も維持費も高い代わりに、売上が大きくなります。',
+      en: 'Four new facilities have been added: car park, supermarket, resort hotel and super hot spring. The resort hotel needs a large site and costs a lot to build and run, but earns much more.',
+      de: 'Vier neue Einrichtungen sind da: Parkplatz, Supermarkt, Resorthotel und Thermalbad-Zentrum. Das Resorthotel braucht ein großes Grundstück und ist teuer in Bau und Betrieb, bringt dafür aber deutlich mehr Umsatz.',
+      fr: 'Quatre nouveaux établissements sont disponibles : parking, supermarché, hôtel resort et centre thermal. L’hôtel resort demande un grand terrain et coûte cher à construire et à entretenir, mais rapporte beaucoup plus.',
+      es: 'Hay cuatro instalaciones nuevas: aparcamiento, supermercado, hotel resort y centro de aguas termales. El hotel resort necesita un terreno grande y cuesta mucho construirlo y mantenerlo, pero gana mucho más.',
+      pt: 'Há quatro novas instalações: estacionamento, supermercado, hotel resort e centro de águas termais. O hotel resort precisa de um terreno grande e custa caro para construir e manter, mas rende muito mais.',
+      'zh-TW': '新增四種設施：停車場、超市、度假飯店與大型溫泉。度假飯店需要大面積土地，建設與維護費用很高，但營收也高出許多。',
+      ko: '새 시설 4종을 추가했습니다. 주차장, 슈퍼마켓, 리조트 호텔, 스파 온천입니다. 리조트 호텔은 넓은 부지가 필요하고 건설비와 유지비가 높은 대신 매출이 훨씬 큽니다.',
+      th: 'เพิ่มสถานที่ใหม่ 4 ประเภท ได้แก่ ที่จอดรถ ซูเปอร์มาร์เก็ต รีสอร์ตโฮเทล และออนเซ็นขนาดใหญ่ รีสอร์ตโฮเทลต้องใช้พื้นที่กว้างและมีค่าก่อสร้างกับค่าดูแลสูง แต่ทำรายได้ได้มากกว่ามาก',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
