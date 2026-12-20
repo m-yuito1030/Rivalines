@@ -8,7 +8,12 @@ const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   p.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
   await p.goto(`http://127.0.0.1:${process.env.PORT ?? 5299}/watch.html`);
-  await p.waitForTimeout(Number(process.env.SECONDS ?? 60) * 1000);
+  // The first half is warm-up (textures are built on first use); the peaks are cleared before the measured second half
+  await p.waitForTimeout((Number(process.env.SECONDS ?? 60) * 1000) / 2);
+  await p.evaluate(() => {
+    for (const v of Object.values(window.__perf ?? {})) v.peak = 0;
+  });
+  await p.waitForTimeout((Number(process.env.SECONDS ?? 60) * 1000) / 2);
   const r = await p.evaluate(() => {
     const o = {};
     for (const [k, v] of Object.entries(window.__perf ?? {})) o[k] = { avg: +v.avg.toFixed(2), peak: +v.peak.toFixed(1) };

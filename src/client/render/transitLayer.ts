@@ -41,9 +41,15 @@ const dirIndex = (dx: number, dy: number) => (Math.round(Math.atan2(dy, dx) / (M
  * Static things such as stations and signals (infra) are redrawn only at 4 Hz or when the view leaves the drawn area,
  * and vehicles are drawn as sprites of textures built once per "model, color, direction" (polygons are not rebuilt every frame).
  */
+/** The parts of the static redraw, one per frame: stops and stations, large facilities, depots and signals, and the front/back computation */
+const PHASES = 4;
+
 export class TransitLayer {
   readonly g = new Container();
   private infra = new Graphics();
+  /** The large facilities and the depots (with signals) are drawn on their own layers, in this order after the stops, so that each can be redrawn in a different frame */
+  private infraFac = new Graphics();
+  private infraDep = new Graphics();
   private veh = new Container();
   private air = new Graphics();
   /** The selected vehicle's path (arrows) */
@@ -63,8 +69,13 @@ export class TransitLayer {
   private texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private infraView: View | null = null;
   /** Times of the parts of draw (ms), shown in the debug panel: static drawing, front/back computation, vehicles, and the buildings redrawn in front */
-  readonly perf = { infra: new PerfStat(), front: new PerfStat(), veh: new PerfStat(), overlay: new PerfStat() };
+  readonly perf = { stops: new PerfStat(), facs: new PerfStat(), depots: new PerfStat(), front: new PerfStat(), veh: new PerfStat(), overlay: new PerfStat() };
   private infraAt = 0;
+  /** The static redraw in progress: the area, the selection, the next part to draw (PHASES = done), and whether the front/back computation is due */
+  private pendView: View | null = null;
+  private pendHighlight = new Set<number>();
+  private phase = PHASES;
+  private pendFront = false;
   /** The area, structure key, and time of the last front/back computation (see draw) */
   private frontView: View | null = null;
   private frontKey = '';
@@ -97,7 +108,19 @@ export class TransitLayer {
   ) {
     this.front = new FrontOverlay(map, transit);
     this.veh.sortableChildren = true;
-    this.g.addChild(this.stations.ground, this.infra, this.shad, this.veh, this.roofG, this.stations.objects, this.front.container, this.air, this.routeG);
+    this.g.addChild(
+      this.stations.ground,
+      this.infra,
+      this.infraFac,
+      this.infraDep,
+      this.shad,
+      this.veh,
+      this.roofG,
+      this.stations.objects,
+      this.front.container,
+      this.air,
+      this.routeG,
+    );
   }
 
   /**
@@ -528,8 +551,11 @@ export class TransitLayer {
     setVehicleSmoothing(view.zoom);
     if (view.zoom < 0.12) {
       this.infra.clear();
+      this.infraFac.clear();
+      this.infraDep.clear();
       this.roofG.clear();
       this.infraView = null;
+      this.phase = PHASES;
       this.hideSprites(0);
       this.front.clear();
       this.stations.clear();
@@ -543,23 +569,20 @@ export class TransitLayer {
     if (!inside || now - this.infraAt > 1000 || this.infraVer !== this.transit.version || key !== this.infraKey) {
       const w = view.right - view.left;
       const h = view.bottom - view.top;
-      const wide: View = { left: view.left - w * 0.5, right: view.right + w * 0.5, top: view.top - h * 0.5, bottom: view.bottom + h * 0.5, zoom: view.zoom };
+      // The drawn area is the view plus 30% on each side (a wider margin means 4x the area drawn, which made each redraw slow)
+      const wide: View = { left: view.left - w * 0.3, right: view.right + w * 0.3, top: view.top - h * 0.3, bottom: view.bottom + h * 0.3, zoom: view.zoom };
       this.shownDt = Math.min(1, (now - this.shownAt) / 1000);
       this.shownAt = now;
-      this.infra.clear();
-      this.roofG.clear();
-      this.gfx = this.infra;
-      const t0 = performance.now();
-      this.drawInfra(wide, highlight);
-      this.perf.infra.add(performance.now() - t0);
-      // Which buildings stand in front of stations, depots, and facilities changes only with the structure, the view, or town growth: not every 0.25 s
+      // The static part is drawn in several frames (stops, then facilities, then depots, then the front/back computation), so no single frame takes all of it
+      this.pendView = wide;
+      this.pendHighlight = new Set(highlight);
+      this.phase = 0;
+      // Which buildings stand in front of stations, depots, and facilities changes only with the structure, the view, or town growth: not at every redraw
       const frontKey = `${this.transit.version}|${this.map.facilityVer}|${key}`;
       const fv = this.frontView;
       const frontInside = fv && view.zoom === fv.zoom && view.left >= fv.left && view.right <= fv.right && view.top >= fv.top && view.bottom <= fv.bottom;
-      if (!frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000) {
-        const t1 = performance.now();
-        this.front.computeStatic(wide);
-        this.perf.front.add(performance.now() - t1);
+      this.pendFront = !frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000;
+      if (this.pendFront) {
         this.frontView = wide;
         this.frontKey = frontKey;
         this.frontAt = now;
@@ -569,6 +592,7 @@ export class TransitLayer {
       this.infraVer = this.transit.version;
       this.infraKey = key;
     }
+    if (this.phase < PHASES) this.runPhase(this.phase++);
     const t2 = performance.now();
     this.drawVehicles(view);
     const t3 = performance.now();
@@ -577,10 +601,41 @@ export class TransitLayer {
     this.perf.overlay.add(performance.now() - t3);
   }
 
-  private drawInfra(view: View, highlight: Set<number>): void {
-    const m = this.map;
+  /** Draw one part of the static redraw (see PHASES) */
+  private runPhase(phase: number): void {
+    const view = this.pendView;
+    if (!view) return;
+    const t0 = performance.now();
+    if (phase === 0) {
+      this.infra.clear();
+      this.roofG.clear();
+      this.gfx = this.infra;
+      this.drawInfraStops(view, this.pendHighlight);
+    } else if (phase === 1) {
+      this.infraFac.clear();
+      this.gfx = this.infraFac;
+      this.drawInfraFacilities(view, this.pendHighlight);
+    } else if (phase === 2) {
+      this.infraDep.clear();
+      this.gfx = this.infraDep;
+      this.drawInfraDepots(view, this.pendHighlight);
+    } else if (this.pendFront) {
+      this.front.computeStatic(view);
+      this.perf.front.add(performance.now() - t0);
+      return;
+    } else return;
+    this.gfx = this.infra;
+    (phase === 0 ? this.perf.stops : phase === 1 ? this.perf.facs : this.perf.depots).add(performance.now() - t0);
+  }
+
+  private inViewOf(view: View): (wx: number, wy: number) => boolean {
     const margin = 160;
-    const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
+    return (wx, wy) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
+  }
+
+  private drawInfraStops(view: View, highlight: Set<number>): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
     this.stations.begin();
     for (const s of this.transit.stops.values()) {
       const under = !!s.under;
@@ -631,7 +686,11 @@ export class TransitLayer {
     }
 
     this.stations.end();
+  }
 
+  private drawInfraFacilities(view: View, highlight: Set<number>): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
     // Large facilities
     // Draw from the back (so the plaza or garden of a front facility does not overlap the building of a facility behind it. In order of smallest x+y of the front corner)
     const visFacs: Facility[] = [];
@@ -645,7 +704,11 @@ export class TransitLayer {
     visFacs.sort((a, b) => a.x0 + a.w + a.y0 + a.h - (b.x0 + b.w + b.y0 + b.h));
     // (Large facilities are on the surface too: not drawn in the underground view)
     if (!this.underground) for (const f of visFacs) this.drawFacility(f, m.levelAt(f.x0, f.y0), highlight.has(-100000 - f.id));
+  }
 
+  private drawInfraDepots(view: View, highlight: Set<number>): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
     // Depots: draw a garage beside the road/rail/airport tile
     for (const d of this.transit.depots.values()) {
       if (!this.showAll && !!d.under !== this.underground) continue;
