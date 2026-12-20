@@ -7,6 +7,7 @@ import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
 import { assetValue } from '../src/shared/sim/economy/economy';
 import type { Accounts } from './accounts';
+import { FacilitySync } from './facilitySync';
 import { profitTotalOf } from '../src/shared/sim/economy/weekly';
 
 /** Max side length (tiles) of the area one client may watch. Anything beyond is clipped */
@@ -60,6 +61,10 @@ export class Replicator {
   private pathIds = new WeakMap<Float64Array, number>();
   private nextPathId = 1;
   private lastStructAt = 0;
+  private facPlayer = new FacilitySync();
+  private facPublic = new FacilitySync(publicFacility);
+  /** Facility messages sent since the server started (for the developer display: read the rate from two samples) */
+  readonly facStats = { msgs: 0, bytes: 0 };
   private structCache: { ver: number; msg: string; public?: string } | null = null;
 
   constructor(
@@ -311,8 +316,14 @@ export class Replicator {
         if (c.ws.readyState === 1) c.ws.send(c.watcher ? (cache.public ??= publicStruct(cache.msg)) : cache.msg);
       }
       if (c.facVer !== sim.map.facilityVer) {
+        // Built once per version for everyone; a client that is one version behind gets only the changes
+        const sync = c.watcher ? this.facPublic : this.facPlayer;
+        sync.update(sim.map.facilityVer, sim.map.facilities);
+        const { msg } = sync.messageFor(c.facVer);
         c.facVer = sim.map.facilityVer;
-        this.send(c, { type: 'fac', facilities: c.watcher ? sim.map.facilities.map(publicFacility) : sim.map.facilities });
+        this.facStats.msgs++;
+        this.facStats.bytes += msg.length;
+        if (c.ws.readyState === 1) c.ws.send(msg);
       }
       if (c.townCount !== sim.map.towns.length) {
         c.townCount = sim.map.towns.length;

@@ -38,4 +38,22 @@ describe('Mirror: 施設の更新', () => {
       [41, 41],
     ]);
   });
+  it('差分(facd)は、変わった施設を置き換え、なくなった施設を消し、新しい施設を足す。変わらない施設は触らない', () => {
+    const map = new GameMap(64, 1, new Uint8Array(64 * 64).fill(SEA_LEVEL + 20));
+    const mirror = new Mirror(map, new Simulation(map, undefined, { multi: true }));
+    mirror.apply({ type: 'fac', facilities: [fac({}), fac({ id: 2, x0: 30, y0: 30 }), fac({ id: 3, x0: 40, y0: 40 })] });
+    const touch = vi.spyOn(map, 'touch');
+    const ver = map.facilityVer;
+    // 施設1のグレードだけ変わった(絵は変わらない)、施設2は消えた、施設4が建った
+    mirror.apply({ type: 'facd', up: [fac({ grade: 3 }), fac({ id: 4, x0: 50, y0: 50 })], del: [2] });
+    expect(map.facilities.map((f) => f.id)).toEqual([1, 3, 4]);
+    expect(map.facilities[0].grade).toBe(3);
+    expect(map.facilityVer).toBe(ver + 1);
+    expect(touch.mock.calls.map((c) => [c[0], c[1]]).sort()).toEqual([
+      [50, 50],
+      [50, 51],
+      [51, 50],
+      [51, 51],
+    ]);
+  });
 });

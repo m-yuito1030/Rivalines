@@ -8,6 +8,7 @@ import type { AuctionState } from '../../shared/sim/economy/auctions';
 import type { TownNews } from '../../shared/world/districts';
 import type { WeeklyState } from '../../shared/sim/economy/weekly';
 import type { GovInfo } from '../../shared/sim/economy/government';
+import type { Facility } from '../../shared/world/facilities';
 import type { Route, Stop, Depot, Vehicle } from '../../shared/sim/network/transit';
 import { IND_SIZE } from '../../shared/sim/industry/config';
 import type { IndustryView } from '../../shared/sim/industry/types';
@@ -142,19 +143,24 @@ export class Mirror {
         map.towns.push(...(msg.towns as never[]));
         this.ready.towns = true;
         break;
-      case 'fac': {
-        // Redraw the site tiles of newly built facilities and of facilities whose design or size changed.
-        // A facility's art depends on tile updates (frame / chunk) and the facility list (fac), which arrive separately; if tiles arrive first there is no list yet and it cannot be drawn.
-        // Unless we redraw when the list arrives, the new facility does not appear until the ground is rebuilt by changing the zoom
-        const before = new Map(map.facilities.map((f) => [f.id, `${f.type}:${f.design}:${f.size}`]));
-        map.facilities.length = 0;
-        map.facilities.push(...(msg.facilities as never[]));
-        map.facilityVer++;
+      case 'fac':
+        this.setFacilities(msg.facilities as Facility[]);
+        break;
+      case 'facd': {
+        // Changes only: replace the facilities that changed in place, drop the ones that are gone, and append new ones
+        const gone = new Set(msg.del);
+        const upd = new Map((msg.up as Facility[]).map((f) => [f.id, f]));
+        const next: Facility[] = [];
         for (const f of map.facilities) {
-          const was = before.get(f.id);
-          if (was === `${f.type}:${f.design}:${f.size}`) continue;
-          for (let y = f.y0; y < f.y0 + f.h; y++) for (let x = f.x0; x < f.x0 + f.w; x++) if (map.inBounds(x, y)) map.touch(x, y);
+          if (gone.has(f.id)) continue;
+          const u = upd.get(f.id);
+          if (u) {
+            next.push(u);
+            upd.delete(f.id);
+          } else next.push(f);
         }
+        for (const f of upd.values()) next.push(f);
+        this.setFacilities(next, new Set((msg.up as Facility[]).map((f) => f.id)));
         break;
       }
       default:
@@ -164,6 +170,27 @@ export class Mirror {
       const f = this.onFirst;
       this.onFirst = null;
       f();
+    }
+  }
+
+  /**
+   * Replace the facility list and redraw the site tiles of newly built facilities and of facilities whose design or size changed.
+   * A facility's art depends on tile updates (frame / chunk) and the facility list, which arrive separately; if tiles arrive first there is
+   * no list yet and it cannot be drawn. Unless we redraw when the list arrives, the new facility does not appear until the ground is rebuilt
+   * by changing the zoom. `only`: when given, just these ids can have changed (a diff), so the others are not compared
+   */
+  private setFacilities(list: Facility[], only?: Set<number>): void {
+    const map = this.sim.map;
+    const sig = (f: Facility) => `${f.type}:${f.design}:${f.size}`;
+    const before = new Map<number, string>();
+    for (const f of map.facilities) if (!only || only.has(f.id)) before.set(f.id, sig(f));
+    map.facilities.length = 0;
+    map.facilities.push(...list);
+    map.facilityVer++;
+    for (const f of map.facilities) {
+      if (only && !only.has(f.id)) continue;
+      if (before.get(f.id) === sig(f)) continue;
+      for (let y = f.y0; y < f.y0 + f.h; y++) for (let x = f.x0; x < f.x0 + f.w; x++) if (map.inBounds(x, y)) map.touch(x, y);
     }
   }
 }
