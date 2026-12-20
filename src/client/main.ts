@@ -899,9 +899,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const w = app.screen.width;
     const h = app.screen.height;
     for (const town of map.towns) {
-      const wp = Camera.tileToWorld(town.x, town.y);
-      const x = (wp.x - camera.x) * camera.zoom + w / 2;
-      const y = (wp.y - camera.y) * camera.zoom + h / 2 - 20;
+      // (the isometric position worked out in place: this runs for every town of the world every frame, and a new object per town is garbage)
+      const x = ((town.x - town.y) * 32 - camera.x) * camera.zoom + w / 2;
+      const y = ((town.x + town.y) * 16 - camera.y) * camera.zoom + h / 2 - 20;
       let label = labelTexts.get(town.id);
       const show = x > -100 && x < w + 100 && y > -50 && y < h + 50 && (camera.zoom >= 0.12 || town.pop >= 300);
       if (!show) {

@@ -894,8 +894,16 @@ export class TransitLayer {
       if (!route) continue;
       // Underground view: only what is underground. Trains are sorted car by car (see drawCars), as one may be half way into the tunnel
       if (v.mode !== 'rail' && !this.showAll && this.underground) continue;
-      if (v.mode === 'road') this.drawBus(v, m, inView);
-      else if (v.mode === 'rail') this.drawTrain(v, m, inView);
+      if (v.mode === 'road') {
+        // A bus is within a tile of its path tile: skip the ones far off screen before working out their exact position
+        const idx = v.path[v.pi];
+        if (idx !== undefined) {
+          const tx = idx % m.size;
+          const ty = Math.floor(idx / m.size);
+          if (!inView(this.wx(tx + 0.5, ty + 0.5), this.wy(tx + 0.5, ty + 0.5, 0))) continue;
+        }
+        this.drawBus(v, m, inView);
+      } else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);
     }
     // A depot's siding runs up to a few dozen tiles from the depot: depots farther than that from the view are skipped before any work
