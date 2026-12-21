@@ -3,7 +3,9 @@
  * Fixed sentences on the screen are swapped per language via data-i18n / data-i18n-title / data-i18n-placeholder in index.html,
  * and sentences produced by the program via t('key').
  */
-import { LANG_CODES, LOCALES, type LangCode, type Locale, type Params, detectLang, isLangCode } from '../shared/i18n';
+import { LANG_CODES, NATIVE_NAMES, detectLang, isLangCode } from '../shared/i18n/meta';
+import { Ja } from '../shared/i18n/ja';
+import type { LangCode, Locale, Params } from '../shared/i18n/locale';
 import {
   CURRENCY_CODES,
   type CurrencyCode,
@@ -27,7 +29,27 @@ const read = (): string | null => {
   }
 };
 
-let current: Locale = LOCALES[detectLang(read(), navigator.languages ?? [navigator.language])];
+/** Each language is its own chunk, fetched only when it is used (Japanese is the base of all of them, so it is always there) */
+const LOADERS: Record<LangCode, () => Promise<Locale>> = {
+  ja: async () => new Ja(),
+  en: async () => new (await import('../shared/i18n/en')).En(),
+  de: async () => new (await import('../shared/i18n/de')).De(),
+  fr: async () => new (await import('../shared/i18n/fr')).Fr(),
+  es: async () => new (await import('../shared/i18n/es')).Es(),
+  pt: async () => new (await import('../shared/i18n/pt')).Pt(),
+  'zh-TW': async () => new (await import('../shared/i18n/zh-TW')).ZhTW(),
+  ko: async () => new (await import('../shared/i18n/ko')).Ko(),
+  th: async () => new (await import('../shared/i18n/th')).Th(),
+};
+const loaded = new Map<LangCode, Locale>();
+async function load(code: LangCode): Promise<Locale> {
+  let l = loaded.get(code);
+  if (!l) loaded.set(code, (l = await LOADERS[code]()));
+  return l;
+}
+
+let current: Locale = new Ja();
+loaded.set('ja', current);
 const listeners = new Set<(l: Locale) => void>();
 
 export const locale = (): Locale => current;
@@ -65,9 +87,11 @@ export function applyDom(root: ParentNode = document): void {
 }
 
 /** Switch the language (save it, swap the screen, and notify the registered functions) */
-export function setLang(code: string): void {
+export async function setLang(code: string): Promise<void> {
   if (!isLangCode(code) || code === current.code) return;
-  current = LOCALES[code];
+  const next = await load(code);
+  if (next.code === current.code) return;
+  current = next;
   try {
     localStorage.setItem(SAVED, code);
   } catch {
@@ -85,10 +109,10 @@ function syncLangSelects(): void {
       for (const c of LANG_CODES) {
         const op = document.createElement('option');
         op.value = c;
-        op.textContent = LOCALES[c].nativeName;
+        op.textContent = NATIVE_NAMES[c];
         sel.appendChild(op);
       }
-      sel.addEventListener('change', () => setLang(sel.value));
+      sel.addEventListener('change', () => void setLang(sel.value));
     }
     sel.value = current.code;
   });
@@ -147,8 +171,9 @@ function syncCurrencySelects(): void {
   });
 }
 
-/** Call once at startup */
-export function initI18n(): void {
+/** Call once at startup (loads the language to show first) */
+export async function initI18n(): Promise<void> {
+  current = await load(detectLang(read(), navigator.languages ?? [navigator.language]));
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(CURRENCY_SAVED);

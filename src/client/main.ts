@@ -73,7 +73,7 @@ import '@fontsource/dotgothic16/400.css';
 // The theme goes last, so that it decides the look over the layout style sheets
 import './ui/xp.css';
 
-initI18n();
+await initI18n();
 startIcons(document.body);
 initMusic();
 initAuth(startGame);
