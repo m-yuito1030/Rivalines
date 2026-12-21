@@ -39,6 +39,8 @@ export type Tool =
   | 'railviaduct'
   | 'monorail'
   | 'monodel'
+  | 'monostop'
+  | 'monodepot'
   | 'subway'
   | 'subwaydel'
   | 'portal'
@@ -72,6 +74,8 @@ const BUILD: Tool[] = [
   'railspan',
   'railviaduct',
   'monorail',
+  'monostop',
+  'monodepot',
   'subway',
   'portal',
   'substation',
@@ -92,6 +96,8 @@ const BUILD: Tool[] = [
 const SINGLE: Tool[] = [
   'stop',
   'route',
+  'monostop',
+  'monodepot',
   'substation',
   'subcenter',
   'center',

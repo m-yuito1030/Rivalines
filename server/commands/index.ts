@@ -60,7 +60,7 @@ function touchChanged(cmd: Cmd, ctx: CommandContext): void {
   const t = ctx.t;
   if (cmd.t === 'signalLine') t.touchNetwork(Math.min(cmd.a.x, cmd.b.x), Math.min(cmd.a.y, cmd.b.y), Math.max(cmd.a.x, cmd.b.x), Math.max(cmd.a.y, cmd.b.y));
   else if (cmd.t === 'place' && cmd.tool === 'signal') t.touchNetworkTiles([[cmd.x, cmd.y]]);
-  else if (cmd.t === 'place' && ['station', 'airport', 'waypoint'].includes(cmd.tool)) t.touchNetwork(cmd.x - 12, cmd.y - 12, cmd.x + 12, cmd.y + 12);
+  else if (cmd.t === 'place' && ['station', 'airport', 'waypoint', 'monostop', 'monodepot'].includes(cmd.tool)) t.touchNetwork(cmd.x - 12, cmd.y - 12, cmd.x + 12, cmd.y + 12);
 }
 
 /** Validate and run player `who`'s action */

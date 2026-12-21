@@ -130,6 +130,32 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
         : tr('地下鉄の{name}を置きました({cost})。2つ以上置いて、路線でつなぎます', { name: st.name, cost: yen(cost) }),
     };
   }
+  if (tool === 'monostop' || tool === 'monodepot') {
+    if (!map.inBounds(x, y) || !(map.mono.get(map.idx(x, y)) & 0x80)) return fail(tr('モノレールの線路の上に置いてください'));
+    const own = map.monoOwner.get(map.idx(x, y));
+    if (own && who && own !== who) return fail(tr('他社のモノレールの線路には置けません'));
+    if (tool === 'monostop') {
+      const had = !!t.stopAtTile(x, y, 'rail') && !!t.stopAtTile(x, y, 'rail')?.mono;
+      if (!had && !co.afford(PRICES.monoStop)) return fail(tr('資金が足りません(モノレールの駅 {cost})', { cost: yen(PRICES.monoStop) }));
+      const st = t.addMonoStop(x, y);
+      if (!st) return fail(tr('モノレールの駅は、線がつながっている線路の上に置けます'));
+      if (!had) co.spend('build', PRICES.monoStop);
+      return {
+        ok: true,
+        id: st.id,
+        msg: had
+          ? tr('ここには、すでに{name}があります', { name: st.name })
+          : tr('{name}を置きました({cost})。2つ以上置いて、路線でつなぎます', { name: st.name, cost: yen(PRICES.monoStop) }),
+      };
+    }
+    const r = t.addMonoDepot(x, y);
+    if (!r.depot) return fail(tr('車両基地を置けません: {reason}', { reason: tr(r.reason ?? '') }));
+    if (!co.spend('build', PRICES.monoDepot)) {
+      t.removeDepot(r.depot.id);
+      return fail(tr('資金が足りません(車両基地 {cost})', { cost: yen(PRICES.monoDepot) }));
+    }
+    return { ok: true, id: r.depot.id, msg: tr('{name}を設置しました({cost})。タップして車両を購入できます', { name: r.depot.name, cost: yen(PRICES.monoDepot) }) };
+  }
   if (tool === 'station') {
     const o = cmd.opts;
     if (!o) return fail(tr('駅の設定がありません'));

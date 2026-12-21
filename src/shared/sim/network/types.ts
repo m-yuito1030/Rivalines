@@ -18,6 +18,8 @@ export interface Stop {
   form?: StopForm;
   /** Rail: it is in the subway, not on the surface (a tile can have one of each) */
   under?: boolean;
+  /** Rail: it is on the monorail network (a single-tile stop; see GameMap.monoNode) */
+  mono?: boolean;
   x: number;
   y: number;
   /** Total number of people waiting */
@@ -79,6 +81,8 @@ export interface Route {
   name: string;
   color: number;
   mode: Mode;
+  /** The route is on the monorail network (all its stops are monorail stops, and only monorail models run on it) */
+  mono?: boolean;
   modelId: string; // model added by the "+ vehicle" button
   /** Fare income today, and income / profit per recent day (yen; for rankings) */
   dayRevenue?: number;
@@ -195,6 +199,8 @@ export interface Depot {
   idx: number;
   /** Rail: it is in the subway, not on the surface */
   under?: boolean;
+  /** Rail: it is on the monorail network */
+  mono?: boolean;
   x: number;
   y: number;
   name: string;
