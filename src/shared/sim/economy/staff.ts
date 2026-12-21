@@ -23,6 +23,8 @@ export const STAFF = {
   skillDecay: 0.1,
   /** Education: one skill point per employee costs this much */
   eduPerPoint: 1_000,
+  /** Passenger demand gained at full skill over a new hire's skill (education pays back through this; see Company.serviceMul) */
+  skillDemand: 0.1,
   /** Share of employees who leave each day */
   quit: 0.003,
   /** Hiring stops when the staff is this many times the number needed (plus a few) */

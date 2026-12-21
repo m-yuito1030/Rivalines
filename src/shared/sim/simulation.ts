@@ -64,7 +64,7 @@ export interface SimState {
 export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_DAY = 30 * 60 * TICKS_PER_SECOND;
 /** The staff side of a company's rating: the skill-weighted share of the needed staff (from the last day close) and the training level */
-const staffQuality = (c: Company): StaffQuality => ({ ratio: Math.max(0, Math.min(1, (c.staffMul - STAFF.floor) / (1 - STAFF.floor))), training: c.training });
+const staffQuality = (c: Company): StaffQuality => ({ ratio: Math.max(0, Math.min(1, (c.staffMul - STAFF.floor) / (1 - STAFF.floor))), training: c.training, skill: c.skill });
 /** Interval (ticks) for updating the company rating */
 export const RATING_EVERY = 600;
 /** Interval (ticks) for attempting migration */

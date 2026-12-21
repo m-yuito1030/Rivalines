@@ -282,6 +282,22 @@ export const releases: ReleaseNote[] = [
       th: 'คะแนนประเมินคำนวณแยกตามบริษัทแล้ว นับกำลังคน ทักษะ และประสิทธิภาพการเดินรถด้วย และป้ายหรือยานพาหนะที่ไม่ได้ใช้จะทำให้คะแนนลดลง',
     },
   },
+  {
+    id: 18,
+    version: null,
+    icon: '🎓',
+    text: {
+      ja: '教育費が評価と売上に届くようになりました。従業員の熟練度が高いほど、評価の「人手と技能」と旅客需要が上がり、数か月で費用を回収できます。',
+      en: 'Education spending now pays off in rating and sales. Higher staff skill raises the Staff and skills score and passenger demand, so the cost comes back in a few months.',
+      de: 'Ausbildungskosten wirken sich jetzt auf Bewertung und Umsatz aus. Höheres Können hebt „Personal & Können“ und die Fahrgastnachfrage, sodass sich die Kosten in wenigen Monaten amortisieren.',
+      fr: 'Les dépenses de formation se répercutent désormais sur la note et les ventes. Plus les compétences sont élevées, plus le score Personnel et compétences et la demande montent, et le coût est récupéré en quelques mois.',
+      es: 'El gasto en formación ahora se refleja en la valoración y las ventas. Más habilidad del personal sube la puntuación de Personal y habilidad y la demanda de pasajeros, y el coste se recupera en unos meses.',
+      pt: 'O gasto com treinamento agora aparece na avaliação e nas vendas. Mais habilidade da equipe eleva a nota de Pessoal e habilidade e a demanda de passageiros, e o custo volta em poucos meses.',
+      'zh-TW': '教育費用現在會反映在評價與營收上。員工熟練度越高，「人力與技能」分數與旅客需求越高，數個月內即可回本。',
+      ko: '교육비가 평가와 매출에 반영됩니다. 직원 숙련도가 높을수록 평가의 「인력과 숙련도」와 승객 수요가 올라, 몇 달 안에 비용을 회수할 수 있습니다.',
+      th: 'ค่าฝึกอบรมส่งผลต่อคะแนนประเมินและยอดขายแล้ว ยิ่งพนักงานมีทักษะสูง คะแนนกำลังคนและทักษะกับความต้องการของผู้โดยสารก็ยิ่งสูง คืนทุนได้ภายในไม่กี่เดือน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

@@ -82,6 +82,13 @@ describe('評価の新しい項目', () => {
     expect(trained.parts.staff).toBeGreaterThan(short.parts.staff);
     expect(trained.target).toBeGreaterThan(short.target);
   });
+  it('熟練度が高いほど人手と技能の項目が上がる', () => {
+    const { map, tr } = line();
+    const low = measureRating(map, tr, { staff: { ratio: 1, training: 0, skill: 30 } })!;
+    const high = measureRating(map, tr, { staff: { ratio: 1, training: 0, skill: 100 } })!;
+    expect(high.parts.staff).toBeGreaterThan(low.parts.staff);
+    expect(high.target).toBeGreaterThan(low.target);
+  });
   it('乗客が多く黒字だと運行の効率が高い', () => {
     const { map, tr } = line();
     const v = tr.vehicles[0];

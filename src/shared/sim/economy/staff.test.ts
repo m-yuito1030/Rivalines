@@ -74,4 +74,23 @@ describe('従業員', () => {
     expect(old.staffReady).toBe(false);
     expect(old.staffMul).toBe(1);
   });
+
+  it('教育費は熟練度を上げ、旅客需要が増えて数か月で元が取れる', () => {
+    const m = flat();
+    const t = new Transit(m);
+    const c = new Company();
+    c.cash = START_CASH;
+    c.endOfDay(0, m, t, 50);
+    c.staff = 100;
+    c.skill = STAFF.newSkill;
+    const base = c.serviceMul;
+    c.skill = 100;
+    const trained = c.serviceMul;
+    expect(trained / base).toBeGreaterThan(1.05);
+    // Cost of taking 100 staff from a new hire's skill to full, against an example company earning 1,000,000/day from fares
+    const cost = 100 * (100 - STAFF.newSkill) * STAFF.eduPerPoint;
+    const gainPerDay = 1_000_000 * (trained / base - 1);
+    expect(cost / gainPerDay).toBeLessThan(120); // paid back within about four months
+    expect(cost / gainPerDay).toBeGreaterThan(14); // but not within two weeks
+  });
 });
