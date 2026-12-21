@@ -4,7 +4,7 @@ import { SignalSystem } from './signalSystem';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
-import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, defaultMonoModel, legacyCarsOf, modelOf } from '../../data/models';
+import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
 import { CONN, DX8, DY8 } from '../../world/directions';
 import { type StopForm, canPlaceForm } from './stopForm';
 import type { GameMap } from '../../world/gameMap';
@@ -165,56 +165,12 @@ export class Transit {
         if (id !== undefined) return this.stops.get(id);
       }
     }
-    // A monorail stop (a single-tile stop on its own network). Found when no layer was asked for
-    if (under === undefined && (!kind || kind === 'rail')) {
-      const id = this.stopAt.get(this.map.monoNode(i) * 3 + KIND_INDEX.rail);
-      if (id !== undefined) return this.stops.get(id);
-    }
     return undefined;
   }
 
-  /** Place a monorail stop on a tile that carries monorail. null if it cannot be placed */
-  addMonoStop(x: number, y: number): Stop | null {
-    const m = this.map;
-    if (!m.inBounds(x, y)) return null;
-    const idx = m.idx(x, y);
-    const node = m.monoNode(idx);
-    if (!this.tileValid('rail', node)) return null;
-    const ex = this.stops.get(this.stopAt.get(node * 3 + KIND_INDEX.rail) ?? -1);
-    if (ex) return ex;
-    if (this.depotAt.has(node)) return null;
-    const id = this.nextId++;
-    const stop: Stop = { id, name: '', kind: 'rail', idx, mono: true, x, y, waiting: 0, wait: new Map(), frac: 0, pop: 0, townId: 0, owner: this.actor || undefined };
-    this.flow.refreshCatchment(stop);
-    const town = m.towns[stop.townId - 1];
-    stop.name = `${town ? town.name : '郊外'}モノレール駅${id}`;
-    this.stops.set(id, stop);
-    this.stopAt.set(node * 3 + KIND_INDEX.rail, id);
-    this.version++;
-    return stop;
-  }
-
-  /** Place a monorail depot on a straight stretch of monorail (not on a stop) */
-  addMonoDepot(x: number, y: number): { depot?: Depot; reason?: string } {
-    const m = this.map;
-    if (!m.inBounds(x, y)) return { reason: '範囲外です' };
-    const idx = m.idx(x, y);
-    const node = m.monoNode(idx);
-    const conn = m.railAt(node);
-    if (conn !== 5 && conn !== 10) return { reason: 'まっすぐなモノレールの線路の上に置いてください' };
-    if (this.depotAt.has(node)) return { reason: 'すでに車両基地があります' };
-    if (this.stopAt.has(node * 3 + KIND_INDEX.rail)) return { reason: '停留所・駅と同じタイルには置けません' };
-    const id = this.nextId++;
-    const depot: Depot = { id, kind: 'rail', idx, mono: true, x, y, name: this.depotName('rail'), owner: this.actor || undefined };
-    this.depots.set(id, depot);
-    this.depotAt.set(node, id);
-    this.version++;
-    return { depot };
-  }
-
   /** Where a stop or depot is on the track: its rail node (for roads and airports this is just the tile index) */
-  nodeOf(s: { idx: number; under?: boolean; mono?: boolean }): number {
-    return s.mono ? this.map.monoNode(s.idx) : this.map.node(s.idx, !!s.under);
+  nodeOf(s: { idx: number; under?: boolean }): number {
+    return this.map.node(s.idx, !!s.under);
   }
 
   /** Routes without waypoints (for the passenger route table). Freight routes are left out: passengers never use them */
@@ -521,8 +477,6 @@ export class Transit {
     if (!first || stopIds.some((id) => this.stops.get(id)?.kind !== first.kind)) return null;
     if (stopIds.filter((id) => !this.stops.get(id)?.waypoint).length < 2) return null;
     if (freight && first.kind !== 'road') return null; // phase 1: freight goes by bus only
-    // A route is wholly on the monorail network or wholly off it (the networks are not joined)
-    if (stopIds.some((id) => !!this.stops.get(id)?.mono !== !!first.mono)) return null;
     const id = this.nextId++;
     const mode = first.kind;
     const route: Route = {
@@ -530,7 +484,7 @@ export class Transit {
       name: `${freight ? '貨物' : mode === 'road' ? 'バス' : mode === 'rail' ? '鉄道' : '航空'}${this.routes.size + 1}`,
       color: ROUTE_COLORS[this.routes.size % ROUTE_COLORS.length],
       mode,
-      modelId: freight ? FREIGHT_MODELS[0].id : first.mono ? defaultMonoModel() : defaultModel(mode),
+      modelId: freight ? FREIGHT_MODELS[0].id : defaultModel(mode),
       period: DAY_TICKS,
       late: 0,
       carried: 0,
@@ -538,7 +492,6 @@ export class Transit {
       owner: this.actor || undefined,
     };
     if (freight) route.freight = true;
-    if (first.mono) route.mono = true;
     this.routes.set(id, route);
     this.version++;
     return route;
@@ -649,10 +602,6 @@ export class Transit {
       const center = this.centers.at(this.map.node(i, u)); // a center covers many tiles
       if (center) return center;
     }
-    if (under === undefined) {
-      const id = this.depotAt.get(this.map.monoNode(i));
-      if (id !== undefined) return this.depots.get(id);
-    }
     return undefined;
   }
 
@@ -728,10 +677,6 @@ export class Transit {
     if (!d || !r) return { reason: '車両基地または路線がありません' };
     const model = modelOf(modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
-    if (!!model.mono !== !!r.mono)
-      return { reason: r.mono ? 'モノレールの路線には、モノレールの車両だけを走らせられます' : 'モノレールの車両は、モノレールの路線にだけ走らせられます' };
-    if (!!d.mono !== !!r.mono)
-      return { reason: r.mono ? 'モノレールの路線には、モノレールの車両基地から車両を出します' : 'モノレールの車両基地の車両は、モノレールの路線にだけ走らせられます' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (model.linear) {
       const why = this.linearFits(r);
@@ -785,9 +730,7 @@ export class Transit {
       }
       return out;
     };
-    const plain = (n: number) =>
-      n === home ||
-      ((m.isMonoNode(n) ? !this.stopAt.has(n * 3 + KIND_INDEX.rail) : !this.stopAtTile(m.xOf(n), m.yOf(n), d.kind, m.isUnderNode(n))) && !this.signals.has(n) && !m.spanAt(n));
+    const plain = (n: number) => n === home || (!this.stopAtTile(m.xOf(n), m.yOf(n), d.kind, m.isUnderNode(n)) && !this.signals.has(n) && !m.spanAt(n));
     // Walk both ways from the depot. Each end is a dead end (true), the network (false: the chain stops at a junction/stop), or too long
     const walk = (first: number): { tiles: number[]; dead: boolean } | null => {
       const tiles: number[] = [];
@@ -863,10 +806,6 @@ export class Transit {
     if (!yard) return { reason: 'この車両基地には留置線がありません' };
     const model = modelOf(sv.modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
-    if (!!model.mono !== !!r.mono)
-      return { reason: r.mono ? 'モノレールの路線には、モノレールの車両だけを走らせられます' : 'モノレールの車両は、モノレールの路線にだけ走らせられます' };
-    if (!!d.mono !== !!r.mono)
-      return { reason: r.mono ? 'モノレールの路線には、モノレールの車両基地から車両を出します' : 'モノレールの車両基地の車両は、モノレールの路線にだけ走らせられます' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
     if (model.linear) {

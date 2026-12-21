@@ -239,9 +239,4 @@ export const EN_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'That e-mail address is already used by another account.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'The mail could not be sent. Please try again in a little while.',
   'ja:名前または復旧コードが違います': 'The name or the recovery code is wrong.',
-  'ja:モノレールの線路の上に置いてください': 'Place it on monorail track.',
-  'ja:他社のモノレールの線路には置けません': 'You cannot place it on another company’s monorail track.',
-  'ja:資金が足りません(モノレールの駅 {cost})': 'Not enough funds (monorail station {cost}).',
-  'ja:モノレールの駅は、線がつながっている線路の上に置けます': 'A monorail station can be placed on connected monorail track.',
-  'ja:{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': '{name} placed ({cost}). Place two or more and join them with a route.',
 };

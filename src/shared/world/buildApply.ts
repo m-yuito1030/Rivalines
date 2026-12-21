@@ -4,28 +4,11 @@ import { autoRailPath, canConnectRail, connectRail, railLineTiles } from './rail
 import { CONN, DX8, DY8 } from './directions';
 import { PRICES, yen } from '../sim/economy/economy';
 import { buildSpan, buildViaduct, planSpan, planViaduct } from './spans';
-import { layMono, removeMonoLine } from './monorail';
 import { layNewSubway, layPortal, removeSubwayLine } from './subway';
 import { MAX_TERRAFORM_AREA, lower, raise, setLevel } from './terraform';
 
 export type DragTool =
-  | 'road'
-  | 'oneway'
-  | 'twoway'
-  | 'bulldoze'
-  | 'rail'
-  | 'railauto'
-  | 'raise'
-  | 'lower'
-  | 'level'
-  | 'roadspan'
-  | 'railspan'
-  | 'railviaduct'
-  | 'monorail'
-  | 'monodel'
-  | 'subway'
-  | 'subwaydel'
-  | 'portal';
+  'road' | 'oneway' | 'twoway' | 'bulldoze' | 'rail' | 'railauto' | 'raise' | 'lower' | 'level' | 'roadspan' | 'railspan' | 'railviaduct' | 'subway' | 'subwaydel' | 'portal';
 export const DRAG_TOOLS: readonly string[] = [
   'road',
   'oneway',
@@ -39,8 +22,6 @@ export const DRAG_TOOLS: readonly string[] = [
   'roadspan',
   'railspan',
   'railviaduct',
-  'monorail',
-  'monodel',
   'subway',
   'subwaydel',
   'portal',
@@ -98,14 +79,6 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
     const z = io.z ?? [1, 1];
     if (tool === 'subway') layNewSubway(map, a, b, z[0], z[1], io);
     else removeSubwayLine(map, a, b, io);
-    return;
-  }
-  if (tool === 'monorail' || tool === 'monodel') {
-    // The monorail is its own layer above the ground: it does not touch the surface network
-    if (tool === 'monorail') layMono(map, a, b, io);
-    else removeMonoLine(map, a, b, io);
-    // Paths through the changed tiles must be searched again
-    for (const t of lineTiles(a.x, a.y, b.x, b.y)) io.touched?.(t.x, t.y);
     return;
   }
   if (tool === 'railviaduct') {

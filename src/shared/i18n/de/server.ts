@@ -233,9 +233,4 @@ export const DE_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'Die E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',
   'ja:名前または復旧コードが違います': 'Name oder Wiederherstellungscode sind falsch.',
-  'ja:モノレールの線路の上に置いてください': 'Auf einem Einschienenbahn-Gleis platzieren.',
-  'ja:他社のモノレールの線路には置けません': 'Auf dem Einschienenbahn-Gleis eines anderen Unternehmens nicht möglich.',
-  'ja:資金が足りません(モノレールの駅 {cost})': 'Nicht genug Geld (Einschienenbahn-Station {cost}).',
-  'ja:モノレールの駅は、線がつながっている線路の上に置けます': 'Eine Einschienenbahn-Station kann auf zusammenhängendem Gleis stehen.',
-  'ja:{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': '{name} gesetzt ({cost}). Setze zwei oder mehr und verbinde sie mit einer Linie.',
 };

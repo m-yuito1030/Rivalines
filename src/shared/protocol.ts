@@ -31,22 +31,7 @@ export interface BulldozeKinds {
 
 /** Tools that place one tile at a time */
 export type PlaceTool =
-  | 'stop'
-  | 'substation'
-  | 'monostop'
-  | 'monodepot'
-  | 'station'
-  | 'depot'
-  | 'waypoint'
-  | 'signal'
-  | 'airport'
-  | 'stadium'
-  | 'amusement'
-  | 'mall'
-  | 'park'
-  | 'department'
-  | 'hotel'
-  | NewFacilityType;
+  'stop' | 'substation' | 'station' | 'depot' | 'waypoint' | 'signal' | 'airport' | 'stadium' | 'amusement' | 'mall' | 'park' | 'department' | 'hotel' | NewFacilityType;
 
 /** Route, order, and vehicle operations that need only the owner's confirmation (method names on Transit) */
 export const TX_METHODS = [
@@ -209,8 +194,8 @@ export interface VehMsg {
   path?: number[];
 }
 
-/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner, monorail, monorailOwner] */
-export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner] */
+export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number];
 
 /** Summary of the company's own vehicles for the list (including out-of-view ones). [id, routeId, modelId, mode, x, y, state (0 moving, 1 stopped, 2 no route, 3 held), load %, car count] */
 export type MyVeh = [number, number, string, Mode, number, number, number, number, number];

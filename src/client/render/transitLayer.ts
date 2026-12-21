@@ -14,7 +14,6 @@ import { type StationInfo, allStationTiles, designParts, isKitDesign, stationPar
 import type { View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
-import { MONO_LIFT } from '../../shared/world/monorail';
 
 const shade = (c: number, k: number) => {
   const r = Math.min(255, ((c >> 16) & 255) * k) | 0;
@@ -683,7 +682,7 @@ export class TransitLayer {
       const wx = this.wx(s.x + 0.5, s.y + 0.5);
       const wy = this.wy(s.x + 0.5, s.y + 0.5, 0);
       if (!inView(wx, wy)) continue;
-      const lvl = m.surfaceLevel(s.x, s.y) + (s.mono ? MONO_LIFT : 0);
+      const lvl = m.surfaceLevel(s.x, s.y);
       if (entranceOnly) {
         const at = this.entranceTile(s);
         if (at) this.drawEntrance(at[0], at[1], m.surfaceLevel(at[0], at[1]), highlight.has(s.id));
@@ -714,16 +713,7 @@ export class TransitLayer {
         }
       } else if (s.kind === 'rail') {
         if (s.waypoint) this.drawWaypoint(s.x, s.y, lvl, col);
-        else {
-          this.drawStation(s, lvl, sel);
-          if (s.mono) {
-            // A monorail station: a platform roof on slim posts, along the beam
-            const horiz = (m.mono.get(s.idx) & 10) !== 0;
-            const [dx, dy] = horiz ? [1, 0] : [0, 1];
-            this.box(s.x + 0.5, s.y + 0.5, lvl, dx, dy, 0.42, 0.26, 3, sel ? 0xff9a2f : 0xdfe6ee, 15);
-            for (const o of [-0.34, 0.34]) for (const w of [-0.2, 0.2]) this.box(s.x + 0.5 + dx * o - dy * w, s.y + 0.5 + dy * o + dx * w, lvl, dx, dy, 0.03, 0.03, 15, 0x9aa5b1);
-          }
-        }
+        else this.drawStation(s, lvl, sel);
       } else {
         this.box(s.x + 0.5, s.y + 0.5, lvl, 1, 0, 0.1, 0.1, 40, col, 24);
         // People waiting in front of an airport terminal
@@ -764,7 +754,7 @@ export class TransitLayer {
         continue;
       }
       if (!inView(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
-      const lvl = m.surfaceLevel(d.x, d.y) + (d.mono ? MONO_LIFT : 0);
+      const lvl = m.surfaceLevel(d.x, d.y);
       const sel = highlight.has(-d.id);
       const roof = sel ? 0xff9a2f : d.kind === 'rail' ? 0x5d7a99 : d.kind === 'air' ? 0x8896a6 : 0x6a8a6a;
       // A depot on an airport's hangar tile: the hangar is already a building on the ground; only mark it when selected
@@ -1023,7 +1013,7 @@ export class TransitLayer {
       const h = centers[0];
       const tx = Math.floor(h[0]);
       const ty = Math.floor(h[1]);
-      if (this.showAll || h[2] === this.underground) this.putStuck(h[0], h[1], m.surfaceLevel(tx, ty) + (model.mono ? MONO_LIFT : 0));
+      if (this.showAll || h[2] === this.underground) this.putStuck(h[0], h[1], m.surfaceLevel(tx, ty));
     }
   }
 
@@ -1042,7 +1032,7 @@ export class TransitLayer {
       if (m.inBounds(tx, ty) && m.span.get(m.idx(tx, ty)) & 32) continue; // inside a tunnel
       if (!this.showAll && p.under !== this.underground) continue; // in the other world
       if (!inView(this.wx(p.x, p.y), this.wy(p.x, p.y, 0))) continue;
-      const lvl = m.smoothLevel(tx, ty, p.x - tx, p.y - ty) + (model.mono ? MONO_LIFT : 0); // monorail cars ride on the beam
+      const lvl = m.smoothLevel(tx, ty, p.x - tx, p.y - ty);
       const role = (k === 0 ? 1 : 0) | (k === cars - 1 ? 2 : 0) | (k % 3 === 1 ? 4 : 0);
       const di = dirIndex(p.dx, p.dy);
       // Sprites: the lead car faces the direction of travel, the last car uses the lead car facing the opposite way, and the middle ones are middle cars

@@ -264,10 +264,10 @@ export class RoutePanel {
       )
       .join('');
     const cur = modelOf(r.modelId);
-    const kinds = [...new Set(modelsForRoute(r.mode, r.freight, r.mono).map((m) => m.kind))]
+    const kinds = [...new Set(modelsForRoute(r.mode, r.freight).map((m) => m.kind))]
       .map((k) => `<option value="${esc(k)}" ${k === cur.kind ? 'selected' : ''}>${esc(r.freight ? tr(k) : k)}</option>`)
       .join('');
-    const models = modelsForRoute(r.mode, r.freight, r.mono)
+    const models = modelsForRoute(r.mode, r.freight)
       .filter((m) => m.kind === cur.kind)
       .map((m) => {
         const spec = m.freight
@@ -411,7 +411,7 @@ export class RoutePanel {
     if (f === 'rname') return set({ name: el.value });
     if (f === 'rank') return void this.send({ t: 'routeRank', routeId: route.id, rank: Number(el.value), copy: false });
     if (f === 'mkind') {
-      const first = modelsForRoute(route.mode, route.freight, route.mono).find((m) => m.kind === el.value);
+      const first = modelsForRoute(route.mode, route.freight).find((m) => m.kind === el.value);
       if (first) set({ modelId: first.id });
       return;
     }

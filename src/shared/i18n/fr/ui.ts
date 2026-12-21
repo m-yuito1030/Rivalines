@@ -45,15 +45,6 @@ export const FR_UI: Catalog = {
   'ui.tool.railviaduct.title':
     'Viaduc (pour maglev) Construit une voie surélevée sur un terrain plat. Faites glisser du début à la fin. Impossible au-dessus de maisons, routes ou voies.',
   'ui.tool.railviaduct': '🚄 Viaduc (pour maglev)',
-  'ui.tool.monorail.title':
-    'Voie de monorail Faites glisser du début à la fin. Elle peut passer au-dessus de maisons et de routes, mais il faut une case libre pour un pilier au moins toutes les 3 cases.',
-  'ui.tool.monorail': '🚝 Voie de monorail',
-  'ui.tool.monodel.title': 'Retirer le monorail Faites glisser du début à la fin pour retirer votre propre voie de monorail.',
-  'ui.tool.monodel': '🧹 Retirer le monorail',
-  'ui.tool.monostop.title': 'Station de monorail Cliquez sur une voie de monorail pour placer une station.',
-  'ui.tool.monostop': '🚉 Station de monorail',
-  'ui.tool.monodepot.title': 'Dépôt de monorail Cliquez sur un tronçon droit de voie de monorail. Touchez-le pour acheter des véhicules.',
-  'ui.tool.monodepot': '🏭 Dépôt de monorail',
   'ui.tool.airport.title': 'Aéroport (P) Choisissez la taille (petit, moyen, grand ou hub) et l’orientation, puis construisez sur un terrain plat et libre.',
   'ui.tool.airport': '🛫 Aéroport',
   'ui.dd.terrain': '⛰ Terrain ▾',
