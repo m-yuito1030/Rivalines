@@ -23,6 +23,20 @@ export const STATION_BOOST = 1.8;
 export const POP_RADIUS = 60;
 export const RIVAL_RADIUS = 30;
 
+/** A resort hotel and a hot-spring facility within SYNERGY_RADIUS tiles of each other draw more visitors (x1.25 per partner, at most x1.5) */
+export const SYNERGY_RADIUS = 12;
+export const SYNERGY_PER_PARTNER = 1.25;
+export const SYNERGY_MAX = 1.5;
+const SYNERGY_PAIR: Partial<Record<FacilityType, FacilityType>> = { resort: 'onsen', onsen: 'resort' };
+
+/** Visitor multiplier from partner facilities nearby (1 when the type has no partner type) */
+export function synergyMul(f: Pick<Facility, 'type'>, others: Pick<Facility, 'type'>[]): number {
+  const want = SYNERGY_PAIR[f.type];
+  if (!want) return 1;
+  const n = others.filter((o) => o.type === want).length;
+  return Math.min(SYNERGY_MAX, SYNERGY_PER_PARTNER ** n);
+}
+
 export type AdKind = 'news' | 'sns' | 'tv';
 /** Advertising: the cost is a share of the facility's construction cost. mul = multiplier on its own visitors, rival = multiplier on nearby facilities, days = days it lasts */
 export const AD_TYPES: Record<AdKind, { name: string; costRate: number; mul: number; rival: number; days: number }> = {
@@ -98,6 +112,11 @@ export function dailyVisitors(map: GameMap, transit: Transit, day: number, rng: 
     const others = near(f, RIVAL_RADIUS);
     const same = others.filter((o) => o.type === f.type).length;
     v /= 1 + 0.6 * same + 0.1 * (others.length - same);
+    // Partner facilities close by (resort hotel + hot spring) bring more people
+    v *= synergyMul(
+      f,
+      others.filter((o) => Math.hypot(o.x0 - f.x0, o.y0 - f.y0) <= SYNERGY_RADIUS),
+    );
     // Advertising: its own rises and falls by the amount of nearby facilities that are advertising
     if (adActive(f, day)) v *= AD_TYPES[f.ad!.kind].mul;
     for (const o of others) if (adActive(o, day)) v *= AD_TYPES[o.ad!.kind].rival;
