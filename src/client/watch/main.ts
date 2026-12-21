@@ -25,7 +25,7 @@ import { initI18n, lang, tr } from '../i18n';
 
 type Watch = Extract<ServerMsg, { type: 'watch' }>;
 
-initI18n();
+await initI18n();
 /** `?stream=1`: the picture sent to a video stream. No buttons, and an address to come and play instead */
 const stream = new URLSearchParams(location.search).get('stream') === '1';
 document.body.classList.toggle('stream', stream);
