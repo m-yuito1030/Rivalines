@@ -44,11 +44,6 @@ export const PT_UI: Catalog = {
   'ui.tool.railspan': '🌉 Ponte / túnel (H)',
   'ui.tool.railviaduct.title': 'Viaduto (para maglev) Constrói uma via elevada sobre terreno plano. Arraste do início ao fim. Não pode passar sobre casas, estradas ou trilhos.',
   'ui.tool.railviaduct': '🚄 Viaduto (para maglev)',
-  'ui.tool.monorail.title':
-    'Via de monotrilho Arraste do início ao fim. Pode passar sobre casas e estradas, mas precisa de um espaço livre para um pilar a cada 3 espaços, no máximo.',
-  'ui.tool.monorail': '🚝 Via de monotrilho',
-  'ui.tool.monodel.title': 'Remover monotrilho Arraste do início ao fim para remover a sua própria via de monotrilho.',
-  'ui.tool.monodel': '🧹 Remover monotrilho',
   'ui.tool.airport.title': 'Aeroporto (P) Escolha o tamanho (pequeno, médio, grande ou hub) e a orientação. Construa em terreno plano e livre.',
   'ui.tool.airport': '🛫 Aeroporto',
   'ui.dd.terrain': '⛰ Terreno ▾',
