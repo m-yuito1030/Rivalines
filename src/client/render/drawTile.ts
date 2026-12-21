@@ -973,8 +973,7 @@ export function drawMonoTile(ctx: CanvasRenderingContext2D, px: number, py: numb
     [0, 1],
     [-1, 0],
   ];
-  const half = 0.13;
-  const seg = (d: number, thick: number, color: string, up: number): void => {
+  const seg = (d: number, thick: number, color: string, up: number, half = 0.17): void => {
     const [ex, ey] = dirs[d];
     const nx = -ey;
     const ny = ex;
@@ -1000,7 +999,8 @@ export function drawMonoTile(ctx: CanvasRenderingContext2D, px: number, py: numb
     if (!(conn & (1 << d))) continue;
     any = true;
     for (let k = 4; k >= 1; k--) seg(d, k, '#7d8794', 0); // the thickness of the beam
-    seg(d, 0, '#c9d1da', 0); // the top
+    seg(d, 0, '#d5dce4', 0); // the top
+    seg(d, 0, '#8a94a1', 0, 0.035); // the running groove along the middle
   }
   if (!any) {
     ctx.fillStyle = '#c9d1da';

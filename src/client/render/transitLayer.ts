@@ -714,7 +714,16 @@ export class TransitLayer {
         }
       } else if (s.kind === 'rail') {
         if (s.waypoint) this.drawWaypoint(s.x, s.y, lvl, col);
-        else this.drawStation(s, lvl, sel);
+        else {
+          this.drawStation(s, lvl, sel);
+          if (s.mono) {
+            // A monorail station: a platform roof on slim posts, along the beam
+            const horiz = (m.mono.get(s.idx) & 10) !== 0;
+            const [dx, dy] = horiz ? [1, 0] : [0, 1];
+            this.box(s.x + 0.5, s.y + 0.5, lvl, dx, dy, 0.42, 0.26, 3, sel ? 0xff9a2f : 0xdfe6ee, 15);
+            for (const o of [-0.34, 0.34]) for (const w of [-0.2, 0.2]) this.box(s.x + 0.5 + dx * o - dy * w, s.y + 0.5 + dy * o + dx * w, lvl, dx, dy, 0.03, 0.03, 15, 0x9aa5b1);
+          }
+        }
       } else {
         this.box(s.x + 0.5, s.y + 0.5, lvl, 1, 0, 0.1, 0.1, 40, col, 24);
         // People waiting in front of an airport terminal
