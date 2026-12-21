@@ -33,10 +33,17 @@ export class GameMap {
   readonly subway: TileLayer<Uint16Array>;
   /** Multiplayer: the company that owns each subway tile (0 = none) */
   readonly subwayOwner: TileLayer<Uint16Array>;
+  /** Monorail tiles (see docs/MONORAIL_DESIGN.md): a third network above the ground. Bit 7 = present, bits 0-3 = connections (N, E, S, W; no diagonals) */
+  readonly mono: TileLayer<Uint16Array>;
+  /** Multiplayer: the company that owns each monorail tile (0 = none) */
+  readonly monoOwner: TileLayer<Uint16Array>;
+  /** Increases whenever any monorail tile changes (so the view knows to redraw) */
+  monoVer = 0;
   /** Increases whenever any subway tile changes (so the underground view knows to redraw) */
   subwayVer = 0;
 
   // ---------------------------------------------------------------- Rail nodes
+  // Three layers: 0 = the surface, 1 = the subway, 2 = the monorail. The monorail node of a tile is the tile index plus 2*size*size.
   // The surface rail and the subway are two separate networks, even where they are on the same tile. A "rail node" says which one:
   // the surface node of a tile is the tile index itself, and the subway node is the tile index plus size*size.
   // Everything that follows the track (paths, trains, reservations, signals, where stations and depots are) uses nodes.
@@ -47,14 +54,30 @@ export class GameMap {
     return under ? i + this.size * this.size : i;
   }
 
+  /** The layer of a node: 0 surface, 1 subway, 2 monorail */
+  layerOf(n: number): 0 | 1 | 2 {
+    const base = this.size * this.size;
+    return n < base ? 0 : n < 2 * base ? 1 : 2;
+  }
+
+  /** A subway node (the monorail is not "under": it has its own test) */
   isUnderNode(n: number): boolean {
-    return n >= this.size * this.size;
+    const base = this.size * this.size;
+    return n >= base && n < 2 * base;
+  }
+
+  isMonoNode(n: number): boolean {
+    return n >= 2 * this.size * this.size;
+  }
+
+  /** The node of a tile in the monorail network */
+  monoNode(i: number): number {
+    return i + 2 * this.size * this.size;
   }
 
   /** The tile index of a node */
   tileOf(n: number): number {
-    const base = this.size * this.size;
-    return n >= base ? n - base : n;
+    return n % (this.size * this.size);
   }
 
   /** x of a node or tile index */
@@ -71,6 +94,10 @@ export class GameMap {
   railAt(n: number): number {
     const base = this.size * this.size;
     if (n < base) return this.rail.get(n);
+    if (n >= 2 * base) {
+      const mo = this.mono.get(n - 2 * base);
+      return mo & 0x80 ? mo & 15 : 0;
+    }
     const s = this.subway.get(n - base);
     // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
     return s & 0x80 ? (s & 15) | (((s >> 8) & 15) << 4) : 0;
@@ -78,7 +105,7 @@ export class GameMap {
 
   /** Whether a bridge or tunnel is at this node (they exist only on the surface) */
   spanAt(n: number): number {
-    return this.isUnderNode(n) ? 0 : this.span.get(n);
+    return this.layerOf(n) !== 0 ? 0 : this.span.get(n);
   }
 
   /**
@@ -93,6 +120,7 @@ export class GameMap {
     const under = this.isUnderNode(n);
     const i = this.idx(x, y);
     const back = 1 << opposite8(d);
+    if (this.isMonoNode(n)) return d < 4 && this.railAt(this.monoNode(i)) & back ? this.monoNode(i) : -1; // the monorail never joins another network
     if (this.railAt(this.node(i, under)) & back) return this.node(i, under);
     return this.railAt(this.node(i, !under)) & back ? this.node(i, !under) : -1;
   }
@@ -165,6 +193,8 @@ export class GameMap {
     this.construction = u8Layer(size);
     this.subway = u16Layer(size);
     this.subwayOwner = u16Layer(size);
+    this.mono = u16Layer(size);
+    this.monoOwner = u16Layer(size);
     this.owner = u16Layer(size);
     this.infraOwner = u16Layer(size);
   }
