@@ -82,23 +82,37 @@ export async function encodeSave(map: GameMap, sim: SimState, camera?: CameraSta
   };
   const hj = new TextEncoder().encode(JSON.stringify(header));
   // 4: each layer is saved as "only tiles whose value is not 0" (index u32, value u16). The save size is proportional to the amount of editing, even on a huge map
+  // Tile indexes go past 2^31 on a huge map, so a plain number[] would box every one as a heap number. Typed arrays avoid that
   const layers = LAYERS.map((k) => {
-    const list: number[] = [];
-    (map[k] as TileLayer<Uint8Array | Uint16Array>).forEachNonZero((i, v) => list.push(i, v));
-    return list;
+    let idx = new Uint32Array(4096);
+    let val = new Uint16Array(4096);
+    let n = 0;
+    (map[k] as TileLayer<Uint8Array | Uint16Array>).forEachNonZero((i, v) => {
+      if (n === idx.length) {
+        const ni = new Uint32Array(n * 2);
+        ni.set(idx);
+        idx = ni;
+        const nv = new Uint16Array(n * 2);
+        nv.set(val);
+        val = nv;
+      }
+      idx[n] = i;
+      val[n++] = v;
+    });
+    return { idx, val, n };
   });
-  const out = new Uint8Array(12 + hj.length + layers.reduce((a, l) => a + 4 + (l.length / 2) * 6, 0));
+  const out = new Uint8Array(12 + hj.length + layers.reduce((a, l) => a + 4 + l.n * 6, 0));
   out.set(new TextEncoder().encode(MAGIC), 0);
   const dv = new DataView(out.buffer);
   dv.setUint32(8, hj.length, true);
   out.set(hj, 12);
   let o = 12 + hj.length;
   for (const l of layers) {
-    dv.setUint32(o, l.length / 2, true);
+    dv.setUint32(o, l.n, true);
     o += 4;
-    for (let k = 0; k < l.length; k += 2) {
-      dv.setUint32(o, l[k], true);
-      dv.setUint16(o + 4, l[k + 1], true);
+    for (let k = 0; k < l.n; k++) {
+      dv.setUint32(o, l.idx[k], true);
+      dv.setUint16(o + 4, l.val[k], true);
       o += 6;
     }
   }

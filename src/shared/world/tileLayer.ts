@@ -58,11 +58,17 @@ export class TileLayer<A extends Arr = Uint8Array> {
     for (const [key, c] of this.chunks) {
       const cx = key % this.cw;
       const cy = (key - cx) / this.cw;
-      for (let l = 0; l < c.length; l++) {
-        if (!c[l]) continue;
-        const x = (cx << CHUNK_SHIFT) + (l & MASK);
-        const y = (cy << CHUNK_SHIFT) + (l >> CHUNK_SHIFT);
-        fn(y * this.size + x, c[l]);
+      // Most of a chunk is empty, so test four bytes at a time and only look at the cells inside a word that is not zero
+      const words = new Uint32Array(c.buffer, c.byteOffset, c.byteLength >> 2);
+      const per = c.BYTES_PER_ELEMENT === 1 ? 4 : 2;
+      for (let w = 0; w < words.length; w++) {
+        if (words[w] === 0) continue;
+        for (let l = w * per; l < w * per + per; l++) {
+          if (!c[l]) continue;
+          const x = (cx << CHUNK_SHIFT) + (l & MASK);
+          const y = (cy << CHUNK_SHIFT) + (l >> CHUNK_SHIFT);
+          fn(y * this.size + x, c[l]);
+        }
       }
     }
   }
