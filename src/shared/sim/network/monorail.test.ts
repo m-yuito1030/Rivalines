@@ -33,11 +33,16 @@ describe('モノレールの駅・車両基地・車両', () => {
     expect(r.mono).toBe(true);
     expect(modelOf(r.modelId).mono).toBe(true);
     expect(t.planner.route(t.nodeOf(depot), t.nodeOf(a), true)).not.toBeNull();
+    let fares = 0;
+    t.onFare = (_mode, amount) => (fares += amount);
     const bought = t.buyVehicle(depot.id, r.id, 'mn01', 4, 0);
     expect(bought.vehicle).toBeDefined();
-    for (let k = 0; k < 12000; k++) t.step(k);
+    for (let k = 0; k < 40000; k++) t.step(k);
     expect(t.vehicles[0].lastStop).toBeDefined(); // it ran along the beam and called at a station
-    expect(r.carried).toBeGreaterThanOrEqual(0);
+    // Passengers were carried, and fares were paid (the same fare rules as the rail)
+    expect(r.carried).toBeGreaterThan(0);
+    expect(t.delivered).toBeGreaterThan(0);
+    expect(fares).toBeGreaterThan(0);
   });
   it('モノレールと地上の鉄道・バスは混ざらない(路線・車種・基地)', () => {
     const { m, t } = world();
