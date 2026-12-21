@@ -3,11 +3,12 @@ import { bulldoze, canConnect, connect, lineTiles, makeTwoWay } from './roads';
 import { autoRailPath, canConnectRail, connectRail, railLineTiles } from './rails';
 import { CONN, DX8, DY8 } from './directions';
 import { PRICES, yen } from '../sim/economy/economy';
-import { buildSpan, planSpan } from './spans';
+import { buildSpan, buildViaduct, planSpan, planViaduct } from './spans';
 import { layNewSubway, layPortal, removeSubwayLine } from './subway';
 import { MAX_TERRAFORM_AREA, lower, raise, setLevel } from './terraform';
 
-export type DragTool = 'road' | 'oneway' | 'twoway' | 'bulldoze' | 'rail' | 'railauto' | 'raise' | 'lower' | 'level' | 'roadspan' | 'railspan' | 'subway' | 'subwaydel' | 'portal';
+export type DragTool =
+  'road' | 'oneway' | 'twoway' | 'bulldoze' | 'rail' | 'railauto' | 'raise' | 'lower' | 'level' | 'roadspan' | 'railspan' | 'railviaduct' | 'subway' | 'subwaydel' | 'portal';
 export const DRAG_TOOLS: readonly string[] = [
   'road',
   'oneway',
@@ -20,10 +21,13 @@ export const DRAG_TOOLS: readonly string[] = [
   'level',
   'roadspan',
   'railspan',
+  'railviaduct',
   'subway',
   'subwaydel',
   'portal',
 ];
+/** Price of a viaduct per tile (a rail bridge costs PRICES.bridge * 1.3; the elevated deck is dearer) */
+export const VIADUCT_PRICE = Math.round(PRICES.bridge * 2.2);
 export const RECT_TOOLS: readonly string[] = ['raise', 'lower', 'level'];
 type Tile = { x: number; y: number };
 
@@ -75,6 +79,21 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
     const z = io.z ?? [1, 1];
     if (tool === 'subway') layNewSubway(map, a, b, z[0], z[1], io);
     else removeSubwayLine(map, a, b, io);
+    return;
+  }
+  if (tool === 'railviaduct') {
+    const pre = planViaduct(map, a.x, a.y, b.x, b.y);
+    const cost = pre.ok ? (pre.tiles.length - 2) * VIADUCT_PRICE : 0;
+    if (pre.ok && !io.afford(cost)) return void io.msg(`資金が足りません(高架 ${yen(cost)})`);
+    const plan = buildViaduct(map, a.x, a.y, b.x, b.y);
+    if (plan.ok) {
+      io.pay(cost);
+      for (const k of plan.tiles) {
+        claim(map, k % map.size, Math.floor(k / map.size), io.owner);
+        io.touched?.(k % map.size, Math.floor(k / map.size));
+      }
+    }
+    io.msg(plan.ok ? `高架を架けました(${yen(cost)})` : `架設できません: ${plan.reason}`);
     return;
   }
   if (tool === 'roadspan' || tool === 'railspan') {

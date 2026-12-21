@@ -44,8 +44,11 @@ export const AIRPORT_PRICES = { S: 6_000_000, M: 20_000_000, L: 70_000_000, H: 2
 /** Vehicle prices: per vehicle for road and air, per car for rail (multiplied by the car count) */
 export function vehiclePrice(model: VehicleModel, cars = 1): number {
   const per = model.mode === 'road' ? model.cap * 3000 : model.mode === 'rail' ? model.cap * 2500 * (0.8 + model.speed * 0.4) : model.cap * 20000;
-  return Math.round((per * (model.mode === 'rail' ? cars : 1)) / 1000) * 1000;
+  return Math.round((per * (model.mode === 'rail' ? cars : 1) * (model.linear ? LINEAR_PRICE_MUL : 1)) / 1000) * 1000;
 }
+/** Maglev: dearer to buy, and dearer to run (the daily running cost is a share of the price, and it is multiplied again) */
+export const LINEAR_PRICE_MUL = 1.6;
+export const LINEAR_RUNNING_MUL = 1.5;
 /** Vehicle running cost (per day): 3% of the price */
 export const RUNNING_RATE = 0.03;
 
@@ -327,7 +330,8 @@ export class Company {
     // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
     let running = 0;
     const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
-    for (const v of transit.vehicles) if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE;
+    for (const v of transit.vehicles)
+      if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * (modelOf(v.modelId).linear ? LINEAR_RUNNING_MUL : 1);
     this.pay('running', Math.round(running * this.costMul * this.govRunMul));
     // Upkeep of stations, stops, depots, and facilities
     let upkeep = 0;

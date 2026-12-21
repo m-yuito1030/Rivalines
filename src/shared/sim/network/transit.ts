@@ -12,6 +12,7 @@ import { AirTraffic } from './airTraffic';
 import { airportAt, findTerminal } from '../../world/airports';
 import { airportTakes } from '../../world/airportLayout';
 import { disconnectRail } from '../../world/rails';
+import { SPAN_VIADUCT } from '../../world/spans';
 import { makeRng } from '../../world/towns';
 import {
   JOIN_RANGE,
@@ -57,6 +58,9 @@ import { Motion } from './motion';
 import { PassengerFlow } from './passengerFlow';
 import { TransitStore } from './transitStore';
 export * from './types';
+
+/** Ground tiles allowed at each end of a maglev leg (the station area before the viaduct starts) */
+export const LINEAR_STATION_RUN = 8;
 
 export class Transit {
   /** Client: apply the structure, waiting counts, and vehicles that arrived from the server, and animate them smoothly */
@@ -674,6 +678,10 @@ export class Transit {
     const model = modelOf(modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
+    if (model.linear) {
+      const why = this.linearFits(r);
+      if (why) return { reason: why };
+    }
     if (d.kind === 'air') {
       const why = this.aircraftFits(
         model,
@@ -800,6 +808,10 @@ export class Transit {
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
+    if (model.linear) {
+      const why = this.linearFits(r);
+      if (why) return { reason: why };
+    }
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
     if (!this.planner.route(yard[0], first.station ? this.docks(first)[0].a : this.nodeOf(first), d.kind === 'rail'))
@@ -829,6 +841,31 @@ export class Transit {
       }
     }
     return Math.round((best % P) / (DAY_TICKS / 1440)) * (DAY_TICKS / 1440);
+  }
+
+  /**
+   * Whether a maglev model can run this route: between two stops the track must be viaduct all the way, apart from the station areas at both ends
+   * (a few tiles of ground). Returns the reason if it cannot.
+   */
+  linearFits(r: Route): string | undefined {
+    if (r.mode !== 'rail') return 'リニアは鉄道の路線にだけ走らせられます';
+    const real = r.orders.filter((o) => !o.pass && this.stops.get(o.stopId));
+    if (real.length < 2) return '路線に停留所が2つ以上必要です';
+    const m = this.map;
+    for (let i = 0; i + 1 < real.length; i++) {
+      const a = this.stops.get(real[i].stopId)!;
+      const b = this.stops.get(real[i + 1].stopId)!;
+      const path = this.planner.route(a.station ? this.docks(a)[0].a : this.nodeOf(a), b.station ? this.docks(b)[0].a : this.nodeOf(b), true);
+      if (!path) return '停留所の間の線路がつながっていません';
+      let onViaduct = 0;
+      for (let k = 0; k < path.length; k++) {
+        const viaduct = (m.span.get(m.tileOf(path[k])) & SPAN_VIADUCT) !== 0;
+        if (viaduct) onViaduct++;
+        else if (k >= LINEAR_STATION_RUN && k < path.length - LINEAR_STATION_RUN) return 'リニアは高架の線路だけを走れます(途中に高架でない線路があります)';
+      }
+      if (!onViaduct) return 'リニアは高架の線路だけを走れます(高架がありません)';
+    }
+    return undefined;
   }
 
   /**

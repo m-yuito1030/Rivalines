@@ -298,6 +298,23 @@ export const releases: ReleaseNote[] = [
       th: 'ค่าฝึกอบรมส่งผลต่อคะแนนประเมินและยอดขายแล้ว ยิ่งพนักงานมีทักษะสูง คะแนนกำลังคนและทักษะกับความต้องการของผู้โดยสารก็ยิ่งสูง คืนทุนได้ภายในไม่กี่เดือน',
     },
   },
+  {
+    id: 19,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: 'リニアが走るようになりました。「鉄道」の「高架(リニア用)」で、平らな土地に高架を架けます。家・道路・線路の上には架けられません。リニアは高架の上だけを走り、遠くへ運ぶほど運賃が高くなりますが、車両も維持費も高価です。',
+      en: 'Maglev trains are here. Use "Viaduct (for maglev)" under Rail to build an elevated track over flat land; it cannot be built over houses, roads or tracks. Maglevs run only on viaducts and earn more the farther they carry people, but they cost more to buy and to run.',
+      de: 'Magnetbahnen sind da. Mit „Viadukt (für Magnetbahn)“ unter Eisenbahn baust du ein Hochgleis über ebenem Land, nicht über Häusern, Straßen oder Gleisen. Magnetbahnen fahren nur auf Viadukten und verdienen mehr, je weiter sie Fahrgäste bringen, sind aber teurer in Kauf und Betrieb.',
+      fr: 'Les maglevs arrivent. Avec « Viaduc (pour maglev) » dans Rail, construisez une voie surélevée sur un terrain plat, jamais au-dessus de maisons, routes ou voies. Les maglevs ne roulent que sur viaduc et rapportent plus sur les longues distances, mais coûtent plus cher à l’achat et à l’exploitation.',
+      es: 'Llegan los maglev. Con «Viaducto (para maglev)» en Ferrocarril, construye una vía elevada sobre terreno llano, nunca sobre casas, carreteras ni vías. Los maglev solo circulan por viaductos y ganan más cuanto más lejos llevan a la gente, pero cuestan más de comprar y de mantener.',
+      pt: 'Os maglevs chegaram. Com «Viaduto (para maglev)» em Ferrovia, construa uma via elevada sobre terreno plano, nunca sobre casas, estradas ou trilhos. Os maglevs só andam em viadutos e rendem mais quanto mais longe levam as pessoas, mas custam mais para comprar e manter.',
+      'zh-TW':
+        '磁浮列車登場了。在「鐵道」的「高架（磁浮用）」可於平地興建高架軌道，不能蓋在房屋、道路或軌道上方。磁浮列車只能行駛在高架上，載客距離越遠收入越高，但購車與維護費用也更高。',
+      ko: '자기부상열차가 달립니다. 「철도」의 「고가(자기부상용)」로 평평한 땅 위에 고가 선로를 놓습니다. 집·도로·선로 위에는 놓을 수 없습니다. 자기부상열차는 고가 위로만 달리며 멀리 운반할수록 운임이 높지만, 차량과 유지비도 비쌉니다.',
+      th: 'รถไฟแมกเลฟมาแล้ว ใช้ "ทางยกระดับ (สำหรับแมกเลฟ)" ในหมวดรถไฟเพื่อสร้างรางยกระดับเหนือพื้นที่ราบ สร้างเหนือบ้าน ถนน หรือรางไม่ได้ แมกเลฟวิ่งได้เฉพาะบนทางยกระดับ ยิ่งพาไปไกลยิ่งได้ค่าโดยสารสูง แต่ราคารถและค่าดูแลก็สูงตามไปด้วย',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

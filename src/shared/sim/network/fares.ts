@@ -31,3 +31,7 @@ export const CARGO_FARE: Record<'ore' | 'steel' | 'goods', { base: number; perTi
 };
 export const cargoFare = (type: keyof typeof CARGO_FARE, units: number, tiles: number, priceMul: number): number =>
   units * (CARGO_FARE[type].base + CARGO_FARE[type].perTile * Math.max(0, tiles)) * priceMul;
+
+/** Maglev: the distance fare is 1.5 times for a short leg and up to 2.5 times for a long one (the faster it gets you far, the more it earns) */
+export const LINEAR_FAR = 80;
+export const linearFareMul = (tiles: number): number => 1.5 + Math.min(1, Math.max(0, tiles) / LINEAR_FAR);

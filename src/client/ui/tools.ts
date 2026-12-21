@@ -11,7 +11,7 @@ import { DX8, DY8 } from '../../shared/world/directions';
 import { airportTileOk, canPlaceAirport } from '../../shared/world/airports';
 import { AIR_COLORS_HEX } from '../render/airColors';
 import { type AirportAxis, type AirportSize, buildLayout } from '../../shared/world/airportLayout';
-import { planSpan } from '../../shared/world/spans';
+import { planSpan, planViaduct } from '../../shared/world/spans';
 import { canDigAt, subwayLine } from '../../shared/world/subway';
 import { DEPTH_COLORS } from '../render/undergroundView';
 import type { StationPlan } from '../../shared/world/stations';
@@ -35,6 +35,7 @@ export type Tool =
   | 'level'
   | 'roadspan'
   | 'railspan'
+  | 'railviaduct'
   | 'subway'
   | 'subwaydel'
   | 'portal'
@@ -66,6 +67,7 @@ const BUILD: Tool[] = [
   'level',
   'roadspan',
   'railspan',
+  'railviaduct',
   'subway',
   'portal',
   'substation',
@@ -228,7 +230,7 @@ export class ToolController {
       }
       return;
     }
-    if (this.tool === 'roadspan' || this.tool === 'railspan') return this.drawSpanPreview(g, w);
+    if (this.tool === 'roadspan' || this.tool === 'railspan' || this.tool === 'railviaduct') return this.drawSpanPreview(g, w);
     if (this.tool === 'subway' || this.tool === 'subwaydel') return this.drawSubwayPreview(g, w);
     if (isFacilityTool(this.tool) && this.facilityPlanner) {
       const plan = this.facilityPlanner(this.hover.x, this.hover.y, this.tool);
@@ -353,8 +355,8 @@ export class ToolController {
     const b = this.hover;
     if (!a || !b) return;
     const mode = this.tool === 'roadspan' ? 'road' : 'rail';
-    const plan = planSpan(this.map, a.x, a.y, b.x, b.y, mode);
-    const color = !this.start ? 0x66bbff : plan.ok ? (plan.kind === 'bridge' ? 0x66ff99 : 0xffcc55) : 0xff4455;
+    const plan = this.tool === 'railviaduct' ? planViaduct(this.map, a.x, a.y, b.x, b.y) : planSpan(this.map, a.x, a.y, b.x, b.y, mode);
+    const color = !this.start ? 0x66bbff : plan.ok ? (plan.kind === 'tunnel' ? 0xffcc55 : 0x66ff99) : 0xff4455;
     const dragged = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
     const used = plan.ok && this.start ? new Set(plan.tiles) : null;
     const diamond = (x: number, y: number, c: number, fillAlpha: number, lineAlpha: number) => {
