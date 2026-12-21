@@ -42,6 +42,8 @@ export const DE_UI: Catalog = {
   'ui.tool.signal': '🚦 Signal (N)',
   'ui.tool.railspan.title': 'Eisenbahnbrücke oder Tunnel (H) Vom Startpunkt zum Ziel ziehen.',
   'ui.tool.railspan': '🌉 Brücke / Tunnel (H)',
+  'ui.tool.railviaduct.title': 'Viadukt (für Magnetbahn) Baut ein Hochgleis über ebenem Land. Vom Start zum Ziel ziehen. Über Häusern, Straßen oder Gleisen nicht möglich.',
+  'ui.tool.railviaduct': '🚄 Viadukt (für Magnetbahn)',
   'ui.tool.airport.title': 'Flughafen (P) Größe (klein, mittel, groß oder Hub) und Ausrichtung wählen, dann auf ebener, freier Fläche bauen.',
   'ui.tool.airport': '🛫 Flughafen',
   'ui.dd.terrain': '⛰ Gelände ▾',

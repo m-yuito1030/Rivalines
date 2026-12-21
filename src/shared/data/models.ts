@@ -24,6 +24,8 @@ export interface VehicleModel {
   stripe?: number;
   /** Sprite design number: buses 0-249 (25 types x 10 colors), aircraft 0-99 (10 types x 10 colors), rail 0-449 (30 types x 15 colors; 190 are used) */
   sprite?: number;
+  /** Maglev: runs only on viaduct track (see Transit.linearFits) and earns by distance (see linearBonus) */
+  linear?: boolean;
   /** Freight vehicle (industry): carries cargo only, never passengers. Cap is in units of cargo */
   freight?: boolean;
 }
@@ -79,6 +81,17 @@ const FIXED: (Omit<VehicleModel, 'minCars' | 'maxCars' | 'defaultCars'> & { cars
   { id: 'air-m', mode: 'air', kind: '中型機', name: '中型機「ひばり300」', cap: 180, speed: 1.0, body: 0xffffff, stripe: 0xe0533d },
   { id: 'air-l', mode: 'air', kind: '大型機', name: '大型機「おおとり700」', cap: 400, speed: 1.2, body: 0xffffff, stripe: 0x1d3a8a },
 ];
+
+/** The maglev models (cap is per car; speed in tiles per tick). Names are fictional */
+const LINEAR_MODELS: Omit<VehicleModel, 'sprite' | 'linear'>[] = [
+  { id: 'lm01', mode: 'rail', kind: 'リニア', name: 'リニア「そらなみ」L0系', cap: 62, speed: 1.3, minCars: 4, maxCars: 16, defaultCars: 8, body: 0xf4f6fa, stripe: 0x2e86c1 },
+  { id: 'lm02', mode: 'rail', kind: 'リニア', name: 'リニア「あまつかぜ」L100系', cap: 70, speed: 1.4, minCars: 4, maxCars: 16, defaultCars: 10, body: 0xeef2f8, stripe: 0x1d3a8a },
+  { id: 'lm03', mode: 'rail', kind: 'リニア', name: 'リニア「ほしぐも」L200系', cap: 78, speed: 1.35, minCars: 4, maxCars: 16, defaultCars: 12, body: 0xf1efe8, stripe: 0xc0392b },
+  { id: 'lm04', mode: 'rail', kind: 'リニア', name: 'リニア「つらら」L300系', cap: 52, speed: 1.5, minCars: 4, maxCars: 12, defaultCars: 6, body: 0xe6edf4, stripe: 0x138d75 },
+];
+
+/** Sprite designs of the maglev models: unused ones from the same shapes the high-speed trains use (no two models share a design) */
+const LINEAR_SPRITES = [132, 147, 162, 267];
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -234,6 +247,8 @@ function generate(): VehicleModel[] {
       sprite: SUBWAY_SPRITE_BASE + d,
     });
   }
+  // Maglev (v2). Added last, with fixed ids, so the models above (and the saves that use them) do not change
+  LINEAR_MODELS.forEach((l, i) => out.push({ ...l, sprite: LINEAR_SPRITES[i], linear: true }));
   return out;
 }
 

@@ -40,6 +40,13 @@ export class OrderEditor {
         }
     }
     index = Math.max(0, Math.min(r.orders.length, index));
+    // A route with maglev trains must stay on viaduct: check the route as it would be after the new stop
+    if (r.mode === 'rail' && this.groupOf(r).some((g) => this.t.vehicles.some((v) => v.routeId === g.id && modelOf(v.modelId).linear))) {
+      const probe = { ...r, orders: [...r.orders] };
+      probe.orders.splice(index, 0, { stopId, kind: 'dwell', dwell: 0, maxWait: 300, departTod: 0 });
+      const why = this.t.linearFits(probe);
+      if (why) return { ok: false, reason: why };
+    }
     for (const g of this.groupOf(r)) {
       g.orders.splice(index, 0, { stopId, kind: 'dwell', dwell: DEFAULT_DWELL[g.mode], maxWait: 300, departTod: 0 });
       // Shift the numbers from the insertion point on (except the newly inserted order itself)

@@ -1,5 +1,6 @@
 import { CONN, OUT } from '../../world/directions';
-import { FARE, fareMulOf } from './fares';
+import { modelOf } from '../../data/models';
+import { FARE, fareMulOf, linearFareMul } from './fares';
 import { DECEL_TILES, Route, Stop, Vehicle, dirBetween, nearestDiff, todOf } from './types';
 import { flightAt, speedAt } from './flightPath';
 import type { Transit } from './transit';
@@ -144,7 +145,11 @@ export class Motion {
     }
     // The distance fare from the previous stop to here, for everyone aboard
     const prev = v.lastStop !== undefined ? this.t.stops.get(v.lastStop) : undefined;
-    if (prev && v.load > 0) this.t.onFare?.(v.mode, v.load * FARE[v.mode].perTile * fareMulOf(route) * (Math.abs(prev.x - stop.x) + Math.abs(prev.y - stop.y)), v.routeId, v.id);
+    if (prev && v.load > 0) {
+      const dist = Math.abs(prev.x - stop.x) + Math.abs(prev.y - stop.y);
+      const far = modelOf(v.modelId).linear ? linearFareMul(dist) : 1;
+      this.t.onFare?.(v.mode, v.load * FARE[v.mode].perTile * fareMulOf(route) * dist * far, v.routeId, v.id);
+    }
     const tbl = this.t.router.table(stop.id, this.t.version);
     for (const [d, n] of v.cargo) {
       if (d === stop.id) {

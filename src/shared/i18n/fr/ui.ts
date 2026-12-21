@@ -42,6 +42,9 @@ export const FR_UI: Catalog = {
   'ui.tool.signal': '🚦 Signal (N)',
   'ui.tool.railspan.title': 'Pont ou tunnel ferroviaire (H) Faites glisser du point de départ au point d’arrivée.',
   'ui.tool.railspan': '🌉 Pont / tunnel (H)',
+  'ui.tool.railviaduct.title':
+    'Viaduc (pour maglev) Construit une voie surélevée sur un terrain plat. Faites glisser du début à la fin. Impossible au-dessus de maisons, routes ou voies.',
+  'ui.tool.railviaduct': '🚄 Viaduc (pour maglev)',
   'ui.tool.airport.title': 'Aéroport (P) Choisissez la taille (petit, moyen, grand ou hub) et l’orientation, puis construisez sur un terrain plat et libre.',
   'ui.tool.airport': '🛫 Aéroport',
   'ui.dd.terrain': '⛰ Terrain ▾',
