@@ -44,6 +44,11 @@ export const DE_UI: Catalog = {
   'ui.tool.railspan': '🌉 Brücke / Tunnel (H)',
   'ui.tool.railviaduct.title': 'Viadukt (für Magnetbahn) Baut ein Hochgleis über ebenem Land. Vom Start zum Ziel ziehen. Über Häusern, Straßen oder Gleisen nicht möglich.',
   'ui.tool.railviaduct': '🚄 Viadukt (für Magnetbahn)',
+  'ui.tool.monorail.title':
+    'Einschienenbahn-Gleis Vom Start zum Ziel ziehen. Es kann Häuser und Straßen überspannen, braucht aber alle 3 Felder ein freies Feld für einen Pfeiler.',
+  'ui.tool.monorail': '🚝 Einschienenbahn-Gleis',
+  'ui.tool.monodel.title': 'Einschienenbahn entfernen Vom Start zum Ziel ziehen, um dein eigenes Einschienenbahn-Gleis zu entfernen.',
+  'ui.tool.monodel': '🧹 Einschienenbahn entfernen',
   'ui.tool.airport.title': 'Flughafen (P) Größe (klein, mittel, groß oder Hub) und Ausrichtung wählen, dann auf ebener, freier Fläche bauen.',
   'ui.tool.airport': '🛫 Flughafen',
   'ui.dd.terrain': '⛰ Gelände ▾',
