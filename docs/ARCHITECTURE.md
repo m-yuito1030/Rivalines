@@ -80,3 +80,6 @@ docs/                         ARCHITECTURE(このファイル) / MULTIPLAYER / H
 - `Transit.actor`(いま操作している会社を一時的に書き込む)を、メソッドの引数にする
 - `render/transitLayer.ts` の駅・車両の描画をさらに分ける
 - ESLint の導入(TypeScript 7 に対応した版が出たら)
+
+## 絵のファイル
+`src/client/assets` の絵は、可逆圧縮の WebP(見た目は PNG と同じ)で持つ。`tools/` の生成スクリプトは PNG を書き出すので、書き出したあとに `python3 tools/to-webp.py` を実行して、WebP に変える(同じ絵かどうかを確かめてから PNG を消す)。

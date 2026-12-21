@@ -1,8 +1,8 @@
 import { Rectangle, Texture } from 'pixi.js';
-import busUrl from '../assets/bus.png';
-import aircraftUrl from '../assets/aircraft.png';
-import trainUrl from '../assets/train.png';
-import subwayUrl from '../assets/subway.png';
+import busUrl from '../assets/bus.webp';
+import aircraftUrl from '../assets/aircraft.webp';
+import trainUrl from '../assets/train.webp';
+import subwayUrl from '../assets/subway.webp';
 import subwayDesigns from '../../shared/data/subwayDesigns.json';
 import trainDesigns from '../../shared/data/trainDesigns.json';
 

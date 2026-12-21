@@ -2,10 +2,10 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import kit from '../../shared/data/stationKit.json';
 import { STATION_KIT_BASE, type StationInfo, stationTile } from '../../shared/world/stations';
 import { LEVEL_PX } from '../../shared/world/constants';
-import url0 from '../assets/station0.png';
-import url1 from '../assets/station1.png';
-import url2 from '../assets/station2.png';
-import url3 from '../assets/station3.png';
+import url0 from '../assets/station0.webp';
+import url1 from '../assets/station1.webp';
+import url2 from '../assets/station2.webp';
+import url3 from '../assets/station3.webp';
 
 /**
  * Station sprites (station-kit tiles, 64x64). One atlas per variant (standard, other color, dark, snow).
