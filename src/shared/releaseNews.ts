@@ -315,6 +315,22 @@ export const releases: ReleaseNote[] = [
       th: 'รถไฟแมกเลฟมาแล้ว ใช้ "ทางยกระดับ (สำหรับแมกเลฟ)" ในหมวดรถไฟเพื่อสร้างรางยกระดับเหนือพื้นที่ราบ สร้างเหนือบ้าน ถนน หรือรางไม่ได้ แมกเลฟวิ่งได้เฉพาะบนทางยกระดับ ยิ่งพาไปไกลยิ่งได้ค่าโดยสารสูง แต่ราคารถและค่าดูแลก็สูงตามไปด้วย',
     },
   },
+  {
+    id: 20,
+    version: null,
+    icon: '♨️',
+    text: {
+      ja: 'リゾートホテルとスーパー温泉を近く(12タイル以内)に置くと、お互いの来場者が増えます。相手1つにつき1.25倍で、最大1.5倍です。',
+      en: 'A resort hotel and a super hot spring within 12 tiles of each other draw more visitors: x1.25 per partner, up to x1.5.',
+      de: 'Ein Resorthotel und ein Thermalbad-Zentrum im Abstand von höchstens 12 Feldern ziehen mehr Besucher an: x1,25 je Partner, höchstens x1,5.',
+      fr: 'Un hôtel resort et un centre thermal à moins de 12 cases l’un de l’autre attirent plus de visiteurs : x1,25 par partenaire, jusqu’à x1,5.',
+      es: 'Un hotel resort y un centro de aguas termales a menos de 12 casillas entre sí atraen más visitantes: x1,25 por socio, hasta x1,5.',
+      pt: 'Um hotel resort e um centro de águas termais a até 12 quadrados de distância atraem mais visitantes: x1,25 por parceiro, até x1,5.',
+      'zh-TW': '度假飯店與大型溫泉相距 12 格以內時，來客都會增加：每個搭檔 ×1.25，最多 ×1.5。',
+      ko: '리조트 호텔과 스파 온천을 12칸 이내에 두면 서로 방문객이 늘어납니다. 상대 하나당 1.25배, 최대 1.5배입니다.',
+      th: 'โรงแรมรีสอร์ตและออนเซ็นอยู่ห่างกันไม่เกิน 12 ช่อง จะดึงดูดผู้เข้าชมมากขึ้น: x1.25 ต่อคู่ สูงสุด x1.5',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

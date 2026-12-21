@@ -3,7 +3,7 @@ import { SEA_LEVEL } from '../../world/constants';
 import { type Facility, FACILITY_SPECS } from '../../world/facilities';
 import { GameMap } from '../../world/gameMap';
 import { makeRng } from '../../world/towns';
-import { AD_COOLDOWN_DAYS, AD_TYPES, CAP_PER_ATTRACT, STATION_BOOST, WALKIN_FRACTION, adActive, adAvailable, adCost, dailyVisitors } from './facilityVisitors';
+import { AD_COOLDOWN_DAYS, AD_TYPES, CAP_PER_ATTRACT, STATION_BOOST, WALKIN_FRACTION, adActive, adAvailable, adCost, dailyVisitors, synergyMul } from './facilityVisitors';
 import { Transit } from '../network/transit';
 
 const world = (pop = 5000) => {
@@ -145,5 +145,15 @@ describe('施設の来場者(周辺の人口・停留所・競合・広告)', ()
     expect(paid.length).toBeGreaterThan(0);
     expect(paid.every((p) => Math.floor(p / 1e9) === 1)).toBe(true);
     expect(city.visits ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe('リゾートホテルと温泉の相乗効果', () => {
+  it('相手の種類が近くにあると増え、1.5倍が上限。相手のない種類は変わらない', () => {
+    expect(synergyMul({ type: 'resort' }, [])).toBe(1);
+    expect(synergyMul({ type: 'resort' }, [{ type: 'onsen' }])).toBeCloseTo(1.25);
+    expect(synergyMul({ type: 'onsen' }, [{ type: 'resort' }, { type: 'resort' }, { type: 'resort' }])).toBe(1.5);
+    expect(synergyMul({ type: 'resort' }, [{ type: 'resort' }])).toBe(1);
+    expect(synergyMul({ type: 'mall' }, [{ type: 'onsen' }])).toBe(1);
   });
 });
