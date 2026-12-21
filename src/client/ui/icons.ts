@@ -172,6 +172,7 @@ export const ICONS: Readonly<Record<string, string>> = {
   '🚌': iBus,
   '🚆': iTrainFront,
   '🚄': iTrainFront,
+  '🚝': iTrainFront,
   '🕒': iClock3,
   '⏱': iTimer,
   '⏳': iHourglass,

@@ -11,6 +11,7 @@ import { DX8, DY8 } from '../../shared/world/directions';
 import { airportTileOk, canPlaceAirport } from '../../shared/world/airports';
 import { AIR_COLORS_HEX } from '../render/airColors';
 import { type AirportAxis, type AirportSize, buildLayout } from '../../shared/world/airportLayout';
+import { planMono } from '../../shared/world/monorail';
 import { planSpan, planViaduct } from '../../shared/world/spans';
 import { canDigAt, subwayLine } from '../../shared/world/subway';
 import { DEPTH_COLORS } from '../render/undergroundView';
@@ -36,6 +37,8 @@ export type Tool =
   | 'roadspan'
   | 'railspan'
   | 'railviaduct'
+  | 'monorail'
+  | 'monodel'
   | 'subway'
   | 'subwaydel'
   | 'portal'
@@ -68,6 +71,7 @@ const BUILD: Tool[] = [
   'roadspan',
   'railspan',
   'railviaduct',
+  'monorail',
   'subway',
   'portal',
   'substation',
@@ -231,6 +235,7 @@ export class ToolController {
       return;
     }
     if (this.tool === 'roadspan' || this.tool === 'railspan' || this.tool === 'railviaduct') return this.drawSpanPreview(g, w);
+    if (this.tool === 'monorail' || this.tool === 'monodel') return this.drawMonoPreview(g, w);
     if (this.tool === 'subway' || this.tool === 'subwaydel') return this.drawSubwayPreview(g, w);
     if (isFacilityTool(this.tool) && this.facilityPlanner) {
       const plan = this.facilityPlanner(this.hover.x, this.hover.y, this.tool);
@@ -347,6 +352,24 @@ export class ToolController {
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
         .fill({ color, alpha: 0.3 })
         .stroke({ width: w, color, alpha: 0.95 });
+    });
+  }
+
+  /** The monorail line: each tile is green (carries a pier), yellow (passed over), or red (the line cannot be laid) */
+  private drawMonoPreview(g: Graphics, w: number): void {
+    const a = this.start ?? this.hover;
+    const b = this.hover;
+    if (!a || !b) return;
+    const plan = planMono(this.map, a, b);
+    plan.tiles.forEach((t, i) => {
+      if (!this.map.inBounds(t.x, t.y)) return;
+      const lvl = this.map.levelAt(t.x, t.y);
+      const wx = (t.x - t.y) * 32;
+      const wy = (t.x + t.y) * 16 - lvl * LEVEL_PX;
+      const color = this.tool === 'monodel' ? 0xff8844 : !this.start ? 0x66bbff : !plan.ok ? 0xff4455 : plan.piers[i] ? 0x66ff99 : 0xffcc55;
+      g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
+        .fill({ color, alpha: 0.28 })
+        .stroke({ width: w, color, alpha: 0.9 });
     });
   }
 

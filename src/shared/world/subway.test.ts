@@ -50,7 +50,7 @@ describe('subway', () => {
     expect(hasSub(m.subway.get(m.idx(4, 5)))).toBe(false);
     const bytes = await encodeSave(m, {} as never);
     const d = await decodeSave(bytes);
-    expect(d.header.version).toBe(6);
+    expect(d.header.version).toBe(7);
     const m2 = land();
     applyLayers(m2, d);
     expect(m2.subway.get(m2.idx(3, 5))).toBe(m.subway.get(m.idx(3, 5)));

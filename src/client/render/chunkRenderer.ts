@@ -1,9 +1,10 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { LEVEL_PX, MAX_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
+import { MONO_LIFT } from '../../shared/world/monorail';
 import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from '../../shared/world/facilities';
 import { drawFacilitySprite } from './buildingSprites';
-import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
+import { drawAirTile, drawBridgeTile, drawMonoTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
 import { FRAME_BUDGET } from './frameBudget';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
@@ -271,6 +272,12 @@ export class ChunkRenderer {
             if (f && isSpriteFacility(f) && facilityAnchor(map, f) === k) drawFacilitySprite(ctx, px, py, f);
           } else if (map.building.get(k) && map.construction.get(k)) drawConstruction(ctx, px, py, map.building.get(k) & 3, hash2(tx, ty, seed + 19));
           else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
+          // Drawn last, so the beam passes over a house or road below it
+          if (map.mono.get(k) & 0x80) {
+            // Monorail: the beam is carried above the ground. It has a pier here when the tile has nothing on the ground
+            const free = !map.road.get(k) && !map.rail.get(k) && !map.building.get(k) && !map.air.get(k) && !sp;
+            drawMonoTile(ctx, px, py, MONO_LIFT * LEVEL_PX, map.mono.get(k) & 15, free);
+          }
         } else {
           const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
           drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, true, color);

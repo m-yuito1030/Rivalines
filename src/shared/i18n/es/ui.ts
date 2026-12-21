@@ -43,6 +43,11 @@ export const ES_UI: Catalog = {
   'ui.tool.railspan': '🌉 Puente / túnel (H)',
   'ui.tool.railviaduct.title': 'Viaducto (para maglev) Construye una vía elevada sobre terreno llano. Arrastra del inicio al final. No se puede sobre casas, carreteras ni vías.',
   'ui.tool.railviaduct': '🚄 Viaducto (para maglev)',
+  'ui.tool.monorail.title':
+    'Vía de monorraíl Arrastra del inicio al final. Puede pasar sobre casas y carreteras, pero necesita una casilla libre para un pilar al menos cada 3 casillas.',
+  'ui.tool.monorail': '🚝 Vía de monorraíl',
+  'ui.tool.monodel.title': 'Quitar monorraíl Arrastra del inicio al final para quitar tu propia vía de monorraíl.',
+  'ui.tool.monodel': '🧹 Quitar monorraíl',
   'ui.tool.airport.title': 'Aeropuerto (P) Elige el tamaño (pequeño, mediano, grande o hub) y la orientación. Busca un terreno llano y despejado.',
   'ui.tool.airport': '🛫 Aeropuerto',
   'ui.dd.terrain': '⛰ Terreno ▾',
