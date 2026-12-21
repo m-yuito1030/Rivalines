@@ -229,8 +229,8 @@ export function drawTerrainTile(
         const gx = px + (u - v) * HW;
         const gy = py + (u + v) * HH;
         ctx.fillStyle = i & 1 ? dark : light;
-        ctx.fillRect(gx - 1, gy - 2, 1.2, 3);
-        ctx.fillRect(gx + 1, gy - 1, 1.2, 2);
+        ctx.fillRect(Math.round(gx) - 1, Math.round(gy) - 2, 1, 3);
+        ctx.fillRect(Math.round(gx) + 1, Math.round(gy) - 1, 1, 2);
       }
       if (hv > 0.965) {
         const col = hv > 0.985 ? '#fff6a8' : hv > 0.975 ? '#ffffff' : '#f6a0c0';
@@ -259,7 +259,7 @@ export function drawTerrainTile(
     if (!sandy && lvl <= 6) {
       const dens = forestAt(map, tx, ty);
       if (dens > 0) {
-        const n = (hash2(tx, ty, seed + 61) < dens * 0.95 ? 1 : 0) + (hash2(tx, ty, seed + 62) < dens * 0.45 ? 1 : 0);
+        const n = (hash2(tx, ty, seed + 61) < dens * 0.95 ? 1 : 0) + (hash2(tx, ty, seed + 62) < dens * 0.7 ? 1 : 0) + (hash2(tx, ty, seed + 63) < dens * 0.45 ? 1 : 0);
         for (let i = 0; i < n; i++) {
           const u = 0.22 + hash2(tx, ty, seed + 70 + i) * 0.56;
           const v = 0.22 + hash2(tx, ty, seed + 80 + i) * 0.56;
@@ -311,54 +311,59 @@ export function drawTerrainTile(
   }
 }
 
-/** One tree. (x,y) is the base */
-function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
-  const sc = 0.85 + r * 0.35;
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(x + 3, y + 1, 8 * sc, 3.2 * sc, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (conifer) {
-    ctx.fillStyle = '#5a3f2a';
-    ctx.fillRect(x - 1, y - 4 * sc, 2, 4 * sc);
-    const g = mixc([30, 92, 52], ground, 0.12);
-    for (let i = 0; i < 3; i++) {
-      const by = y - 3 * sc - i * 5.5 * sc;
-      const w = (9.5 - i * 2.2) * sc;
-      const tip = by - 9 * sc;
-      ctx.fillStyle = css(g, 0.78);
-      ctx.beginPath();
-      ctx.moveTo(x, tip);
-      ctx.lineTo(x + w, by);
-      ctx.lineTo(x - w, by);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = css(g, 1.12);
-      ctx.beginPath();
-      ctx.moveTo(x, tip);
-      ctx.lineTo(x, by);
-      ctx.lineTo(x - w, by);
-      ctx.closePath();
-      ctx.fill();
+// ---- Pixel-art trees: small hard-edged sprites with three flat tones and no transparency, drawn without smoothing ----
+type Pixels = string[]; // rows of palette letters, '.' = empty. The base of the trunk is the bottom row, centred on x
+const DECIDUOUS: Pixels[] = [
+  ['..ddd..', '.dlllld', 'dllllld', 'dlllmmd', '.dmmmd.', '..ttt..', '...t...'],
+  ['.ddd..', 'dllldd', 'lllmmd', 'dlmmmd', '.dmmd.', '..t...', '..t...'],
+  ['..dddd.', '.dlllld', 'dlllmmd', 'dllmmmd', 'dmmmmmd', '.dmmmd.', '..ttt..', '...t...'],
+];
+const CONIFER: Pixels[] = [
+  ['...d...', '..dld..', '..dld..', '.dlllm.', '.dllmmd', 'dlllmmd', '..ttt..'],
+  ['..d..', '.dld.', '.dlld', 'dlllmd', '.dlmd.', 'dlllmd', '..t...'],
+  ['...d...', '..dld..', '.dllld.', '..dlmd.', '.dlllmd', 'dllllmd', '.dlmmmd', '...tt..'],
+];
+const spriteCache = new Map<string, HTMLCanvasElement>();
+/** One pre-drawn tree sprite per kind/variant/shade (the three tones come from `g`: light, mid, dark) */
+function treeSprite(rows: Pixels, g: RGB, key: string): HTMLCanvasElement {
+  let c = spriteCache.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  const w = Math.max(...rows.map((r) => r.length));
+  c.width = w;
+  c.height = rows.length;
+  const x = c.getContext('2d')!;
+  const pal: Record<string, string> = { l: css(g, 1.18), m: css(g, 0.95), d: css(g, 0.62), t: '#4a3322' };
+  rows.forEach((row, y) => {
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === '.') continue;
+      x.fillStyle = pal[ch];
+      x.fillRect(i, y, 1, 1);
     }
-  } else {
-    const autumn = r > 0.965;
-    const g: RGB = autumn ? [212, 122, 44] : mixc([58, 132, 50], [96, 156, 58], r);
-    ctx.fillStyle = '#5e4330';
-    ctx.fillRect(x - 1.2, y - 7 * sc, 2.4, 7 * sc);
-    ctx.fillStyle = css(g, 0.72);
-    ctx.beginPath();
-    ctx.ellipse(x, y - 13 * sc, 8.2 * sc, 7.4 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = css(g, 1.0);
-    ctx.beginPath();
-    ctx.ellipse(x - 1.6 * sc, y - 14.5 * sc, 6 * sc, 5.4 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = css(g, 1.25);
-    ctx.beginPath();
-    ctx.ellipse(x - 3 * sc, y - 16 * sc, 2.8 * sc, 2.2 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  });
+  spriteCache.set(key, c);
+  return c;
+}
+
+/** One tree. (x,y) is the base. Pixel-snapped so it stays crisp, scaled by whole numbers only */
+function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
+  const variant = Math.floor(r * 997) % 3;
+  const autumn = !conifer && r > 0.965;
+  const g: RGB = conifer ? mixc([34, 96, 54], ground, 0.1) : autumn ? [206, 120, 46] : mixc([64, 138, 52], [104, 160, 60], r);
+  const rows = (conifer ? CONIFER : DECIDUOUS)[variant];
+  const key = `${conifer ? 'c' : autumn ? 'a' : 'd'}${variant}${conifer ? '' : Math.round(r * 4)}`;
+  const spr = treeSprite(rows, g, key);
+  const k = 2; // each sprite pixel is 2x2 screen pixels, like a zoomed-in pixel sprite
+  const w = spr.width * k;
+  const h = spr.height * k;
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  // A hard 2-pixel shadow, no blur or transparency
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(Math.round(x - w / 2 + 2), Math.round(y - 1), w - 2, 2);
+  ctx.drawImage(spr, Math.round(x - w / 2), Math.round(y - h), w, h);
+  ctx.imageSmoothingEnabled = prev;
 }
 
 /** Cell color at a coarse LOD (forests darker, water by depth) */
