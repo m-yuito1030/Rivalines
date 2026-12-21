@@ -104,8 +104,6 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
     // The monorail is its own layer above the ground: it does not touch the surface network
     if (tool === 'monorail') layMono(map, a, b, io);
     else removeMonoLine(map, a, b, io);
-    // Paths through the changed tiles must be searched again
-    for (const t of lineTiles(a.x, a.y, b.x, b.y)) io.touched?.(t.x, t.y);
     return;
   }
   if (tool === 'railviaduct') {

@@ -315,22 +315,6 @@ export const releases: ReleaseNote[] = [
       th: 'รถไฟแมกเลฟมาแล้ว ใช้ "ทางยกระดับ (สำหรับแมกเลฟ)" ในหมวดรถไฟเพื่อสร้างรางยกระดับเหนือพื้นที่ราบ สร้างเหนือบ้าน ถนน หรือรางไม่ได้ แมกเลฟวิ่งได้เฉพาะบนทางยกระดับ ยิ่งพาไปไกลยิ่งได้ค่าโดยสารสูง แต่ราคารถและค่าดูแลก็สูงตามไปด้วย',
     },
   },
-  {
-    id: 20,
-    version: null,
-    icon: '🚝',
-    text: {
-      ja: 'モノレールが走るようになりました。鉄道メニューで線路を引き、駅と車両基地を置いて、路線を作ります。家や道路の上も飛び越せますが、橋脚を立てられる空き地が3タイルごとに必要です。',
-      en: 'Monorails are here. Lay track from the Rail menu, place stations and a depot, then make a route. The track can pass over houses and roads, but needs a free tile for a pier at least every 3 tiles.',
-      de: 'Einschienenbahnen sind da. Gleis im Eisenbahn-Menü bauen, Stationen und Depot setzen, dann eine Linie anlegen. Das Gleis überspannt Häuser und Straßen, braucht aber alle 3 Felder ein freies Feld für einen Pfeiler.',
-      fr: 'Les monorails sont là. Posez la voie depuis le menu Rail, placez stations et dépôt, puis créez une ligne. La voie passe au-dessus des maisons et des routes, mais il faut une case libre pour un pilier au moins toutes les 3 cases.',
-      es: 'Llegan los monorraíles. Tiende la vía desde el menú Ferrocarril, coloca estaciones y cocheras y crea una línea. La vía puede pasar sobre casas y carreteras, pero necesita una casilla libre para un pilar al menos cada 3 casillas.',
-      pt: 'Os monotrilhos chegaram. Construa a via no menu Ferrovia, coloque estações e garagem e crie uma linha. A via passa sobre casas e estradas, mas precisa de um espaço livre para um pilar a cada 3 espaços, no máximo.',
-      'zh-TW': '單軌電車登場了。從「鐵道」選單鋪設軌道，設置車站與車庫，再建立路線。軌道可跨越房屋與道路，但每 3 格至少需要一塊空地來立橋墩。',
-      ko: '모노레일이 달립니다. 철도 메뉴에서 선로를 놓고, 역과 차량기지를 세운 뒤 노선을 만드세요. 집과 도로 위를 지날 수 있지만, 3칸마다 교각을 세울 빈 땅이 필요합니다.',
-      th: 'โมโนเรลมาแล้ว วางรางจากเมนูรถไฟ วางสถานีและโรงจอด แล้วสร้างเส้นทาง รางข้ามบ้านและถนนได้ แต่ต้องมีที่ว่างสำหรับเสาอย่างน้อยทุก 3 ช่อง',
-    },
-  },
 ];
 
 export function editions(preview: boolean) {

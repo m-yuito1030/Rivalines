@@ -469,14 +469,14 @@ describe('駅のデザイン(従来の0〜99 + スプライトの100〜179)', ()
 });
 
 describe('車両300種・両数の指定', () => {
-  it('車両は328種(鉄道218・バス70・航空機40)で、ID・名前は重複せず、両数の範囲が正しい', async () => {
+  it('車両は324種(鉄道214・バス70・航空機40)で、ID・名前は重複せず、両数の範囲が正しい', async () => {
     const { ALL_MODELS, modelOf, legacyCarsOf, modelsFor, kindsFor } = await import('../../data/models');
-    expect(ALL_MODELS).toHaveLength(328);
+    expect(ALL_MODELS).toHaveLength(324);
     expect(modelsFor('rail')).toHaveLength(214);
     expect(modelsFor('road')).toHaveLength(70);
     expect(modelsFor('air')).toHaveLength(40);
-    expect(new Set(ALL_MODELS.map((m) => m.id)).size).toBe(328);
-    expect(new Set(ALL_MODELS.map((m) => m.name)).size).toBe(328);
+    expect(new Set(ALL_MODELS.map((m) => m.id)).size).toBe(324);
+    expect(new Set(ALL_MODELS.map((m) => m.name)).size).toBe(324);
     // 地下鉄は専用の30デザイン(絵の番号 1000〜1029)
     const sub = ALL_MODELS.filter((m) => m.kind === '地下鉄');
     expect(sub).toHaveLength(30);
@@ -625,7 +625,7 @@ describe('バス・航空機のスプライト割り当て', () => {
       expect(m.sprite).toBeLessThan(m.kind === '地下鉄' ? 1030 : 450);
     }
     expect(new Set(rail.map((m) => m.sprite)).size).toBe(rail.length);
-    expect(ALL_MODELS).toHaveLength(328);
+    expect(ALL_MODELS).toHaveLength(324);
     // 種別ごとに、使われるデザインの種類が十分ある(同じ見た目ばかりにならない)
     for (const mode of ['road', 'air'] as const) {
       const ms = modelsFor(mode);
