@@ -240,7 +240,9 @@ export class Company {
 
   /** Multiplier on passenger generation at stops (service quality; raised by training) */
   get serviceMul(): number {
-    return (1 + TRAINING.demandUp * this.training) * this.staffMul;
+    // Skill above a new hire's level lifts demand (and below it lowers it a little), so education money comes back as passengers
+    const skillGain = (STAFF.skillDemand * (this.skill - STAFF.newSkill)) / (100 - STAFF.newSkill);
+    return (1 + TRAINING.demandUp * this.training + skillGain) * this.staffMul;
   }
 
   /** Start training. Returns the reason if it cannot be started (the cost is paid up front; the current level stays until it finishes) */

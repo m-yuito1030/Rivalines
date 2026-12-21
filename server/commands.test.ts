@@ -4,6 +4,7 @@ import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
 import { SEA_LEVEL } from '../src/shared/world/constants';
 import { TOLL, TRAINING, trainingCost } from '../src/shared/sim/economy/economy';
+import { STAFF } from '../src/shared/sim/economy/staff';
 import { DEV, devCost, devIncome } from '../src/shared/sim/economy/development';
 import { execute } from './commands/index';
 import { Replicator } from './replicate';
@@ -466,7 +467,7 @@ describe('JGRPP風の線路・信号・車両操作', () => {
     expect(co.training).toBe(1);
     expect(co.trainingPending).toBeUndefined();
     expect(co.costMul).toBeCloseTo(1 - TRAINING.costCut);
-    expect(co.serviceMul).toBeCloseTo(1 + TRAINING.demandUp);
+    expect(co.serviceMul).toBeCloseTo(1 + TRAINING.demandUp + STAFF.skillDemand); // a full-skill staff adds its own demand
     co.endOfDay(TRAINING.days, sim.map, sim.transit, 50, [], 1);
     expect(co.total.training).toBe(trainingCost(0) + TRAINING.dailyPerLevel); // レベル1の研修費(毎日)も払う
     co.cash = 0;
