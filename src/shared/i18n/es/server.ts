@@ -246,4 +246,9 @@ export const ES_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Ese correo electrónico ya lo usa otra cuenta.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'No se pudo enviar el correo. Inténtalo de nuevo en un rato.',
   'ja:名前または復旧コードが違います': 'El nombre o el código de recuperación no es correcto.',
+  'ja:モノレールの線路の上に置いてください': 'Colócalo sobre una vía de monorraíl.',
+  'ja:他社のモノレールの線路には置けません': 'No se puede colocar en la vía de monorraíl de otra empresa.',
+  'ja:資金が足りません(モノレールの駅 {cost})': 'Fondos insuficientes (estación de monorraíl {cost}).',
+  'ja:モノレールの駅は、線がつながっている線路の上に置けます': 'Una estación de monorraíl se coloca sobre una vía conectada.',
+  'ja:{name}を置きました({cost})。2つ以上置いて、路線でつなぎます': '{name} colocada ({cost}). Coloca dos o más y únelas con una línea.',
 };

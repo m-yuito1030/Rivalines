@@ -86,7 +86,7 @@ export class InfoPanel {
   /** Do not redraw while a button is held down */
   private pressed = false;
   /** The selection in the depot purchase form (kept per kind) */
-  private buy: Partial<Record<Mode, { kind: string; modelId: string; cars: number; routeId: number }>> = {};
+  private buy: Partial<Record<Mode | 'mono', { kind: string; modelId: string; cars: number; routeId: number }>> = {};
   private sel: Selection | null = null;
   /** The number of cars to detach, chosen per train (kept so the per-second redraw does not erase it) */
   private splitCount = new Map<number, number>();
@@ -265,7 +265,7 @@ export class InfoPanel {
       });
     } else if (act === 'buy' && this.sel?.kind === 'depot') {
       const d = this.transit.depots.get(this.sel.id);
-      const st = d && this.buyState(d.kind);
+      const st = d && this.buyState(d.kind, d.mono);
       if (!d || !st) return;
       if (st.routeId === 0) say(net.cmd({ t: 'buyStock', depotId: d.id, modelId: st.modelId, cars: st.cars }));
       else say(net.cmd({ t: 'buyVehicle', depotId: d.id, routeId: st.routeId, modelId: st.modelId, cars: st.cars }));
@@ -387,13 +387,14 @@ export class InfoPanel {
   /** Depots whose purchase form has already been switched to "park first" */
   private parkInit = new Set<number>();
 
-  private buyState(mode: Mode) {
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && r.owner === net.id && !r.freight);
-    let st = this.buy[mode];
-    const kinds = kindsFor(mode);
+  private buyState(mode: Mode, mono = false) {
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && !!r.mono === mono && r.owner === net.id && !r.freight);
+    const key = mono ? 'mono' : mode;
+    let st = this.buy[key];
+    const kinds = kindsFor(mode, mono);
     if (!st) {
-      const m0 = modelsFor(mode).find((m) => m.kind === kinds[0])!;
-      st = this.buy[mode] = { kind: kinds[0], modelId: m0.id, cars: m0.defaultCars, routeId: routes[0]?.id ?? 0 };
+      const m0 = modelsFor(mode, mono).find((m) => m.kind === kinds[0])!;
+      st = this.buy[key] = { kind: kinds[0], modelId: m0.id, cars: m0.defaultCars, routeId: routes[0]?.id ?? 0 };
     }
     if (st.routeId !== 0 && !routes.some((r) => r.id === st!.routeId)) st.routeId = routes[0]?.id ?? 0;
     return st;
@@ -403,10 +404,10 @@ export class InfoPanel {
     if (this.sel?.kind !== 'depot') return;
     const d = this.transit.depots.get(this.sel.id);
     if (!d) return;
-    const st = this.buyState(d.kind);
+    const st = this.buyState(d.kind, d.mono);
     const f = t.dataset.buy;
     if (f === 'kind') {
-      const m = modelsFor(d.kind).find((x) => x.kind === t.value)!;
+      const m = modelsFor(d.kind, d.mono).find((x) => x.kind === t.value)!;
       st.kind = t.value;
       st.modelId = m.id;
       st.cars = m.defaultCars;
@@ -425,13 +426,13 @@ export class InfoPanel {
   private depotHtml(id: number): string[] | null {
     const d = this.transit.depots.get(id);
     if (!d) return null;
-    const st = this.buyState(d.kind);
-    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && r.owner === net.id && !r.freight); // freight buses are bought from the route panel
+    const st = this.buyState(d.kind, d.mono);
+    const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && !!r.mono === !!d.mono && r.owner === net.id && !r.freight); // freight buses are bought from the route panel
     const model = modelOf(st.modelId);
-    const kinds = kindsFor(d.kind)
+    const kinds = kindsFor(d.kind, d.mono)
       .map((k) => `<option value="${esc(k)}" ${k === model.kind ? 'selected' : ''}>${esc(k)}</option>`)
       .join('');
-    const models = modelsFor(d.kind)
+    const models = modelsFor(d.kind, d.mono)
       .filter((m) => m.kind === model.kind)
       .map(
         (m) =>

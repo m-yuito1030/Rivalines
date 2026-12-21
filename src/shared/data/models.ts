@@ -24,6 +24,8 @@ export interface VehicleModel {
   stripe?: number;
   /** Sprite design number: buses 0-249 (25 types x 10 colors), aircraft 0-99 (10 types x 10 colors), rail 0-449 (30 types x 15 colors; 190 are used) */
   sprite?: number;
+  /** Monorail: runs only on the monorail network (see docs/MONORAIL_DESIGN.md) */
+  mono?: boolean;
   /** Maglev: runs only on viaduct track (see Transit.linearFits) and earns by distance (see linearBonus) */
   linear?: boolean;
   /** Freight vehicle (industry): carries cargo only, never passengers. Cap is in units of cargo */
@@ -92,6 +94,64 @@ const LINEAR_MODELS: Omit<VehicleModel, 'sprite' | 'linear'>[] = [
 
 /** Sprite designs of the maglev models: unused ones from the same shapes the high-speed trains use (no two models share a design) */
 const LINEAR_SPRITES = [132, 147, 162, 267];
+
+/** The monorail models (v2): short trains for the elevated network. Names are fictional */
+const MONO_MODELS: Omit<VehicleModel, 'sprite' | 'mono'>[] = [
+  {
+    id: 'mn01',
+    mode: 'rail',
+    kind: 'モノレール',
+    name: 'モノレール「ふわり」M100系',
+    cap: 80,
+    speed: 0.45,
+    minCars: 2,
+    maxCars: 6,
+    defaultCars: 4,
+    body: 0xeaf0f6,
+    stripe: 0xe8862f,
+  },
+  {
+    id: 'mn02',
+    mode: 'rail',
+    kind: 'モノレール',
+    name: 'モノレール「そよぎ」M200系',
+    cap: 90,
+    speed: 0.5,
+    minCars: 2,
+    maxCars: 6,
+    defaultCars: 4,
+    body: 0xf1efe8,
+    stripe: 0x2e86c1,
+  },
+  {
+    id: 'mn03',
+    mode: 'rail',
+    kind: 'モノレール',
+    name: 'モノレール「ひこばえ」M300系',
+    cap: 100,
+    speed: 0.55,
+    minCars: 2,
+    maxCars: 6,
+    defaultCars: 4,
+    body: 0xe6edf4,
+    stripe: 0x138d75,
+  },
+  {
+    id: 'mn04',
+    mode: 'rail',
+    kind: 'モノレール',
+    name: 'モノレール「さやか」M400系',
+    cap: 70,
+    speed: 0.6,
+    minCars: 2,
+    maxCars: 4,
+    defaultCars: 3,
+    body: 0xf4f6fa,
+    stripe: 0xc0392b,
+  },
+];
+/** Sprite designs of the monorail models: unused ones (no two models share a design) */
+const MONO_SPRITES = [203, 204, 205, 206];
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -249,6 +309,7 @@ function generate(): VehicleModel[] {
   }
   // Maglev (v2). Added last, with fixed ids, so the models above (and the saves that use them) do not change
   LINEAR_MODELS.forEach((l, i) => out.push({ ...l, sprite: LINEAR_SPRITES[i], linear: true }));
+  MONO_MODELS.forEach((mm, i) => out.push({ ...mm, sprite: MONO_SPRITES[i], mono: true }));
   return out;
 }
 
@@ -319,11 +380,15 @@ function legacy(id: string): { model: VehicleModel; cars: number } | undefined {
 export const modelOf = (id: string): VehicleModel => byId.get(id) ?? legacy(id)?.model ?? ALL_MODELS[0];
 /** The car count contained in an old ID (undefined if none) */
 export const legacyCarsOf = (id: string): number | undefined => (byId.has(id) ? undefined : legacy(id)?.cars);
-export const modelsFor = (mode: Mode): VehicleModel[] => ALL_MODELS.filter((m) => m.mode === mode);
-export const kindsFor = (mode: Mode): string[] => [...new Set(modelsFor(mode).map((m) => m.kind))];
+/** The models of a mode. The monorail models are a network of their own: they are left out unless `mono` is asked for */
+export const modelsFor = (mode: Mode, mono = false): VehicleModel[] => ALL_MODELS.filter((m) => m.mode === mode && !!m.mono === mono);
+export const kindsFor = (mode: Mode, mono = false): string[] => [...new Set(modelsFor(mode, mono).map((m) => m.kind))];
 export const defaultModel = (mode: Mode): string => modelsFor(mode)[0].id;
+/** The default model of the monorail network */
+export const defaultMonoModel = (): string => modelsFor('rail', true)[0].id;
 /** The models a route can use: freight routes use the freight buses, the others the passenger models */
-export const modelsForRoute = (mode: Mode, freight?: boolean): VehicleModel[] => (freight ? FREIGHT_MODELS.filter((m) => m.mode === mode) : modelsFor(mode));
+export const modelsForRoute = (mode: Mode, freight?: boolean, mono?: boolean): VehicleModel[] =>
+  freight ? FREIGHT_MODELS.filter((m) => m.mode === mode) : modelsFor(mode, !!mono);
 /** Clamp the car count to the model's range */
 export const clampCars = (m: VehicleModel, cars: number): number => Math.max(m.minCars, Math.min(m.maxCars, Math.round(cars) || m.defaultCars));
 

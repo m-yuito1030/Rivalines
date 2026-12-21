@@ -31,6 +31,8 @@ export const PRICES = {
   stationBase: 50_000,
   stationTile: 15_000, // per platform tile
   waypoint: 500,
+  monoStop: 100_000, // a monorail station
+  monoDepot: 300_000,
   signal: 8_000,
   depotRoad: 100_000,
   depotRail: 150_000,
