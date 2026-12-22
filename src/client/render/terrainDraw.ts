@@ -426,8 +426,8 @@ function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
   let c = spriteCache.get(`${kind}`);
   if (c) return c;
   const conifer = kind === 3 || kind === 4;
-  const w = kind === 3 ? 11 : kind === 4 ? 15 : 18;
-  const h = kind === 3 ? 30 : kind === 4 ? 26 : 24;
+  const w = kind === 3 ? 15 : kind === 4 ? 19 : 13;
+  const h = kind === 3 ? 30 : kind === 4 ? 26 : 22;
   c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -455,43 +455,43 @@ function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
       h - 3,
       kind === 3
         ? [
-            [15, 12, 5.2],
-            [10, 10, 4.4],
-            [5, 9, 3.4],
-            [0, 8, 2.4],
+            [15, 12, 7],
+            [10, 10, 6],
+            [5, 9, 4.6],
+            [0, 8, 3.2],
           ]
         : [
-            [14, 12, 7],
-            [8, 11, 5.6],
-            [1, 10, 3.8],
+            [14, 12, 9],
+            [8, 11, 7.4],
+            [1, 10, 5],
           ],
       toneSet(base),
     );
   } else {
     const base: RGB = kind >= 5 ? AUTUMN[kind - 5] : GREENS[kind];
     g.fillStyle = trunk;
-    g.fillRect(8, h - 8, 2, 8);
+    g.fillRect(6, h - 7, 2, 7);
     paintCrown(
       g,
       w,
       h - 5,
       kind === 1
         ? [
-            [9, 9, 8, 7.4],
-            [5, 12, 4.6, 4.4],
-            [13, 12, 4.6, 4.4],
+            [6.5, 8.5, 5.6, 6.8],
+            [3.8, 11.5, 3.4, 3.8],
+            [9.2, 11.5, 3.4, 3.8],
           ]
         : kind === 2
           ? [
-              [9, 8.5, 7.4, 6.8],
-              [5.5, 11, 5, 4.6],
-              [12.5, 11, 5, 4.6],
-              [9, 5, 4.4, 3.4],
+              [6.5, 8, 5.4, 6.4],
+              [4, 10.5, 3.6, 4],
+              [9, 10.5, 3.6, 4],
+              [6.5, 4.6, 3.2, 3],
             ]
           : [
-              [9, 9.5, 8.6, 8],
-              [4.6, 13, 4, 3.8],
-              [13.4, 13, 4, 3.8],
+              [6.5, 8.5, 6, 7.2],
+              [3.4, 12, 3, 3.4],
+              [9.6, 12, 3, 3.4],
             ],
       toneSet(base),
     );
