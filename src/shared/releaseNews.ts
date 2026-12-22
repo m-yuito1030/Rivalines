@@ -282,6 +282,22 @@ export const releases: ReleaseNote[] = [
       th: 'วาดต้นไม้ใหม่เป็นพิกเซลอาร์ต มีทั้งต้นสน ไม้ใบกว้าง ซากุระ ใบไม้เปลี่ยนสี และต้นไม้ไร้ใบ สีหญ้าปรับเป็นเขียวที่นุ่มลง และพิกเซลยังคมชัดแม้ซูมเข้า',
     },
   },
+  {
+    id: 18,
+    version: null,
+    icon: '🚆',
+    text: {
+      ja: '線路の絵を描き直しました。茶色の砂利の帯に、枕木と2本の細いレールが、くっきりしたドットで並びます。',
+      en: 'Railway track is redrawn: a brown gravel bed with sleepers and two thin rails, in crisp pixels.',
+      de: 'Die Gleise sind neu gezeichnet: ein braunes Schotterbett mit Schwellen und zwei dünnen Schienen, in scharfen Pixeln.',
+      fr: 'Les voies ferrées sont redessinées : un lit de ballast brun avec des traverses et deux rails fins, en pixels nets.',
+      es: 'Las vías del tren se han redibujado: un lecho de balasto marrón con traviesas y dos raíles finos, en píxeles nítidos.',
+      pt: 'Os trilhos foram redesenhados: um leito de brita marrom com dormentes e dois trilhos finos, em pixels nítidos.',
+      'zh-TW': '鐵軌重新繪製：褐色的碎石道床上，有枕木與兩條細細的鋼軌，以清晰的像素呈現。',
+      ko: '선로 그림을 다시 그렸습니다. 갈색 자갈 길에 침목과 가는 레일 두 줄이 또렷한 도트로 놓입니다.',
+      th: 'วาดรางรถไฟใหม่ เป็นแนวหินโรยทางสีน้ำตาล มีไม้หมอนและรางบางสองเส้น ด้วยพิกเซลที่คมชัด',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
