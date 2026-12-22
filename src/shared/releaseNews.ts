@@ -266,6 +266,22 @@ export const releases: ReleaseNote[] = [
       th: 'เมืองจะได้ชื่อจากชื่อภาษาญี่ปุ่นราว 10,000 ชื่อ เมืองที่เคยแสดงเป็นตัวเลข เช่น "街621" ก็มีชื่อจริงแล้ว',
     },
   },
+  {
+    id: 17,
+    version: null,
+    icon: '🌳',
+    text: {
+      ja: '木の絵を、ドット絵にして描き直しました。針葉樹・広葉樹・桜・紅葉・枯れ木があり、草地の色も落ち着いた緑にそろえました。拡大しても、ドットがくっきり見えます。',
+      en: 'Trees are redrawn as pixel art: conifers, broadleaf trees, cherry blossoms, autumn leaves and bare trees. The grass now uses calmer greens, and the pixels stay sharp when you zoom in.',
+      de: 'Die Bäume sind als Pixelgrafik neu gezeichnet: Nadelbäume, Laubbäume, Kirschblüten, Herbstlaub und kahle Bäume. Das Gras hat ruhigere Grüntöne, und die Pixel bleiben beim Hineinzoomen scharf.',
+      fr: 'Les arbres sont redessinés en pixel art : conifères, feuillus, cerisiers en fleurs, feuillages d’automne et arbres nus. L’herbe adopte des verts plus sobres, et les pixels restent nets quand on zoome.',
+      es: 'Los árboles se han redibujado en pixel art: coníferas, árboles de hoja ancha, cerezos en flor, hojas de otoño y árboles sin hojas. La hierba usa verdes más sobrios y los píxeles se ven nítidos al acercar.',
+      pt: 'As árvores foram redesenhadas em pixel art: coníferas, árvores de folha larga, cerejeiras em flor, folhas de outono e árvores sem folhas. A grama usa verdes mais calmos, e os pixels continuam nítidos ao ampliar.',
+      'zh-TW': '樹木改以像素畫重新繪製，有針葉樹、闊葉樹、櫻花、秋葉與枯樹。草地的顏色也統一為沉穩的綠色，放大時像素依然清晰。',
+      ko: '나무를 도트 그림으로 다시 그렸습니다. 침엽수, 활엽수, 벚꽃, 단풍, 앙상한 나무가 있습니다. 풀밭도 차분한 초록색으로 맞췄고, 확대해도 도트가 선명하게 보입니다.',
+      th: 'วาดต้นไม้ใหม่เป็นพิกเซลอาร์ต มีทั้งต้นสน ไม้ใบกว้าง ซากุระ ใบไม้เปลี่ยนสี และต้นไม้ไร้ใบ สีหญ้าปรับเป็นเขียวที่นุ่มลง และพิกเซลยังคมชัดแม้ซูมเข้า',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
