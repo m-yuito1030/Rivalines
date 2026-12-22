@@ -28,6 +28,13 @@ const mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1]
 const SAND: RGB = [226, 210, 154];
 const LUSH: RGB = [64, 124, 48];
 const DRY: RGB = [128, 140, 64];
+const GRASS: RGB[] = [
+  [54, 108, 46],
+  [62, 122, 50],
+  [72, 134, 54],
+  [92, 144, 58],
+  [122, 144, 62],
+];
 const ROCK: RGB = [126, 116, 100];
 const HIGH_ROCK: RGB = [152, 144, 138];
 const SNOW: RGB = [238, 242, 250];
@@ -44,6 +51,11 @@ export function landColor(map: GameMap, x: number, y: number, lvl: number, h: nu
   }
   const m = vnoise(x / 38, y / 38, s + 11); // moisture
   const patch = vnoise(x / 6.5, y / 6.5, s + 23);
+  if (lvl <= 4) {
+    // Grass uses a short ladder of flat greens (dark and lush to dry), so the ground reads as a few clear colours
+    const v = Math.max(0, Math.min(1, (m - 0.35) * 2)) * 0.6 + patch * 0.5 - 0.1;
+    return GRASS[Math.max(0, Math.min(GRASS.length - 1, Math.floor(v * GRASS.length)))];
+  }
   const jit = hash2(x, y, s + 5);
   let c: RGB = mixc(LUSH, DRY, Math.max(0, Math.min(1, (m - 0.35) * 2)));
   // Even within the same level, slightly brighter the higher it is (a hint of gentle relief)
@@ -220,21 +232,10 @@ export function drawTerrainTile(
         ctx.fillRect(px + (u - v) * HW * 0.8, py + (u + v) * HH * 0.8 + 3, 1.4, 1);
       }
     } else if (lvl <= 5) {
-      // Fine two-tone pixel noise over the whole tile, so the ground reads as dithered pixel art instead of a flat fill
-      const nd = css(top, 0.86);
-      const nl = css(top, 1.12);
-      for (let i = 0; i < 34; i++) {
-        const u = hash2(tx, ty, seed + 700 + i);
-        const v = hash2(tx, ty, seed + 800 + i);
-        const gx = Math.round(px + (u - v) * HW * 0.92);
-        const gy = Math.round(py + 1 + (u + v) * HH * 0.92);
-        ctx.fillStyle = i & 1 ? nd : nl;
-        ctx.fillRect(gx, gy, 1, 1);
-      }
       // Tufts of grass
       const dark = css(top, 0.82);
       const light = css(top, 1.14);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 2; i++) {
         const u = 0.12 + hash2(tx, ty, seed + 300 + i) * 0.76;
         const v = 0.12 + hash2(tx, ty, seed + 400 + i) * 0.76;
         const gx = px + (u - v) * HW;
@@ -270,7 +271,7 @@ export function drawTerrainTile(
     if (!sandy && lvl <= 6) {
       const dens = forestAt(map, tx, ty);
       if (dens > 0) {
-        const n = (hash2(tx, ty, seed + 61) < dens * 0.95 ? 1 : 0) + (hash2(tx, ty, seed + 62) < dens * 0.7 ? 1 : 0) + (hash2(tx, ty, seed + 63) < dens * 0.45 ? 1 : 0);
+        const n = (hash2(tx, ty, seed + 61) < dens * 0.95 ? 1 : 0) + (hash2(tx, ty, seed + 62) < dens * 0.45 ? 1 : 0);
         for (let i = 0; i < n; i++) {
           const u = 0.22 + hash2(tx, ty, seed + 70 + i) * 0.56;
           const v = 0.22 + hash2(tx, ty, seed + 80 + i) * 0.56;
@@ -322,59 +323,114 @@ export function drawTerrainTile(
   }
 }
 
-// ---- Pixel-art trees: small hard-edged sprites with three flat tones and no transparency, drawn without smoothing ----
-type Pixels = string[]; // rows of palette letters, '.' = empty. The base of the trunk is the bottom row, centred on x
-const DECIDUOUS: Pixels[] = [
-  ['..ddd..', '.dlllld', 'dllllld', 'dlllmmd', '.dmmmd.', '..ttt..', '...t...'],
-  ['.ddd..', 'dllldd', 'lllmmd', 'dlmmmd', '.dmmd.', '..t...', '..t...'],
-  ['..dddd.', '.dlllld', 'dlllmmd', 'dllmmmd', 'dmmmmmd', '.dmmmd.', '..ttt..', '...t...'],
-];
-const CONIFER: Pixels[] = [
-  ['...d...', '..dld..', '..dld..', '.dlllm.', '.dllmmd', 'dlllmmd', '..ttt..'],
-  ['..d..', '.dld.', '.dlld', 'dlllmd', '.dlmd.', 'dlllmd', '..t...'],
-  ['...d...', '..dld..', '.dllld.', '..dlmd.', '.dlllmd', 'dllllmd', '.dlmmmd', '...tt..'],
-];
+// ---- Pixel-art trees: a few big flat colour masses, light from the top left, a dark edge only on the lower right ----
 const spriteCache = new Map<string, HTMLCanvasElement>();
-/** One pre-drawn tree sprite per kind/variant/shade (the three tones come from `g`: light, mid, dark) */
-function treeSprite(rows: Pixels, g: RGB, key: string): HTMLCanvasElement {
+type Lobe = [number, number, number, number]; // centre x, centre y, radius x, radius y
+
+/** Paint a crown made of ellipses into a pixel canvas. Each pixel gets one of four tones from where it faces the light */
+function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lobe[], tones: string[]): void {
+  const tone = new Int8Array(w * h).fill(-1);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let best = -1;
+      let bestD = 9;
+      for (const [cx, cy, rx, ry] of lobes) {
+        const nx = (x + 0.5 - cx) / rx;
+        const ny = (y + 0.5 - cy) / ry;
+        const d = nx * nx + ny * ny;
+        if (d <= 1 && d < bestD) {
+          bestD = d;
+          const lit = -(nx * 0.6 + ny * 0.8); // +1 = facing the top left
+          best = lit > 0.3 ? 0 : lit > -0.15 ? 1 : lit > -0.55 ? 2 : 3;
+        }
+      }
+      tone[y * w + x] = best;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let t = tone[y * w + x];
+      if (t < 0) continue;
+      const right = x + 1 >= w || tone[y * w + x + 1] < 0;
+      const below = y + 1 >= h || tone[(y + 1) * w + x] < 0;
+      if (right || below) t = 3; // dark outline on the lower right only
+      g.fillStyle = tones[t];
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+function treeSprite(conifer: boolean, variant: number, autumn: boolean, ground: RGB): HTMLCanvasElement {
+  const key = `${conifer ? 'c' : autumn ? 'a' : 'd'}${variant}`;
   let c = spriteCache.get(key);
   if (c) return c;
+  const w = conifer ? 14 : 20;
+  const h = conifer ? 26 : 24;
   c = document.createElement('canvas');
-  const w = Math.max(...rows.map((r) => r.length));
   c.width = w;
-  c.height = rows.length;
-  const x = c.getContext('2d')!;
-  const pal: Record<string, string> = { l: css(g, 1.18), m: css(g, 0.95), d: css(g, 0.62), t: '#4a3322' };
-  rows.forEach((row, y) => {
-    for (let i = 0; i < row.length; i++) {
-      const ch = row[i];
-      if (ch === '.') continue;
-      x.fillStyle = pal[ch];
-      x.fillRect(i, y, 1, 1);
-    }
-  });
+  c.height = h;
+  const g = c.getContext('2d')!;
+  const trunk = '#5a3b26';
+  if (conifer) {
+    const base = mixc([30, 94, 52], ground, 0.08);
+    const tones = [css(base, 1.35), css(base, 1.08), css(base, 0.8), css(base, 0.5)];
+    g.fillStyle = trunk;
+    g.fillRect(6, h - 4, 2, 4);
+    // Three stacked tiers, narrower toward the top
+    paintCrown(
+      g,
+      w,
+      h - 3,
+      [
+        [7, 18.5, 6.8, 6.2],
+        [7, 11.5, 5.4, 5.6],
+        [7, 5.5, 3.6, 5.2],
+      ],
+      tones,
+    );
+  } else {
+    const base: RGB = autumn ? [208, 118, 44] : variant === 1 ? [72, 142, 56] : variant === 2 ? [92, 150, 52] : [60, 128, 54];
+    const tones = [css(base, 1.28), css(base, 1.0), css(base, 0.74), css(base, 0.46)];
+    g.fillStyle = trunk;
+    g.fillRect(9, h - 8, 2, 8);
+    paintCrown(
+      g,
+      w,
+      h - 5,
+      variant === 1
+        ? [
+            [10, 9, 8.2, 7.6],
+            [5.5, 12, 5, 4.6],
+            [14.5, 12, 5, 4.6],
+          ]
+        : variant === 2
+          ? [
+              [10, 8.5, 7.6, 7],
+              [6, 11.5, 5.2, 4.8],
+              [14, 11.5, 5.2, 4.8],
+              [10, 5, 4.6, 3.6],
+            ]
+          : [
+              [10, 9.5, 8.8, 8.2],
+              [4.8, 13, 4.2, 4],
+              [15.2, 13, 4.2, 4],
+            ],
+      tones,
+    );
+  }
   spriteCache.set(key, c);
   return c;
 }
 
-/** One tree. (x,y) is the base. Pixel-snapped so it stays crisp, scaled by whole numbers only */
+/** One tree. (x,y) is the base. Whole-pixel position and no scaling, so the pixel size matches the rest of the art */
 function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
   const variant = Math.floor(r * 997) % 3;
   const autumn = !conifer && r > 0.965;
-  const g: RGB = conifer ? mixc([34, 96, 54], ground, 0.1) : autumn ? [206, 120, 46] : mixc([64, 138, 52], [104, 160, 60], r);
-  const rows = (conifer ? CONIFER : DECIDUOUS)[variant];
-  const key = `${conifer ? 'c' : autumn ? 'a' : 'd'}${variant}${conifer ? '' : Math.round(r * 4)}`;
-  const spr = treeSprite(rows, g, key);
-  const k = 2; // each sprite pixel is 2x2 screen pixels, like a zoomed-in pixel sprite
-  const w = spr.width * k;
-  const h = spr.height * k;
-  const prev = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
-  // A hard 2-pixel shadow, no blur or transparency
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(Math.round(x - w / 2 + 2), Math.round(y - 1), w - 2, 2);
-  ctx.drawImage(spr, Math.round(x - w / 2), Math.round(y - h), w, h);
-  ctx.imageSmoothingEnabled = prev;
+  const spr = treeSprite(conifer, variant, autumn, ground);
+  // A hard two-tone shadow on the lower right, no blur or transparency
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(Math.round(x - spr.width / 4), Math.round(y - 1), Math.round(spr.width * 0.75), 2);
+  ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(y - spr.height));
 }
 
 /** Cell color at a coarse LOD (forests darker, water by depth) */
