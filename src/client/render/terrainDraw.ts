@@ -364,9 +364,9 @@ function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lo
 function paintConifer(g: CanvasRenderingContext2D, w: number, h: number, tones: string[]): void {
   const cx = w / 2;
   const tiers: [number, number, number][] = [
-    [h - 11, 11, 6.5],
-    [h - 17, 10, 5.2],
-    [h - 23, 9, 3.6],
+    [h - 6, 6, 4.2],
+    [h - 9, 5, 3.4],
+    [h - 12, 4, 2.4],
   ]; // top y, height, half width at the base
   const tone = new Int8Array(w * h).fill(-1);
   for (const [y0, th, hw] of tiers) {
@@ -376,7 +376,7 @@ function paintConifer(g: CanvasRenderingContext2D, w: number, h: number, tones: 
       for (let x = 0; x < w; x++) {
         const dx = x + 0.5 - cx;
         if (Math.abs(dx) > half) continue;
-        let t = dx < -0.6 ? (f < 0.55 ? 0 : 1) : dx > 0.6 ? (f < 0.55 ? 2 : 3) : 1;
+        let t = dx < -0.5 ? (f < 0.55 ? 0 : 1) : dx > 0.5 ? (f < 0.55 ? 2 : 3) : 1;
         if (f >= 0.82) t = dx < 0 ? 2 : 3; // the underside of a tier is in shadow
         tone[y * w + x] = t;
       }
@@ -397,45 +397,45 @@ function treeSprite(conifer: boolean, variant: number, autumn: boolean, ground: 
   const key = `${conifer ? 'c' : autumn ? 'a' : 'd'}${variant}`;
   let c = spriteCache.get(key);
   if (c) return c;
-  const w = conifer ? 14 : 20;
-  const h = conifer ? 26 : 24;
+  const w = conifer ? 10 : 10;
+  const h = conifer ? 14 : 12;
   c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d')!;
   const trunk = '#5a3b26';
   if (conifer) {
-    const base = mixc([30, 94, 52], ground, 0.08);
+    const base = mixc([42, 120, 62], ground, 0.08);
     const tones = [css(base, 1.35), css(base, 1.08), css(base, 0.8), css(base, 0.5)];
     g.fillStyle = trunk;
-    g.fillRect(6, h - 4, 2, 4);
-    paintConifer(g, w, h - 3, tones);
+    g.fillRect(4, h - 2, 1, 2);
+    paintConifer(g, w, h - 2, tones);
   } else {
     const base: RGB = autumn ? [208, 118, 44] : variant === 1 ? [72, 142, 56] : variant === 2 ? [92, 150, 52] : [60, 128, 54];
     const tones = [css(base, 1.28), css(base, 1.0), css(base, 0.74), css(base, 0.46)];
     g.fillStyle = trunk;
-    g.fillRect(9, h - 8, 2, 8);
+    g.fillRect(4, h - 4, 1, 4);
     paintCrown(
       g,
       w,
-      h - 5,
+      h - 3,
       variant === 1
         ? [
-            [10, 9, 8.2, 7.6],
-            [5.5, 12, 5, 4.6],
-            [14.5, 12, 5, 4.6],
+            [5, 4.4, 4.1, 3.8],
+            [2.7, 6, 2.5, 2.3],
+            [7.3, 6, 2.5, 2.3],
           ]
         : variant === 2
           ? [
-              [10, 8.5, 7.6, 7],
-              [6, 11.5, 5.2, 4.8],
-              [14, 11.5, 5.2, 4.8],
-              [10, 5, 4.6, 3.6],
+              [5, 4.2, 3.8, 3.5],
+              [3, 5.8, 2.6, 2.4],
+              [7, 5.8, 2.6, 2.4],
+              [5, 2.5, 2.3, 1.8],
             ]
           : [
-              [10, 9.5, 8.8, 8.2],
-              [4.8, 13, 4.2, 4],
-              [15.2, 13, 4.2, 4],
+              [5, 4.7, 4.4, 4.1],
+              [2.4, 6.5, 2.1, 2],
+              [7.6, 6.5, 2.1, 2],
             ],
       tones,
     );
@@ -444,15 +444,22 @@ function treeSprite(conifer: boolean, variant: number, autumn: boolean, ground: 
   return c;
 }
 
-/** One tree. (x,y) is the base. Whole-pixel position and no scaling, so the pixel size matches the rest of the art */
+/** One tree. (x,y) is the base. Drawn at exactly 2x, so each art pixel is a 2x2 block like the building sprites */
 function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
   const variant = Math.floor(r * 997) % 3;
   const autumn = !conifer && r > 0.965;
   const spr = treeSprite(conifer, variant, autumn, ground);
-  // A hard two-tone shadow on the lower right, no blur or transparency
+  const w = spr.width * 2;
+  const h = spr.height * 2;
+  const bx = Math.round(x / 2) * 2;
+  const by = Math.round(y / 2) * 2;
+  // A hard one-tone shadow on the lower right, no blur
   ctx.fillStyle = 'rgba(0,0,0,0.2)';
-  ctx.fillRect(Math.round(x - spr.width / 4), Math.round(y - 1), Math.round(spr.width * 0.75), 2);
-  ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(y - spr.height));
+  ctx.fillRect(bx - w / 4, by - 2, w * 0.75, 2);
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(spr, bx - w / 2, by - h, w, h);
+  ctx.imageSmoothingEnabled = prev;
 }
 
 /** Cell color at a coarse LOD (forests darker, water by depth) */
