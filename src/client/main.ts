@@ -33,6 +33,7 @@ import { ToolController, type Tool } from './ui/tools';
 import type { Cmd, CmdResult, PlaceTool } from '../shared/protocol';
 import { type FacilityType, planFacility, placeFacility } from '../shared/world/facilities';
 import { RoutePanel } from './ui/routePanel';
+import { loadTreeSprites } from './render/treeSprites';
 import { loadBuildingSprites } from './render/buildingSprites';
 import { loadStationSprites } from './render/stationSprites';
 import { loadAirportSprites } from './render/airportSprites';
@@ -82,6 +83,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt: { x: number; y: number }, cam?: { x: number; y: number; zoom: number }): Promise<void> {
   await loadBuildingSprites();
+  await loadTreeSprites();
   await loadVehicleSprites();
   await loadStationSprites();
   await loadAirportSprites();
