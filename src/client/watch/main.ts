@@ -14,6 +14,7 @@ import { Camera } from '../render/camera';
 import { ChunkRenderer } from '../render/chunkRenderer';
 import { TransitLayer } from '../render/transitLayer';
 import { ConstructionFx } from '../render/constructionFx';
+import { loadTreeSprites } from '../render/treeSprites';
 import { loadBuildingSprites } from '../render/buildingSprites';
 import { loadVehicleSprites } from '../render/vehicleSprites';
 import { loadStationSprites } from '../render/stationSprites';
@@ -57,7 +58,7 @@ say(tr('サーバーに接続中…'));
 
 /** Draw the world and return the function that takes the server's messages */
 async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCompany: (id: number | null) => void): Promise<(m: ServerMsg) => void> {
-  await Promise.all([loadBuildingSprites(), loadVehicleSprites(), loadStationSprites(), loadAirportSprites()]);
+  await Promise.all([loadBuildingSprites(), loadTreeSprites(), loadVehicleSprites(), loadStationSprites(), loadAirportSprites()]);
   const map = makeWorldMap(init.world.size, init.world.seed);
   const sim = new Simulation(
     map,

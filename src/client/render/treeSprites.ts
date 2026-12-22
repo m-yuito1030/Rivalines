@@ -1,0 +1,132 @@
+import sheetUrl from '../assets/trees.webp';
+
+/**
+ * The tree sheet: 10 kinds (rows) x 6 columns [sapling, small, medium, large A, large B, bare], each cell [x, y, w, h] in the sheet.
+ * Rows: 0 broadleaf, 1 conifer, 2 slim light-green, 3 cherry, 4 columnar, 5 orange, 6 conifer, 7 yellow slim, 8 red broadleaf, 9 brown columnar.
+ */
+const CELLS: ([number, number, number, number] | null)[][] = [
+  [
+    [17, 46, 7, 6],
+    [53, 35, 14, 17],
+    [89, 25, 22, 27],
+    [125, 16, 30, 36],
+    [165, 16, 26, 36],
+    [207, 19, 27, 33],
+  ],
+  [
+    [18, 101, 5, 7],
+    [56, 87, 8, 21],
+    [92, 75, 15, 33],
+    [131, 62, 18, 46],
+    [170, 62, 21, 46],
+    [213, 73, 15, 35],
+  ],
+  [
+    [17, 158, 7, 6],
+    [56, 143, 8, 21],
+    [94, 132, 12, 32],
+    [132, 121, 17, 43],
+    [172, 121, 17, 43],
+    [213, 129, 16, 35],
+  ],
+  [
+    [17, 214, 7, 6],
+    [52, 205, 16, 15],
+    [87, 197, 26, 23],
+    [122, 189, 36, 31],
+    [164, 189, 35, 31],
+    [206, 199, 29, 21],
+  ],
+  [
+    [17, 270, 7, 6],
+    [57, 253, 6, 23],
+    [95, 240, 10, 36],
+    [134, 227, 13, 49],
+    [174, 227, 13, 49],
+    [214, 237, 14, 39],
+  ],
+  [
+    [17, 326, 7, 6],
+    [53, 315, 14, 17],
+    [89, 305, 22, 27],
+    [125, 296, 30, 36],
+    [165, 296, 26, 36],
+    [207, 299, 27, 33],
+  ],
+  [
+    [18, 381, 5, 7],
+    [56, 367, 8, 21],
+    [92, 355, 15, 33],
+    [131, 342, 18, 46],
+    [170, 342, 21, 46],
+    [213, 353, 15, 35],
+  ],
+  [
+    [17, 438, 7, 6],
+    [56, 423, 8, 21],
+    [94, 412, 12, 32],
+    [132, 401, 17, 43],
+    [172, 401, 17, 43],
+    [213, 409, 16, 35],
+  ],
+  [
+    [17, 494, 7, 6],
+    [52, 485, 16, 15],
+    [87, 477, 26, 23],
+    [122, 469, 36, 31],
+    [164, 469, 35, 31],
+    [206, 479, 29, 21],
+  ],
+  [
+    [17, 550, 7, 6],
+    [57, 533, 6, 23],
+    [95, 520, 10, 36],
+    [134, 507, 13, 49],
+    [174, 507, 13, 49],
+    [214, 517, 14, 39],
+  ],
+];
+
+let sheet: HTMLImageElement | null = null;
+
+/** Load the tree sheet (call before the first terrain chunk is drawn) */
+export function loadTreeSprites(): Promise<void> {
+  if (sheet) return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      sheet = img;
+      resolve();
+    };
+    img.onerror = () => resolve(); // without the sheet no trees are drawn, the rest of the game still works
+    img.src = sheetUrl;
+  });
+}
+
+/**
+ * Draw one tree with its trunk base at (x, y). `r` (0..1) is a stable per-tree random number that picks the kind and size.
+ * Conifers are rows 1 and 6; the rest are broadleaf kinds, mostly green, now and then autumn colours or bare.
+ */
+export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number): void {
+  if (!sheet) return;
+  const pick = Math.floor(r * 9973);
+  let row: number;
+  let col = pick % 9 === 0 ? 4 : 3; // large A (green) mostly; large B is the dry, khaki variant
+  if (conifer) row = pick % 5 === 0 ? 6 : 1;
+  else if (r > 0.985)
+    ((row = 0), (col = 5)); // bare
+  else if (r > 0.94) row = [5, 7, 8][pick % 3];
+  else if (r > 0.9)
+    row = 3; // cherry
+  else row = [0, 0, 0, 0, 2, 4][pick % 6];
+  const s = (pick >> 3) % 10;
+  if (s === 0) col = 1;
+  else if (s <= 2) col = 2;
+  const cell = CELLS[row][col];
+  if (!cell) return;
+  const [sx, sy, w, h] = cell;
+  // When the chunk is drawn at 2x the sprite is enlarged: keep its pixels hard instead of blurring them
+  ctx.imageSmoothingEnabled = ctx.getTransform().a < 1;
+  ctx.drawImage(sheet, sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
+  ctx.imageSmoothingEnabled = true;
+}
