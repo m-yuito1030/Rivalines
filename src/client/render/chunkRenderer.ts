@@ -115,6 +115,9 @@ export class ChunkRenderer {
         const e = this.cache.get(key);
         if (e) {
           e.lastUsed = this.frame;
+          // Enlarged on screen: keep the pixels hard. Shrunk or 1:1: smooth, so it does not shimmer
+          const mode = (step / res) * view.zoom > 1.01 ? 'nearest' : 'linear';
+          if (e.sprite.texture.source.scaleMode !== mode) e.sprite.texture.source.scaleMode = mode;
           if (!e.sprite.parent) this.container.addChild(e.sprite);
           if (e.dirty) dirty.push(e);
         } else {

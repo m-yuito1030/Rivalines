@@ -111,7 +111,7 @@ export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: numbe
   if (!sheet) return;
   const pick = Math.floor(r * 9973);
   let row: number;
-  let col = 3 + (pick & 1); // large A or B
+  let col = pick % 9 === 0 ? 4 : 3; // large A (green) mostly; large B is the dry, khaki variant
   if (conifer) row = pick % 5 === 0 ? 6 : 1;
   else if (r > 0.985)
     ((row = 0), (col = 5)); // bare
