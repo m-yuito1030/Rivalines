@@ -167,8 +167,11 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
 
 // ---------------------------------------------------------------- Rails
 // The ballast, sleeper and rail colours match the track in the station sprites (tools/station-kit), so a track runs into a platform without a visible seam
-const BALLAST = '#6b6354';
-const BALLAST_DARK = '#524b3f';
+const BALLAST = '#7a6a52';
+const BALLAST_DARK = '#54463a';
+const SLEEPER = '#47331f';
+const RAIL_LIGHT = '#c4beb0';
+const RAIL_DARK = '#3a3836';
 
 /** Unit vectors for the 8 directions, and the length from the centre to the edge (to the corner for diagonals) */
 const E8: [number, number][] = [
@@ -185,75 +188,108 @@ const E8: [number, number][] = [
 const DIAG_LEN = Math.SQRT1_2 + 0.24;
 const ARM_LEN = [0.5, 0.5, 0.5, 0.5, DIAG_LEN, DIAG_LEN, DIAG_LEN, DIAG_LEN];
 
-/** Rail tile. conn is the rail bits (low 4 bits = N,E,S,W / high 4 bits = diagonals NE,SE,SW,NW). Ballast, sleepers, and rails (with highlights) */
+/** A 1-pixel line (Bresenham): every pixel is a whole square, so nothing is smoothed */
+function pxLine(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number): void {
+  x0 = Math.round(x0);
+  y0 = Math.round(y0);
+  x1 = Math.round(x1);
+  y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0);
+  const dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1;
+  const sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    ctx.fillRect(x0, y0, 1, 1);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
+}
+
+/** Fill a convex quad in whole pixels, row by row (hard staircase edges, no smoothing) */
+function pxQuad(ctx: CanvasRenderingContext2D, pts: [number, number][]): void {
+  const ys = pts.map((p) => p[1]);
+  const y0 = Math.ceil(Math.min(...ys));
+  const y1 = Math.floor(Math.max(...ys));
+  for (let y = y0; y <= y1; y++) {
+    const yc = y + 0.5;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      if ((ay <= yc && by > yc) || (by <= yc && ay > yc)) {
+        const x = ax + ((yc - ay) / (by - ay)) * (bx - ax);
+        lo = Math.min(lo, x);
+        hi = Math.max(hi, x);
+      }
+    }
+    if (hi > lo) {
+      const xl = Math.round(lo);
+      ctx.fillRect(xl, y, Math.max(1, Math.round(hi) - xl), 1);
+    }
+  }
+}
+
+/**
+ * Rail tile, in whole pixels: a brown gravel bed with a darker edge on the lower right, dark sleepers across it, and two thin light rails
+ * (each with a dark pixel under it). conn is the rail bits (low 4 bits = N,E,S,W / high 4 bits = diagonals NE,SE,SW,NW).
+ */
 export function drawRail(ctx: CanvasRenderingContext2D, px: number, py: number, conn: number): void {
   const c = 0.5;
   const arms = [0, 1, 2, 3, 4, 5, 6, 7].filter((d) => conn & (1 << d));
   const w = 0.2;
-  const armRect = (d: number, half: number) => {
+  const P = (u: number, v: number): [number, number] => [sx(px, u, v), sy(py, u, v)];
+  const armPts = (d: number, half: number, from = 0): [number, number][] => {
     const [ex, ey] = E8[d];
     const [nx, ny] = [-ey, ex];
     const to = ARM_LEN[d];
-    poly(ctx, px, py, [
-      [c + nx * half, c + ny * half],
-      [c + ex * to + nx * half, c + ey * to + ny * half],
-      [c + ex * to - nx * half, c + ey * to - ny * half],
-      [c - nx * half, c - ny * half],
-    ]);
+    return [
+      P(c + ex * from + nx * half, c + ey * from + ny * half),
+      P(c + ex * to + nx * half, c + ey * to + ny * half),
+      P(c + ex * to - nx * half, c + ey * to - ny * half),
+      P(c + ex * from - nx * half, c + ey * from - ny * half),
+    ];
   };
-  // Do not draw the centre square on a tile with only diagonal arms (corners would stick out on both sides of the band and leave bumps at the joints)
   const square = arms.length === 0 || arms.some((d) => d < 4);
+  const sq = (h: number): [number, number][] => [P(c - h, c - h), P(c + h, c - h), P(c + h, c + h), P(c - h, c + h)];
+  // Gravel bed: the darker colour first (a little wider), the lighter on top, so the dark shows as an edge
   ctx.fillStyle = BALLAST_DARK;
-  if (square)
-    poly(ctx, px, py, [
-      [c - w - 0.02, c - w - 0.02],
-      [c + w + 0.02, c - w - 0.02],
-      [c + w + 0.02, c + w + 0.02],
-      [c - w - 0.02, c + w + 0.02],
-    ]);
-  for (const d of arms) armRect(d, w + 0.02);
+  if (square) pxQuad(ctx, sq(w + 0.03));
+  for (const d of arms) pxQuad(ctx, armPts(d, w + 0.03));
   ctx.fillStyle = BALLAST;
-  if (square)
-    poly(ctx, px, py, [
-      [c - w, c - w],
-      [c + w, c - w],
-      [c + w, c + w],
-      [c - w, c + w],
-    ]);
-  for (const d of arms) armRect(d, w);
+  if (square) pxQuad(ctx, sq(w - 0.01));
+  for (const d of arms) pxQuad(ctx, armPts(d, w - 0.01));
   for (const d of arms) {
     const [ex, ey] = E8[d];
     const [nx, ny] = [-ey, ex];
     const L = ARM_LEN[d];
     const k = L / 0.5;
-    // Sleepers
-    ctx.fillStyle = '#493a2b';
-    for (const t of [0.06, 0.16, 0.26, 0.36, 0.46]) {
+    // Sleepers: one dark pixel line across the bed every few pixels
+    ctx.fillStyle = SLEEPER;
+    for (const t of [0.04, 0.12, 0.2, 0.28, 0.36, 0.44]) {
       const cu = c + ex * t * k;
       const cv = c + ey * t * k;
-      poly(ctx, px, py, [
-        [cu + nx * 0.14 - ex * 0.018, cv + ny * 0.14 - ey * 0.018],
-        [cu + nx * 0.14 + ex * 0.018, cv + ny * 0.14 + ey * 0.018],
-        [cu - nx * 0.14 + ex * 0.018, cv - ny * 0.14 + ey * 0.018],
-        [cu - nx * 0.14 - ex * 0.018, cv - ny * 0.14 - ey * 0.018],
-      ]);
+      const [x0, y0] = P(cu + nx * 0.15, cv + ny * 0.15);
+      const [x1, y1] = P(cu - nx * 0.15, cv - ny * 0.15);
+      pxLine(ctx, x0, y0, x1, y1);
     }
-    // Rails (a dark base + a bright head)
-    for (const side of [-0.07, 0.07]) {
-      ctx.fillStyle = '#3a3836';
-      poly(ctx, px, py, [
-        [c + nx * (side - 0.016), c + ny * (side - 0.016)],
-        [c + nx * (side - 0.016) + ex * L, c + ny * (side - 0.016) + ey * L],
-        [c + nx * (side + 0.016) + ex * L, c + ny * (side + 0.016) + ey * L],
-        [c + nx * (side + 0.016), c + ny * (side + 0.016)],
-      ]);
-      ctx.fillStyle = '#a09a8e';
-      poly(ctx, px, py, [
-        [c + nx * (side - 0.007), c + ny * (side - 0.007)],
-        [c + nx * (side - 0.007) + ex * L, c + ny * (side - 0.007) + ey * L],
-        [c + nx * (side + 0.007) + ex * L, c + ny * (side + 0.007) + ey * L],
-        [c + nx * (side + 0.007), c + ny * (side + 0.007)],
-      ]);
+    // Rails: a dark line under, a light line on top
+    for (const side of [-0.075, 0.075]) {
+      const [x0, y0] = P(c + nx * side, c + ny * side);
+      const [x1, y1] = P(c + nx * side + ex * L, c + ny * side + ey * L);
+      ctx.fillStyle = RAIL_DARK;
+      pxLine(ctx, x0, y0 + 1, x1, y1 + 1);
+      ctx.fillStyle = RAIL_LIGHT;
+      pxLine(ctx, x0, y0, x1, y1);
     }
   }
 }
