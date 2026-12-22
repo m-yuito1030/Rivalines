@@ -380,121 +380,128 @@ function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lo
   }
 }
 
-/** A conifer: stacked triangular tiers (the upper ones are listed last so they overlap the lower ones), lit from the left */
-function paintConifer(g: CanvasRenderingContext2D, w: number, h: number, tiers: [number, number, number][], tones: string[]): void {
-  const cx = w / 2;
-  const tone = new Int8Array(w * h).fill(-1);
-  for (const [y0, th, hw] of tiers) {
-    for (let y = Math.max(0, y0); y < Math.min(h, y0 + th); y++) {
-      const f = (y - y0) / th;
-      const half = (hw * (y - y0 + 1)) / th;
-      for (let x = 0; x < w; x++) {
-        const dx = x + 0.5 - cx;
-        if (Math.abs(dx) > half) continue;
-        let t = dx < -0.8 ? (f < 0.55 ? 0 : 1) : dx > 0.8 ? (f < 0.55 ? 2 : 3) : 1;
-        if (f >= 0.82) t = dx < 0 ? 2 : 3; // the underside of a tier is in shadow
-        tone[y * w + x] = t;
-      }
+const toneSet = (base: RGB): string[] => [css(base, 1.3), css(base, 1.02), css(base, 0.76), css(base, 0.48)];
+/** Autumn colours of a zelkova (yellow, orange, red-brown) */
+const AUTUMN: RGB[] = [
+  [204, 160, 44],
+  [214, 120, 38],
+  [168, 72, 40],
+];
+
+/** A line of 1-pixel squares (Bresenham), `thick` pixels wide */
+function pixLine(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, thick = 1): void {
+  g.fillStyle = color;
+  const dx = Math.abs(x1 - x0);
+  const dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1;
+  const sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    g.fillRect(x0, y0, thick, 1);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
     }
-  }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let t = tone[y * w + x];
-      if (t < 0) continue;
-      t = x + 1 >= w || tone[y * w + x + 1] < 0 ? 3 : leafy(t, x, y);
-      g.fillStyle = tones[t];
-      g.fillRect(x, y, 1, 1);
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
     }
   }
 }
 
-const toneSet = (base: RGB): string[] => [css(base, 1.3), css(base, 1.02), css(base, 0.76), css(base, 0.48)];
-/** Autumn leaf colours, and the green broadleaf shades */
-const AUTUMN: RGB[] = [
-  [214, 128, 40],
-  [196, 164, 48],
-  [168, 78, 40],
-];
-const GREENS: RGB[] = [
-  [60, 128, 54],
-  [74, 142, 56],
-  [92, 150, 52],
-];
+const BARK = '#58402f';
+const BARK_LIT = '#7c6044';
+const PINE_BARK = '#8a4a2c';
+const PINE_BARK_LIT = '#b06a3e';
+const PINE_BARK_DARK = '#5a301c';
 
-/** Kinds: 0-2 broadleaf, 3 slim conifer, 4 wide conifer, 5-7 autumn, 8 bare tree */
-function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
+/**
+ * Kinds: 0-1 zelkova (keyaki: a vase-shaped tree, a short trunk that forks into branches carrying a wide crown of leaf clumps),
+ * 2-3 pine (matsu: a crooked reddish trunk with flat, cloud-like pads of needles), 5-7 zelkova in autumn colours, 8 a bare zelkova
+ */
+export function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
   let c = spriteCache.get(`${kind}`);
   if (c) return c;
-  const conifer = kind === 3 || kind === 4;
-  const w = kind === 3 ? 19 : kind === 4 ? 23 : 13;
-  const h = kind === 3 ? 30 : kind === 4 ? 26 : 22;
+  const pine = kind === 2 || kind === 3;
+  const w = pine ? 30 : 32;
+  const h = pine ? 40 : 38;
   c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d')!;
-  const trunk = '#5a3b26';
-  if (kind === 8) {
-    // A bare tree: a trunk and a few forked branches
-    g.fillStyle = trunk;
-    g.fillRect(8, 10, 2, 14);
-    g.fillRect(5, 8, 2, 2);
-    g.fillRect(6, 10, 2, 2);
-    g.fillRect(11, 6, 2, 2);
-    g.fillRect(10, 8, 2, 2);
-    g.fillRect(7, 3, 2, 3);
-    g.fillRect(9, 5, 2, 2);
-    g.fillStyle = '#7a5a3c';
-    g.fillRect(8, 10, 1, 14);
-  } else if (conifer) {
-    const base = mixc([40, 112, 60], ground, 0.08);
-    g.fillStyle = trunk;
-    g.fillRect(Math.floor(w / 2) - 1, h - 4, 2, 4);
-    paintConifer(
-      g,
-      w,
-      h - 3,
-      kind === 3
-        ? [
-            [15, 12, 9],
-            [10, 10, 7.6],
-            [5, 9, 5.8],
-            [0, 8, 4],
-          ]
-        : [
-            [14, 12, 11],
-            [8, 11, 9],
-            [1, 10, 6.2],
-          ],
-      toneSet(base),
-    );
+  if (pine) {
+    const flip = kind === 3 ? -1 : 1; // the second pine leans the other way
+    const m = (x: number) => (flip > 0 ? x : w - 1 - x);
+    // A crooked trunk: thick at the base, leaning and bending, lit on the left
+    const pts: [number, number][] = [
+      [15, h - 1],
+      [14, h - 11],
+      [16, h - 20],
+      [14, h - 28],
+      [15, h - 34],
+    ];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[i + 1];
+      const t = i < 2 ? 4 : 3;
+      pixLine(g, m(ax) - (flip < 0 ? t - 1 : 0), ay, m(bx) - (flip < 0 ? t - 1 : 0), by, PINE_BARK, t);
+      pixLine(g, m(ax) - (flip < 0 ? t - 1 : 0), ay, m(bx) - (flip < 0 ? t - 1 : 0), by, PINE_BARK_LIT, 1);
+      pixLine(g, m(ax) + (flip > 0 ? t - 1 : 0), ay, m(bx) + (flip > 0 ? t - 1 : 0), by, PINE_BARK_DARK, 1);
+    }
+    // A bare side branch
+    pixLine(g, m(16), h - 18, m(24), h - 24, PINE_BARK, 2);
+    const base = mixc([46, 102, 66], ground, 0.06);
+    const pads: Lobe[] = [
+      [m(15), 5, 7.5, 3.8],
+      [m(8), 12, 7.5, 4],
+      [m(22), 13, 6.5, 3.6],
+      [m(14), 19.5, 8.5, 4.2],
+      [m(23), 25, 5.4, 3.2],
+      [m(6), 26, 4.6, 2.8],
+    ];
+    paintCrown(g, w, h, pads, toneSet(base));
   } else {
-    const base: RGB = kind >= 5 ? AUTUMN[kind - 5] : GREENS[kind];
-    g.fillStyle = trunk;
-    g.fillRect(6, h - 7, 2, 7);
-    paintCrown(
-      g,
-      w,
-      h - 5,
-      kind === 1
-        ? [
-            [6.5, 8.5, 5.6, 6.8],
-            [3.8, 11.5, 3.4, 3.8],
-            [9.2, 11.5, 3.4, 3.8],
-          ]
-        : kind === 2
-          ? [
-              [6.5, 8, 5.4, 6.4],
-              [4, 10.5, 3.6, 4],
-              [9, 10.5, 3.6, 4],
-              [6.5, 4.6, 3.2, 3],
-            ]
-          : [
-              [6.5, 8.5, 6, 7.2],
-              [3.4, 12, 3, 3.4],
-              [9.6, 12, 3, 3.4],
-            ],
-      toneSet(base),
-    );
+    // The trunk and the main limbs of the vase, seen in the gaps between the leaf clumps
+    const cx = 16;
+    pixLine(g, cx - 2, h - 1, cx - 2, h - 11, BARK, 4);
+    pixLine(g, cx - 2, h - 1, cx - 2, h - 11, BARK_LIT, 1);
+    const limbs: [number, number, number, number][] = [
+      [cx, h - 11, 6, 16],
+      [cx, h - 11, 26, 16],
+      [cx, h - 12, cx, 8],
+      [cx - 1, h - 15, 10, 9],
+      [cx + 1, h - 15, 22, 9],
+    ];
+    for (const [x0, y0, x1, y1] of limbs) pixLine(g, x0, y0, x1, y1, BARK, 2);
+    if (kind === 8) {
+      // Bare in winter: fine forks on every limb, no leaves
+      for (const [x0, y0, x1, y1] of limbs) {
+        pixLine(g, x1, y1, x1 - 3, y1 - 4, BARK, 1);
+        pixLine(g, x1, y1, x1 + 3, y1 - 4, BARK, 1);
+        pixLine(g, (x0 + x1) >> 1, (y0 + y1) >> 1, ((x0 + x1) >> 1) + (x1 < cx ? -4 : 4), ((y0 + y1) >> 1) - 3, BARK, 1);
+      }
+    } else {
+      const base: RGB = kind >= 5 ? AUTUMN[kind - 5] : kind === 1 ? [92, 144, 54] : [80, 136, 52];
+      const jit = kind === 1 ? 1 : 0;
+      const clumps: Lobe[] = [
+        [16, 5.5, 4.8, 3.8],
+        [10 + jit, 7.5, 4.6, 3.8],
+        [22 - jit, 7.5, 4.6, 3.8],
+        [5, 11.5 + jit, 4.2, 3.6],
+        [27, 11.5 - jit, 4.2, 3.6],
+        [16, 11, 5.2, 4],
+        [9.5, 14.5, 4.4, 3.6],
+        [22.5, 14.5, 4.4, 3.6],
+        [16, 16.5, 4.4, 3.4],
+        [4, 18, 3.4, 3],
+        [28, 18, 3.4, 3],
+        [11, 20, 3.8, 3],
+        [21, 20, 3.8, 3],
+      ];
+      paintCrown(g, w, h - 12, clumps, toneSet(base));
+    }
   }
   spriteCache.set(`${kind}`, c);
   return c;
@@ -503,7 +510,7 @@ function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
 /** One tree. (x,y) is the base. Whole-pixel position, drawn at its own size */
 function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
   const pick = Math.floor(r * 997) % 10;
-  const kind = conifer ? (pick < 6 ? 3 : 4) : r > 0.985 ? 8 : r > 0.93 ? 5 + (pick % 3) : pick % 3;
+  const kind = conifer ? 2 + (pick & 1) : r > 0.985 ? 8 : r > 0.93 ? 5 + (pick % 3) : pick & 1;
   const spr = treeSprite(kind, ground);
   ctx.fillStyle = 'rgba(0,0,0,0.2)';
   ctx.fillRect(Math.round(x - spr.width / 4), Math.round(y - 1), Math.round(spr.width * 0.75), 2);
