@@ -125,5 +125,8 @@ export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const cell = CELLS[row][col];
   if (!cell) return;
   const [sx, sy, w, h] = cell;
+  // When the chunk is drawn at 2x the sprite is enlarged: keep its pixels hard instead of blurring them
+  ctx.imageSmoothingEnabled = ctx.getTransform().a < 1;
   ctx.drawImage(sheet, sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
+  ctx.imageSmoothingEnabled = true;
 }
