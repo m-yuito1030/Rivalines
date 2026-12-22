@@ -26,8 +26,8 @@ const css = (c: RGB, k = 1) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(25
 const mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const SAND: RGB = [226, 210, 154];
-const LUSH: RGB = [74, 146, 56];
-const DRY: RGB = [152, 160, 76];
+const LUSH: RGB = [64, 124, 48];
+const DRY: RGB = [128, 140, 64];
 const ROCK: RGB = [126, 116, 100];
 const HIGH_ROCK: RGB = [152, 144, 138];
 const SNOW: RGB = [238, 242, 250];
@@ -220,6 +220,17 @@ export function drawTerrainTile(
         ctx.fillRect(px + (u - v) * HW * 0.8, py + (u + v) * HH * 0.8 + 3, 1.4, 1);
       }
     } else if (lvl <= 5) {
+      // Fine two-tone pixel noise over the whole tile, so the ground reads as dithered pixel art instead of a flat fill
+      const nd = css(top, 0.86);
+      const nl = css(top, 1.12);
+      for (let i = 0; i < 34; i++) {
+        const u = hash2(tx, ty, seed + 700 + i);
+        const v = hash2(tx, ty, seed + 800 + i);
+        const gx = Math.round(px + (u - v) * HW * 0.92);
+        const gy = Math.round(py + 1 + (u + v) * HH * 0.92);
+        ctx.fillStyle = i & 1 ? nd : nl;
+        ctx.fillRect(gx, gy, 1, 1);
+      }
       // Tufts of grass
       const dark = css(top, 0.82);
       const light = css(top, 1.14);
