@@ -360,6 +360,39 @@ function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lo
   }
 }
 
+/** A conifer: three stacked triangular tiers (lower ones first, so each upper tier overlaps the one below), lit from the left */
+function paintConifer(g: CanvasRenderingContext2D, w: number, h: number, tones: string[]): void {
+  const cx = w / 2;
+  const tiers: [number, number, number][] = [
+    [h - 11, 11, 6.5],
+    [h - 17, 10, 5.2],
+    [h - 23, 9, 3.6],
+  ]; // top y, height, half width at the base
+  const tone = new Int8Array(w * h).fill(-1);
+  for (const [y0, th, hw] of tiers) {
+    for (let y = Math.max(0, y0); y < Math.min(h, y0 + th); y++) {
+      const f = (y - y0) / th;
+      const half = (hw * (y - y0 + 1)) / th;
+      for (let x = 0; x < w; x++) {
+        const dx = x + 0.5 - cx;
+        if (Math.abs(dx) > half) continue;
+        let t = dx < -0.6 ? (f < 0.55 ? 0 : 1) : dx > 0.6 ? (f < 0.55 ? 2 : 3) : 1;
+        if (f >= 0.82) t = dx < 0 ? 2 : 3; // the underside of a tier is in shadow
+        tone[y * w + x] = t;
+      }
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let t = tone[y * w + x];
+      if (t < 0) continue;
+      if (x + 1 >= w || tone[y * w + x + 1] < 0) t = 3;
+      g.fillStyle = tones[t];
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
 function treeSprite(conifer: boolean, variant: number, autumn: boolean, ground: RGB): HTMLCanvasElement {
   const key = `${conifer ? 'c' : autumn ? 'a' : 'd'}${variant}`;
   let c = spriteCache.get(key);
@@ -376,18 +409,7 @@ function treeSprite(conifer: boolean, variant: number, autumn: boolean, ground: 
     const tones = [css(base, 1.35), css(base, 1.08), css(base, 0.8), css(base, 0.5)];
     g.fillStyle = trunk;
     g.fillRect(6, h - 4, 2, 4);
-    // Three stacked tiers, narrower toward the top
-    paintCrown(
-      g,
-      w,
-      h - 3,
-      [
-        [7, 18.5, 6.8, 6.2],
-        [7, 11.5, 5.4, 5.6],
-        [7, 5.5, 3.6, 5.2],
-      ],
-      tones,
-    );
+    paintConifer(g, w, h - 3, tones);
   } else {
     const base: RGB = autumn ? [208, 118, 44] : variant === 1 ? [72, 142, 56] : variant === 2 ? [92, 150, 52] : [60, 128, 54];
     const tones = [css(base, 1.28), css(base, 1.0), css(base, 0.74), css(base, 0.46)];
