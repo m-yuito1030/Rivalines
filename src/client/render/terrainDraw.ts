@@ -338,15 +338,6 @@ export function drawTerrainTile(
 const spriteCache = new Map<string, HTMLCanvasElement>();
 type Lobe = [number, number, number, number]; // centre x, centre y, radius x, radius y
 
-/** Break up the flat tones a little: scattered single pixels one step lighter or darker (a leafy texture, not noise) */
-function leafy(t: number, x: number, y: number): number {
-  if (t !== 1 && t !== 2) return t;
-  const k = (x * 7 + y * 13 + ((x * y) % 5)) % 9;
-  if (k === 0) return t - 1;
-  if (k === 4) return t + 1;
-  return t;
-}
-
 /** Paint a crown made of ellipses into a pixel canvas. Each pixel gets one of four tones from where it faces the light */
 function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lobe[], tones: string[]): void {
   const tone = new Int8Array(w * h).fill(-1);
@@ -361,7 +352,8 @@ function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lo
         if (d <= 1 && d < bestD) {
           bestD = d;
           const lit = -(nx * 0.6 + ny * 0.8); // +1 = facing the top left
-          best = lit > 0.3 ? 0 : lit > -0.15 ? 1 : lit > -0.55 ? 2 : 3;
+          const chk = (x + y) & 1 ? 0.12 : -0.12; // a checker dither, only where two bands meet
+          best = lit + chk > 0.3 ? 0 : lit + chk > -0.3 ? 1 : 2;
         }
       }
       tone[y * w + x] = best;
@@ -373,7 +365,7 @@ function paintCrown(g: CanvasRenderingContext2D, w: number, h: number, lobes: Lo
       if (t < 0) continue;
       const right = x + 1 >= w || tone[y * w + x + 1] < 0;
       const below = y + 1 >= h || tone[(y + 1) * w + x] < 0;
-      t = right || below ? 3 : leafy(t, x, y); // dark outline on the lower right only
+      t = right || below ? 3 : t; // dark outline on the lower right only
       g.fillStyle = tones[t];
       g.fillRect(x, y, 1, 1);
     }
@@ -486,19 +478,14 @@ export function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
       const base: RGB = kind >= 5 ? AUTUMN[kind - 5] : kind === 1 ? [92, 144, 54] : [80, 136, 52];
       const jit = kind === 1 ? 1 : 0;
       const clumps: Lobe[] = [
-        [16, 5.5, 4.8, 3.8],
-        [10 + jit, 7.5, 4.6, 3.8],
-        [22 - jit, 7.5, 4.6, 3.8],
-        [5, 11.5 + jit, 4.2, 3.6],
-        [27, 11.5 - jit, 4.2, 3.6],
-        [16, 11, 5.2, 4],
-        [9.5, 14.5, 4.4, 3.6],
-        [22.5, 14.5, 4.4, 3.6],
-        [16, 16.5, 4.4, 3.4],
-        [4, 18, 3.4, 3],
-        [28, 18, 3.4, 3],
-        [11, 20, 3.8, 3],
-        [21, 20, 3.8, 3],
+        [16, 7, 8.5, 6],
+        [8, 12, 6.6, 5],
+        [24, 12, 6.6, 5],
+        [16, 15, 8, 5.2],
+        [6, 18, 4.6, 3.6],
+        [26, 18, 4.6, 3.6],
+        [12 + jit, 20, 4.4, 3.2],
+        [20 - jit, 20, 4.4, 3.2],
       ];
       paintCrown(g, w, h - 12, clumps, toneSet(base));
     }
@@ -512,7 +499,7 @@ function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: 
   const pick = Math.floor(r * 997) % 10;
   const kind = conifer ? 2 + (pick & 1) : r > 0.985 ? 8 : r > 0.93 ? 5 + (pick % 3) : pick & 1;
   const spr = treeSprite(kind, ground);
-  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillStyle = css(ground, 0.68); // a hard shadow in one darker ground colour, no transparency
   ctx.fillRect(Math.round(x - spr.width / 4), Math.round(y - 1), Math.round(spr.width * 0.75), 2);
   ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(y - spr.height));
 }
