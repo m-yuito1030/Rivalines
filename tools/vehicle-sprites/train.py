@@ -134,11 +134,11 @@ def cut(a,b,gaps):
     return r
 def car(sp,j,a,head):
     body,b1,b2,fc=livery(a,j);L=sp['L']*(1+.02*((j%5)-2));W=sp['W'];H=sp['H'];z0=3.2;rd=sp['rd'];fr=sp['front'];z1=z0+H;P=[]
-    Ln={'flat':1.2,'slope':.12*L,'bullet':.3*L,'round':.15*L}[fr] if head else 0
+    Ln={'flat':1.2,'slope':.12*L,'bullet':.3*L,'round':.15*L,'needle':.42*L}[fr] if head else 0
     xn=L/2-Ln;base=xsec(W,z0,H,rd)
     P.append(loft([(-L/2,base),(xn if head else L/2,base)],body));cen=P[0]['cen'];nose=None
     if head:
-        ws,pw_,drop,pd,lift={'flat':(.05,1,.02,1,0),'slope':(.12,1,.2,1,0),'bullet':(.6,1.5,.5,1.3,.12),'round':(.32,1.8,.2,1.6,.05)}[fr];secs=[(xn,base)];sc_=[]
+        ws,pw_,drop,pd,lift={'flat':(.05,1,.02,1,0),'slope':(.12,1,.2,1,0),'bullet':(.6,1.5,.5,1.3,.12),'round':(.32,1.8,.2,1.6,.05),'needle':(.8,1.7,.6,1.4,.1)}[fr];secs=[(xn,base)];sc_=[]
         for i in range(1,6):
             t=i/5;sw=1-ws*t**pw_;tp=z1-drop*H*t**pd;secs.append((xn+Ln*t,xsec(W,z0,H,rd,sw,tp,lift*H*t**1.2)))
         nose=loft(secs,fc);P.append(nose);ncen=nose['cen']

@@ -90,8 +90,8 @@ const LINEAR_MODELS: Omit<VehicleModel, 'sprite' | 'linear'>[] = [
   { id: 'lm04', mode: 'rail', kind: 'リニア', name: 'リニア「つらら」L300系', cap: 52, speed: 1.5, minCars: 4, maxCars: 12, defaultCars: 6, body: 0xe6edf4, stripe: 0x138d75 },
 ];
 
-/** Sprite designs of the maglev models: unused ones from the same shapes the high-speed trains use (no two models share a design) */
-const LINEAR_SPRITES = [132, 147, 162, 267];
+/** Sprite designs of the maglev models: their own atlas (numbers 2000 and up, see tools/vehicle-sprites/maglev.py) */
+const LINEAR_SPRITES = [2000, 2001, 2002, 2003];
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
