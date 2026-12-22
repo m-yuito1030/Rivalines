@@ -618,11 +618,11 @@ describe('バス・航空機のスプライト割り当て', () => {
       expect(m.sprite).toBeGreaterThanOrEqual(0);
       expect(m.sprite).toBeLessThan(100);
     }
-    // 鉄道: 地下鉄以外は 0〜449、地下鉄は専用の 1000〜1029。全車種に割り当てられ、同じデザインは重複しない
+    // 鉄道: 地下鉄・リニア以外は 0〜449、地下鉄は専用の 1000〜1029、リニアは専用の 2000〜2003。全車種に割り当てられ、同じデザインは重複しない
     const rail = modelsFor('rail');
     for (const m of rail) {
       expect(m.sprite).toBeGreaterThanOrEqual(0);
-      expect(m.sprite).toBeLessThan(m.kind === '地下鉄' ? 1030 : 450);
+      expect(m.sprite).toBeLessThan(m.kind === '地下鉄' ? 1030 : m.kind === 'リニア' ? 2004 : 450);
     }
     expect(new Set(rail.map((m) => m.sprite)).size).toBe(rail.length);
     expect(ALL_MODELS).toHaveLength(324);
