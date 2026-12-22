@@ -426,7 +426,7 @@ function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
   let c = spriteCache.get(`${kind}`);
   if (c) return c;
   const conifer = kind === 3 || kind === 4;
-  const w = kind === 3 ? 15 : kind === 4 ? 19 : 13;
+  const w = kind === 3 ? 19 : kind === 4 ? 23 : 13;
   const h = kind === 3 ? 30 : kind === 4 ? 26 : 22;
   c = document.createElement('canvas');
   c.width = w;
@@ -455,15 +455,15 @@ function treeSprite(kind: number, ground: RGB): HTMLCanvasElement {
       h - 3,
       kind === 3
         ? [
-            [15, 12, 7],
-            [10, 10, 6],
-            [5, 9, 4.6],
-            [0, 8, 3.2],
+            [15, 12, 9],
+            [10, 10, 7.6],
+            [5, 9, 5.8],
+            [0, 8, 4],
           ]
         : [
-            [14, 12, 9],
-            [8, 11, 7.4],
-            [1, 10, 5],
+            [14, 12, 11],
+            [8, 11, 9],
+            [1, 10, 6.2],
           ],
       toneSet(base),
     );
