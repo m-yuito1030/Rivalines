@@ -168,6 +168,9 @@ def car(sp,j,a,head):
                     pw,gp=2.2,.8;seg=[];x=x0+.3
                     while x+pw<=x1:seg.append((x,x+pw));x+=pw+gp
                 for p0,p1 in seg: P.append(decal([(p0,y,zlo),(p1,y,zlo),(p1,y,zhi),(p0,y,zhi)],n,GL if j%2 else (52,76,112),cen,3))
+        # detail: dark skirt along the bottom, thin bright reflection under the roofline, so the flat side reads less like a plain block
+        P.append(decal([(xa,y,z0),(xb,y,z0),(xb,y,z0+.07*H),(xa,y,z0+.07*H)],n,(54,56,64),cen,2))
+        P.append(decal([(xa,y,z0+.80*H),(xb,y,z0+.80*H),(xb,y,z0+.84*H),(xa,y,z0+.84*H)],n,mul(body,1.18),cen,2))
         for d0,d1 in dr: P.append(decal([(d0,y,z0+.04*H),(d1,y,z0+.04*H),(d1,y,z0+.7*H),(d0,y,z0+.7*H)],n,mul(b2,.85) if j%3 else (170,176,184),cen,4))
     for x in(-L*.3,L*.3): P.append(box(x,0,1.7,5.5,W*.82,2.6,(40,42,48)))
     P.append(box(0,0,z0-.7,L*.35,W*.72,1.4,(84,86,94)))
@@ -179,6 +182,10 @@ def car(sp,j,a,head):
     pw=W*(.58-.42*rd)/2
     nac=2 if L>40 else 1
     for k in range(nac): P.append(box(-L*.25+k*L*.3,0,z1+.5,3.6,max(2.4,pw*1.4),1.1,(200,204,208)))
+    # detail: a roof paint strip (grey) and a few roof vents whose positions depend on the design, so silhouettes from above differ
+    rl=(L-1.4) if not head else (xn-(-L/2)-1.4)
+    P.append(box(-L/2+.7+rl/2,0,z1+.12,rl,pw*2*.9,.3,(150,154,160)))
+    for v in range(2+j%3): P.append(box(-L*.38+v*(L*.62/(2+j%3)),0,z1+.45,1.6,pw*.9,.5,(112,116,124)))
     if sp.get('pan',True) and (j%3==0 or sp['name'] in('路面電車単車','路面電車連接低床','都電風','ライトレール風')) and (not head or j%2==0):
         px=L*.28 if not head else -L*.1
         P.append(box(px,0,z1+.5,2.2,2.4,1,(50,50,56)));P.append(extrude([(px-1,z1+.9),(px-.4,z1+.9),(px+2.2,z1+4.4),(px+1.6,z1+4.4)],'y',-.25,.25,(50,50,56)));P.append(box(px+1.9,0,z1+4.6,1.2,W*.55,.5,(50,50,56)))
