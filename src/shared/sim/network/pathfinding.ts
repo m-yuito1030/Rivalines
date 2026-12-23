@@ -1,4 +1,4 @@
-import { CONN, DX8, DY8, OUT, opposite8 } from '../../world/directions';
+import { CONN, DX8, DY8, OUT, opposite8, squareTurn } from '../../world/directions';
 import type { GameMap } from '../../world/gameMap';
 
 /** Min-heap (key = f value) */
@@ -62,6 +62,7 @@ export function findPath(
   signalMask?: (idx: number) => number,
 ): Float64Array | null {
   if (from === to) return Float64Array.of(from);
+  if (rail) return findRailPath(map, from, to, maxNodes, signalMask);
   const s = map.size;
   const tx = map.xOf(to);
   const ty = map.yOf(to);
@@ -111,6 +112,65 @@ export function findPath(
       g.set(ni, ng);
       prev.set(ni, cur);
       open.push(ng + h(nx, ny), ni);
+    }
+  }
+  return null;
+}
+
+/**
+ * Shortest path over the rail network. The search state is (node, the direction we arrived in), because a right-angle turn between
+ * two orthogonal directions is not allowed (the track can be laid, but no path uses it). Orthogonal-diagonal turns are allowed.
+ */
+function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, signalMask?: (idx: number) => number): Float64Array | null {
+  const NONE = 8;
+  const tx = map.xOf(to);
+  const ty = map.yOf(to);
+  const h = (x: number, y: number) => {
+    const ax = Math.abs(x - tx);
+    const ay = Math.abs(y - ty);
+    return 10 * Math.max(ax, ay) + 4 * Math.min(ax, ay);
+  };
+  // A state is node * 9 + direction (8 = none yet). Nodes of a huge map need more than 32 bits, so keep them in plain numbers
+  const g = new Map<number, number>();
+  const prev = new Map<number, number>();
+  const open = new MinHeap();
+  const start = from * 9 + NONE;
+  g.set(start, 0);
+  open.push(h(map.xOf(from), map.yOf(from)), start);
+  let expanded = 0;
+  while (open.size > 0) {
+    const cur = open.pop();
+    const node = Math.floor(cur / 9);
+    if (node === to) {
+      const rev: number[] = [node];
+      let c = cur;
+      while (c !== start) {
+        c = prev.get(c)!;
+        rev.push(Math.floor(c / 9));
+      }
+      return Float64Array.from(rev.reverse());
+    }
+    if (++expanded > maxNodes) return null;
+    const cg = g.get(cur)!;
+    const din = cur - node * 9 === NONE ? -1 : cur - node * 9;
+    const cx = map.xOf(node);
+    const cy = map.yOf(node);
+    const r = map.railAt(node);
+    for (let d = 0; d < 8; d++) {
+      if (!(r & CONN(d)) || squareTurn(din, d)) continue;
+      const ni = map.railNext(node, d);
+      if (ni < 0) continue;
+      if (signalMask) {
+        const mk = signalMask(ni);
+        if (mk && !(mk & (1 << d))) continue;
+      }
+      const ns = ni * 9 + d;
+      const ng = cg + (d < 4 ? 10 : 14);
+      const old = g.get(ns);
+      if (old !== undefined && old <= ng) continue;
+      g.set(ns, ng);
+      prev.set(ns, cur);
+      open.push(ng + h(cx + DX8[d], cy + DY8[d]), ns);
     }
   }
   return null;
