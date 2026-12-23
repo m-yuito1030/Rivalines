@@ -146,6 +146,8 @@ def car(sp,j,a,head):
     a0=-L/2+1.6;b0=(xn-.6) if head else L/2-1.6;b0=b0 if (head and fr!='flat') else (L/2-3 if head else L/2-1.6)
     nd=sp['doors'];dr=[]
     for i in range(nd): xc=a0+(b0-a0)*(i+.5)/nd;dr.append((xc-1.7,xc+1.7))
+    glow=sp.get('fut')
+    if glow: dr=[]  # a futuristic body: one continuous window band, no visible doors
     rows=[(z0+.40*H,z0+.68*H)] if sp['win']!='dd' else [(z0+.16*H,z0+.38*H),(z0+.5*H,z0+.7*H)];st=sp['win'];sty=j%6
     for sg in(1,-1):
         y=sg*(W/2+.07);n=(0,sg,0);xa,xb=-L/2,(xn if head and fr!='flat' else L/2)
@@ -156,6 +158,7 @@ def car(sp,j,a,head):
         elif sty==3: band(z0+.66*H,z0+.72*H,b1,1);band(z0,z0+.1*H,b2,1)
         elif sty==4: band(z0,z0+.34*H,b1,1)
         else: band(z0+.3*H,z0+.36*H,b1,1);band(z0+.22*H,z0+.27*H,b2,1);band(z0+.14*H,z0+.19*H,b1,1)
+        if glow: band(z0+.07*H,z0+.14*H,b2,2)  # a glowing line along the lower body
         for zlo,zhi in rows:
             for x0,x1 in cut(a0,b0,dr):
                 if x1-x0<1.2: continue
@@ -169,9 +172,11 @@ def car(sp,j,a,head):
                     pw,gp=2.2,.8;seg=[];x=x0+.3
                     while x+pw<=x1:seg.append((x,x+pw));x+=pw+gp
                 for p0,p1 in seg: P.append(decal([(p0,y,zlo),(p1,y,zlo),(p1,y,zhi),(p0,y,zhi)],n,GL if j%2 else (52,76,112),cen,3))
-        for d0,d1 in dr: P.append(decal([(d0,y,z0+.04*H),(d1,y,z0+.04*H),(d1,y,z0+.7*H),(d0,y,z0+.7*H)],n,mul(b2,.85) if j%3 else (170,176,184),cen,4))
-    for x in(-L*.3,L*.3): P.append(box(x,0,1.7,5.5,W*.82,2.6,(40,42,48)))
-    P.append(box(0,0,z0-.7,L*.35,W*.72,1.4,(84,86,94)))
+        for d0,d1 in ([] if sp.get('fut') else dr): P.append(decal([(d0,y,z0+.04*H),(d1,y,z0+.04*H),(d1,y,z0+.7*H),(d0,y,z0+.7*H)],n,mul(b2,.85) if j%3 else (170,176,184),cen,4))
+    if sp.get('fut'): P.append(box(0,0,z0-.5,L*.9,W*.5,1.0,b2))  # a glowing guide-rail skirt, no wheels
+    else:
+        for x in(-L*.3,L*.3): P.append(box(x,0,1.7,5.5,W*.82,2.6,(40,42,48)))
+        P.append(box(0,0,z0-.7,L*.35,W*.72,1.4,(84,86,94)))
     if not head or True:
         xe=-L/2-.07
         P.append(decal([(xe,-W*.28,z0+.12*H),(xe,W*.28,z0+.12*H),(xe,W*.28,z0+.7*H),(xe,-W*.28,z0+.7*H)],(-1,0,0),(60,60,66),cen,3))
@@ -179,7 +184,7 @@ def car(sp,j,a,head):
             xe=L/2+.07;P.append(decal([(xe,-W*.28,z0+.12*H),(xe,W*.28,z0+.12*H),(xe,W*.28,z0+.7*H),(xe,-W*.28,z0+.7*H)],(1,0,0),(60,60,66),cen,3))
     pw=W*(.58-.42*rd)/2
     nac=2 if L>40 else 1
-    for k in range(nac): P.append(box(-L*.25+k*L*.3,0,z1+.5,3.6,max(2.4,pw*1.4),1.1,(200,204,208)))
+    for k in range(0 if sp.get('fut') else nac): P.append(box(-L*.25+k*L*.3,0,z1+.5,3.6,max(2.4,pw*1.4),1.1,(200,204,208)))
     if sp.get('pan',True) and (j%3==0 or sp['name'] in('路面電車単車','路面電車連接低床','都電風','ライトレール風')) and (not head or j%2==0):
         px=L*.28 if not head else -L*.1
         P.append(box(px,0,z1+.5,2.2,2.4,1,(50,50,56)));P.append(extrude([(px-1,z1+.9),(px-.4,z1+.9),(px+2.2,z1+4.4),(px+1.6,z1+4.4)],'y',-.25,.25,(50,50,56)));P.append(box(px+1.9,0,z1+4.6,1.2,W*.55,.5,(50,50,56)))
