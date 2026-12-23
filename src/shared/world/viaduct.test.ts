@@ -26,6 +26,22 @@ describe('高架(リニア用)', () => {
     expect(lv(29) & 15).toBe(m.levelAt(10, 20) + 1);
     expect(m.surfaceLevel(20, 20)).toBe(m.levelAt(20, 20) + VIADUCT_LIFT);
   });
+  it('高架の坂は、地上の端のタイルから段差なくなめらかにつながる', () => {
+    const m = flat();
+    for (let x = 4; x < 10; x++) connectRail(m, x, 20, 1, true);
+    expect(buildViaduct(m, 10, 20, 40, 20).ok).toBe(true);
+    const L = m.levelAt(10, 20); // tile 10 is the ground end of the viaduct
+    // The ground tile before the viaduct: flat at the far end, half a level up at the viaduct end
+    expect(m.smoothLevel(10, 20, 0, 0.5)).toBeCloseTo(L);
+    expect(m.smoothLevel(10, 20, 1, 0.5)).toBeCloseTo(L + 0.5);
+    // The first deck tile starts where the ground tile ended and rises to the next border
+    expect(m.smoothLevel(11, 20, 0, 0.5)).toBeCloseTo(L + 0.5);
+    expect(m.smoothLevel(11, 20, 1, 0.5)).toBeCloseTo(L + 1.5);
+    // The top of the climb is flat, and the way down mirrors the way up
+    expect(m.smoothLevel(25, 20, 0, 0.5)).toBeCloseTo(L + VIADUCT_LIFT);
+    expect(m.smoothLevel(25, 20, 1, 0.5)).toBeCloseTo(L + VIADUCT_LIFT);
+    for (let x = 10; x < 39; x++) expect(m.smoothLevel(x, 20, 1, 0.5)).toBeCloseTo(m.smoothLevel(x + 1, 20, 0, 0.5));
+  });
   it('家・道路・線路・橋の上や、高さの違う所には架けられない', () => {
     const m = flat();
     m.building.set(m.idx(20, 20), 3);

@@ -873,10 +873,37 @@ export function drawRamp(ctx: CanvasRenderingContext2D, px: number, py: number, 
  * A middle tile of a bridge. px,py is the vertex at ground (level) height, lift is the height from the ground to the road surface (px).
  * Drawn in the order piers -> girder (thickness) -> road surface (road/rail) -> railings.
  */
-export function drawBridgeTile(ctx: CanvasRenderingContext2D, px: number, py: number, lift: number, road: number, rail: number, hv: number): void {
+/**
+ * Draw with a sloped surface: points are lifted by a (px) at the north/west end of the tile and by b at the south/east end, along the track
+ * (alongX = the track runs east-west). The tile's top vertex is (px, py).
+ */
+export function withDeckSlope(ctx: CanvasRenderingContext2D, px: number, py: number, alongX: boolean, a: number, b: number, draw: () => void): void {
+  const w = b - a;
+  ctx.save();
+  // y' = y - a - w*t, where t is the position along the track: east-west t = u, north-south t = v (u, v from the screen position)
+  if (alongX) ctx.transform(1, -w / (2 * HW), 0, 1 - w / (2 * HH), 0, -a + (w / 2) * (px / HW + py / HH));
+  else ctx.transform(1, w / (2 * HW), 0, 1 - w / (2 * HH), 0, -a + (w / 2) * (py / HH - px / HW));
+  draw();
+  ctx.restore();
+}
+
+/** slope: when given, the deck rises from lift a to lift b (px) along the track instead of being flat at `lift` */
+export function drawBridgeTile(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  lift: number,
+  road: number,
+  rail: number,
+  hv: number,
+  slope?: { alongX: boolean; a: number; b: number },
+): void {
   const bits = road ? road : rail;
-  const alongX = !!(bits & 10); // E/W
+  const alongX = slope ? slope.alongX : !!(bits & 10); // E/W
   const half = 0.3;
+  // The lift at a point (u, v) of the tile
+  const liftAt = (u: number, v: number): number => (slope ? slope.a + (slope.b - slope.a) * (alongX ? u : v) : lift);
+  if (slope) lift = (slope.a + slope.b) / 2;
   // Piers (a column at the tile centre)
   const cxp = sx(px, 0.5, 0.5);
   const cyp = sy(py, 0.5, 0.5);
@@ -903,14 +930,15 @@ export function drawBridgeTile(ctx: CanvasRenderingContext2D, px: number, py: nu
     ctx.beginPath();
     gird.forEach(([u, v], i) => {
       const x = sx(px, u, v);
-      const y = sy(py, u, v) - lift + k;
+      const y = sy(py, u, v) - liftAt(u, v) + k;
       if (i) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
     });
     ctx.closePath();
     ctx.fill();
   }
-  if (road) drawRoad(ctx, px, py - lift, road, hv, false);
+  if (slope) withDeckSlope(ctx, px, py, alongX, slope.a, slope.b, () => (road ? drawRoad(ctx, px, py, road, hv, false) : drawRail(ctx, px, py, rail)));
+  else if (road) drawRoad(ctx, px, py - lift, road, hv, false);
   else drawRail(ctx, px, py - lift, rail);
   // Railings (thin lines on both sides)
   ctx.fillStyle = '#b9b6ae';
@@ -918,10 +946,12 @@ export function drawBridgeTile(ctx: CanvasRenderingContext2D, px: number, py: nu
     const a: [number, number] = alongX ? [0, 0.5 + sd] : [0.5 + sd, 0];
     const b: [number, number] = alongX ? [1, 0.5 + sd] : [0.5 + sd, 1];
     ctx.beginPath();
-    ctx.moveTo(sx(px, a[0], a[1]), sy(py, a[0], a[1]) - lift);
-    ctx.lineTo(sx(px, b[0], b[1]), sy(py, b[0], b[1]) - lift);
-    ctx.lineTo(sx(px, b[0], b[1]), sy(py, b[0], b[1]) - lift - 3);
-    ctx.lineTo(sx(px, a[0], a[1]), sy(py, a[0], a[1]) - lift - 3);
+    const la = liftAt(a[0], a[1]);
+    const lb = liftAt(b[0], b[1]);
+    ctx.moveTo(sx(px, a[0], a[1]), sy(py, a[0], a[1]) - la);
+    ctx.lineTo(sx(px, b[0], b[1]), sy(py, b[0], b[1]) - lb);
+    ctx.lineTo(sx(px, b[0], b[1]), sy(py, b[0], b[1]) - lb - 3);
+    ctx.lineTo(sx(px, a[0], a[1]), sy(py, a[0], a[1]) - la - 3);
     ctx.closePath();
     ctx.fill();
   }
