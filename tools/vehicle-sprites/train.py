@@ -135,6 +135,7 @@ def cut(a,b,gaps):
 def car(sp,j,a,head):
     body,b1,b2,fc=livery(a,j);L=sp['L']*(1+.02*((j%5)-2));W=sp['W'];H=sp['H'];z0=3.2;rd=sp['rd'];fr=sp['front'];z1=z0+H;P=[]
     Ln={'flat':1.2,'slope':.12*L,'bullet':.3*L,'round':.15*L,'needle':.42*L}[fr] if head else 0
+    if head and sp.get('nose'): Ln=sp['nose']*L
     xn=L/2-Ln;base=xsec(W,z0,H,rd)
     P.append(loft([(-L/2,base),(xn if head else L/2,base)],body));cen=P[0]['cen'];nose=None
     if head:
