@@ -85,9 +85,9 @@ const FIXED: (Omit<VehicleModel, 'minCars' | 'maxCars' | 'defaultCars'> & { cars
 /** The maglev models (cap is per car; speed in tiles per tick). Names are fictional */
 const LINEAR_MODELS: Omit<VehicleModel, 'sprite' | 'linear'>[] = [
   { id: 'lm01', mode: 'rail', kind: 'リニア', name: 'リニア「そらなみ」L0系', cap: 62, speed: 1.3, minCars: 4, maxCars: 16, defaultCars: 8, body: 0xf4f6fa, stripe: 0x2e86c1 },
-  { id: 'lm02', mode: 'rail', kind: 'リニア', name: 'リニア「あまつかぜ」L100系', cap: 70, speed: 1.4, minCars: 4, maxCars: 16, defaultCars: 10, body: 0xeef2f8, stripe: 0x1d3a8a },
-  { id: 'lm03', mode: 'rail', kind: 'リニア', name: 'リニア「ほしぐも」L200系', cap: 78, speed: 1.35, minCars: 4, maxCars: 16, defaultCars: 12, body: 0xf1efe8, stripe: 0xc0392b },
-  { id: 'lm04', mode: 'rail', kind: 'リニア', name: 'リニア「つらら」L300系', cap: 52, speed: 1.5, minCars: 4, maxCars: 12, defaultCars: 6, body: 0xe6edf4, stripe: 0x138d75 },
+  { id: 'lm02', mode: 'rail', kind: 'リニア', name: 'リニア「あまつかぜ」L100系', cap: 70, speed: 1.4, minCars: 4, maxCars: 16, defaultCars: 10, body: 0x22346e, stripe: 0xf0f2f8 },
+  { id: 'lm03', mode: 'rail', kind: 'リニア', name: 'リニア「ほしぐも」L200系', cap: 78, speed: 1.35, minCars: 4, maxCars: 16, defaultCars: 12, body: 0xf4ecd6, stripe: 0xc0392b },
+  { id: 'lm04', mode: 'rail', kind: 'リニア', name: 'リニア「つらら」L300系', cap: 52, speed: 1.5, minCars: 4, maxCars: 12, defaultCars: 6, body: 0xc4dcec, stripe: 0x138d75 },
 ];
 
 /** Sprite designs of the maglev models: their own atlas (numbers 2000 and up, see tools/vehicle-sprites/maglev.py) */
