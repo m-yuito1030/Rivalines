@@ -266,6 +266,22 @@ export const releases: ReleaseNote[] = [
       th: 'เมืองจะได้ชื่อจากชื่อภาษาญี่ปุ่นราว 10,000 ชื่อ เมืองที่เคยแสดงเป็นตัวเลข เช่น "街621" ก็มีชื่อจริงแล้ว',
     },
   },
+  {
+    id: 17,
+    version: '1.8.6',
+    icon: '🚉',
+    text: {
+      ja: '自社の車両基地があるのに、「他社の車両基地は使えません」と出て車両を買えないことがある問題を直しました。',
+      en: 'Fixed a problem where you could not buy a vehicle and saw "You cannot use another company\'s depot" even though you had your own depot.',
+      de: 'Behoben: Fahrzeuge ließen sich manchmal nicht kaufen („Du kannst das Depot einer anderen Firma nicht nutzen“), obwohl du ein eigenes Depot hattest.',
+      fr: "Correction : il était parfois impossible d'acheter un véhicule (« Vous ne pouvez pas utiliser le dépôt d'une autre entreprise ») alors que vous aviez votre propre dépôt.",
+      es: 'Corregido: a veces no se podía comprar un vehículo («No puedes usar la cochera de otra empresa») aunque tuvieras una propia.',
+      pt: 'Corrigido: às vezes não era possível comprar um veículo ("Você não pode usar a garagem de outra empresa") mesmo tendo a sua própria.',
+      'zh-TW': '修正了明明有自己的車庫，卻出現「不能使用其他公司的車庫」而無法購買車輛的問題。',
+      ko: '자사 차고가 있는데도 「다른 회사의 차고는 쓸 수 없습니다」라고 나와 차량을 살 수 없던 문제를 고쳤습니다.',
+      th: 'แก้ปัญหาที่ซื้อรถไม่ได้และขึ้นว่า "ใช้อู่ของบริษัทอื่นไม่ได้" ทั้งที่มีอู่ของบริษัทตัวเองอยู่แล้ว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
