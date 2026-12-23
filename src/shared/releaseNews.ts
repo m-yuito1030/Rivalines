@@ -347,6 +347,22 @@ export const releases: ReleaseNote[] = [
       th: 'รถไฟไม่สามารถผ่านโค้งมุมฉากระหว่างรางแนวตั้งกับแนวนอนได้อีกต่อไป ยังวางรางได้ แต่เส้นทางจะไม่ใช้ โค้งระหว่างแนวตั้งกับแนวเฉียง หรือแนวนอนกับแนวเฉียงใช้ได้เหมือนเดิม',
     },
   },
+  {
+    id: 22,
+    version: null,
+    icon: '🚉',
+    text: {
+      ja: 'リニアは、駅も車両基地も高架の上に置くようになりました。高架のいちばん高い平らな所に、1番線の駅と車両基地を置けます。地上の線路は、リニアの経路に使えません。',
+      en: 'Maglev stations and depots now stand on the viaduct too. You can place a one-track station and a depot on the flat top of a viaduct. Ground track can no longer be part of a maglev route.',
+      de: 'Auch Bahnhöfe und Depots der Magnetbahn stehen jetzt auf dem Viadukt. Auf dem flachen höchsten Teil eines Viadukts lassen sich ein eingleisiger Bahnhof und ein Depot bauen. Gleise am Boden gehören nicht mehr zu einer Magnetbahn-Strecke.',
+      fr: 'Les gares et dépôts du maglev se trouvent désormais aussi sur le viaduc. Vous pouvez poser une gare à une voie et un dépôt sur le sommet plat d’un viaduc. Les voies au sol ne font plus partie d’un itinéraire de maglev.',
+      es: 'Las estaciones y cocheras del maglev ahora también están sobre el viaducto. Puedes colocar una estación de una vía y una cochera en la parte alta y plana de un viaducto. Las vías a nivel del suelo ya no forman parte de una ruta de maglev.',
+      pt: 'As estações e os depósitos do maglev agora também ficam sobre o viaduto. Você pode colocar uma estação de uma linha e um depósito na parte alta e plana de um viaduto. A via no chão não faz mais parte de uma rota de maglev.',
+      'zh-TW': '磁浮的車站與車輛基地現在也建在高架上。可在高架最高的平坦處設置單線車站與車輛基地。地面軌道不能再用於磁浮路線。',
+      ko: '자기부상열차의 역과 차량 기지도 이제 고가 위에 놓습니다. 고가의 가장 높은 평평한 곳에 1번선 역과 차량 기지를 둘 수 있습니다. 지상 선로는 자기부상열차 경로에 쓸 수 없습니다.',
+      th: 'สถานีและโรงจอดของแมกเลฟอยู่บนทางยกระดับด้วยแล้ว วางสถานีทางเดียวและโรงจอดบนส่วนที่สูงและราบที่สุดของทางยกระดับได้ รางบนพื้นดินใช้เป็นเส้นทางแมกเลฟไม่ได้อีก',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

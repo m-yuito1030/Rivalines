@@ -60,7 +60,6 @@ import { TransitStore } from './transitStore';
 export * from './types';
 
 /** Ground tiles allowed at each end of a maglev leg (the station area before the viaduct starts) */
-export const LINEAR_STATION_RUN = 8;
 
 export class Transit {
   /** Client: apply the structure, waiting counts, and vehicles that arrived from the server, and animate them smoothly */
@@ -619,7 +618,7 @@ export class Transit {
     else if ((m.air.get(idx) === 3 || m.air.get(idx) === 6) && !under) kind = 'air';
     const below = kind === 'rail' && u;
     if (this.depotAt.has(m.node(idx, below))) return { reason: 'すでに車両基地があります' };
-    if (!below && m.span.get(idx)) return { reason: '橋・トンネルには置けません' };
+    if (!below && m.span.get(idx) && !(kind === 'rail' && (m.span.get(idx) & SPAN_VIADUCT) !== 0)) return { reason: '橋・トンネルには置けません' };
     if (!kind) return { reason: m.air.get(idx) ? '道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください' : '道路か、まっすぐな線路の上に置いてください' };
     if (this.stopAtTile(x, y, kind, below)) return { reason: '停留所・駅と同じタイルには置けません' };
     const id = this.nextId++;
@@ -679,7 +678,7 @@ export class Transit {
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (model.linear) {
-      const why = this.linearFits(r);
+      const why = this.linearFits(r) ?? this.linearDepotFits(d);
       if (why) return { reason: why };
     }
     if (d.kind === 'air') {
@@ -809,7 +808,7 @@ export class Transit {
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
     if (model.linear) {
-      const why = this.linearFits(r);
+      const why = this.linearFits(r) ?? this.linearDepotFits(d);
       if (why) return { reason: why };
     }
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
@@ -843,9 +842,14 @@ export class Transit {
     return Math.round((best % P) / (DAY_TICKS / 1440)) * (DAY_TICKS / 1440);
   }
 
+  /** A maglev leaves from a depot that stands on the viaduct too */
+  linearDepotFits(d: Depot): string | undefined {
+    return (this.map.span.get(this.map.tileOf(this.nodeOf(d))) & SPAN_VIADUCT) !== 0 ? undefined : 'リニアの車両基地は、高架の上に置いてください';
+  }
+
   /**
-   * Whether a maglev model can run this route: between two stops the track must be viaduct all the way, apart from the station areas at both ends
-   * (a few tiles of ground). Returns the reason if it cannot.
+   * Whether a maglev model can run this route: the track between the stops must be viaduct all the way, stations included
+   * (the stations stand on the viaduct). Returns the reason if it cannot.
    */
   linearFits(r: Route): string | undefined {
     if (r.mode !== 'rail') return 'リニアは鉄道の路線にだけ走らせられます';
@@ -857,13 +861,9 @@ export class Transit {
       const b = this.stops.get(real[i + 1].stopId)!;
       const path = this.planner.route(a.station ? this.docks(a)[0].a : this.nodeOf(a), b.station ? this.docks(b)[0].a : this.nodeOf(b), true);
       if (!path) return '停留所の間の線路がつながっていません';
-      let onViaduct = 0;
       for (let k = 0; k < path.length; k++) {
-        const viaduct = (m.span.get(m.tileOf(path[k])) & SPAN_VIADUCT) !== 0;
-        if (viaduct) onViaduct++;
-        else if (k >= LINEAR_STATION_RUN && k < path.length - LINEAR_STATION_RUN) return 'リニアは高架の線路だけを走れます(途中に高架でない線路があります)';
+        if ((m.span.get(m.tileOf(path[k])) & SPAN_VIADUCT) === 0) return 'リニアは高架の線路だけを走れます(駅も高架の上に置いてください)';
       }
-      if (!onViaduct) return 'リニアは高架の線路だけを走れます(高架がありません)';
     }
     return undefined;
   }
