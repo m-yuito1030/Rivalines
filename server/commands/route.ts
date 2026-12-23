@@ -273,7 +273,7 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
   const P = r.period;
   const n = Math.max(1, Math.min(24, Math.round(P / (interval * MINT))));
   const mine_ = t.vehicles.filter((v) => v.routeId === r.id);
-  const depot = t.nearestDepot(r.id);
+  const depot = t.nearestDepot(r.id, who);
   let bought = 0;
   let fromYard = 0;
   let lack = '';
