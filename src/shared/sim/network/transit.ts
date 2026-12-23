@@ -847,8 +847,8 @@ export class Transit {
     return undefined;
   }
 
-  /** The depot of the same kind nearest to the route's first stop */
-  nearestDepot(routeId: number): Depot | undefined {
+  /** The depot of the same kind nearest to the route's first stop. With `who`, another company's depots are skipped (a depot that has no owner is open to everyone) */
+  nearestDepot(routeId: number, who?: number): Depot | undefined {
     const r = this.routes.get(routeId);
     const s = r && this.stops.get(r.orders[0]?.stopId);
     if (!r || !s) return undefined;
@@ -856,6 +856,7 @@ export class Transit {
     let bd = Infinity;
     for (const d of this.depots.values()) {
       if (d.kind !== r.mode) continue;
+      if (who !== undefined && d.owner && d.owner !== who) continue;
       const dist = Math.hypot(d.x - s.x, d.y - s.y);
       if (dist < bd) {
         bd = dist;
