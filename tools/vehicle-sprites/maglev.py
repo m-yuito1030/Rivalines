@@ -8,17 +8,17 @@ import train as tr
 
 def T(name,L,W,H,front,rd,doors,win,nose=None): return dict(name=name,L=L,W=W,H=H,front=front,rd=rd,doors=doors,win=win,pan=False,nose=nose,fut=True)
 # Body types: a long needle nose, a smooth low roof, few doors
-BODIES=[T('針鼻',60,9.0,11.4,'needle',.7,2,'band',.52),
-        T('丸鼻の2階建て',54,10.0,15.4,'bullet',.55,2,'dd',.3),
-        T('広い大窓',58,9.6,12.8,'needle',.85,2,'big',.4),
-        T('小型のずんぐり',44,8.4,10.8,'round',.9,2,'pair',.14)]
-W_=(246,248,252);GLASS=(18,28,54)
-# name, body, band 1 (accent), band 2 (glow), front colour, band layout (train.py style 0..5), body type
+BODIES=[T('長い槍鼻',60,9.0,11.4,'spear',.8,2,'pane',.6),
+        T('2階建て槍鼻',54,10.0,15.4,'spear',.7,2,'dd',.46),
+        T('広窓の槍鼻',58,9.6,12.4,'spear',.85,2,'pane',.52),
+        T('短い槍鼻',46,8.6,11.0,'spear',.85,2,'pane',.34)]
+W_=(244,247,252);GLASS=(18,28,54)
+# name, body, band 1 (accent line), band 2 (glow), front colour (same as the body: the canopy is a dark decal), band layout, body type
 DESIGNS=[
- ('そらなみ',W_,(60,150,220),(80,235,255),GLASS,0,0),
- ('あまつかぜ',(36,38,48),(200,70,230),(255,90,220),GLASS,1,1),
- ('ほしぐも',(240,232,214),(255,170,40),(255,200,70),GLASS,3,2),
- ('つらら',(188,200,214),(40,200,120),(110,255,170),GLASS,4,3),
+ ('そらなみ',W_,(40,100,200),(90,170,255),W_,0,0),
+ ('あまつかぜ',(200,208,220),(40,200,170),(110,255,215),(200,208,220),1,1),
+ ('ほしぐも',(240,234,222),(240,120,40),(255,190,90),(240,234,222),0,2),
+ ('つらら',(176,190,208),(150,90,230),(200,150,255),(176,190,208),1,3),
 ]
 def liv(a,j):
     d=j//6;_,body,b1,b2,fc,_s,_t=DESIGNS[d];return body,b1,b2,fc
