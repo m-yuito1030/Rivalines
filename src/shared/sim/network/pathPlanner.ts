@@ -1,4 +1,4 @@
-import { CONN, OUT, opposite8 } from '../../world/directions';
+import { CONN, OUT, opposite8, squareTurn } from '../../world/directions';
 import { findPath } from './pathfinding';
 import { NET_LOG_MAX, PATH_MARGIN, PathEntry, Stop, Vehicle, dirBetween } from './types';
 import type { Transit } from './transit';
@@ -97,9 +97,12 @@ export class PathPlanner {
       }
       const c = ce.p;
       let ok = true;
+      let prevDir = -1;
       for (let i = 0; i + 1 < c.length && ok; i++) {
         const d = dirBetween(c[i], c[i + 1], s);
-        ok = d >= 0 && (rail ? m.railNext(c[i], d) === c[i + 1] : (m.road.get(c[i]) & OUT(d)) !== 0 && (m.road.get(c[i + 1]) & CONN(opposite8(d))) !== 0);
+        if (rail && squareTurn(prevDir, d)) ok = false; // an older path may contain a right-angle turn that is no longer allowed
+        prevDir = d;
+        ok = ok && d >= 0 && (rail ? m.railNext(c[i], d) === c[i + 1] : (m.road.get(c[i]) & OUT(d)) !== 0 && (m.road.get(c[i + 1]) & CONN(opposite8(d))) !== 0);
         if (ok && rail && this.t.signals.size && d < 8) {
           const mk = this.t.signalsSys.signalMask(c[i + 1]);
           if (mk && !(mk & (1 << d))) ok = false; // a path that runs the wrong way through a one-way signal is invalid

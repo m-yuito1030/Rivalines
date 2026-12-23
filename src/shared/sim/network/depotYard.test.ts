@@ -63,13 +63,14 @@ describe('depot siding (yard)', () => {
     const size = 96;
     const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
     for (let x = 5; x < 60; x++) connectRail(map, x, 20, 1);
-    for (let y = 20; y < 30; y++) connectRail(map, 30, y, 2); // a 10-tile spur south of x=30
+    connectRail(map, 30, 20, 5); // the spur leaves the main line diagonally: a right-angle turn is not allowed
+    for (let y = 21; y < 30; y++) connectRail(map, 31, y, 2); // a 10-tile spur south of x=31
     for (const x of [8, 9, 56, 57]) map.building.set(map.idx(x, 21), 3);
     const tr = new Transit(map);
-    const d = tr.addDepot(30, 24)!.depot!;
+    const d = tr.addDepot(31, 24)!.depot!;
     expect(d.kind).toBe('rail');
     const yard = tr.yardOf(d)!;
-    expect(yard[0]).toBe(map.idx(30, 21));
+    expect(yard[0]).toBe(map.idx(31, 21));
     expect(yard.length).toBe(10);
     const a = tr.addStop(7, 20, 'rail')!;
     const b = tr.addStop(58, 20, 'rail')!;

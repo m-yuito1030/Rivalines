@@ -331,6 +331,22 @@ export const releases: ReleaseNote[] = [
       th: 'โรงแรมรีสอร์ตและออนเซ็นอยู่ห่างกันไม่เกิน 12 ช่อง จะดึงดูดผู้เข้าชมมากขึ้น: x1.25 ต่อคู่ สูงสุด x1.5',
     },
   },
+  {
+    id: 21,
+    version: null,
+    icon: '🛤️',
+    text: {
+      ja: '線路の縦と横の直角の曲がりは、列車が通れなくなりました。線路は置けますが、経路には使われません。縦と斜め、横と斜めの曲がりは、これまでどおり通れます。',
+      en: 'Trains can no longer take a right-angle turn between a vertical and a horizontal track. You can still lay it, but routes will not use it. Turns between vertical and diagonal, or horizontal and diagonal, work as before.',
+      de: 'Züge können keine rechtwinklige Kurve zwischen senkrechtem und waagerechtem Gleis mehr nehmen. Sie lässt sich noch bauen, wird aber nicht für Fahrwege genutzt. Kurven zwischen senkrecht und diagonal oder waagerecht und diagonal funktionieren wie zuvor.',
+      fr: 'Les trains ne peuvent plus prendre un virage à angle droit entre une voie verticale et une voie horizontale. Vous pouvez toujours la poser, mais les itinéraires ne l’utilisent pas. Les virages entre vertical et diagonal, ou horizontal et diagonal, fonctionnent comme avant.',
+      es: 'Los trenes ya no pueden tomar una curva en ángulo recto entre una vía vertical y una horizontal. Aún se puede colocar, pero las rutas no la usan. Las curvas entre vertical y diagonal, u horizontal y diagonal, funcionan como antes.',
+      pt: 'Os trens não podem mais fazer uma curva em ângulo reto entre uma via vertical e uma horizontal. Ela ainda pode ser colocada, mas as rotas não a usam. Curvas entre vertical e diagonal, ou horizontal e diagonal, funcionam como antes.',
+      'zh-TW': '列車無法再通過垂直與水平軌道之間的直角彎。仍可鋪設，但路線不會採用。垂直與斜向、水平與斜向的彎道照常可以通行。',
+      ko: '세로 선로와 가로 선로 사이의 직각 커브는 열차가 지나갈 수 없게 되었습니다. 선로는 놓을 수 있지만 경로에는 쓰이지 않습니다. 세로와 대각선, 가로와 대각선 커브는 전처럼 지나갈 수 있습니다.',
+      th: 'รถไฟไม่สามารถผ่านโค้งมุมฉากระหว่างรางแนวตั้งกับแนวนอนได้อีกต่อไป ยังวางรางได้ แต่เส้นทางจะไม่ใช้ โค้งระหว่างแนวตั้งกับแนวเฉียง หรือแนวนอนกับแนวเฉียงใช้ได้เหมือนเดิม',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

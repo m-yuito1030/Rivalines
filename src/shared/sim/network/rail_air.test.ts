@@ -215,11 +215,15 @@ describe('信号', () => {
   });
   it('複線の周回線で2編成が追従し、衝突せず両方が終点に着く', () => {
     const m = flat();
-    for (let x = 5; x < 59; x++) {
+    for (let x = 6; x < 58; x++) {
       connectRail(m, x, 20, 1);
       connectRail(m, x, 22, 1);
     }
-    for (const x of [5, 59]) for (const y of [20, 21]) connectRail(m, x, y, 2);
+    // The ends of the loop turn with diagonals (a right-angle turn is not allowed)
+    connectRail(m, 6, 20, 6);
+    connectRail(m, 5, 21, 5);
+    connectRail(m, 58, 20, 5);
+    connectRail(m, 59, 21, 6);
     for (const x of [8, 9, 56, 57]) m.building.set(m.idx(x, 19), 3);
     const tr = new Transit(m);
     const a = tr.addStop(7, 20, 'rail')!;

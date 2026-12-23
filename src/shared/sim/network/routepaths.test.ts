@@ -227,7 +227,7 @@ describe('Transit の経路キャッシュ', () => {
     ] as const) {
       const m = flat(65535);
       for (const dy of [0, 1, 2]) laneRail(m, ox, oy + dy, ox + 40);
-      for (let x = ox; x < ox + 40; x += 1) for (const dy of [0, 1]) expect(connectRail(m, x, oy + dy, 2, true)).toBe(true); // 3本をはしご状につなぐ
+      for (let x = ox; x < ox + 39; x += 1) for (const dy of [0, 1]) expect(connectRail(m, x, oy + dy, 5, true)).toBe(true); // 3本を斜めの段でつなぐ(縦横の直角は通れない)
       const t = new Transit(m);
       const f = (ax: number, ay: number, bx: number, by: number) => priv(t).route(m.idx(ax, ay), m.idx(bx, by), true);
       const cases: [number, number, number, number][] = [
@@ -452,10 +452,15 @@ describe('ループ線と一方向信号(複線の上り下り)', () => {
    */
   function loopLayout() {
     const m = flat(160);
-    laneRail(m, 10, 40, 100);
-    laneRail(m, 10, 44, 100);
-    colRail(m, 10, 40, 44);
-    colRail(m, 100, 40, 44);
+    // The ends of the loop turn with diagonals: a right-angle turn between a lane and a column is not allowed
+    laneRail(m, 11, 40, 99);
+    laneRail(m, 11, 44, 99);
+    expect(connectRail(m, 11, 40, 6, true)).toBe(true);
+    colRail(m, 10, 41, 43);
+    expect(connectRail(m, 10, 43, 5, true)).toBe(true);
+    expect(connectRail(m, 99, 40, 5, true)).toBe(true);
+    colRail(m, 100, 41, 43);
+    expect(connectRail(m, 100, 43, 6, true)).toBe(true);
     const t = new Transit(m);
     const a = t.addStop(30, 40, 'rail')!;
     const b = t.addStop(80, 44, 'rail')!;
@@ -615,11 +620,15 @@ describe('多数の路線でも負荷が集中しない(キャッシュと再計
   it('線路を少し変えたら、その経路は次に使うときにすぐ探し直される。離れた場所の変更では探し直されない', () => {
     const m = flat(160);
     // 遠回りの線路(コの字)で A→B をつなぐ
-    laneRail(m, 20, 40, 60);
-    colRail(m, 60, 40, 70);
-    laneRail(m, 60, 70, 100);
-    colRail(m, 100, 40, 70);
-    laneRail(m, 100, 40, 120);
+    laneRail(m, 20, 40, 59);
+    expect(connectRail(m, 59, 40, 5, true)).toBe(true);
+    colRail(m, 60, 41, 69);
+    expect(connectRail(m, 60, 69, 5, true)).toBe(true);
+    laneRail(m, 61, 70, 99);
+    expect(connectRail(m, 99, 70, 4, true)).toBe(true);
+    for (let y = 69; y > 41; y--) expect(connectRail(m, 100, y, 0, true)).toBe(true);
+    expect(connectRail(m, 100, 41, 4, true)).toBe(true);
+    laneRail(m, 101, 40, 120);
     const t = new Transit(m);
     const a = m.idx(20, 40);
     const b = m.idx(120, 40);
@@ -632,15 +641,15 @@ describe('多数の路線でも負荷が集中しない(キャッシュと再計
     expect(Array.from(priv(t).route(a, b, true)!)).toEqual(Array.from(p1));
     expect(priv(t).pathCache.get(key)).toBe(e1);
     // 近道を1本敷くだけで(少しの変更でも)、次の探索で近道に切り替わる
-    laneRail(m, 60, 40, 100);
-    t.touchNetwork(60, 40, 100, 40);
+    laneRail(m, 59, 40, 101);
+    t.touchNetwork(59, 40, 101, 40);
     const p2 = priv(t).route(a, b, true)!;
     expect(p2.length).toBe(101);
     expect(priv(t).pathCache.get(key)).not.toBe(e1);
     // 近道を撤去して知らせると、また遠回りに戻る(古い経路を使い回さない)
-    for (let x = 60; x < 100; x++) m.rail.set(m.idx(x, 40), m.rail.get(m.idx(x, 40)) & ~(1 << 1)); // 東向きの腕を外す
-    for (let x = 61; x <= 100; x++) m.rail.set(m.idx(x, 40), m.rail.get(m.idx(x, 40)) & ~(1 << 3)); // 西向きの腕を外す(両端の本線への接続は残す)
-    t.touchNetwork(60, 40, 100, 40);
+    for (let x = 59; x < 101; x++) m.rail.set(m.idx(x, 40), m.rail.get(m.idx(x, 40)) & ~(1 << 1)); // 東向きの腕を外す
+    for (let x = 60; x <= 101; x++) m.rail.set(m.idx(x, 40), m.rail.get(m.idx(x, 40)) & ~(1 << 3)); // 西向きの腕を外す(両端の本線への接続は残す)
+    t.touchNetwork(59, 40, 101, 40);
     expect(priv(t).route(a, b, true)!.length).toBeGreaterThan(100);
   });
   it('変更の履歴が溢れても(古い世代の記録は)念のため探し直され、誤った経路を返さない', () => {
