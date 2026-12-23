@@ -226,7 +226,7 @@ export class ChunkRenderer {
 
         if (step === 1) {
           const k = map.idx(tx, ty);
-          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0;
+          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
           const sp = map.span.get(k);
           drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
           if (sp & 16) {
@@ -256,6 +256,9 @@ export class ChunkRenderer {
               if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
             }
           }
+          // A bridge deck passing over the track or road just drawn
+          const ov = map.over.get(k);
+          if (ov) drawBridgeTile(ctx, px, py, ((ov >> 8) - lvl) * LEVEL_PX, 0, ov & 15, 0, false);
           if (map.subwayVer !== 0 && !sp) {
             // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
             if (map.subway.get(k) & 0x80)
