@@ -66,17 +66,23 @@ describe('高架(リニア用)', () => {
     for (let x = 49; x < 55; x++) connectRail(m, x, 20, 1, true);
     for (let x = 3; x < 60; x++) connectRail(m, x, 30, 1, true);
     const t = new Transit(m);
-    const a = t.addStop(5, 20, 'rail')!;
-    const b = t.addStop(52, 20, 'rail')!;
+    // The stations stand on the viaduct, on its flat top
+    const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
+    expect(t.addStation(10, 20, st).reason).toMatch(/いちばん高い/); // still on the climb
+    const a = t.addStation(20, 20, st).stop!;
+    const b = t.addStation(38, 20, st).stop!;
+    expect(t.addStation(30, 20, { ...st, tracks: 2 }).reason).toMatch(/1番線/);
     const viaductRoute = t.addRoute([a.id, b.id])!;
     const c = t.addStop(5, 30, 'rail')!;
     const e = t.addStop(57, 30, 'rail')!;
     const groundRoute = t.addRoute([c.id, e.id])!;
-    const d1 = t.addDepot(4, 20, 'rail').depot!;
+    const d1 = t.addDepot(30, 20, 'rail').depot!; // a depot on the viaduct
     const d2 = t.addDepot(4, 30, 'rail').depot!;
+    const d3 = t.addDepot(4, 20, 'rail').depot!; // a depot on the ground, at the start of the same line
     expect(t.linearFits(viaductRoute)).toBeUndefined();
     expect(t.linearFits(groundRoute)).toMatch(/高架/);
     expect(t.buyVehicle(d2.id, groundRoute.id, 'lm01', 8, 0).reason).toMatch(/高架/);
+    expect(t.buyVehicle(d3.id, viaductRoute.id, 'lm01', 8, 0).reason).toMatch(/車両基地/);
     expect(t.buyVehicle(d1.id, viaductRoute.id, 'lm01', 8, 0).vehicle).toBeDefined();
     const v = t.vehicles[0];
     for (let k = 0; k < 6000; k++) t.step(k);
