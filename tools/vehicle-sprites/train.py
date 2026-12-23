@@ -57,7 +57,7 @@ def rrect(cx,cy,ln,wd,ang):
     for a,b in((ln/2,wd/2),(ln/2,-wd/2),(-ln/2,-wd/2),(-ln/2,wd/2)): r.append((cx+a*c-b*s,cy+a*s+b*c))
     return r
 def rotz(p,c,s): return (p[0]*c-p[1]*s,p[0]*s+p[1]*c,p[2])
-def render(prims,th,cw,ch,ox,oy):
+def render(prims,th,cw,ch,ox,oy,S=1.0):
     c,s=math.cos(th),math.sin(th);items=[]
     for i,p in enumerate(prims): items.append((dot(rotz(p['cen'],c,s),VIEW)+p.get('layer',0)*1e-3,i,p))
     items.sort(key=lambda t:(t[0],t[1]))
@@ -73,7 +73,7 @@ def render(prims,th,cw,ch,ox,oy):
             if dot(n,VIEW)<=0.02: continue
             col=mul(p['col'],0.5+0.62*max(0,dot(n,LGT)))
             oc=col if p.get('decal') else mul(col,.5)
-            dr.polygon([(round(ox+(q[0]-q[1])),round(oy+(q[0]+q[1])*.5-q[2]*.95)) for q in pts],fill=(*col,255),outline=(*oc,255))
+            dr.polygon([(round(ox+(q[0]-q[1])*S),round(oy+((q[0]+q[1])*.5-q[2]*.95)*S)) for q in pts],fill=(*col,255),outline=(*oc,255))
     return img
 def export_veh(name,n,cw,ch,model_fn,label_fn,rows,header,readme,ov=None,ov_cols=10,rows_per_sheet=25):
     out=os.path.join(os.path.dirname(os.path.abspath(__file__)),name+'_out');os.makedirs(out+'/vehicles',exist_ok=True);os.makedirs(out+'/sheets',exist_ok=True)
@@ -206,12 +206,18 @@ def formation(a,j,n=4):
         elif i==n-1: P+=place(h,x,True)
         else: P+=place(m,x)
     return P
+# FINAL=1: draw each sprite straight at the size it has on screen (the game used to shrink 96x76 sprites by about 0.4, which smeared the pixels)
+FINAL=os.environ.get('FINAL')=='1'
+FCW,FCH,FOX,FOY=44,36,22,21
+def final_scale(a): return min(0.42,20.0/(TR[a]['L']+0.6))
 def model(i,k):
-    d,c=divmod(i,2);a,j=divmod(d,15);return render(car(TR[a],j,a,c==0),k*math.pi/4,96,76,48,46)
+    d,c=divmod(i,2);a,j=divmod(d,15)
+    if FINAL: return render(car(TR[a],j,a,c==0),k*math.pi/4,FCW,FCH,FOX,FOY,final_scale(a))
+    return render(car(TR[a],j,a,c==0),k*math.pi/4,96,76,48,46)
 def label(i): d,c=divmod(i,2);return f'{d+1:03d}{"H" if c==0 else "M"} t{d//15+1}-{d%15+1}'
 if __name__=='__main__':
     rows=[[d+1,NAMES[d//15],d%15+1,f'train_{2*d+1:03d}.png',f'train_{2*d+2:03d}.png'] for d in range(450)]
-    export_veh('train',900,96,76,model,label,rows,['id','type','variant','先頭車ファイル','中間車ファイル'],__doc__+'\n各デザインにつき 先頭車(H)=奇数番号ファイル, 中間車(M)=偶数番号ファイル。\n編成の最後尾は先頭車を方向+4で使えば反転できます。\n1枚のPNG=8方向(各セル96x76px)\n',ov=range(0,900,2),ov_cols=15,rows_per_sheet=30)
+    export_veh('train',900,*((FCW,FCH) if FINAL else (96,76)),model,label,rows,['id','type','variant','先頭車ファイル','中間車ファイル'],__doc__+'\n各デザインにつき 先頭車(H)=奇数番号ファイル, 中間車(M)=偶数番号ファイル。\n編成の最後尾は先頭車を方向+4で使えば反転できます。\n1枚のPNG=8方向(各セル96x76px)\n',ov=range(0,900,2),ov_cols=15,rows_per_sheet=30)
     out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'train_out');cols=3;cw,ch=250,130;sm=Image.new('RGB',(cols*cw,10*ch),(30,34,48))
     for a in range(30):
         im_=render(formation(a,a%15),0,cw,ch,cw//2,74);sm.paste(im_,((a%cols)*cw,(a//cols)*ch),im_)

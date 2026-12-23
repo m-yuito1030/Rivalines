@@ -5,7 +5,9 @@ write out the frame information (JSON). Usage: python3 build_train_atlas.py <the
 """
 import json,math,os,sys
 from PIL import Image
-CW,CH,OX,OY=96,76,48,46
+# FINAL=1 matches train.py: the sprites are already drawn at their on-screen size (44x36 cells), so the game draws them at scale 1
+FINAL=os.environ.get('FINAL')=='1'
+CW,CH,OX,OY=(44,36,22,21) if FINAL else (96,76,48,46)
 # The order of the types in train.py (0..29). Design number = type*15 + color variant (0..14)
 # The count per model category and the candidate types to use (same order and same counts as KINDS in src/data/models.ts)
 KINDS=[('単行',20,[24,23,13,25,26]),('路面電車',15,[13,25,29,14]),('ローカル',25,[23,5,4,28,26]),('通勤',34,[0,1,20,2,5]),
@@ -50,7 +52,7 @@ def main(src,out_png,out_json):
     meta={}
     for i,(d,role,k,im,bb) in enumerate(frames):
         px,py=pos[i];atlas.paste(im,(px,py))
-        e=meta.setdefault(str(d),{'sc':round(min(0.42,20.0/(TYPE_LEN[d//15]+0.6)),3),'h':[None]*8,'m':[None]*8})
+        e=meta.setdefault(str(d),{'sc':1 if FINAL else round(min(0.42,20.0/(TYPE_LEN[d//15]+0.6)),3),'h':[None]*8,'m':[None]*8})
         e[role][k]=[px,py,im.width,im.height,OX-bb[0],OY-bb[1]]
     q=atlas.quantize(colors=255,method=Image.FASTOCTREE,dither=Image.NONE);tr=q.getpixel((0,0))
     q.save(out_png,transparency=tr,optimize=True)
