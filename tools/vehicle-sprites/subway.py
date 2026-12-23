@@ -51,13 +51,17 @@ def liv(a,j):
     d=j//6;_,body,b1,b2,fc,_s,_t=DESIGNS[d];return body,b1,b2,fc
 tr.livery=liv
 def jof(d): return 6*d+DESIGNS[d][5]
+# FINAL=1: draw each sprite at its on-screen size (44x36 cells) instead of 96x76 that the game shrinks (same as train.py)
+FINAL=os.environ.get('FINAL')=='1'
+def final_scale(sp): return min(0.42,20.0/(sp['L']+0.6))
 def model(i,k):
     d,c=divmod(i,2);sp=BODIES[DESIGNS[d][6]]
+    if FINAL: return tr.render(tr.car(sp,jof(d),0,c==0),k*math.pi/4,44,36,22,21,final_scale(sp))
     return tr.render(tr.car(sp,jof(d),0,c==0),k*math.pi/4,96,76,48,46)
 def label(i): d,c=divmod(i,2);return f'{d+1:02d}{"H" if c==0 else "M"} {DESIGNS[d][0]}'
 if __name__=='__main__':
     rows=[[d+1,DESIGNS[d][0],BODIES[DESIGNS[d][6]]['name']] for d in range(30)]
-    tr.export_veh('subway',60,96,76,model,label,rows,['id','name','body'],__doc__,ov=range(0,60,2),ov_cols=10,rows_per_sheet=30)
+    tr.export_veh('subway',60,*((44,36) if FINAL else (96,76)),model,label,rows,['id','name','body'],__doc__,ov=range(0,60,2),ov_cols=10,rows_per_sheet=30)
     out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'subway_out');cols=3;cw,ch=250,130;sm=Image.new('RGB',(cols*cw,10*ch),(30,34,48))
     for d in range(30):
         sp=BODIES[DESIGNS[d][6]];h=tr.car(sp,jof(d),0,True);m=tr.car(sp,jof(d),0,False);L=sp['L']+.6;tot=4*L;P=[]
