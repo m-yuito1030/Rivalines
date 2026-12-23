@@ -298,6 +298,22 @@ export const releases: ReleaseNote[] = [
       th: 'วาดรางรถไฟใหม่ เป็นแนวหินโรยทางสีน้ำตาล มีไม้หมอนและรางบางสองเส้น ด้วยพิกเซลที่คมชัด',
     },
   },
+  {
+    id: 19,
+    version: null,
+    icon: '🚉',
+    text: {
+      ja: '駅と電車の絵を描き直しました。駅は線路と草地の色を街の絵にそろえ、ホームの端に黄色い線を引きました。電車はくっきりしたドットで、落ち着いた色になりました。木の色も少し落ち着かせました。',
+      en: 'Stations and trains are redrawn. Stations now match the new track and grass and have a yellow platform edge. Trains are crisp pixels in calmer colours, and trees are toned down a little too.',
+      de: 'Bahnhöfe und Züge sind neu gezeichnet. Die Bahnhöfe passen zu den neuen Gleisen und dem Gras und haben eine gelbe Bahnsteigkante. Die Züge haben scharfe Pixel und ruhigere Farben; auch die Bäume sind etwas gedämpfter.',
+      fr: 'Les gares et les trains sont redessinés. Les gares s’accordent aux nouvelles voies et à l’herbe, avec une ligne jaune au bord du quai. Les trains ont des pixels nets et des couleurs plus sobres, et les arbres sont un peu adoucis.',
+      es: 'Se han redibujado las estaciones y los trenes. Las estaciones combinan con las nuevas vías y la hierba, y tienen una línea amarilla en el borde del andén. Los trenes tienen píxeles nítidos y colores más sobrios, y los árboles también son algo más suaves.',
+      pt: 'As estações e os trens foram redesenhados. As estações combinam com os novos trilhos e a grama, e têm uma linha amarela na borda da plataforma. Os trens têm pixels nítidos e cores mais sóbrias, e as árvores também ficaram um pouco mais suaves.',
+      'zh-TW': '車站與列車重新繪製。車站配合新的鐵軌與草地，月台邊緣加上黃線。列車改用清晰的像素與較沉穩的色彩，樹木的顏色也稍微柔和了。',
+      ko: '역과 열차 그림을 다시 그렸습니다. 역은 새 선로와 잔디 색에 맞췄고 승강장 가장자리에 노란 선을 그었습니다. 열차는 또렷한 도트와 차분한 색이 되었고, 나무 색도 조금 차분해졌습니다.',
+      th: 'วาดสถานีและรถไฟใหม่ สถานีเข้ากับรางและหญ้าแบบใหม่ และมีเส้นสีเหลืองที่ขอบชานชาลา รถไฟใช้พิกเซลที่คมชัดและสีที่สงบขึ้น ส่วนต้นไม้ก็ลดความจัดลงเล็กน้อย',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
