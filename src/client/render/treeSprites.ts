@@ -87,7 +87,28 @@ const CELLS: ([number, number, number, number] | null)[][] = [
   ],
 ];
 
-let sheet: HTMLImageElement | null = null;
+let sheet: CanvasImageSource | null = null;
+
+/** Pull the sheet's colours toward grey and darken a little, so the greens read as natural rather than toy-bright */
+const SAT = 0.68;
+const DIM = 0.9;
+function calm(img: HTMLImageElement): CanvasImageSource {
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) return img;
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  const a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i + 3] === 0) continue;
+    const l = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
+    for (let k = 0; k < 3; k++) a[i + k] = Math.round((l + (a[i + k] - l) * SAT) * DIM);
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
 
 /** Load the tree sheet (call before the first terrain chunk is drawn) */
 export function loadTreeSprites(): Promise<void> {
@@ -95,7 +116,7 @@ export function loadTreeSprites(): Promise<void> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      sheet = img;
+      sheet = calm(img);
       resolve();
     };
     img.onerror = () => resolve(); // without the sheet no trees are drawn, the rest of the game still works

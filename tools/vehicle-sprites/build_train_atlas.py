@@ -54,6 +54,11 @@ def main(src,out_png,out_json):
         px,py=pos[i];atlas.paste(im,(px,py))
         e=meta.setdefault(str(d),{'sc':1 if FINAL else round(min(0.42,20.0/(TYPE_LEN[d//15]+0.6)),3),'h':[None]*8,'m':[None]*8})
         e[role][k]=[px,py,im.width,im.height,OX-bb[0],OY-bb[1]]
+    # calmer colours: pull toward grey and darken a little (the raw palette read as toy-bright)
+    r,g,b,a=atlas.split();rgb=Image.merge('RGB',(r,g,b))
+    from PIL import ImageEnhance
+    rgb=ImageEnhance.Brightness(ImageEnhance.Color(rgb).enhance(0.68)).enhance(0.92)
+    atlas=Image.merge('RGBA',(*rgb.split(),a))
     q=atlas.quantize(colors=255,method=Image.FASTOCTREE,dither=Image.NONE);tr=q.getpixel((0,0))
     q.save(out_png,transparency=tr,optimize=True)
     json.dump({'kinds':lists,'designs':meta},open(out_json,'w'),separators=(',',':'))
