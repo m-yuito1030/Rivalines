@@ -4,6 +4,7 @@ import sheetUrl from '../assets/trees.webp';
  * The tree sheet: 10 kinds (rows) x 6 columns [sapling, small, medium, large A, large B, bare], each cell [x, y, w, h] in the sheet.
  * Rows: 0 broadleaf, 1 conifer, 2 slim light-green, 3 cherry, 4 columnar, 5 orange, 6 conifer, 7 yellow slim, 8 red broadleaf, 9 brown columnar.
  */
+const SHEET_W = 480; // trees.webp width (left half summer, right half the snow variant)
 const CELLS: ([number, number, number, number] | null)[][] = [
   [
     [17, 46, 7, 6],
@@ -87,24 +88,31 @@ const CELLS: ([number, number, number, number] | null)[][] = [
   ],
 ];
 
-let sheet: CanvasImageSource | null = null;
+/** Variants of the calmed sheet: [mirrored 0/1][brightness 0..2], so trees of one kind do not all share one silhouette and tone */
+let variants: CanvasImageSource[] = [];
+const TONES = [0.88, 1, 1.07];
 
 /** Pull the sheet's colours toward grey and darken a little, so the greens read as natural rather than toy-bright */
 const SAT = 0.68;
 const DIM = 0.9;
-function calm(img: HTMLImageElement): CanvasImageSource {
+function calm(img: HTMLImageElement, tone: number, mirror: boolean): CanvasImageSource {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
   const g = c.getContext('2d', { willReadFrequently: true });
   if (!g) return img;
+  if (mirror) {
+    // Mirror each cell inside its own column band so that cell coordinates stay valid: the sheet is mirrored as a whole and cells are looked up mirrored
+    g.translate(c.width, 0);
+    g.scale(-1, 1);
+  }
   g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height);
   const a = d.data;
   for (let i = 0; i < a.length; i += 4) {
     if (a[i + 3] === 0) continue;
     const l = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
-    for (let k = 0; k < 3; k++) a[i + k] = Math.round((l + (a[i + k] - l) * SAT) * DIM);
+    for (let k = 0; k < 3; k++) a[i + k] = Math.round(Math.min(255, (l + (a[i + k] - l) * SAT) * DIM * tone));
   }
   g.putImageData(d, 0, 0);
   return c;
@@ -112,11 +120,11 @@ function calm(img: HTMLImageElement): CanvasImageSource {
 
 /** Load the tree sheet (call before the first terrain chunk is drawn) */
 export function loadTreeSprites(): Promise<void> {
-  if (sheet) return Promise.resolve();
+  if (variants.length) return Promise.resolve();
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      sheet = calm(img);
+      for (const mirror of [false, true]) for (const t of TONES) variants.push(calm(img, t, mirror));
       resolve();
     };
     img.onerror = () => resolve(); // without the sheet no trees are drawn, the rest of the game still works
@@ -129,7 +137,7 @@ export function loadTreeSprites(): Promise<void> {
  * Conifers are rows 1 and 6; the rest are broadleaf kinds, mostly green, now and then autumn colours or bare.
  */
 export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number): void {
-  if (!sheet) return;
+  if (!variants.length) return;
   const pick = Math.floor(r * 9973);
   let row: number;
   let col = pick % 9 === 0 ? 4 : 3; // large A (green) mostly; large B is the dry, khaki variant
@@ -145,9 +153,12 @@ export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: numbe
   else if (s <= 2) col = 2;
   const cell = CELLS[row][col];
   if (!cell) return;
-  const [sx, sy, w, h] = cell;
+  let [sx, sy, w, h] = cell;
+  const v = (pick >> 7) % 6;
+  const mirror = v >= 3;
+  if (mirror) sx = SHEET_W - sx - w; // the mirrored sheet has every cell at the opposite x
   // When the chunk is drawn at 2x the sprite is enlarged: keep its pixels hard instead of blurring them
   ctx.imageSmoothingEnabled = ctx.getTransform().a < 1;
-  ctx.drawImage(sheet, sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
+  ctx.drawImage(variants[v], sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
   ctx.imageSmoothingEnabled = true;
 }
