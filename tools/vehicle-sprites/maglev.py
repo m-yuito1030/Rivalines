@@ -6,12 +6,12 @@ import math
 from PIL import Image
 import train as tr
 
-def T(name,L,W,H,front,rd,doors,win): return dict(name=name,L=L,W=W,H=H,front=front,rd=rd,doors=doors,win=win,pan=False)
+def T(name,L,W,H,front,rd,doors,win,nose=None): return dict(name=name,L=L,W=W,H=H,front=front,rd=rd,doors=doors,win=win,pan=False,nose=nose)
 # Body types: a long needle nose, a smooth low roof, few doors
-BODIES=[T('針鼻',60,9.0,11.4,'needle',.7,2,'band'),
-        T('丸鼻の2階建て',54,10.0,15.4,'bullet',.55,2,'dd'),
-        T('広い大窓',58,9.6,12.8,'needle',.85,2,'big'),
-        T('小型のずんぐり',44,8.4,10.8,'round',.9,2,'pair')]
+BODIES=[T('針鼻',60,9.0,11.4,'needle',.7,2,'band',.52),
+        T('丸鼻の2階建て',54,10.0,15.4,'bullet',.55,2,'dd',.3),
+        T('広い大窓',58,9.6,12.8,'needle',.85,2,'big',.4),
+        T('小型のずんぐり',44,8.4,10.8,'round',.9,2,'pair',.14)]
 W_=(246,248,252)
 # name, body, band 1, band 2, front colour, band layout (train.py style 0..5), body type
 DESIGNS=[
