@@ -1,7 +1,5 @@
 import atlasUrl from '../assets/buildings.webp';
 import danchiUrl from '../assets/danchi.webp';
-import danchiSUrl from '../assets/danchi_s.webp';
-import danchiLUrl from '../assets/danchi_l.webp';
 import schoolUrl from '../assets/school.webp';
 import cityhallUrl from '../assets/cityhall.webp';
 import departmentUrl from '../assets/department.webp';
@@ -24,6 +22,7 @@ import amusementUrl from '../assets/amusement.webp';
 import stadiumUrl from '../assets/stadium.webp';
 import sheetInfo from '../../shared/data/facilitySprites.json';
 import buildingDesigns from '../../shared/data/buildingDesigns.json';
+import danchiDesigns from '../../shared/data/danchiDesigns.json';
 import { SIZED_TYPES, type Facility, facilityDims } from '../../shared/world/facilities';
 import { DANCHI_DESIGNS, buildingLevel, buildingVariant, danchiSize, isOffice } from '../../shared/world/buildings';
 
@@ -40,18 +39,14 @@ export const SPRITE_H = 192;
 const CX = 64;
 const CY = 150;
 /**
- * Housing-complex blocks, in three sizes (danchi_s.png / danchi.png / danchi_l.png, DANCHI_DESIGNS designs each): the cell size, the designs per row,
- * where the centre of the lawn diamond is in the cell (cx, cy), and where that centre lies relative to the anchor tile's top vertex (foot):
+ * Housing-complex blocks, in three sizes (S = 1x1 tile, M = 2x2, L = 3x3; DANCHI_DESIGNS designs each): smooth 2x art in danchi.webp, with the frame table in danchiDesigns.json.
+ * The anchor is the centre of the lawn diamond. foot = where that centre lies relative to the anchor tile's top vertex:
  * a 1x1 block is on its tile's centre (+16), a 2x2 block is on the shared corner of its four tiles (0), a 3x3 block is on its middle tile's centre (-16).
  */
-export const DANCHI_SPEC = {
-  S: { w: 64, h: 116, cols: 20, cx: 32, cy: 93, foot: 16 },
-  M: { w: 128, h: 184, cols: 10, cx: 64, cy: 143, foot: 0 },
-  L: { w: 192, h: 260, cols: 8, cx: 96, cy: 201, foot: -16 },
-} as const;
+const DANCHI_FOOT = { S: 16, M: 0, L: -16 } as const;
 
 let atlas: HTMLImageElement | null = null;
-const atlasDanchi: Record<'S' | 'M' | 'L', HTMLImageElement | null> = { S: null, M: null, L: null };
+let atlasDanchi: HTMLImageElement | null = null;
 let atlasSchool: HTMLImageElement | null = null;
 let atlasCityhall: HTMLImageElement | null = null;
 let atlasDepartment: HTMLImageElement | null = null;
@@ -89,14 +84,9 @@ export async function loadBuildingSprites(): Promise<void> {
   if (atlas) return;
   const sized = Object.keys(SIZED_URLS);
   let sizedImgs: (HTMLImageElement | null)[] = [];
-  let dS: HTMLImageElement | null = null;
-  let dM: HTMLImageElement | null = null;
-  let dL: HTMLImageElement | null = null;
-  [atlas, dS, dM, dL, atlasSchool, atlasCityhall, atlasDepartment, atlasMall, atlasSights, ...sizedImgs] = await Promise.all([
+  [atlas, atlasDanchi, atlasSchool, atlasCityhall, atlasDepartment, atlasMall, atlasSights, ...sizedImgs] = await Promise.all([
     loadImage(atlasUrl),
-    loadImage(danchiSUrl),
     loadImage(danchiUrl),
-    loadImage(danchiLUrl),
     loadImage(schoolUrl),
     loadImage(cityhallUrl),
     loadImage(departmentUrl),
@@ -105,7 +95,6 @@ export async function loadBuildingSprites(): Promise<void> {
     ...sized.map((k) => loadImage(SIZED_URLS[k])),
   ]);
   sized.forEach((k, i) => (sizedAtlas[k] = sizedImgs[i]));
-  [atlasDanchi.S, atlasDanchi.M, atlasDanchi.L] = [dS, dM, dL];
 }
 
 export const spritesReady = () => atlas !== null;
@@ -139,10 +128,10 @@ export function buildingSpriteRect(b: number, hv = 0): BuildingRect | null {
   const level = buildingLevel(b);
   if (level < 1) return null;
   const dz = danchiSize(b);
-  if (dz && atlasDanchi[dz]) {
-    const i = danchiDesignOf(hv);
-    const sp = DANCHI_SPEC[dz];
-    return { img: atlasDanchi[dz]!, sx: (i % sp.cols) * sp.w, sy: Math.floor(i / sp.cols) * sp.h, w: sp.w, h: sp.h, cx: sp.cx, cy: sp.cy, foot: sp.foot, level, sc: 1 };
+  if (dz && atlasDanchi) {
+    const f = danchiDesigns[dz][danchiDesignOf(hv)];
+    if (!f) return null;
+    return { img: atlasDanchi, sx: f[0], sy: f[1], w: f[2], h: f[3], cx: f[4], cy: f[5], foot: DANCHI_FOOT[dz], level, sc: danchiDesigns.sc };
   }
   const office = isOffice(b);
   let kind = buildingVariant(b);
