@@ -1,5 +1,6 @@
 import { LEVEL_PX, SEA_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
+import { grassPiece } from './groundDetail';
 import { drawSheetTree } from './treeSprites';
 
 /** Deterministic hash/noise for drawing (decided only by coordinates and seed; does not affect game state) */
@@ -55,7 +56,10 @@ export function landColor(map: GameMap, x: number, y: number, lvl: number, h: nu
   if (lvl <= 4) {
     // Grass uses a short ladder of flat greens (dark and lush to dry), so the ground reads as a few clear colours
     const v = Math.max(0, Math.min(1, (m - 0.35) * 2)) * 0.6 + patch * 0.5 - 0.1;
-    return GRASS[Math.max(0, Math.min(GRASS.length - 1, Math.floor(v * GRASS.length)))];
+    // Blend between neighbouring shades (not a hard ladder) so the colour changes smoothly from tile to tile
+    const f = Math.max(0, Math.min(1, v)) * (GRASS.length - 1);
+    const i = Math.min(GRASS.length - 2, Math.floor(f));
+    return mixc(GRASS[i], GRASS[i + 1], f - i);
   }
   const jit = hash2(x, y, s + 5);
   let c: RGB = mixc(LUSH, DRY, Math.max(0, Math.min(1, (m - 0.35) * 2)));
@@ -233,29 +237,10 @@ export function drawTerrainTile(
         ctx.fillRect(px + (u - v) * HW * 0.8, py + (u + v) * HH * 0.8 + 3, 1.4, 1);
       }
     } else if (lvl <= 5) {
-      // A fixed ordered-dither pattern (one of four, picked per tile) in the next shade of the ladder: a regular texture that repeats cleanly
-      const shade = css(top, 0.88);
-      const pat = Math.floor(hash2(tx, ty, seed + 55) * 4);
-      const cx0 = Math.round(px);
-      const cy0 = Math.round(py);
-      ctx.fillStyle = shade;
-      for (let j = 0; j < 14; j++) {
-        const yy = j * 2 + (pat & 1);
-        const rowHalf = Math.round(HW * (1 - Math.abs(yy - HH) / HH) * 0.9);
-        for (let xx = -rowHalf + ((j + pat) % 4); xx <= rowHalf; xx += 4) ctx.fillRect(cx0 + xx, cy0 + yy + 1, 1, 1);
-      }
-      // Tufts of grass
-      const dark = css(top, 0.82);
-      const light = css(top, 1.14);
-      for (let i = 0; i < 2; i++) {
-        const u = 0.12 + hash2(tx, ty, seed + 300 + i) * 0.76;
-        const v = 0.12 + hash2(tx, ty, seed + 400 + i) * 0.76;
-        const gx = px + (u - v) * HW;
-        const gy = py + (u + v) * HH;
-        ctx.fillStyle = i & 1 ? dark : light;
-        ctx.fillRect(Math.round(gx) - 1, Math.round(gy) - 2, 1, 3);
-        ctx.fillRect(Math.round(gx) + 1, Math.round(gy) - 1, 1, 2);
-      }
+      // Grass detail: the part of one seamless texture that lies under this tile (see groundDetail.ts)
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(grassPiece(tx, ty), px - HW, py, TILE_W, TILE_H);
       if (hv > 0.965) {
         const col = hv > 0.985 ? '#fff6a8' : hv > 0.975 ? '#ffffff' : '#f6a0c0';
         ctx.fillStyle = col;
