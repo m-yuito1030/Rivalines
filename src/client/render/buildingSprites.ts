@@ -2,7 +2,6 @@ import atlasUrl from '../assets/buildings.webp';
 import danchiUrl from '../assets/danchi.webp';
 import danchiSUrl from '../assets/danchi_s.webp';
 import danchiLUrl from '../assets/danchi_l.webp';
-import offices2Url from '../assets/offices2.webp';
 import schoolUrl from '../assets/school.webp';
 import cityhallUrl from '../assets/cityhall.webp';
 import departmentUrl from '../assets/department.webp';
@@ -24,19 +23,18 @@ import stationmallUrl from '../assets/stationmall.webp';
 import amusementUrl from '../assets/amusement.webp';
 import stadiumUrl from '../assets/stadium.webp';
 import sheetInfo from '../../shared/data/facilitySprites.json';
+import buildingDesigns from '../../shared/data/buildingDesigns.json';
 import { SIZED_TYPES, type Facility, facilityDims } from '../../shared/world/facilities';
 import { DANCHI_DESIGNS, buildingLevel, buildingVariant, danchiSize, isOffice } from '../../shared/world/buildings';
 
 /**
- * Atlas of building sprites (houses and offices x S/M/L x 25 kinds).
- * One cell is 128x192. Row = kind (0..24), column = kind*3 + (level-1) (kind: 0 = house, 1 = office).
- * The centre of the diamond at the foot sits at (64,150) in the cell. S/M occupy one tile, L a 2x2-tile site.
- *
- * Offices have a further 100 kinds (offices2.png: 15 columns x 20 rows. Kind i is at row = floor(i/5), column = (i%5)*3 + S/M/L).
- * One is chosen from the 125 kinds (25 old + 100 new) by the per-tile variation (hv).
+ * Town buildings (houses and offices x S/M/L): smooth 2x art, trimmed frames packed into one atlas (buildings.webp);
+ * buildingDesigns.json holds the frame table [x,y,w,h,anchorX,anchorY] (sheet pixels, anchor = the centre of the foot) for house[kind][level-1] and office[kind][level-1].
+ * Houses have 25 kinds (the building's variant). Offices have 125 kinds: the first 25 follow the variant, the rest are chosen by the per-tile variation (hv).
+ * S/M occupy one tile, L a 2x2-tile site. Facility sheets (school, town hall, ...) still use the old 128x192 cells (SPRITE_W x SPRITE_H).
  */
+const OFFICE_KINDS = 125;
 const OFFICE_OLD = 25;
-const OFFICE_NEW = 100;
 export const SPRITE_W = 128;
 export const SPRITE_H = 192;
 const CX = 64;
@@ -53,7 +51,6 @@ export const DANCHI_SPEC = {
 } as const;
 
 let atlas: HTMLImageElement | null = null;
-let atlas2: HTMLImageElement | null = null;
 const atlasDanchi: Record<'S' | 'M' | 'L', HTMLImageElement | null> = { S: null, M: null, L: null };
 let atlasSchool: HTMLImageElement | null = null;
 let atlasCityhall: HTMLImageElement | null = null;
@@ -95,9 +92,8 @@ export async function loadBuildingSprites(): Promise<void> {
   let dS: HTMLImageElement | null = null;
   let dM: HTMLImageElement | null = null;
   let dL: HTMLImageElement | null = null;
-  [atlas, atlas2, dS, dM, dL, atlasSchool, atlasCityhall, atlasDepartment, atlasMall, atlasSights, ...sizedImgs] = await Promise.all([
+  [atlas, dS, dM, dL, atlasSchool, atlasCityhall, atlasDepartment, atlasMall, atlasSights, ...sizedImgs] = await Promise.all([
     loadImage(atlasUrl),
-    loadImage(offices2Url),
     loadImage(danchiSUrl),
     loadImage(danchiUrl),
     loadImage(danchiLUrl),
@@ -128,6 +124,8 @@ export interface BuildingRect {
   h: number;
   cx: number;
   cy: number;
+  /** Size on screen = (w, h) x sc, anchor = (cx, cy) x sc: 0.5 for the 2x town-building art, 1 for the older sheets */
+  sc: number;
   /** Where the foot's centre lies relative to the anchor tile's top vertex (py): +16 for a 1x1 building, 0 for a 2x2, -16 for a 3x3 housing-complex block */
   foot: number;
   level: number;
@@ -144,22 +142,18 @@ export function buildingSpriteRect(b: number, hv = 0): BuildingRect | null {
   if (dz && atlasDanchi[dz]) {
     const i = danchiDesignOf(hv);
     const sp = DANCHI_SPEC[dz];
-    return { img: atlasDanchi[dz]!, sx: (i % sp.cols) * sp.w, sy: Math.floor(i / sp.cols) * sp.h, w: sp.w, h: sp.h, cx: sp.cx, cy: sp.cy, foot: sp.foot, level };
+    return { img: atlasDanchi[dz]!, sx: (i % sp.cols) * sp.w, sy: Math.floor(i / sp.cols) * sp.h, w: sp.w, h: sp.h, cx: sp.cx, cy: sp.cy, foot: sp.foot, level, sc: 1 };
   }
-  let img = atlas;
-  let col = (isOffice(b) ? 3 : 0) + (level - 1);
-  let row = buildingVariant(b);
-  if (isOffice(b) && atlas2) {
-    // Offices are chosen from the 25 old and 100 new kinds by the tile's variation
-    const r = Math.min(OFFICE_OLD + OFFICE_NEW - 1, Math.floor(hv * (OFFICE_OLD + OFFICE_NEW)));
-    if (r >= OFFICE_OLD) {
-      const i = r - OFFICE_OLD;
-      img = atlas2;
-      col = (i % 5) * 3 + (level - 1);
-      row = Math.floor(i / 5);
-    }
+  const office = isOffice(b);
+  let kind = buildingVariant(b);
+  if (office) {
+    // Offices are chosen from the old 25 (by variant) and the 100 added ones (by the tile's variation)
+    const r = Math.min(OFFICE_KINDS - 1, Math.floor(hv * OFFICE_KINDS));
+    if (r >= OFFICE_OLD) kind = r;
   }
-  return { img, sx: col * SPRITE_W, sy: row * SPRITE_H, w: SPRITE_W, h: SPRITE_H, cx: CX, cy: CY, foot: level === 3 ? 0 : 16, level };
+  const f = (office ? buildingDesigns.office : buildingDesigns.house)[kind]?.[level - 1];
+  if (!f) return null;
+  return { img: atlas, sx: f[0], sy: f[1], w: f[2], h: f[3], cx: f[4], cy: f[5], foot: level === 3 ? 0 : 16, level, sc: buildingDesigns.sc };
 }
 
 export function drawBuildingSprite(ctx: CanvasRenderingContext2D, px: number, py: number, b: number, hv = 0): boolean {
@@ -168,9 +162,11 @@ export function drawBuildingSprite(ctx: CanvasRenderingContext2D, px: number, py
   if (!r) return true; // attached tiles draw nothing
   // Centre of the foot: for 1x1 the tile centre (py+16), for 2x2 the shared point of the four tiles (py)
   const cy = py + r.foot;
-  const scale = ctx.getTransform().a;
-  ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
-  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, Math.round(px - r.cx), Math.round(cy - r.cy), r.w, r.h);
+  if (r.sc === 1) {
+    const scale = ctx.getTransform().a;
+    ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
+  }
+  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, px - r.cx * r.sc, cy - r.cy * r.sc, r.w * r.sc, r.h * r.sc);
   ctx.imageSmoothingEnabled = true;
   return true;
 }
