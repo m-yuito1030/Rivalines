@@ -1,100 +1,22 @@
 import sheetUrl from '../assets/trees.webp';
+import cells from '../../shared/data/treeCells.json';
 
 /**
- * The tree sheet: 10 kinds (rows) x 6 columns [sapling, small, medium, large A, large B, bare], each cell [x, y, w, h] in the sheet.
- * Rows: 0 broadleaf, 1 conifer, 2 slim light-green, 3 cherry, 4 columnar, 5 orange, 6 conifer, 7 yellow slim, 8 red broadleaf, 9 brown columnar.
+ * The tree sheet: 10 kinds (rows) x 6 columns [sapling, small, medium, large A, large B, bare], each cell [x, y, w, h] in sheet pixels (treeCells.json).
+ * Rows: 0 broadleaf, 1 conifer, 2 slim light-green, 3 cherry, 4 columnar, 5 orange, 6 conifer, 7 yellow slim, 8 red broadleaf, 9 yellow columnar.
+ * The sheet is rendered from 3D models (tools/tree-sprites) at `scale` sheet pixels per game pixel; the winter half (right) is not used yet.
  */
-const SHEET_W = 480; // trees.webp width (left half summer, right half the snow variant)
-const CELLS: ([number, number, number, number] | null)[][] = [
-  [
-    [17, 46, 7, 6],
-    [53, 35, 14, 17],
-    [89, 25, 22, 27],
-    [125, 16, 30, 36],
-    [165, 16, 26, 36],
-    [207, 19, 27, 33],
-  ],
-  [
-    [18, 101, 5, 7],
-    [56, 87, 8, 21],
-    [92, 75, 15, 33],
-    [131, 62, 18, 46],
-    [170, 62, 21, 46],
-    [213, 73, 15, 35],
-  ],
-  [
-    [17, 158, 7, 6],
-    [56, 143, 8, 21],
-    [94, 132, 12, 32],
-    [132, 121, 17, 43],
-    [172, 121, 17, 43],
-    [213, 129, 16, 35],
-  ],
-  [
-    [17, 214, 7, 6],
-    [52, 205, 16, 15],
-    [87, 197, 26, 23],
-    [122, 189, 36, 31],
-    [164, 189, 35, 31],
-    [206, 199, 29, 21],
-  ],
-  [
-    [17, 270, 7, 6],
-    [57, 253, 6, 23],
-    [95, 240, 10, 36],
-    [134, 227, 13, 49],
-    [174, 227, 13, 49],
-    [214, 237, 14, 39],
-  ],
-  [
-    [17, 326, 7, 6],
-    [53, 315, 14, 17],
-    [89, 305, 22, 27],
-    [125, 296, 30, 36],
-    [165, 296, 26, 36],
-    [207, 299, 27, 33],
-  ],
-  [
-    [18, 381, 5, 7],
-    [56, 367, 8, 21],
-    [92, 355, 15, 33],
-    [131, 342, 18, 46],
-    [170, 342, 21, 46],
-    [213, 353, 15, 35],
-  ],
-  [
-    [17, 438, 7, 6],
-    [56, 423, 8, 21],
-    [94, 412, 12, 32],
-    [132, 401, 17, 43],
-    [172, 401, 17, 43],
-    [213, 409, 16, 35],
-  ],
-  [
-    [17, 494, 7, 6],
-    [52, 485, 16, 15],
-    [87, 477, 26, 23],
-    [122, 469, 36, 31],
-    [164, 469, 35, 31],
-    [206, 479, 29, 21],
-  ],
-  [
-    [17, 550, 7, 6],
-    [57, 533, 6, 23],
-    [95, 520, 10, 36],
-    [134, 507, 13, 49],
-    [174, 507, 13, 49],
-    [214, 517, 14, 39],
-  ],
-];
+const SHEET_W = cells.width;
+const SC = cells.scale;
+const CELLS = cells.cells as ([number, number, number, number] | null)[][];
 
 /** Variants of the calmed sheet: [mirrored 0/1][brightness 0..2], so trees of one kind do not all share one silhouette and tone */
 let variants: CanvasImageSource[] = [];
-const TONES = [0.88, 1, 1.07];
+const TONES = [0.92, 1, 1.06];
 
-/** Pull the sheet's colours toward grey and darken a little, so the greens read as natural rather than toy-bright */
-const SAT = 0.68;
-const DIM = 0.9;
+/** Per-variant tone only: the rendered sheet already has natural colours (SAT/DIM stay 1) */
+const SAT = 1;
+const DIM = 1;
 function calm(img: HTMLImageElement, tone: number, mirror: boolean): CanvasImageSource {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
@@ -157,8 +79,10 @@ export function drawSheetTree(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const v = (pick >> 7) % 6;
   const mirror = v >= 3;
   if (mirror) sx = SHEET_W - sx - w; // the mirrored sheet has every cell at the opposite x
-  // When the chunk is drawn at 2x the sprite is enlarged: keep its pixels hard instead of blurring them
-  ctx.imageSmoothingEnabled = ctx.getTransform().a < 1;
-  ctx.drawImage(variants[v], sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
+  // The sheet is SC times larger than the game pixels: scale down smoothly
   ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const dw = w / SC;
+  const dh = h / SC;
+  ctx.drawImage(variants[v], sx, sy, w, h, x - dw / 2, y - dh, dw, dh);
 }
