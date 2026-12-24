@@ -45,7 +45,8 @@ export async function loadVehicleSprites(): Promise<void> {
   if (a) base.air = Texture.from(a);
   if (t) trainBase = Texture.from(t);
   if (sw) subwayBase = Texture.from(sw);
-  for (const x of [base.bus, base.air, trainBase, subwayBase]) if (x) x.source.scaleMode = 'nearest';
+  for (const x of [base.bus, base.air]) if (x) x.source.scaleMode = 'nearest';
+  for (const x of [trainBase, subwayBase]) if (x) x.source.scaleMode = 'linear';
 }
 
 /** Sprite numbers from here up belong to the subway atlas (see tools/vehicle-sprites/subway.py) */
@@ -76,10 +77,11 @@ export const trainSpritesReady = (): boolean => trainBase !== null;
 
 export const vehicleSpritesReady = (kind: VehicleKind): boolean => !!base[kind];
 
-/** Depending on zoom, scale with nearest (pixels kept) when close and linear (smooth) when far */
+/** Trains and subway cars are smooth 2x art: always scaled linearly. Buses and aircraft (still pixel art): nearest when close, linear when far */
 export function setVehicleSmoothing(zoom: number): void {
   const mode = zoom >= 1 ? 'nearest' : 'linear';
-  for (const t of [...Object.values(base), trainBase, subwayBase]) if (t && t.source.scaleMode !== mode) t.source.scaleMode = mode;
+  for (const t of Object.values(base)) if (t && t.source.scaleMode !== mode) t.source.scaleMode = mode;
+  for (const t of [trainBase, subwayBase]) if (t && t.source.scaleMode !== 'linear') t.source.scaleMode = 'linear';
 }
 
 /** The texture and anchor for (kind, design, direction). null if the atlas is not loaded */
