@@ -953,7 +953,7 @@ export class TransitLayer {
     if (fr) {
       // Shadow -> body (sprite) -> a marker in the route color (a small dot)
       this.put(`sh|bus|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], BUS_SCALE * 1.05, BUS_SCALE * 0.3), cu, cv, lvl, -2);
-      this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE);
+      this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE * fr.sc);
       this.put(`pip|${route.color}`, () => this.box(0, 0, 0, 1, 0, 0.07, 0.07, 2.5, route.color, 9.5), cu, cv, lvl, 2);
     } else this.put(`b|${route.color}|${di}`, () => this.drawBusAt(0, 0, 0, DIRS[di][0], DIRS[di][1], route.color), cu, cv, lvl);
     if (v.stuck > 20) this.putStuck(cu, cv, lvl, fr ? 6 : 0); // for a sprite bus, put it above the roof
@@ -1138,7 +1138,7 @@ export class TransitLayer {
         const fr = vehicleFrame('bus', model.sprite ?? 0, di);
         if (fr) {
           this.put(`sh|bus|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], BUS_SCALE * 1.05, BUS_SCALE * 0.3), cu, cv, lvl, -2);
-          this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE);
+          this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE * fr.sc);
         } else this.put(`b|p|${model.body}|${di}`, () => this.drawBusAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model.body), cu, cv, lvl);
       });
     }
@@ -1163,7 +1163,7 @@ export class TransitLayer {
     const sw = (10 + Math.sqrt(model.cap) * 0.9) * AIR_SCALE * (1 - p.alt * 0.25);
     this.shad.ellipse(wx, wy, sw, sw * 0.5).fill({ color: 0x000000, alpha: 0.28 - p.alt * 0.1 });
     if (fr) {
-      this.putTex(fr, p.x, p.y, lvl, 1_000_000, p.alt * AIR_ALT, AIR_SCALE); // always in front of other vehicles
+      this.putTex(fr, p.x, p.y, lvl, 1_000_000, p.alt * AIR_ALT, AIR_SCALE * fr.sc); // always in front of other vehicles
       return;
     }
     // A simple airframe for when the sprite could not be loaded
