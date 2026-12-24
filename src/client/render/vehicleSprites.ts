@@ -6,6 +6,7 @@ import subwayUrl from '../assets/subway.webp';
 import subwayDesigns from '../../shared/data/subwayDesigns.json';
 import trainDesigns from '../../shared/data/trainDesigns.json';
 import busDesigns from '../../shared/data/busDesigns.json';
+import airDesigns from '../../shared/data/airDesigns.json';
 
 /** Magnification of vehicle sprites (made small to match the game's tiles. Adjust here if they look too big or too small) */
 export const BUS_SCALE = 0.55;
@@ -13,15 +14,10 @@ export const AIR_SCALE = 0.6;
 
 /**
  * 8-direction sprites of buses (250 kinds) and aircraft (100 kinds). Direction k starts at 0 = +u (lower right on screen) and goes in 45-degree steps (same as dirIndex in transitLayer).
- * Aircraft atlas: one design = a strip of 8 directions side by side, 3 designs per row (cell 112x104); the origin (ground position) is at (ox,oy) in the cell.
- * Bus atlas: smooth 2x art, trimmed frames packed together; busDesigns.json has the frame table [x,y,w,h,anchorX,anchorY] per design and direction.
+ * Both atlases are smooth 2x art with trimmed frames packed together; busDesigns.json / airDesigns.json hold the frame table [x,y,w,h,anchorX,anchorY] per design and direction.
  */
-const SPEC = {
-  air: { cw: 112, ch: 104, per: 3, ox: 56, oy: 66 },
-} as const;
-export type VehicleKind = 'bus' | keyof typeof SPEC;
-/** Bus sprites are drawn at 2x, so they are shown at half of BUS_SCALE times this */
-const BUS_SHEET_SCALE = busDesigns.sc;
+export type VehicleKind = 'bus' | 'air';
+const TABLES: Record<VehicleKind, { sc: number; f: (number[] | null)[][] }> = { bus: busDesigns, air: airDesigns };
 
 const base: Partial<Record<VehicleKind, Texture>> = {};
 const cache = new Map<string, { tex: Texture; ax: number; ay: number; sc: number }>();
@@ -47,8 +43,7 @@ export async function loadVehicleSprites(): Promise<void> {
   if (a) base.air = Texture.from(a);
   if (t) trainBase = Texture.from(t);
   if (sw) subwayBase = Texture.from(sw);
-  if (base.air) base.air.source.scaleMode = 'nearest';
-  if (base.bus) base.bus.source.scaleMode = 'linear';
+  for (const x of [base.bus, base.air]) if (x) x.source.scaleMode = 'linear';
   for (const x of [trainBase, subwayBase]) if (x) x.source.scaleMode = 'linear';
 }
 
@@ -80,11 +75,9 @@ export const trainSpritesReady = (): boolean => trainBase !== null;
 
 export const vehicleSpritesReady = (kind: VehicleKind): boolean => !!base[kind];
 
-/** Trains, subway cars and buses are smooth 2x art: always scaled linearly. Aircraft (still pixel art): nearest when close, linear when far */
-export function setVehicleSmoothing(zoom: number): void {
-  const mode = zoom >= 1 ? 'nearest' : 'linear';
-  if (base.air && base.air.source.scaleMode !== mode) base.air.source.scaleMode = mode;
-  if (base.bus && base.bus.source.scaleMode !== 'linear') base.bus.source.scaleMode = 'linear';
+/** All vehicle sprites are smooth 2x art: always scaled linearly (the argument is kept for callers) */
+export function setVehicleSmoothing(_zoom: number): void {
+  for (const t of [base.bus, base.air]) if (t && t.source.scaleMode !== 'linear') t.source.scaleMode = 'linear';
   for (const t of [trainBase, subwayBase]) if (t && t.source.scaleMode !== 'linear') t.source.scaleMode = 'linear';
 }
 
@@ -95,16 +88,9 @@ export function vehicleFrame(kind: VehicleKind, design: number, dir: number): { 
   const key = `${kind}|${design}|${dir}`;
   let e = cache.get(key);
   if (!e) {
-    if (kind === 'bus') {
-      const f = (busDesigns.f as (number[] | null)[][])[design]?.[dir];
-      if (!f) return null;
-      e = { tex: new Texture({ source: b.source, frame: new Rectangle(f[0], f[1], f[2], f[3]) }), ax: f[4] / f[2], ay: f[5] / f[3], sc: BUS_SHEET_SCALE };
-    } else {
-      const s = SPEC[kind];
-      const x = (design % s.per) * s.cw * 8 + dir * s.cw;
-      const y = Math.floor(design / s.per) * s.ch;
-      e = { tex: new Texture({ source: b.source, frame: new Rectangle(x, y, s.cw, s.ch) }), ax: s.ox / s.cw, ay: s.oy / s.ch, sc: 1 };
-    }
+    const f = TABLES[kind].f[design]?.[dir];
+    if (!f) return null;
+    e = { tex: new Texture({ source: b.source, frame: new Rectangle(f[0], f[1], f[2], f[3]) }), ax: f[4] / f[2], ay: f[5] / f[3], sc: TABLES[kind].sc };
     cache.set(key, e);
   }
   return e;
