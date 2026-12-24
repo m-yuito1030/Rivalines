@@ -1,6 +1,7 @@
 import { TILE_H, TILE_W } from '../../shared/world/constants';
 import { airportSpritesReady, drawAirportSprite } from './airportSprites';
 import { drawBuildingSprite } from './buildingSprites';
+import { asphaltPiece } from './groundDetail';
 
 const HW = TILE_W / 2;
 const HH = TILE_H / 2;
@@ -49,28 +50,39 @@ const E = [
 const WALK = '#aaa8a1';
 const CURB = '#8a8882';
 const ASPHALT = '#484b52';
-const ASPHALT2 = '#51545b';
 const LINE = '#e9e2c0';
 
-/** Rectangle of an arm (centre -> edge). half = half width, from..to = distance from the centre */
-function arm(ctx: CanvasRenderingContext2D, px: number, py: number, d: number, half: number, from: number, to: number): void {
+/** Rectangle of an arm (centre -> edge). half = half width, from..to = distance from the centre, off = sideways shift of the strip */
+function arm(ctx: CanvasRenderingContext2D, px: number, py: number, d: number, half: number, from: number, to: number, off = 0): void {
   const [ex, ey] = E[d];
   const [nx, ny] = [-ey, ex];
-  const c = 0.5;
+  const cu = 0.5 + nx * off;
+  const cv = 0.5 + ny * off;
   poly(ctx, px, py, [
-    [c + ex * from + nx * half, c + ey * from + ny * half],
-    [c + ex * to + nx * half, c + ey * to + ny * half],
-    [c + ex * to - nx * half, c + ey * to - ny * half],
-    [c + ex * from - nx * half, c + ey * from - ny * half],
+    [cu + ex * from + nx * half, cv + ey * from + ny * half],
+    [cu + ex * to + nx * half, cv + ey * to + ny * half],
+    [cu + ex * to - nx * half, cv + ey * to - ny * half],
+    [cu + ex * from - nx * half, cv + ey * from - ny * half],
   ]);
 }
 
-/** Road tile. road = the bit value of GameMap.road, hv = per-tile variation (0..1). With sidewalks, curbs, centre line, crosswalks, arrows, and street lamps */
-export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, road: number, hv = 0, detail = true): void {
+/** The road surface of one tile (sidewalk, curb, roadway, markings). (px, py) is the tile's top vertex; geometry is in tile units so it can be drawn at any scale */
+function roadBase(ctx: CanvasRenderingContext2D, px: number, py: number, road: number, detail: boolean): void {
   const c = 0.5;
   const arms = [0, 1, 2, 3].filter((d) => road & (1 << d));
   const WS = 0.27; // half width including the sidewalk
   const WA = 0.2; // half width of the roadway
+  if (detail) {
+    // Soft shadow on the grass just outside the curb
+    ctx.fillStyle = 'rgba(8,16,4,0.2)';
+    poly(ctx, px, py, [
+      [c - WS - 0.045, c - WS - 0.045],
+      [c + WS + 0.045, c - WS - 0.045],
+      [c + WS + 0.045, c + WS + 0.045],
+      [c - WS - 0.045, c + WS + 0.045],
+    ]);
+    for (const d of arms) arm(ctx, px, py, d, WS + 0.045, 0, 0.51);
+  }
   // Sidewalk (outer edge in curb color -> sidewalk surface)
   ctx.fillStyle = CURB;
   poly(ctx, px, py, [
@@ -79,7 +91,7 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
     [c + WS + 0.015, c + WS + 0.015],
     [c - WS - 0.015, c + WS + 0.015],
   ]);
-  for (const d of arms) arm(ctx, px, py, d, WS + 0.015, 0, 0.5);
+  for (const d of arms) arm(ctx, px, py, d, WS + 0.015, 0, 0.51);
   ctx.fillStyle = WALK;
   poly(ctx, px, py, [
     [c - WS, c - WS],
@@ -87,7 +99,7 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
     [c + WS, c + WS],
     [c - WS, c + WS],
   ]);
-  for (const d of arms) arm(ctx, px, py, d, WS, 0, 0.5);
+  for (const d of arms) arm(ctx, px, py, d, WS, 0, 0.51);
   // Roadway
   ctx.fillStyle = ASPHALT;
   poly(ctx, px, py, [
@@ -96,11 +108,30 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
     [c + WA, c + WA],
     [c - WA, c + WA],
   ]);
-  for (const d of arms) arm(ctx, px, py, d, WA, 0, 0.5);
+  for (const d of arms) arm(ctx, px, py, d, WA, 0, 0.51);
   if (!detail) return;
-  // Slight light and dark variation of the road surface
-  ctx.fillStyle = ASPHALT2;
-  for (const d of arms) arm(ctx, px, py, d, WA * 0.55, 0.05, 0.45);
+  // Worn lanes: two slightly darker tyre tracks along each arm, a lighter crown on the centre
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  for (const d of arms) for (const o of [-0.09, 0.09]) arm(ctx, px, py, d, 0.03, 0.12, 0.5, o);
+  // Paving joints across the sidewalk (hairlines)
+  ctx.strokeStyle = 'rgba(40,38,34,0.16)';
+  ctx.lineWidth = 0.4;
+  for (const d of arms) {
+    const [ex, ey] = E[d];
+    const [nx, ny] = [-ey, ex];
+    for (const side of [-1, 1]) {
+      for (let t = 0.1; t < 0.5; t += 0.1) {
+        const u0 = c + ex * t + nx * side * (WA + 0.012);
+        const v0 = c + ey * t + ny * side * (WA + 0.012);
+        const u1 = c + ex * t + nx * side * (WS - 0.008);
+        const v1 = c + ey * t + ny * side * (WS - 0.008);
+        ctx.beginPath();
+        ctx.moveTo(sx(px, u0, v0), sy(py, u0, v0));
+        ctx.lineTo(sx(px, u1, v1), sy(py, u1, v1));
+        ctx.stroke();
+      }
+    }
+  }
 
   // Centre line (two-way arms only) / one-way arrows
   for (const d of arms) {
@@ -148,22 +179,64 @@ export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, 
       }
     }
   }
-  // Street lamps (occasionally on straight stretches)
-  if (arms.length === 2 && arms[0] + 2 === arms[1] && hv < 0.16) {
-    const d = arms[0];
-    const [nx, ny] = [-E[d][1], E[d][0]];
-    const lu = c + nx * 0.34;
-    const lv = c + ny * 0.34;
-    const x = sx(px, lu, lv);
-    const y = sy(py, lu, lv);
-    ctx.fillStyle = '#3a3d44';
-    ctx.fillRect(x - 0.8, y - 15, 1.6, 15);
-    ctx.fillStyle = '#ffe9a6';
-    ctx.beginPath();
-    ctx.arc(x, y - 16, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
 }
+
+/** A street lamp beside the road: a pole, an arm over the roadway, a head, and a soft shadow on the ground */
+function roadLamp(ctx: CanvasRenderingContext2D, px: number, py: number, road: number, hv: number): void {
+  const c = 0.5;
+  const arms = [0, 1, 2, 3].filter((d) => road & (1 << d));
+  if (!(arms.length === 2 && arms[0] + 2 === arms[1] && hv < 0.16)) return;
+  const d = arms[0];
+  const [nx, ny] = [-E[d][1], E[d][0]];
+  const lu = c + nx * 0.34;
+  const lv = c + ny * 0.34;
+  const x = sx(px, lu, lv);
+  const y = sy(py, lu, lv);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x + 3, y + 0.5, 5, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3a3d44';
+  ctx.fillRect(x - 0.8, y - 15, 1.6, 15);
+  ctx.fillRect(x - 3.5, y - 16, 4.5, 1.2);
+  ctx.fillStyle = '#d9d7cf';
+  ctx.beginPath();
+  ctx.ellipse(x - 4, y - 15.3, 2.4, 1.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffe9a6';
+  ctx.fillRect(x - 5, y - 14.8, 2, 0.8);
+}
+
+/**
+ * Road tile. road = the bit value of GameMap.road, hv = per-tile variation (0..1). With sidewalks, curbs, centre line, crosswalks, arrows, and street lamps.
+ * When the tile position (tx, ty) is given, the surface is drawn at 2x into a scratch canvas and the seamless asphalt grain is laid over it (world-aligned, so neighbours continue each other).
+ */
+export function drawRoad(ctx: CanvasRenderingContext2D, px: number, py: number, road: number, hv = 0, detail = true, tx?: number, ty?: number): void {
+  if (!detail || tx === undefined || ty === undefined) {
+    roadBase(ctx, px, py, road, detail);
+    return;
+  }
+  const S = 2;
+  if (!scratch) {
+    scratch = document.createElement('canvas');
+    scratch.width = TILE_W * S;
+    scratch.height = TILE_H * S;
+  }
+  const g = scratch.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, scratch.width, scratch.height);
+  g.setTransform(S, 0, 0, S, 0, 0);
+  roadBase(g, TILE_W / 2, 0, road, true);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.drawImage(asphaltPiece(tx, ty), 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(scratch, px - TILE_W / 2, py, TILE_W, TILE_H);
+  roadLamp(ctx, px, py, road, hv);
+}
+let scratch: HTMLCanvasElement | null = null;
 
 // ---------------------------------------------------------------- Rails
 // The ballast, sleeper and rail colours match the track in the station sprites (tools/station-kit), so a track runs into a platform without a visible seam
