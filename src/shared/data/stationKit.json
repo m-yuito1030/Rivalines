@@ -1,11 +1,7 @@
 {
- "tile": 64,
- "groundTop": 28,
+ "tile": 128,
+ "groundTop": 56,
  "pieces": [
-  "rail_R",
-  "rail_L",
-  "plat_R",
-  "plat_L",
   "can_R",
   "can_L",
   "cang_R",
@@ -13,17 +9,7 @@
   "shel_R",
   "shel_L",
   "brg_R",
-  "brg_L",
-  "brgr_R",
-  "brgr_L",
-  "bump_R",
-  "bump_L",
-  "mast_R",
-  "mast_L",
-  "bld_mid",
-  "bld_door",
-  "plaza",
-  "road"
+  "brg_L"
  ],
  "styles": [
   {
@@ -346,5 +332,6 @@
    "name": "鉱山町の駅(雪景色)",
    "key": "mining_snow"
   }
- ]
+ ],
+ "scale": 2
 }

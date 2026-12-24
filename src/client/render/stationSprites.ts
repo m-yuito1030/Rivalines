@@ -2,20 +2,28 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import kit from '../../shared/data/stationKit.json';
 import { STATION_KIT_BASE, type StationInfo, stationTile } from '../../shared/world/stations';
 import { LEVEL_PX } from '../../shared/world/constants';
-import url0 from '../assets/station0.webp';
-import url1 from '../assets/station1.webp';
-import url2 from '../assets/station2.webp';
-import url3 from '../assets/station3.webp';
+import url00 from '../assets/station0_0.webp';
+import url01 from '../assets/station0_1.webp';
+import url10 from '../assets/station1_0.webp';
+import url11 from '../assets/station1_1.webp';
+import url20 from '../assets/station2_0.webp';
+import url21 from '../assets/station2_1.webp';
+import url30 from '../assets/station3_0.webp';
+import url31 from '../assets/station3_1.webp';
 
 /**
- * Station sprites (station-kit tiles, 64x64). One atlas per variant (standard, other color, dark, snow).
- * Column = piece number*2 + layer (0 = ground, 1 = things above: roofs, station buildings, footbridges), row = base style*2 + axis.
+ * Station sprites (tools/station-3d: tiles rendered from 3D models, SC sheet pixels per game pixel). One atlas per variant (standard, other color, dark, snow) and axis.
+ * Column = piece number*2 + layer (0 = ground, 1 = things above: roofs, shelters, footbridges), row = base style.
  * The ground and the upper parts are drawn separately so a train is sandwiched "above the ground, below the roof".
  */
-const TILE = kit.tile;
-const GROUND_TOP = kit.groundTop;
+/** Cell size in the sheets, sheet pixels per game pixel, and the cell size in game pixels */
+const SRC = kit.tile;
+const SC = kit.scale;
+const TILE = SRC / SC;
+const GROUND_TOP = kit.groundTop / SC;
 const PIECE = new Map(kit.pieces.map((p, i) => [p, i]));
-const images: (HTMLImageElement | null)[] = [null, null, null, null];
+/** Index: variant * 2 + the kit's axis */
+const images: (HTMLImageElement | null)[] = Array(8).fill(null);
 
 const loadImage = (url: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
@@ -27,7 +35,7 @@ const loadImage = (url: string): Promise<HTMLImageElement | null> =>
 
 export async function loadStationSprites(): Promise<void> {
   if (images[0]) return;
-  const loaded = await Promise.all([url0, url1, url2, url3].map(loadImage));
+  const loaded = await Promise.all([url00, url01, url10, url11, url20, url21, url30, url31].map(loadImage));
   loaded.forEach((img, i) => (images[i] = img));
 }
 
@@ -89,12 +97,12 @@ export function stationLayout(info: StationInfo): StationCell[] {
 /** Where in the atlas the cell for (design, axis, piece, layer) is */
 function cell(design: number, axis: 0 | 1, piece: string, layer: 0 | 1): { img: HTMLImageElement; sx: number; sy: number } | null {
   const d = design - STATION_KIT_BASE;
-  const img = images[d % 4];
-  const pi = PIECE.get(piece);
-  if (!img || pi === undefined) return null;
   // The game's axis 1 (east-west, long along +x) is the kit's axis 0 (x); the game's axis 0 (north-south) is the kit's axis 1 (y)
   const kitAxis = axis === 1 ? 0 : 1;
-  return { img, sx: (pi * 2 + layer) * TILE, sy: (Math.floor(d / 4) * 2 + kitAxis) * TILE };
+  const img = images[(d % 4) * 2 + kitAxis];
+  const pi = PIECE.get(piece);
+  if (!img || pi === undefined) return null;
+  return { img, sx: (pi * 2 + layer) * SRC, sy: Math.floor(d / 4) * SRC };
 }
 
 /** Arrange the in-game station sprites into two layers: the ground (under trains) and the upper parts (over trains) */
@@ -129,7 +137,7 @@ export class StationSprites {
     const key = `${c.img.src}|${c.sx}|${c.sy}|${under ? 'u' : ''}`;
     let t = this.frames.get(key);
     if (!t) {
-      t = new Texture({ source: Texture.from(under ? withoutGrass(c.img) : c.img).source, frame: new Rectangle(c.sx, c.sy, TILE, TILE) });
+      t = new Texture({ source: Texture.from(under ? withoutGrass(c.img) : c.img).source, frame: new Rectangle(c.sx, c.sy, SRC, SRC) });
       this.frames.set(key, t);
     }
     return t;
@@ -151,6 +159,7 @@ export class StationSprites {
         this.used[layer]++;
         sp.visible = true;
         sp.texture = this.texture(src, under);
+        sp.scale.set(1 / SC);
         sp.position.set((c.x - c.y) * 32 - TILE / 2, (c.x + c.y) * 16 - lvl * LEVEL_PX - GROUND_TOP);
         sp.zIndex = c.x + c.y;
         sp.tint = selected && layer === 0 ? 0xffc890 : 0xffffff;
@@ -181,7 +190,8 @@ export function drawStationPreview(canvas: HTMLCanvasElement, info: StationInfo)
     maxY = Math.max(maxY, py + TILE);
   }
   const scale = Math.min(canvas.width / (maxX - minX + 8), canvas.height / (maxY - minY + 8), 3);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.translate((canvas.width - (maxX - minX) * scale) / 2 - minX * scale, (canvas.height - (maxY - minY) * scale) / 2 - minY * scale);
   ctx.scale(scale, scale);
   const order = [...cells].sort((a, b) => a.x + a.y - (b.x + b.y));
@@ -189,7 +199,7 @@ export function drawStationPreview(canvas: HTMLCanvasElement, info: StationInfo)
     for (const c of order) {
       const src = cell(info.design, info.axis, c.piece, layer);
       if (!src) continue;
-      ctx.drawImage(src.img, src.sx, src.sy, TILE, TILE, Math.round((c.x - c.y) * 32 - TILE / 2), Math.round((c.x + c.y) * 16 - GROUND_TOP), TILE, TILE);
+      ctx.drawImage(src.img, src.sx, src.sy, SRC, SRC, Math.round((c.x - c.y) * 32 - TILE / 2), Math.round((c.x + c.y) * 16 - GROUND_TOP), TILE, TILE);
     }
   }
 }
