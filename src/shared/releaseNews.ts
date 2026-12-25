@@ -284,7 +284,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 18,
-    version: null,
+    version: '1.8.7',
     icon: '🌉',
     text: {
       ja: '線路の橋を、ほかの線路や道路の上に架けられるようになりました。他社の線路も、両側の地面を1段以上高くすれば立体交差でまたげます。',
