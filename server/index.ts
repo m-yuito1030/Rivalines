@@ -9,6 +9,7 @@ import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts } from './accounts';
+import { HistoryDb } from './history';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
 import { Alerts } from './alerts';
@@ -102,6 +103,9 @@ async function loadWorld(): Promise<Simulation> {
 }
 
 const sim = await loadWorld();
+/** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
+const history = HistoryDb.open(`${DATA}/history.db`);
+history?.attach(sim, sim.tick === 0);
 // Small worlds (e.g. the next version) generate every region's towns at startup instead of waiting for players to explore
 if (process.env.WORLD_PREGEN === '1') {
   const t0 = performance.now();
@@ -384,6 +388,7 @@ function afterLeave(): void {
 function removeAccount(id: number): void {
   kick(id, 4005);
   usage.forget(id);
+  history?.forget(id);
   sim.removePlayer(id);
   accounts.remove(id);
   reports.dismiss({ target: id });
@@ -449,6 +454,14 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     const total = trafficTotal.snapshot();
     const hour = trafficWindow.snapshot();
     return { ok: true, msg: `起動してから: ${trafficTotal.summary(total)}\n直近(1時間ごとに区切り): ${trafficWindow.summary(hour)}`, data: { total, hour } };
+  }
+  if (action === 'history') {
+    if (!history) return { ok: false, msg: '履歴のDBを使えません(サーバーのログを確認してください)' };
+    if (!who) return { ok: true, msg: '記録の件数', data: history.counts() };
+    const a = accounts.find(who);
+    if (!a) return { ok: false, msg: 'アカウントが見つかりません' };
+    const days = history.company(a.id, Math.min(1000, Math.max(1, Math.floor(Number(text)) || 30)));
+    return { ok: true, msg: `${a.name}: ${days.length}日分`, data: days };
   }
   if (action === 'overview') return { ok: true, msg: 'ok', data: { ...status(), reports: reports.all().length } };
   if (action === 'usage') {
