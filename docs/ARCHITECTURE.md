@@ -33,7 +33,7 @@ server/                       Node 側(1つの世界を進行する)
   replicate.ts                視界ごとの配信
   commands/                   コマンドバス(下記)
 tools/                        スプライト生成の Python
-docs/                         ARCHITECTURE(このファイル) / MULTIPLAYER / HANDOVER / REQUIREMENTS
+docs/                         ARCHITECTURE(このファイル) / MULTIPLAYER / REQUIREMENTS
 ```
 
 ## 交通ネットワーク(`shared/sim/network/`)

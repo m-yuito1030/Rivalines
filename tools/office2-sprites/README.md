@@ -8,4 +8,4 @@ python3 gen2.py          # sprites/ に300枚、sheets/ にプレビュー、off
 ```
 
 ゲームが使うアトラス `src/assets/offices2.png`(15列×20行。種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)は、
-`sprites/office2_NNN_{S,M,L}.png` を並べて256色に減色して作ります(組み込み時の手順は HANDOVER.md を参照)。
+`sprites/office2_NNN_{S,M,L}.png` を並べて256色に減色して作ります(Pillow の `quantize(255, FASTOCTREE)` で保存)。
