@@ -197,6 +197,7 @@ describe('AI 会社の地下鉄', () => {
     expect(stops.length).toBe(2);
     expect(stops.every((x) => x.kind === 'rail' && sim.map.rail.get(x.idx) === 0 && sim.map.subway.get(x.idx) !== 0)).toBe(true);
     expect(sim.transit.vehicles.some((v) => sim.transit.routes.get(v.routeId)?.owner === id)).toBe(true);
+    expect(sim.transit.route(sim.transit.nodeOf(stops[0]), sim.transit.nodeOf(stops[1]), true)).not.toBeNull(); // no right angle on the way
   }, 150_000);
 });
 

@@ -1,4 +1,4 @@
-import { CONN, DX8, DY8, OUT, opposite8, squareTurn } from '../../world/directions';
+import { CONN, DX8, DY8, OUT, opposite8, sharpTurn } from '../../world/directions';
 import type { GameMap } from '../../world/gameMap';
 
 /** Min-heap (key = f value) */
@@ -60,9 +60,11 @@ export function findPath(
   maxNodes = 300000,
   /** Rail: a tile's signal direction bits. Entering from a direction whose bit is not set is forbidden as one-way */
   signalMask?: (idx: number) => number,
+  /** Rail: the direction the train is heading at `from` (-1 = free to leave either way) */
+  heading = -1,
 ): Float64Array | null {
   if (from === to) return Float64Array.of(from);
-  if (rail) return findRailPath(map, from, to, maxNodes, signalMask);
+  if (rail) return findRailPath(map, from, to, maxNodes, signalMask, heading);
   const s = map.size;
   const tx = map.xOf(to);
   const ty = map.yOf(to);
@@ -118,10 +120,10 @@ export function findPath(
 }
 
 /**
- * Shortest path over the rail network. The search state is (node, the direction we arrived in), because a right-angle turn between
- * two orthogonal directions is not allowed (the track can be laid, but no path uses it). Orthogonal-diagonal turns are allowed.
+ * Shortest path over the rail network. The search state is (node, the direction we arrived in), because a turn of
+ * 90 degrees or more is not allowed (the track can be laid, but no path uses it). 45-degree turns are allowed.
  */
-function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, signalMask?: (idx: number) => number): Float64Array | null {
+function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, signalMask: ((idx: number) => number) | undefined, heading: number): Float64Array | null {
   const NONE = 8;
   const tx = map.xOf(to);
   const ty = map.yOf(to);
@@ -134,7 +136,7 @@ function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, 
   const g = new Map<number, number>();
   const prev = new Map<number, number>();
   const open = new MinHeap();
-  const start = from * 9 + NONE;
+  const start = from * 9 + (heading < 0 ? NONE : heading);
   g.set(start, 0);
   open.push(h(map.xOf(from), map.yOf(from)), start);
   let expanded = 0;
@@ -157,7 +159,7 @@ function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, 
     const cy = map.yOf(node);
     const r = map.railAt(node);
     for (let d = 0; d < 8; d++) {
-      if (!(r & CONN(d)) || squareTurn(din, d)) continue;
+      if (!(r & CONN(d)) || sharpTurn(din, d)) continue;
       const ni = map.railNext(node, d);
       if (ni < 0) continue;
       if (signalMask) {
@@ -174,4 +176,38 @@ function findRailPath(map: GameMap, from: number, to: number, maxNodes: number, 
     }
   }
   return null;
+}
+
+/**
+ * Whether any of the rail nodes `to` can be reached from any of `from` (a node, and the direction the train is heading there; -1 = either way).
+ * With `sharp`, turns of 90 degrees or more are allowed too. It heads for the target greedily (the path itself does not matter).
+ * `budget.n` is the number of states it may still expand, shared between calls; null if it ran out before an answer was found.
+ */
+export function railReaches(map: GameMap, from: [node: number, heading: number][], to: number[], sharp: boolean, budget: { n: number }): boolean | null {
+  const goal = new Set(to);
+  const tx = map.xOf(to[0]);
+  const ty = map.yOf(to[0]);
+  // A state is node * 9 + direction (8 = none yet), as in findRailPath. The direction does not matter when every turn is allowed
+  const seen = new Set<number>();
+  const open = new MinHeap();
+  const add = (node: number, d: number) => {
+    const st = node * 9 + (sharp ? 8 : d);
+    if (seen.has(st)) return;
+    seen.add(st);
+    open.push(Math.max(Math.abs(map.xOf(node) - tx), Math.abs(map.yOf(node) - ty)), st);
+  };
+  for (const [n, d] of from) add(n, d < 0 ? 8 : d);
+  while (open.size > 0) {
+    const cur = open.pop();
+    const node = Math.floor(cur / 9);
+    if (goal.has(node)) return true;
+    if (--budget.n < 0) return null;
+    const din = cur - node * 9 === 8 ? -1 : cur - node * 9;
+    for (let d = 0; d < 8; d++) {
+      if (sharpTurn(din, d)) continue;
+      const ni = map.railNext(node, d);
+      if (ni >= 0) add(ni, d);
+    }
+  }
+  return false;
 }

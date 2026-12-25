@@ -459,6 +459,22 @@ export const releases: ReleaseNote[] = [
       th: 'สถานีและโรงจอดของแมกเลฟอยู่บนทางยกระดับด้วยแล้ว วางสถานีทางเดียวและโรงจอดบนส่วนที่สูงและราบที่สุดของทางยกระดับได้ รางบนพื้นดินใช้เป็นเส้นทางแมกเลฟไม่ได้อีก',
     },
   },
+  {
+    id: 29,
+    version: null,
+    icon: '🛤️',
+    text: {
+      ja: '線路の直角の曲がりを使う鉄道・地下鉄の路線は、作れなくなりました。斜めどうしの直角や、それより急な曲がりも、列車は通れません。斜めの線路をはさむと、ゆるやかにつなげます。',
+      en: 'Rail and subway routes can no longer be made over right-angle turns. Right angles between two diagonal tracks, and anything sharper, are closed to trains too. Put a diagonal piece of track in between to make a gentle curve.',
+      de: 'Bahn- und U-Bahn-Linien über rechtwinklige Kurven lassen sich nicht mehr anlegen. Auch rechte Winkel zwischen zwei diagonalen Gleisen und noch engere Kurven sind für Züge gesperrt. Mit einem diagonalen Gleisstück dazwischen wird die Kurve sanft.',
+      fr: 'Il n’est plus possible de créer une ligne de train ou de métro passant par un virage à angle droit. Les angles droits entre deux voies diagonales, et les virages plus serrés, sont aussi interdits aux trains. Un tronçon en diagonale adoucit la courbe.',
+      es: 'Ya no se pueden crear líneas de tren o metro que pasen por curvas en ángulo recto. Tampoco sirven los ángulos rectos entre dos vías diagonales ni las curvas más cerradas. Un tramo en diagonal suaviza la curva.',
+      pt: 'Não é mais possível criar linhas de trem ou metrô que passem por curvas em ângulo reto. Ângulos retos entre duas vias diagonais e curvas mais fechadas também não servem. Um trecho na diagonal suaviza a curva.',
+      'zh-TW': '鐵路與地鐵路線不能再經過直角彎。兩段斜向軌道形成的直角，以及更急的彎道，列車同樣無法通過。中間加入斜向軌道即可平緩銜接。',
+      ko: '직각 커브를 지나는 철도·지하철 노선은 만들 수 없게 되었습니다. 대각선끼리 이룬 직각이나 그보다 급한 커브도 열차가 지나갈 수 없습니다. 사이에 대각선 선로를 넣으면 완만하게 이을 수 있습니다.',
+      th: 'สร้างเส้นทางรถไฟและรถไฟใต้ดินที่ผ่านโค้งมุมฉากไม่ได้อีกต่อไป มุมฉากระหว่างรางแนวเฉียงสองเส้นและโค้งที่หักกว่านั้นก็ผ่านไม่ได้เช่นกัน ใส่รางแนวเฉียงคั่นเพื่อให้โค้งนุ่มนวล',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

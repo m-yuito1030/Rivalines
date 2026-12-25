@@ -55,21 +55,24 @@ function expectValidPath(m: GameMap, path: ArrayLike<number>, rail: boolean): vo
   }
 }
 
-/** 基準実装(ダイクストラ): findPath と同じ規則(辺・一方通行・信号・コスト 直進10/斜め14)で最短コストを求める */
+/** 基準実装(ダイクストラ): findPath と同じ規則(辺・一方通行・信号・鉄道は90度以上曲がれない・コスト 直進10/斜め14)で最短コストを求める */
 function refCost(m: GameMap, from: number, to: number, rail: boolean, sig?: (i: number) => number): number | null {
   const n = S(m);
-  const dist = new Map<number, number>([[from, 0]]);
+  const dist = new Map<number, number>([[from * 9 + 8, 0]]); // tile * 9 + the direction it was entered in (8 = the start)
   const done = new Set<number>();
   for (;;) {
-    let cur = -1;
+    let st = -1;
     let cd = Infinity;
-    for (const [k, v] of dist) if (!done.has(k) && v < cd) ((cur = k), (cd = v));
-    if (cur < 0) return null;
+    for (const [k, v] of dist) if (!done.has(k) && v < cd) ((st = k), (cd = v));
+    if (st < 0) return null;
+    const cur = Math.floor(st / 9);
     if (cur === to) return cd;
-    done.add(cur);
+    done.add(st);
+    const din = st % 9;
     const cx = cur % n;
     const cy = (cur - cx) / n;
     for (let d = 0; d < (rail ? 8 : 4); d++) {
+      if (rail && din < 8 && DX8[din] * DX8[d] + DY8[din] * DY8[d] <= 0) continue;
       const nx = cx + DX8[d];
       const ny = cy + DY8[d];
       if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
@@ -82,7 +85,8 @@ function refCost(m: GameMap, from: number, to: number, rail: boolean, sig?: (i: 
         if (mk && !(mk & (1 << d))) continue;
       }
       const nd = cd + (d < 4 ? 10 : 14);
-      if (nd < (dist.get(ni) ?? Infinity)) dist.set(ni, nd);
+      const ns = ni * 9 + d;
+      if (nd < (dist.get(ns) ?? Infinity)) dist.set(ns, nd);
     }
   }
 }
@@ -227,7 +231,8 @@ describe('Transit の経路キャッシュ', () => {
     ] as const) {
       const m = flat(65535);
       for (const dy of [0, 1, 2]) laneRail(m, ox, oy + dy, ox + 40);
-      for (let x = ox; x < ox + 39; x += 1) for (const dy of [0, 1]) expect(connectRail(m, x, oy + dy, 5, true)).toBe(true); // 3本を斜めの段でつなぐ(縦横の直角は通れない)
+      for (let x = ox; x < ox + 39; x += 1)
+        for (const dy of [0, 1]) expect((x - ox) % 2 ? connectRail(m, x, oy + dy + 1, 4, true) : connectRail(m, x, oy + dy, 5, true)).toBe(true); // 3本を、下りと上りの斜めで交互につなぐ(90度以上の曲がりは通れない)
       const t = new Transit(m);
       const f = (ax: number, ay: number, bx: number, by: number) => priv(t).route(m.idx(ax, ay), m.idx(bx, by), true);
       const cases: [number, number, number, number][] = [

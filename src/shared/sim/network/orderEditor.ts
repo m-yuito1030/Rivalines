@@ -1,6 +1,11 @@
 import { modelOf } from '../../data/models';
-import { DEFAULT_DWELL, ROUTE_COLORS, Route } from './types';
+import { DEFAULT_DWELL, Order, ROUTE_COLORS, Route } from './types';
 import type { Transit } from './transit';
+
+/** Why a rail route is refused: the track between two of its stops has a turn that trains cannot take */
+export const SHARP_ROUTE = '線路が直角に曲がっている所があるため、この停留所の間は路線にできません。斜めの線路をはさんで、ゆるやかにつないでください';
+
+type Leg = Pick<Order, 'stopId' | 'pass'>;
 
 /** Editing a route's orders (insert, delete, reorder, share) */
 export class OrderEditor {
@@ -10,6 +15,11 @@ export class OrderEditor {
   /** Routes in the same sharing group (just itself if not shared) */
   groupOf(r: Route): Route[] {
     return r.shared === undefined ? [r] : [...this.t.routes.values()].filter((x) => x.shared === r.shared);
+  }
+
+  /** The orders without their conditional jumps, whose numbers an edit shifts */
+  private plain(r: Route): Leg[] {
+    return r.orders.map((o) => ({ stopId: o.stopId, pass: o.pass }));
   }
 
   /** Apply an order renumbering (old -> new; undefined invalidates the jump target of a condition) to the route's vehicles and conditions */
@@ -40,6 +50,11 @@ export class OrderEditor {
         }
     }
     index = Math.max(0, Math.min(r.orders.length, index));
+    if (r.mode === 'rail') {
+      const after: Leg[] = this.plain(r);
+      after.splice(index, 0, { stopId });
+      if (this.t.planner.sharpAdded(this.plain(r), after)) return { ok: false, reason: SHARP_ROUTE };
+    }
     // A route with maglev trains must stay on viaduct: check the route as it would be after the new stop
     if (r.mode === 'rail' && this.groupOf(r).some((g) => this.t.vehicles.some((v) => v.routeId === g.id && modelOf(v.modelId).linear))) {
       const probe = { ...r, orders: [...r.orders] };
@@ -66,6 +81,14 @@ export class OrderEditor {
     const group = this.groupOf(r);
     if (this.t.vehicles.some((v) => group.some((g) => g.id === v.routeId) && v.order === index))
       return { ok: false, reason: 'このオーダーへ向かう/停車中の車両がいるため、今は削除できません' };
+    if (
+      r.mode === 'rail' &&
+      this.t.planner.sharpAdded(
+        this.plain(r),
+        this.plain(r).filter((_o, i) => i !== index),
+      )
+    )
+      return { ok: false, reason: SHARP_ROUTE };
     for (const g of group) {
       g.orders.splice(index, 1);
       this.remapOrders(g, (i) => (i === index ? undefined : i > index ? i - 1 : i));
@@ -82,6 +105,11 @@ export class OrderEditor {
     if (dir !== -1 && dir !== 1) return { ok: false, reason: '動かす向きが正しくありません' };
     const j = index + dir;
     if (!r || !Number.isInteger(index) || index < 0 || index >= r.orders.length || j < 0 || j >= r.orders.length) return { ok: false, reason: 'これ以上動かせません' };
+    if (r.mode === 'rail') {
+      const after = this.plain(r);
+      [after[index], after[j]] = [after[j], after[index]];
+      if (this.t.planner.sharpAdded(this.plain(r), after)) return { ok: false, reason: SHARP_ROUTE };
+    }
     for (const g of this.groupOf(r)) {
       [g.orders[index], g.orders[j]] = [g.orders[j], g.orders[index]];
       this.remapOrders(g, (i) => (i === index ? j : i === j ? index : i));

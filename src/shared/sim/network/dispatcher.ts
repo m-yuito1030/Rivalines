@@ -33,7 +33,7 @@ export class Dispatcher {
     if (!dest || this.t.isWay(route, next)) return;
     v.order = next;
     if (v.mode === 'air') this.departAir(v, dest, route, tick);
-    else if (v.mode === 'rail') this.departRail(v, dest, route, tick, vias);
+    else if (v.mode === 'rail') this.departRail(v, dest, route, tick, vias, this.t.stops.get(route.orders[this.t.realAfter(route, next)].stopId));
     else this.departRoad(v, dest, route, tick);
   }
 
@@ -49,10 +49,10 @@ export class Dispatcher {
     if (path.length === 1) this.t.motion.arrive(v, route, tick);
   }
 
-  departRail(v: Vehicle, dest: Stop, route: Route, tick: number, vias: number[] = []): void {
+  departRail(v: Vehicle, dest: Stop, route: Route, tick: number, vias: number[] = [], after?: Stop): void {
     const build = (): number[][] => {
-      let c = this.t.planner.railCandidates(v, vias, dest);
-      if (!c.length && vias.length) c = this.t.planner.railCandidates(v, [], dest); // if it cannot go via them, go direct
+      let c = this.t.planner.railCandidates(v, vias, dest, after);
+      if (!c.length && vias.length) c = this.t.planner.railCandidates(v, [], dest, after); // if it cannot go via them, go direct
       return c;
     };
     let cands = build();

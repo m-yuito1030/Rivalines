@@ -115,6 +115,8 @@ interface AiState {
 }
 
 const pairKey = (a: Town, b: Town) => (a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`);
+/** Direction (0-7) from a tile to a neighbouring one */
+const dirOf = (a: Tile, b: Tile) => DX8.findIndex((dx, k) => dx === b.x - a.x && DY8[k] === b.y - a.y);
 const dist = (a: Tile, b: Tile) => Math.hypot(a.x - b.x, a.y - b.y);
 const ESTATE_TYPES: (FacilityType & PlaceTool)[] = ['hotel', 'park', 'department', 'mall'];
 
@@ -503,7 +505,8 @@ export class AiPlanner {
     if (!sa || !sb) return this.giveUp(s, p);
     p.stations = [sa.id, sb.id];
     p.ends = [sa, sb];
-    p.search = autoRailPathSteps(this.sim.map, sa.out, sb.out);
+    // The line must run straight or bend gently out of one platform and into the other
+    p.search = autoRailPathSteps(this.sim.map, sa.out, sb.out, { out: dirOf(sa.end, sa.out), into: dirOf(sb.out, sb.end) });
     p.stage = 'plan';
     return PLAN_STEP_TICKS;
   }
@@ -522,7 +525,7 @@ export class AiPlanner {
     return AI_STEP_TICKS;
   }
 
-  /** Plan a subway between two towns: an L-shaped line under the streets, sloping from depth 2 at the ends to depth 3 at the corner */
+  /** Plan a subway between two towns: an L-shaped line under the streets with its corner cut off diagonally (trains cannot take a right angle), sloping from depth 2 at the ends to depth 3 at the corner */
   private planSubway(s: AiState, p: RailProject): number {
     const A = { x: Math.round(p.a.x), y: Math.round(p.a.y) };
     const B = { x: Math.round(p.b.x), y: Math.round(p.b.y) };
@@ -533,7 +536,17 @@ export class AiPlanner {
     if ((n1 > 0 && n1 < 3) || (n2 > 0 && n2 < 3) || n1 + n2 < 6) return this.giveUp(s, p);
     const first = subwayLine(A, C, 2, n1 > 0 ? 3 : 2) ?? lineTiles(A.x, A.y, C.x, C.y).map((t) => ({ ...t, depth: 2 }));
     const second = subwayLine(C, B, n1 > 0 ? 3 : 2, 2) ?? lineTiles(C.x, C.y, B.x, B.y).map((t) => ({ ...t, depth: 2 }));
-    const tiles = [...first, ...second.slice(1)].map((t) => ({ x: t.x, y: t.y, depth: t.depth }));
+    let tiles = [...first, ...second.slice(1)].map((t) => ({ x: t.x, y: t.y, depth: t.depth }));
+    if (n1 > 0 && n2 > 0) {
+      // Go diagonally over the last k tiles of one run and the first k of the other, leaving each stop on straight track
+      const k = Math.min(3, n1 - 2, n2 - 2);
+      const sx = Math.sign(C.x - A.x);
+      const sy = Math.sign(B.y - C.y);
+      const cut = Array.from({ length: k + 1 }, (_, i) => ({ x: C.x - sx * (k - i), y: C.y + sy * i, depth: 3 }));
+      const near = tiles.slice(0, n1 - k).map((t, i, l) => ({ ...t, depth: i === l.length - 1 ? 3 : t.depth }));
+      const far = tiles.slice(n1 + k + 1).map((t, i) => ({ ...t, depth: i === 0 ? 3 : t.depth }));
+      tiles = [...near, ...cut, ...far];
+    }
     const map = this.sim.map;
     // Land only, and not where a surface rail already runs
     if (tiles.some((t) => !map.inBounds(t.x, t.y) || map.levelAt(t.x, t.y) <= 0 || map.rail.get(map.idx(t.x, t.y)) !== 0)) return this.giveUp(s, p);
@@ -578,7 +591,7 @@ export class AiPlanner {
     let laid = 0;
     while (laid < EDGES_PER_STEP && p.cursor < p.edges.length) {
       const { a, b } = p.edges[p.cursor];
-      const d = DX8.findIndex((dx, k) => dx === b.x - a.x && DY8[k] === b.y - a.y);
+      const d = dirOf(a, b);
       if (d < 0) return this.giveUp(s, p);
       const ia = map.idx(a.x, a.y);
       if (!(map.rail.get(ia) & (1 << d))) {
