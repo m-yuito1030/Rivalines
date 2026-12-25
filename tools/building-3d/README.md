@@ -31,3 +31,11 @@ Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the
     PAGE=public.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/civic.png /tmp/civicDesigns.json 5398
 
 Save as lossy WebP (same call as above). Sights and the other sized facility kinds (cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, park, station mall) still use the old pixel art.
+
+## Sights
+
+`sights.html` draws the 180 sight designs (in the order of `src/shared/data/sights.json`: shrines 10 shapes x 3, temples / towers / hot springs / outlets / casinos 10 shapes x 2 each, landmarks 10 kinds x 5) in S / M (one tile) and L (2x2 site) into `sights.webp` (table `sightDesigns.json`: `[size][design] -> [x,y,w,h,anchorX,anchorY]`).
+
+    PAGE=sights.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/sights.png /tmp/sightDesigns.json 5400
+
+Save as lossy WebP (same call as above). `QUERY='?lim=45'` draws every fourth design only. The remaining sized facility kinds (cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, park, station mall) still use the old pixel art.
