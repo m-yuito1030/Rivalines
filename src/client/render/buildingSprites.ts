@@ -1,22 +1,12 @@
 import atlasUrl from '../assets/buildings.webp';
 import danchiUrl from '../assets/danchi.webp';
 import sightsUrl from '../assets/sights.webp';
-import parkUrl from '../assets/park.webp';
-import cinemaUrl from '../assets/cinema.webp';
-import zooUrl from '../assets/zoo.webp';
-import skiUrl from '../assets/ski.webp';
-import beachUrl from '../assets/beach.webp';
-import arenaUrl from '../assets/arena.webp';
-import conventionUrl from '../assets/convention.webp';
-import bizhotelUrl from '../assets/bizhotel.webp';
-import campusUrl from '../assets/campus.webp';
-import golfUrl from '../assets/golf.webp';
-import stationmallUrl from '../assets/stationmall.webp';
-import sheetInfo from '../../shared/data/facilitySprites.json';
 import buildingDesigns from '../../shared/data/buildingDesigns.json';
 import danchiDesigns from '../../shared/data/danchiDesigns.json';
 import facilityDesigns from '../../shared/data/facilityDesigns.json';
 import facilitiesUrl from '../assets/facilities.webp';
+import facilityDesigns2 from '../../shared/data/facilityDesigns2.json';
+import facilities2Url from '../assets/facilities2.webp';
 import civicDesigns from '../../shared/data/civicDesigns.json';
 import civicUrl from '../assets/civic.webp';
 import sightDesigns from '../../shared/data/sightDesigns.json';
@@ -43,28 +33,15 @@ let atlasDanchi: HTMLImageElement | null = null;
 let atlasFacilities: HTMLImageElement | null = null;
 /** Facilities drawn from 3D models (smooth 2x art in facilities.webp, frame table in facilityDesigns.json) */
 const FAC_3D = ['hotel', 'hospital', 'stadium', 'amusement'];
+/** The other sized facilities (park, cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, station mall) are 3D art too, in facilities2.webp + facilityDesigns2.json */
+const FAC2_3D = ['park', 'cinema', 'zoo', 'ski', 'beach', 'arena', 'convention', 'bizhotel', 'campus', 'golf', 'stationmall'];
+let atlasFacilities2: HTMLImageElement | null = null;
 /** School, town hall, department store and mall are 3D art too, in their own sheet (civic.webp, civicDesigns.json) */
 const CIVIC_3D = ['school', 'cityhall', 'department', 'mall'];
 type FacTable = Record<string, Record<string, (number[] | null)[]>>;
 let atlasCivic: HTMLImageElement | null = null;
 /** Sights (180 designs: shrines, temples, towers, hot springs, outlets, casinos, landmarks) are 3D art too: sights.webp + sightDesigns.json ([size][design]) */
 let atlasSights: HTMLImageElement | null = null;
-/** Facility kinds whose cell differs by size (hotels, parks, and later additions) -> the atlas image URL and the loaded image */
-const SIZED_URLS: Record<string, string> = {
-  park: parkUrl,
-  cinema: cinemaUrl,
-  zoo: zooUrl,
-  ski: skiUrl,
-  beach: beachUrl,
-  arena: arenaUrl,
-  convention: conventionUrl,
-  bizhotel: bizhotelUrl,
-  campus: campusUrl,
-  golf: golfUrl,
-  stationmall: stationmallUrl,
-};
-const sizedAtlas: Record<string, HTMLImageElement | null> = {};
-
 const loadImage = (url: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const img = new Image();
@@ -75,17 +52,14 @@ const loadImage = (url: string): Promise<HTMLImageElement | null> =>
 
 export async function loadBuildingSprites(): Promise<void> {
   if (atlas) return;
-  const sized = Object.keys(SIZED_URLS);
-  let sizedImgs: (HTMLImageElement | null)[] = [];
-  [atlas, atlasDanchi, atlasFacilities, atlasCivic, atlasSights, ...sizedImgs] = await Promise.all([
+  [atlas, atlasDanchi, atlasFacilities, atlasFacilities2, atlasCivic, atlasSights] = await Promise.all([
     loadImage(atlasUrl),
     loadImage(danchiUrl),
     loadImage(facilitiesUrl),
+    loadImage(facilities2Url),
     loadImage(civicUrl),
     loadImage(sightsUrl),
-    ...sized.map((k) => loadImage(SIZED_URLS[k])),
   ]);
-  sized.forEach((k, i) => (sizedAtlas[k] = sizedImgs[i]));
 }
 
 export const spritesReady = () => atlas !== null;
@@ -169,25 +143,20 @@ type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 
 /**
  * Work out the geometry of a facility's sprite. null if it cannot be drawn (not a sprite facility).
- * Hotels, parks, later additions, amusement parks, stadiums: the cell differs by size (the site is n x n). The foot centre is aligned with the centre of the site.
+ * Sized facilities (hotels, parks, stadiums and the rest; 3D art): the cell differs by size (the site is n x n). The foot centre is aligned with the centre of the site.
  * Schools, town halls, department stores, malls and sights (3D art): trimmed frames from a table, anchored at the centre of the site (S/M are one tile, L is 2x2 tiles).
  */
 export function facilityGeom(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>): FacilityGeom | null {
   const d = f.design ?? 0;
   const civic = CIVIC_3D.includes(f.type);
-  if ((civic || FAC_3D.includes(f.type)) && f.design !== undefined && f.size !== undefined) {
-    const tbl = (civic ? civicDesigns : facilityDesigns) as unknown as FacTable & { sc: number };
+  const fac2 = FAC2_3D.includes(f.type);
+  if ((civic || fac2 || FAC_3D.includes(f.type)) && f.design !== undefined && f.size !== undefined) {
+    const tbl = (civic ? civicDesigns : fac2 ? facilityDesigns2 : facilityDesigns) as unknown as FacTable & { sc: number };
     const fr = tbl[f.type]?.[f.size]?.[d];
     if (!fr) return null;
     const sc = tbl.sc;
     // The anchor is the centre of the site; for an n x n site that is (n-2)*16 above the top vertex of the front tile
-    return { atlas: civic ? 'civic' : 'facilities', sx: fr[0], sy: fr[1], w: fr[2], h: fr[3], dx: -fr[4] * sc, dy: -(f.w - 2) * 16 - fr[5] * sc, sc };
-  }
-  if (SIZED_TYPES.includes(f.type) && f.design !== undefined && f.size !== undefined) {
-    const band = (sheetInfo as Record<string, { sizes: Record<string, Band> }>)[f.type]?.sizes[f.size];
-    if (!band) return null;
-    // For an n x n site, the centre is (n-2)*16 above the top vertex of the front tile
-    return { atlas: f.type, sx: (d % 5) * band.w, sy: band.y0 + Math.floor(d / 5) * band.h, w: band.w, h: band.h, dx: -band.cx, dy: -(f.w - 2) * 16 - band.cy, sc: 1 };
+    return { atlas: civic ? 'civic' : fac2 ? 'facilities2' : 'facilities', sx: fr[0], sy: fr[1], w: fr[2], h: fr[3], dx: -fr[4] * sc, dy: -(f.w - 2) * 16 - fr[5] * sc, sc };
   }
   if (f.type !== 'sight') return null;
   const fr = (sightDesigns as unknown as Record<string, (number[] | null)[]>)[f.size ?? 'S']?.[d];
@@ -204,7 +173,7 @@ export interface FacilityFrame extends FacilityGeom {
 export function facilitySpriteFrame(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>): FacilityFrame | null {
   const g = facilityGeom(f);
   if (!g) return null;
-  const img = g.atlas === 'facilities' ? atlasFacilities : g.atlas === 'civic' ? atlasCivic : SIZED_URLS[g.atlas] ? sizedAtlas[g.atlas] : atlasSights;
+  const img = g.atlas === 'facilities' ? atlasFacilities : g.atlas === 'facilities2' ? atlasFacilities2 : g.atlas === 'civic' ? atlasCivic : atlasSights;
   return img ? { ...g, img } : null;
 }
 
@@ -231,9 +200,9 @@ export function drawFacilityPreview(canvas: HTMLCanvasElement, type: Facility['t
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (SIZED_TYPES.includes(type)) {
-    let band = (sheetInfo as Record<string, { sizes: Record<string, Band> }>)[type]?.sizes[size];
-    const fr3 = FAC_3D.includes(type) ? (facilityDesigns as unknown as FacTable)[type]?.[size]?.[design] : null;
-    if (fr3) band = { w: fr3[2] * facilityDesigns.sc, h: fr3[3] * facilityDesigns.sc, y0: 0, cx: fr3[4] * facilityDesigns.sc, cy: fr3[5] * facilityDesigns.sc };
+    const tbl = (FAC2_3D.includes(type) ? facilityDesigns2 : facilityDesigns) as unknown as FacTable & { sc: number };
+    const fr3 = tbl[type]?.[size]?.[design];
+    const band: Band | null = fr3 ? { w: fr3[2] * tbl.sc, h: fr3[3] * tbl.sc, y0: 0, cx: fr3[4] * tbl.sc, cy: fr3[5] * tbl.sc } : null;
     if (!band) return;
     const n = facilityDims(type, size).w;
     const k = Math.min(1, (canvas.width - 8) / band.w, (canvas.height - 12) / band.h);
