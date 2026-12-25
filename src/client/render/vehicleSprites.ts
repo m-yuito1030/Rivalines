@@ -11,7 +11,9 @@ import busDesigns from '../../shared/data/busDesigns.json';
 import airDesigns from '../../shared/data/airDesigns.json';
 
 /** Magnification of vehicle sprites (made small to match the game's tiles. Adjust here if they look too big or too small) */
-export const BUS_SCALE = 0.55;
+export const BUS_SCALE = 0.4;
+/** Articulated buses (designs 30-39) are drawn smaller still, so one is about as long as a train car */
+const ARTIC_SCALE = 0.8;
 export const AIR_SCALE = 0.6;
 
 /**
@@ -98,7 +100,12 @@ export function vehicleFrame(kind: VehicleKind, design: number, dir: number): { 
   if (!e) {
     const f = TABLES[kind].f[design]?.[dir];
     if (!f) return null;
-    e = { tex: new Texture({ source: b.source, frame: new Rectangle(f[0], f[1], f[2], f[3]) }), ax: f[4] / f[2], ay: f[5] / f[3], sc: TABLES[kind].sc };
+    e = {
+      tex: new Texture({ source: b.source, frame: new Rectangle(f[0], f[1], f[2], f[3]) }),
+      ax: f[4] / f[2],
+      ay: f[5] / f[3],
+      sc: TABLES[kind].sc * (kind === 'bus' && design >= 30 && design < 40 ? ARTIC_SCALE : 1),
+    };
     cache.set(key, e);
   }
   return e;
