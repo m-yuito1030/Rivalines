@@ -1,29 +1,79 @@
 import { describe, expect, it } from 'vitest';
-import { SPRITE_H, SPRITE_W, facilityGeom } from './buildingSprites';
+import { facilityGeom } from './buildingSprites';
 import sheetInfo from '../../shared/data/facilitySprites.json';
-import { SIZED_TYPES } from '../../shared/world/facilities';
+import { SIZED_TYPES, facilityDims } from '../../shared/world/facilities';
+import facilityDesigns from '../../shared/data/facilityDesigns.json';
+import facilityDesigns2 from '../../shared/data/facilityDesigns2.json';
+import civicDesigns from '../../shared/data/civicDesigns.json';
+import sightDesigns from '../../shared/data/sightDesigns.json';
 
 type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 const bands = sheetInfo as unknown as Record<string, { sizes: Record<string, Band> }>;
 
+const FAC_3D_TYPES = ['hotel', 'hospital', 'stadium', 'amusement'];
+const FAC2_TYPES = ['park', 'cinema', 'zoo', 'ski', 'beach', 'arena', 'convention', 'bizhotel', 'campus', 'golf', 'stationmall'] as const;
+const CIVIC_TYPES = ['school', 'cityhall', 'department', 'mall'] as const;
+
 describe('facilityGeom: 施設スプライトの切り出しと描画位置', () => {
-  it('大きさごとにセルが違う施設: アトラスの帯からデザインの位置を引き、敷地の中心に足元を合わせる', () => {
-    const f = { type: 'hotel' as const, design: 7, size: 'L' as const, w: 3 };
-    const b = bands.hotel.sizes.L;
-    expect(facilityGeom(f)).toEqual({ atlas: 'hotel', sx: (7 % 5) * b.w, sy: b.y0 + Math.floor(7 / 5) * b.h, w: b.w, h: b.h, dx: -b.cx, dy: -(3 - 2) * 16 - b.cy });
-    // 1x1 の敷地は中心がタイルの中心(手前タイルの上頂点から 16 下)
-    const s = { type: 'cinema' as const, design: 0, size: 'S' as const, w: 1 };
-    expect(facilityGeom(s)!.dy).toBe(16 - bands.cinema.sizes.S.cy);
-    // 敷地の大きい遊園地・スタジアムも同じ規則
-    const a = { type: 'amusement' as const, design: 3, size: 'L' as const, w: 5 };
-    expect(facilityGeom(a)).toMatchObject({ atlas: 'amusement', w: bands.amusement.sizes.L.w, dy: -(5 - 2) * 16 - bands.amusement.sizes.L.cy });
+  it('立体モデルから作った学校・市役所・百貨店・モール: 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
+    for (const t of CIVIC_TYPES) {
+      const table = (civicDesigns as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
+      for (const size of ['S', 'M', 'L'] as const) {
+        const n = size === 'L' ? 2 : 1;
+        expect(table[size].length).toBeGreaterThan(0);
+        table[size].forEach((fr, d) => {
+          expect(fr).not.toBeNull();
+          const g = facilityGeom({ type: t, design: d, size, w: n })!;
+          expect(g).toMatchObject({ atlas: 'civic', sx: fr![0], sy: fr![1], sc: civicDesigns.sc });
+          expect(g.dy).toBeCloseTo((n === 2 ? 0 : 16) - fr![5] * civicDesigns.sc);
+        });
+      }
+    }
   });
 
-  it('学校・市役所・百貨店・モール: 15列のアトラス(種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)。S/Mは1タイル、Lは2x2', () => {
-    const d = { type: 'department' as const, design: 7, size: 'L' as const, w: 2 };
-    expect(facilityGeom(d)).toEqual({ atlas: 'department', sx: ((7 % 5) * 3 + 2) * SPRITE_W, sy: Math.floor(7 / 5) * SPRITE_H, w: SPRITE_W, h: SPRITE_H, dx: -64, dy: 0 - 150 });
-    const m = { type: 'mall' as const, design: 1, size: 'S' as const, w: 1 };
-    expect(facilityGeom(m)).toMatchObject({ sx: (1 * 3 + 0) * SPRITE_W, dy: 16 - 150 });
+  it('立体モデルから作った施設(ホテル・病院・スタジアム・遊園地): 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
+    for (const t of FAC_3D_TYPES as ('hotel' | 'hospital' | 'stadium' | 'amusement')[]) {
+      const table = (facilityDesigns as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
+      for (const size of ['S', 'M', 'L'] as const) {
+        const n = facilityDims(t, size).w;
+        expect(table[size].length).toBe((bands[t] as unknown as { count: number }).count);
+        table[size].forEach((fr, d) => {
+          expect(fr).not.toBeNull();
+          const g = facilityGeom({ type: t, design: d, size, w: n })!;
+          expect(g).toMatchObject({ atlas: 'facilities', sx: fr![0], sy: fr![1], w: fr![2], h: fr![3], sc: facilityDesigns.sc });
+          expect(g.dy).toBeCloseTo(-(n - 2) * 16 - fr![5] * facilityDesigns.sc);
+        });
+      }
+    }
+  });
+
+  it('立体モデルから作ったその他の施設(公園・映画館・動物園ほか11種): 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
+    for (const t of FAC2_TYPES) {
+      const table = (facilityDesigns2 as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
+      for (const size of ['S', 'M', 'L'] as const) {
+        const n = facilityDims(t, size).w;
+        expect(table[size].length).toBe((bands[t] as unknown as { count: number }).count);
+        table[size].forEach((fr, d) => {
+          expect(fr).not.toBeNull();
+          const g = facilityGeom({ type: t, design: d, size, w: n })!;
+          expect(g).toMatchObject({ atlas: 'facilities2', sx: fr![0], sy: fr![1], w: fr![2], h: fr![3], sc: facilityDesigns2.sc });
+          expect(g.dy).toBeCloseTo(-(n - 2) * 16 - fr![5] * facilityDesigns2.sc);
+        });
+      }
+    }
+  });
+
+  it('名所: 立体モデルから作った 180 デザイン。S/Mは1タイル、Lは2x2で、敷地の中心に足元を合わせる', () => {
+    for (const size of ['S', 'M', 'L'] as const) {
+      const n = size === 'L' ? 2 : 1;
+      expect(sightDesigns[size].length).toBe(180);
+      sightDesigns[size].forEach((fr, d) => {
+        expect(fr).not.toBeNull();
+        const g = facilityGeom({ type: 'sight', design: d, size, w: n })!;
+        expect(g).toMatchObject({ atlas: 'sights', sx: fr![0], sy: fr![1], w: fr![2], h: fr![3], sc: sightDesigns.sc });
+        expect(g.dy).toBeCloseTo((n === 2 ? 0 : 16) - fr![5] * sightDesigns.sc);
+      });
+    }
   });
 
   it('描けないもの: デザインのない古い施設・スプライトのない種類は null', () => {
@@ -32,15 +82,16 @@ describe('facilityGeom: 施設スプライトの切り出しと描画位置', ()
     expect(facilityGeom({ type: 'stadium', design: 0, size: 'L', w: 4 })).not.toBeNull();
   });
 
-  it('スプライトで描く全ての種類・全てのデザインで、切り出しがアトラスの範囲内に収まる', () => {
+  it('サイズのある全ての種類が描ける(古いドット絵の種類は、帯からデザインの位置を引く)', () => {
     for (const t of SIZED_TYPES) {
-      const info = bands[t] as unknown as { count: number; sizes: Record<string, Band> };
+      const legacy = ![...FAC_3D_TYPES, ...FAC2_TYPES].includes(t);
       for (const size of ['S', 'M', 'L'] as const) {
-        const b = info.sizes[size];
-        for (let d = 0; d < info.count; d++) {
-          const g = facilityGeom({ type: t, design: d, size, w: 3 })!;
-          expect(g.sx + g.w).toBeLessThanOrEqual(5 * b.w);
-          expect(g.sy).toBeGreaterThanOrEqual(b.y0);
+        const n = facilityDims(t, size).w;
+        const g = facilityGeom({ type: t, design: 0, size, w: n });
+        expect(g).not.toBeNull();
+        if (legacy) {
+          const b = bands[t].sizes[size];
+          expect(g).toMatchObject({ atlas: t, sx: 0, sy: b.y0, w: b.w, h: b.h, sc: 1 });
         }
       }
     }

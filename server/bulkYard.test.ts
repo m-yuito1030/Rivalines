@@ -41,6 +41,19 @@ describe('depot siding commands', () => {
     expect(sim.transit.depots.get(dp)!.stock).toHaveLength(0);
     expect(sim.transit.vehicles.filter((v) => v.routeId === rt)).toHaveLength(1);
   });
+  it('buyVehicle without a depot picks the nearest depot of its own company, not a nearer one that belongs to another', () => {
+    const { sim, rt, dp } = setup();
+    const own = sim.transit.depots.get(dp)!;
+    expect(own.owner).toBe(1);
+    // Another company's depot sits right next to the route's first stop, closer than the player's own
+    const other = { ...own, id: 9999, x: 92, y: 101, owner: 2 };
+    sim.transit.depots.set(other.id, other);
+    expect(sim.transit.nearestDepot(rt)!.id).toBe(other.id);
+    expect(sim.transit.nearestDepot(rt, 1)!.id).toBe(dp);
+    const m = sim.transit.routes.get(rt)!.modelId;
+    const r = execute(sim, 1, { t: 'buyVehicle', routeId: rt, modelId: m, cars: 1 });
+    expect(r.ok).toBe(true);
+  });
   it('routeBulk sends parked vehicles out before buying new ones', () => {
     const { sim, rt, dp } = setup();
     const m = sim.transit.routes.get(rt)!.modelId;

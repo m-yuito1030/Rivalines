@@ -1,0 +1,141 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Renders the 250 bus designs (8 directions each) from small 3D models. Body types, liveries and proportions follow tools/vehicle-sprites/bus.py (params.json).
+// Per design the nose shape and length, light shape, windows, livery layout, roof equipment and mirrors change. Cells are 144x128 with the ground centre at (72,76): 2 sheet pixels per game pixel.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);
+const PAR=await (await fetch('params.json')).json();
+const N=P.get('limit')?+P.get('limit'):250;
+const CW=144,CH=128,OX=72,OY=76;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const mul=(c,k)=>c.map(v=>Math.max(0,Math.min(255,v*k)));
+const colr=(c,s=.85)=>{const l=.3*c[0]+.59*c[1]+.11*c[2];const d=c.map(v=>Math.max(0,Math.min(255,l+(v-l)*s)));return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255,THREE.SRGBColorSpace)};
+const GL=[34,52,84],GL2=[56,84,120];
+const paint=(c,o={})=>new THREE.MeshStandardMaterial({color:colr(c),roughness:.36,metalness:.35,envMap:ENV,envMapIntensity:.7,...o});
+const matte=(c)=>new THREE.MeshStandardMaterial({color:colr(c,1),roughness:.8,metalness:.1});
+const glass=(c)=>new THREE.MeshStandardMaterial({color:colr(c,1),roughness:.06,metalness:.75,envMap:ENV,envMapIntensity:1.6,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+const decalMat=(c,layer)=>new THREE.MeshStandardMaterial({color:colr(c),roughness:.4,metalness:.3,envMap:ENV,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:-(1+layer),polygonOffsetUnits:-(1+layer),side:THREE.DoubleSide});
+const emis=(c,layer)=>new THREE.MeshStandardMaterial({color:colr(c),emissive:colr(c),emissiveIntensity:.5,roughness:.4,polygonOffset:true,polygonOffsetFactor:-(1+layer),polygonOffsetUnits:-(1+layer),side:THREE.DoubleSide});
+function tri(tris){const g=new THREE.BufferGeometry();const a=[];for(const t of tris)for(const p of t)a.push(...p);g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeVertexNormals();return g}
+function fan(pts){const t=[];for(let i=1;i<pts.length-1;i++)t.push([pts[0],pts[i],pts[i+1]]);return tri(t)}
+function bx(K,cx,cy,cz,lx,ly,lz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat);m.position.set(cx,cy,cz);K.add(m);return m}
+function cut(a,b,gaps){let r=[[a,b]];for(const [g0,g1] of gaps){const n=[];for(const [x0,x1] of r){if(g1<=x0||g0>=x1)n.push([x0,x1]);else{if(g0>x0)n.push([x0,g0]);if(g1<x1)n.push([g1,x1])}}r=n}return r}
+// the side profile (x,z) extruded across the width with small rounded edges
+function slab(prof,W,mat){const sh=new THREE.Shape();prof.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));sh.closePath();
+ const bv=.55;const g=new THREE.ExtrudeGeometry(sh,{depth:W-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:2,curveSegments:6});
+ g.translate(0,0,-(W-2*bv)/2);g.rotateX(Math.PI/2);g.translate(0,0,0);const m=new THREE.Mesh(g,mat);return m}
+function cyl(K,x,y,z,r,w,mat){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,18),mat);m.position.set(x,y,z);K.add(m);return m}
+const {BUSES,LIVB,YEL}=PAR;
+function bus(a,j){
+ const sp=BUSES[a];const K=new THREE.Group();let [body,skirt,acc]=LIVB[(j+a*2)%10];if(a===9){body=YEL[j];skirt=[30,30,34];acc=[30,30,34]}
+ const L=sp.L*(1+.03*((j*3)%5-2)),W=sp.W,H=sp.H*(1+.03*(((a+j*3)%5)-2)),segs=sp.segs,gap=segs>1?2:0,sl=(L-gap*(segs-1))/segs;
+ const z0=2.4,opn=sp.open,Hb=H*(opn?.5:1),z1=z0+Hb;
+ const glassC=j%2?GL:GL2,tint=[26,34,52];
+ const style=sp.win[j%sp.win.length],roof=sp.roofs[j%sp.roofs.length],fr=sp.front,hood=fr==='hood'?6:0;
+ const nlv=[.75,1,1.3,1.7][(a*3+j)%4];            // nose length factor
+ const lampStyle=(a+j*2)%5;                        // headlight shape
+ const sty=(a+j)%6;                                // livery layout
+ const roofC=[body,[214,216,218],mul(body,.8),skirt][(a*2+j)%4];
+ const bodyM=paint(body),skM=paint(skirt),accM=paint(acc);
+ const LAMPC=[255,244,196];
+ const dec=(pts,col,layer,g,em)=>{const m=new THREE.Mesh(fan(pts),g?glass(col):em?emis(col,layer):decalMat(col,layer));K.add(m);return m};
+ const frontLamps=(xf,zc)=>{ // headlights on a vertical front face at x=xf, centre height zc
+  for(const sg of[-1,1]){const yc=sg*(W/2-1.8);const circ=r=>{const p=[];for(let q=0;q<14;q++){const t=q/14*Math.PI*2;p.push([xf,yc+Math.cos(t)*r,zc+Math.sin(t)*r])}return p};
+   const rc=(w,h,dz=0)=>[[xf,yc-w/2,zc+dz-h/2],[xf,yc+w/2,zc+dz-h/2],[xf,yc+w/2,zc+dz+h/2],[xf,yc-w/2,zc+dz+h/2]];
+   if(lampStyle===0)dec(circ(.95),LAMPC,3,false,true);else if(lampStyle===1)dec(rc(2.1,1.3),LAMPC,3,false,true);else if(lampStyle===2)dec(rc(.7,2.6),LAMPC,3,false,true);
+   else if(lampStyle===3){dec(rc(1.9,.5),LAMPC,3,false,true);dec(circ(.5),[255,150,60],4)}else{dec(rc(1.2,.9,.7),LAMPC,3,false,true);dec(rc(1.2,.9,-.7),[255,170,70],3,false,true)}}};
+ const fe=[]; // x of the front end of the last segment
+ for(let s=0;s<segs;s++){
+  const xs0=-L/2+s*(sl+gap),xs1=xs0+sl,last=s===segs-1,first=s===0,xe=last?xs1-hood:xs1,cenz=(z0+z1)/2;
+  let pr;
+  if(last&&fr==='slant'){const slf=Math.min(5.5,.14*L*nlv);pr=[[xs0,z0],[xs1,z0],[xs1,z0+.5*Hb],[xs1-slf,z1],[xs0,z1]]}
+  else if(last&&fr==='round'){const rr=2.6*nlv;pr=[[xs0,z0],[xs1,z0],[xs1,z0+.5*Hb]];for(let q=1;q<=6;q++){const t=q/6;pr.push([xs1-rr*(1-Math.cos(t*Math.PI/2))*1,z0+.5*Hb+(Hb*.5)*Math.sin(t*Math.PI/2)])}pr.push([xs0,z1])}
+  else pr=[[xs0,z0],[xe,z0],[xe,z1],[xs0,z1]];
+  // the profile is lifted to the corners: bevel rounds it a little
+  K.add(slab(pr,W,bodyM));
+  if(last)fe.push(xs1);
+  if(last&&hood){const m=new THREE.Mesh(new THREE.BoxGeometry(hood,W*.78,.58*H),bodyM);m.position.set((xe+xs1)/2,0,z0+.29*H);K.add(m);
+   dec([[xs1+.08,-W*.3,z0+.1*H],[xs1+.08,W*.3,z0+.1*H],[xs1+.08,W*.3,z0+.4*H],[xs1+.08,-W*.3,z0+.4*H]],[60,60,66],3);
+   for(const sg of[-1,1])dec((()=>{const p=[];for(let q=0;q<12;q++){const t=q/12*Math.PI*2;p.push([xs1+.09,sg*W*.2+Math.cos(t)*.85,z0+.28*H+Math.sin(t)*.85])}return p})(),LAMPC,4,false,true)}
+  const aa=xs0+1.4,bb=last?xe-1.4:xs1-1.2;const nd=sp.doors;
+  const frs=segs===1?[.9,.45,.12,.7].slice(0,nd):(last?[.9,.4]:first?[.7,.3]:[.5]);
+  const dr=frs.map(f=>{const xc=aa+(bb-aa)*f;return[xc-1.7,xc+1.7]});
+  let rows=sp.decks===1?[[z0+.4*H,z1-.1*H]]:[[z0+.2*H,z0+.45*H],[z0+.6*H,z1-.08*H]];
+  if(sp.skh>.3)rows=[[z0+sp.skh*H+.4,z1-.1*H]];if(opn)rows=[[z0+.35*Hb,z1-.1*Hb]];
+  const wlow=[0,.04,-.03,.02][(a+j)%4];rows=rows.map(r=>[r[0]+wlow*Hb,r[1]]);
+  for(const sg of[1,-1]){const y=sg*(W/2+.07);const rect=(x0,x1,za,zb,col,lay,g)=>dec([[x0,y,za],[x1,y,za],[x1,y,zb],[x0,y,zb]],col,lay,g);
+   const sk=sp.skh*Hb;rect(xs0,xs1,z0,z0+sk,skirt,1);rect(xs0,xs1,z0+sk,z0+sk+.07*Hb+.5,acc,2);
+   if(sty===1)rect(xs0,xs1,z0+sk+.07*Hb+.5,z0+.62*Hb,mul(skirt,1.1),1);                    // two-tone lower body
+   else if(sty===2)rect(xs0,xs1,z1-.16*Hb,z1,acc,1);                                       // roof-line band
+   else if(sty===3&&first===true&&s===0)rect(xs0,xs0+sl*.3,z0+sk,z1,mul(acc,1),1);          // coloured tail block
+   else if(sty===4)for(const [d0,d1] of dr)rect(d0-.9,d1+.9,z0+sk,z1,mul(acc,.9),1);       // door surrounds
+   else if(sty===5){rect(xs0,xs1,z0+.55*Hb,z0+.6*Hb,acc,2);rect(xs0,xs1,z0+.62*Hb,z0+.64*Hb,acc,2)}
+   if(style==='strip'||style==='tinted'||j%3===0)for(const [zlo,zhi] of rows)rect(aa-.3,bb+.3,zlo-.25,zhi+.25,[22,24,30],2); // dark window surround
+   for(const [zlo,zhi] of rows)for(const [x0,x1] of cut(aa,bb,dr)){let seg;
+    if(style==='strip'||style==='tinted')seg=[[x0,x1]];else{const pw=style==='panes'?2.4:4.2,gp=style==='panes'?.8:.9;seg=[];let x=x0;while(x+pw<=x1+.01){seg.push([x,x+pw]);x+=pw+gp}if(!seg.length)seg=[[x0,x1]]}
+    for(const [p0,p1] of seg)rect(p0,p1,zlo,zhi,style==='tinted'?tint:glassC,3,true)}
+   for(const [d0,d1] of dr){rect(d0,d1,z0+.06*Hb,z1-.1*Hb,j%3?mul(acc,.75):[150,170,190],4);const mx=(d0+d1)/2;rect(d0+.3,mx-.12,z0+.3*Hb,z1-.16*Hb,glassC,5,true);rect(mx+.12,d1-.3,z0+.3*Hb,z1-.16*Hb,glassC,5,true)}}
+  // wheels
+  const axs=segs===1?sp.ax:(first?[.22,.8]:last?[.55]:[.5]);
+  for(const xw of axs)for(const sg of[1,-1]){const wx=xs0+sl*xw,wy=sg*(W/2-.9);cyl(K,wx,wy,sp.wr,sp.wr,1.8,matte([24,24,28]));cyl(K,wx,wy+sg*.5,sp.wr,sp.wr*.55,1.0,paint([170,174,182],{metalness:.7}));
+   const arch=[];for(let q=0;q<=14;q++){const t=q/14*Math.PI;arch.push([wx+Math.cos(t)*(sp.wr+.5),sg*(W/2+.07),sp.wr+Math.sin(t)*(sp.wr+.5)])}dec(arch,[18,18,22],2)}
+  if(segs>1&&!last)bx(K,xs1+gap/2,0,z0+Hb*.45,gap+.4,W*.7,Hb*.75,matte([40,40,46]));
+  if(first){const xr=xs0-.07;dec([[xr,-W/2+.9,z0+.4*Hb],[xr,W/2-.9,z0+.4*Hb],[xr,W/2-.9,z1-.15*Hb],[xr,-W/2+.9,z1-.15*Hb]],glassC,3,true);
+   for(const sg of[-1,1])dec([[xr,sg*(W/2-1)-.7,z0+.08*Hb],[xr,sg*(W/2-1)+.7,z0+.08*Hb],[xr,sg*(W/2-1)+.7,z0+.22*Hb],[xr,sg*(W/2-1)-.7,z0+.22*Hb]],[220,50,40],3,false,true)}
+  if(last){
+   if(fr==='slant'||fr==='round'){const xf=xs1+.08;frontLamps(xf,z0+.2*Hb);
+    // windshield on the sloped part
+    if(fr==='slant'){const slf=Math.min(5.5,.14*L*nlv);const t0=[xs1,z0+.5*Hb],t1=[xs1-slf,z1];const nx=.5*Hb,nz=slf,nl=Math.hypot(nx,nz);const o=[nx/nl*.08,nz/nl*.08];
+     const pt=(t,yy)=>[t0[0]+(t1[0]-t0[0])*t+o[0],yy,t0[1]+(t1[1]-t0[1])*t+o[1]];
+     const wv=(a+j)%3;if(wv===0)dec([pt(.06,-W/2+.9),pt(.06,W/2-.9),pt(.94,W/2-.9),pt(.94,-W/2+.9)],glassC,3,true);
+     else if(wv===1){dec([pt(.06,-W/2+.9),pt(.06,-.25),pt(.94,-.25),pt(.94,-W/2+.9)],glassC,3,true);dec([pt(.06,.25),pt(.06,W/2-.9),pt(.94,W/2-.9),pt(.94,.25)],glassC,3,true)}
+     else dec([pt(.06,-W/2+1.4),pt(.06,W/2-1.4),pt(.94,W/2-2.2),pt(.94,-W/2+2.2)],glassC,3,true);
+     // destination sign
+     dec([pt(.82,-W/2+2),pt(.82,W/2-2),pt(.96,W/2-2),pt(.96,-W/2+2)],[16,18,22],4);dec([pt(.84,-W/2+2.6),pt(.84,W/2-2.6),pt(.94,W/2-2.6),pt(.94,-W/2+2.6)],[255,170,50],5,false,true)}
+    else{const rr=2.6*nlv;const pt=(t,yy)=>{const th=t*Math.PI/2;return[xs1-rr*(1-Math.cos(th))+.1*Math.cos(th),yy,z0+.5*Hb+Hb*.5*Math.sin(th)*.98]};
+     const q0=.1,q1=.88;const wv=(a+j)%3;
+     const g1=(ya,yb)=>{const ps=[];for(let i=0;i<=5;i++){const t=q0+(q1-q0)*i/5;ps.push(pt(t,ya))}for(let i=5;i>=0;i--){const t=q0+(q1-q0)*i/5;ps.push(pt(t,yb))}dec(ps,glassC,3,true)};
+     if(wv===1){g1(-W/2+.9,-.25);g1(.25,W/2-.9)}else g1(-W/2+.9,W/2-.9);
+     dec([pt(.9,-W/2+2),pt(.9,W/2-2),pt(1,W/2-2),pt(1,-W/2+2)],[16,18,22],4)}
+    // mirrors
+    for(const sg of[-1,1]){bx(K,xs1-3.2,sg*(W/2+1),z0+.58*Hb,.5,.4,2.4,matte([30,30,34]))}
+   }else if(!hood){const xf=xs1+.08;dec([[xf,-W/2+.9,z0+.42*Hb],[xf,W/2-.9,z0+.42*Hb],[xf,W/2-.9,z1-.18*Hb],[xf,-W/2+.9,z1-.18*Hb]],glassC,3,true);
+    frontLamps(xf,z0+.19*Hb);dec([[xf,-W/2+1.5,z1-.13*Hb],[xf,W/2-1.5,z1-.13*Hb],[xf,W/2-1.5,z1-.04*Hb],[xf,-W/2+1.5,z1-.04*Hb]],[255,180,60],4,false,true);
+    for(const sg of[-1,1])bx(K,xs1-1.2,sg*(W/2+1),z0+.55*Hb,.5,.4,2.4,matte([30,30,34]))}
+   else{const xf=xe+.07;dec([[xf,-W/2+1,z0+.45*H],[xf,W/2-1,z0+.45*H],[xf,W/2-1,z1-.1*H],[xf,-W/2+1,z1-.1*H]],glassC,3,true);for(const sg of[-1,1])bx(K,xe-1,sg*(W/2+1),z0+.55*Hb,.5,.4,2.4,matte([30,30,34]))}
+   // front grille / bumper
+   if(!hood){const xf=xs1+.09;dec([[xf,-W/2+3.2,z0+.07*Hb],[xf,W/2-3.2,z0+.07*Hb],[xf,W/2-3.2,z0+.2*Hb],[xf,-W/2+3.2,z0+.2*Hb]],[40,42,48],3)}}
+ }
+ if(opn){bx(K,0,0,z1+.3,L-2,W-.4,.6,bodyM);for(const sg of[1,-1])bx(K,0,sg*(W/2-.5),z1+1.8,L-2,.5,2.4,bodyM);bx(K,L/2-1.2,0,z1+1.8,.5,W-.6,2.4,bodyM);for(let k=0;k<Math.floor((L-8)/3);k++)bx(K,-L/2+5+k*3,0,z1+1.5,1.4,W*.7,1.4,accM)}
+ // roof
+ if(!opn)bx(K,0,0,z1+.08,L-3,W-2,.25,paint(roofC,{metalness:.2}));
+ const sx=L/2;
+ if(roof==='ac'){bx(K,-L*.2,0,z1+.9,6,W*.55,1.6,paint([210,210,214],{metalness:.2}));for(let l=-2;l<=2;l++)bx(K,-L*.2+l*1.1,0,z1+1.75,.3,W*.5,.12,matte([90,94,100]))}
+ else if(roof==='pack')bx(K,0,0,z1+.9,L*.45,W*.6,1.8,paint(j%2?[70,160,100]:[200,200,206],{metalness:.2}));
+ else if(roof==='sign'){bx(K,sx-3,0,z1+.8,2.4,W*.5,1.4,paint([255,190,60]))}
+ else if(roof==='poles'){for(const yy of[-1.8,1.8]){const m=bx(K,-L*.1-6,yy,z1+4.5,.5,.5,12,matte([40,40,46]));m.rotation.y=-.62}bx(K,-L*.1-11.7,0,z1+8.6,.6,W*.7,.4,matte([40,40,46]))}
+ else if(roof==='rack'){bx(K,0,0,z1+.5,L*.55,W*.8,.5,matte([90,90,96]));for(let k=0;k<3;k++)bx(K,-L*.16+k*L*.16,0,z1+1.5,3.4,W*.6,1.6,matte([[150,100,60],[80,90,120],[140,60,60]][(k+j)%3]))}
+ // vents on the roof
+ if(roof!=='ac'&&!opn)for(let v=0;v<2;v++)bx(K,-L*.3+v*L*.15,0,z1+.3,1.8,W*.35,.5,matte([150,154,160]));
+ // bogie shadow plate under the floor
+ bx(K,0,0,z0-.5,L*.9,W*.7,.8,matte([30,30,34]));
+ const root=new THREE.Group();K.rotation.x=-Math.PI/2;root.add(K);return root}
+// camera / light
+const az=Math.PI/4,el=Math.PI/6,S2=2,pxu=S2/Math.SQRT1_2;
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+for(let id=0;id<N;id++){const a=Math.floor(id/10),j=id%10;const b=bus(a,j);
+ for(let k=0;k<8;k++){const sc=new THREE.Scene();b.rotation.y=-k*Math.PI/4;sc.add(b);
+  const key=new THREE.DirectionalLight(0xfff1de,2.6);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(100));sc.add(key);sc.add(new THREE.HemisphereLight(0xdfe9ff,0x5a5d50,1.1));
+  sc.environmentIntensity=1;R.render(sc,cam);tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);
+  const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({id,k,c,w,h,ax:OX-x0,ay:OY-y0});sc.remove(b)}
+ b.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+ if(id%25===0)console.log('design',id)}
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const W=4096;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>W){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const H=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+const meta={sc:.5,f:Array.from({length:N},()=>Array(8).fill(null))};for(const f of frames)meta.f[f.id][f.k]=[f.x,f.y,f.w,f.h,f.ax,f.ay];
+window.RESULT={png:atlas.toDataURL('image/png'),meta,w:W,h:H};window.done=1;
+</script>

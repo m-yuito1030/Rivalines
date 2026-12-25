@@ -153,7 +153,7 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
       if (tracks > 1) return fail('高架の駅は1番線だけです');
       if ((sp & 15) !== lv + VIADUCT_LIFT) return fail('高架の駅は、高架のいちばん高い平らな所にだけ置けます');
     } else if (sp) return fail('建物・道路・空港・橋があります');
-    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i)) return fail('建物・道路・空港・橋があります');
+    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i) || (!onViaduct && map.over.get(i))) return fail('建物・道路・空港・橋があります');
     if (isPortalSubway(map, i)) return fail('出入口の真上には造れません');
     if (occupied(i)) return fail('既存の駅・経由点と重なっています');
     const r = map.rail.get(i);

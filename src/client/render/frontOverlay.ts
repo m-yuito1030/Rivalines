@@ -213,7 +213,8 @@ export class FrontOverlay {
       n++;
       sp.visible = true;
       sp.texture = tex;
-      sp.position.set(Math.round(px - r.cx), Math.round(cy - r.cy));
+      sp.scale.set(r.sc);
+      sp.position.set(px - r.cx * r.sc, cy - r.cy * r.sc);
       sp.zIndex = tx + ty;
     }
     // Sprite facilities (ordered with the same front/back relation as town buildings, relative to the site's front tile)
@@ -238,6 +239,7 @@ export class FrontOverlay {
       n++;
       sp.visible = true;
       sp.texture = tex;
+      sp.scale.set(fr.sc);
       sp.position.set(Math.round((ax - ay) * 32 + fr.dx), Math.round((ax + ay) * 16 - lvl * LEVEL_PX + fr.dy));
       sp.zIndex = ax + ay;
     }

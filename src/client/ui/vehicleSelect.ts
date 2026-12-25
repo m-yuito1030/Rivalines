@@ -12,8 +12,8 @@ export function findVehicle(transit: Transit, size: number, x: number, y: number
   };
   for (const v of transit.vehicles) {
     if (v.mode === 'rail') {
-      // Trail entries are rail nodes: subway ones are offset by size*size
-      for (const i of v.trail) if (under === undefined || i >= size * size === under) consider(v, i % size, Math.floor(i / size) % size);
+      // Trail entries are rail nodes: subway ones are offset by size*size, bridge decks by 2*size*size
+      for (const i of v.trail) if (under === undefined || (i >= size * size && i < 2 * size * size) === under) consider(v, i % size, Math.floor(i / size) % size);
     } else if (under) {
       continue;
     } else if (v.mode === 'air') {

@@ -1,93 +1,60 @@
-import atlasUrl from '../assets/buildings.png';
-import danchiUrl from '../assets/danchi.png';
-import danchiSUrl from '../assets/danchi_s.png';
-import danchiLUrl from '../assets/danchi_l.png';
-import offices2Url from '../assets/offices2.png';
-import schoolUrl from '../assets/school.png';
-import cityhallUrl from '../assets/cityhall.png';
-import departmentUrl from '../assets/department.png';
-import mallUrl from '../assets/mall.png';
-import sightsUrl from '../assets/sights.png';
-import hotelUrl from '../assets/hotel.png';
-import parkUrl from '../assets/park.png';
-import cinemaUrl from '../assets/cinema.png';
-import zooUrl from '../assets/zoo.png';
-import skiUrl from '../assets/ski.png';
-import beachUrl from '../assets/beach.png';
-import arenaUrl from '../assets/arena.png';
-import conventionUrl from '../assets/convention.png';
-import bizhotelUrl from '../assets/bizhotel.png';
-import campusUrl from '../assets/campus.png';
-import golfUrl from '../assets/golf.png';
-import hospitalUrl from '../assets/hospital.png';
-import stationmallUrl from '../assets/stationmall.png';
+import atlasUrl from '../assets/buildings.webp';
+import danchiUrl from '../assets/danchi.webp';
+import sightsUrl from '../assets/sights.webp';
+import buildingDesigns from '../../shared/data/buildingDesigns.json';
+import danchiDesigns from '../../shared/data/danchiDesigns.json';
+import facilityDesigns from '../../shared/data/facilityDesigns.json';
+import facilitiesUrl from '../assets/facilities.webp';
+import facilityDesigns2 from '../../shared/data/facilityDesigns2.json';
+import facilities2Url from '../assets/facilities2.webp';
+import civicDesigns from '../../shared/data/civicDesigns.json';
+import civicUrl from '../assets/civic.webp';
+import sightDesigns from '../../shared/data/sightDesigns.json';
 import parkingUrl from '../assets/parking.png';
 import supermarketUrl from '../assets/supermarket.png';
 import resortUrl from '../assets/resort.png';
 import onsenUrl from '../assets/onsen.png';
-import amusementUrl from '../assets/amusement.png';
-import stadiumUrl from '../assets/stadium.png';
 import sheetInfo from '../../shared/data/facilitySprites.json';
 import { SIZED_TYPES, type Facility, facilityDims } from '../../shared/world/facilities';
 import { DANCHI_DESIGNS, buildingLevel, buildingVariant, danchiSize, isOffice } from '../../shared/world/buildings';
 
 /**
- * Atlas of building sprites (houses and offices x S/M/L x 25 kinds).
- * One cell is 128x192. Row = kind (0..24), column = kind*3 + (level-1) (kind: 0 = house, 1 = office).
- * The centre of the diamond at the foot sits at (64,150) in the cell. S/M occupy one tile, L a 2x2-tile site.
- *
- * Offices have a further 100 kinds (offices2.png: 15 columns x 20 rows. Kind i is at row = floor(i/5), column = (i%5)*3 + S/M/L).
- * One is chosen from the 125 kinds (25 old + 100 new) by the per-tile variation (hv).
+ * Town buildings (houses and offices x S/M/L): smooth 2x art, trimmed frames packed into one atlas (buildings.webp);
+ * buildingDesigns.json holds the frame table [x,y,w,h,anchorX,anchorY] (sheet pixels, anchor = the centre of the foot) for house[kind][level-1] and office[kind][level-1].
+ * Houses have 25 kinds (the building's variant). Offices have 125 kinds: the first 25 follow the variant, the rest are chosen by the per-tile variation (hv).
+ * S/M occupy one tile, L a 2x2-tile site.
  */
+const OFFICE_KINDS = 125;
 const OFFICE_OLD = 25;
-const OFFICE_NEW = 100;
-export const SPRITE_W = 128;
-export const SPRITE_H = 192;
-const CX = 64;
-const CY = 150;
 /**
- * Housing-complex blocks, in three sizes (danchi_s.png / danchi.png / danchi_l.png, DANCHI_DESIGNS designs each): the cell size, the designs per row,
- * where the centre of the lawn diamond is in the cell (cx, cy), and where that centre lies relative to the anchor tile's top vertex (foot):
+ * Housing-complex blocks, in three sizes (S = 1x1 tile, M = 2x2, L = 3x3; DANCHI_DESIGNS designs each): smooth 2x art in danchi.webp, with the frame table in danchiDesigns.json.
+ * The anchor is the centre of the lawn diamond. foot = where that centre lies relative to the anchor tile's top vertex:
  * a 1x1 block is on its tile's centre (+16), a 2x2 block is on the shared corner of its four tiles (0), a 3x3 block is on its middle tile's centre (-16).
  */
-export const DANCHI_SPEC = {
-  S: { w: 64, h: 116, cols: 20, cx: 32, cy: 93, foot: 16 },
-  M: { w: 128, h: 184, cols: 10, cx: 64, cy: 143, foot: 0 },
-  L: { w: 192, h: 260, cols: 8, cx: 96, cy: 201, foot: -16 },
-} as const;
+const DANCHI_FOOT = { S: 16, M: 0, L: -16 } as const;
 
 let atlas: HTMLImageElement | null = null;
-let atlas2: HTMLImageElement | null = null;
-const atlasDanchi: Record<'S' | 'M' | 'L', HTMLImageElement | null> = { S: null, M: null, L: null };
-let atlasSchool: HTMLImageElement | null = null;
-let atlasCityhall: HTMLImageElement | null = null;
-let atlasDepartment: HTMLImageElement | null = null;
-let atlasMall: HTMLImageElement | null = null;
-let atlasSights: HTMLImageElement | null = null;
-/** Facility kinds whose cell differs by size (hotels, parks, and later additions) -> the atlas image URL and the loaded image */
+let atlasDanchi: HTMLImageElement | null = null;
+let atlasFacilities: HTMLImageElement | null = null;
+/** Facilities drawn from 3D models (smooth 2x art in facilities.webp, frame table in facilityDesigns.json) */
+const FAC_3D = ['hotel', 'hospital', 'stadium', 'amusement'];
+/** The other sized facilities (park, cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, station mall) are 3D art too, in facilities2.webp + facilityDesigns2.json */
+const FAC2_3D = ['park', 'cinema', 'zoo', 'ski', 'beach', 'arena', 'convention', 'bizhotel', 'campus', 'golf', 'stationmall'];
+let atlasFacilities2: HTMLImageElement | null = null;
+/** Facility kinds still drawn from the older pixel-art sheets (cell differs by size) -> the atlas image URL and the loaded image */
 const SIZED_URLS: Record<string, string> = {
-  hotel: hotelUrl,
-  park: parkUrl,
-  cinema: cinemaUrl,
-  zoo: zooUrl,
-  ski: skiUrl,
-  beach: beachUrl,
-  arena: arenaUrl,
-  convention: conventionUrl,
-  bizhotel: bizhotelUrl,
-  campus: campusUrl,
-  golf: golfUrl,
-  hospital: hospitalUrl,
-  stationmall: stationmallUrl,
   parking: parkingUrl,
   supermarket: supermarketUrl,
   resort: resortUrl,
   onsen: onsenUrl,
-  amusement: amusementUrl,
-  stadium: stadiumUrl,
 };
 const sizedAtlas: Record<string, HTMLImageElement | null> = {};
-
+/** School, town hall, department store and mall are 3D art too, in their own sheet (civic.webp, civicDesigns.json) */
+const CIVIC_3D = ['school', 'cityhall', 'department', 'mall'];
+type FacTable = Record<string, Record<string, (number[] | null)[]>>;
+let atlasCivic: HTMLImageElement | null = null;
+/** Sights (180 designs: shrines, temples, towers, hot springs, outlets, casinos, landmarks) are 3D art too: sights.webp + sightDesigns.json ([size][design]) */
+let atlasSights: HTMLImageElement | null = null;
 const loadImage = (url: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const img = new Image();
@@ -100,24 +67,16 @@ export async function loadBuildingSprites(): Promise<void> {
   if (atlas) return;
   const sized = Object.keys(SIZED_URLS);
   let sizedImgs: (HTMLImageElement | null)[] = [];
-  let dS: HTMLImageElement | null = null;
-  let dM: HTMLImageElement | null = null;
-  let dL: HTMLImageElement | null = null;
-  [atlas, atlas2, dS, dM, dL, atlasSchool, atlasCityhall, atlasDepartment, atlasMall, atlasSights, ...sizedImgs] = await Promise.all([
+  [atlas, atlasDanchi, atlasFacilities, atlasFacilities2, atlasCivic, atlasSights, ...sizedImgs] = await Promise.all([
     loadImage(atlasUrl),
-    loadImage(offices2Url),
-    loadImage(danchiSUrl),
     loadImage(danchiUrl),
-    loadImage(danchiLUrl),
-    loadImage(schoolUrl),
-    loadImage(cityhallUrl),
-    loadImage(departmentUrl),
-    loadImage(mallUrl),
+    loadImage(facilitiesUrl),
+    loadImage(facilities2Url),
+    loadImage(civicUrl),
     loadImage(sightsUrl),
     ...sized.map((k) => loadImage(SIZED_URLS[k])),
   ]);
   sized.forEach((k, i) => (sizedAtlas[k] = sizedImgs[i]));
-  [atlasDanchi.S, atlasDanchi.M, atlasDanchi.L] = [dS, dM, dL];
 }
 
 export const spritesReady = () => atlas !== null;
@@ -136,6 +95,8 @@ export interface BuildingRect {
   h: number;
   cx: number;
   cy: number;
+  /** Size on screen = (w, h) x sc, anchor = (cx, cy) x sc: 0.5 for the 2x town-building art, 1 for the older sheets */
+  sc: number;
   /** Where the foot's centre lies relative to the anchor tile's top vertex (py): +16 for a 1x1 building, 0 for a 2x2, -16 for a 3x3 housing-complex block */
   foot: number;
   level: number;
@@ -149,25 +110,21 @@ export function buildingSpriteRect(b: number, hv = 0): BuildingRect | null {
   const level = buildingLevel(b);
   if (level < 1) return null;
   const dz = danchiSize(b);
-  if (dz && atlasDanchi[dz]) {
-    const i = danchiDesignOf(hv);
-    const sp = DANCHI_SPEC[dz];
-    return { img: atlasDanchi[dz]!, sx: (i % sp.cols) * sp.w, sy: Math.floor(i / sp.cols) * sp.h, w: sp.w, h: sp.h, cx: sp.cx, cy: sp.cy, foot: sp.foot, level };
+  if (dz && atlasDanchi) {
+    const f = danchiDesigns[dz][danchiDesignOf(hv)];
+    if (!f) return null;
+    return { img: atlasDanchi, sx: f[0], sy: f[1], w: f[2], h: f[3], cx: f[4], cy: f[5], foot: DANCHI_FOOT[dz], level, sc: danchiDesigns.sc };
   }
-  let img = atlas;
-  let col = (isOffice(b) ? 3 : 0) + (level - 1);
-  let row = buildingVariant(b);
-  if (isOffice(b) && atlas2) {
-    // Offices are chosen from the 25 old and 100 new kinds by the tile's variation
-    const r = Math.min(OFFICE_OLD + OFFICE_NEW - 1, Math.floor(hv * (OFFICE_OLD + OFFICE_NEW)));
-    if (r >= OFFICE_OLD) {
-      const i = r - OFFICE_OLD;
-      img = atlas2;
-      col = (i % 5) * 3 + (level - 1);
-      row = Math.floor(i / 5);
-    }
+  const office = isOffice(b);
+  let kind = buildingVariant(b);
+  if (office) {
+    // Offices are chosen from the old 25 (by variant) and the 100 added ones (by the tile's variation)
+    const r = Math.min(OFFICE_KINDS - 1, Math.floor(hv * OFFICE_KINDS));
+    if (r >= OFFICE_OLD) kind = r;
   }
-  return { img, sx: col * SPRITE_W, sy: row * SPRITE_H, w: SPRITE_W, h: SPRITE_H, cx: CX, cy: CY, foot: level === 3 ? 0 : 16, level };
+  const f = (office ? buildingDesigns.office : buildingDesigns.house)[kind]?.[level - 1];
+  if (!f) return null;
+  return { img: atlas, sx: f[0], sy: f[1], w: f[2], h: f[3], cx: f[4], cy: f[5], foot: level === 3 ? 0 : 16, level, sc: buildingDesigns.sc };
 }
 
 export function drawBuildingSprite(ctx: CanvasRenderingContext2D, px: number, py: number, b: number, hv = 0): boolean {
@@ -176,9 +133,11 @@ export function drawBuildingSprite(ctx: CanvasRenderingContext2D, px: number, py
   if (!r) return true; // attached tiles draw nothing
   // Centre of the foot: for 1x1 the tile centre (py+16), for 2x2 the shared point of the four tiles (py)
   const cy = py + r.foot;
-  const scale = ctx.getTransform().a;
-  ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
-  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, Math.round(px - r.cx), Math.round(cy - r.cy), r.w, r.h);
+  if (r.sc === 1) {
+    const scale = ctx.getTransform().a;
+    ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
+  }
+  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, px - r.cx * r.sc, cy - r.cy * r.sc, r.w * r.sc, r.h * r.sc);
   ctx.imageSmoothingEnabled = true;
   return true;
 }
@@ -193,27 +152,40 @@ export interface FacilityGeom {
   h: number;
   dx: number;
   dy: number;
+  /** Size on screen = (w, h) x sc: 0.5 for the 2x art, 1 for the older sheets */
+  sc: number;
 }
 
 type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 
 /**
  * Work out the geometry of a facility's sprite. null if it cannot be drawn (not a sprite facility).
- * Hotels, parks, later additions, amusement parks, stadiums: the cell differs by size (the site is n x n). The foot centre is aligned with the centre of the site.
- * Schools, town halls, department stores, malls, sights: the atlas has 15 columns x N rows (kind i at row = floor(i/5), column = (i%5)*3 + S/M/L). S/M are one tile, L is 2x2 tiles.
+ * Sized facilities (hotels, parks, stadiums and the rest; 3D art): the cell differs by size (the site is n x n). The foot centre is aligned with the centre of the site.
+ * Schools, town halls, department stores, malls and sights (3D art): trimmed frames from a table, anchored at the centre of the site (S/M are one tile, L is 2x2 tiles).
  */
 export function facilityGeom(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>): FacilityGeom | null {
   const d = f.design ?? 0;
+  const civic = CIVIC_3D.includes(f.type);
+  const fac2 = FAC2_3D.includes(f.type);
+  if ((civic || fac2 || FAC_3D.includes(f.type)) && f.design !== undefined && f.size !== undefined) {
+    const tbl = (civic ? civicDesigns : fac2 ? facilityDesigns2 : facilityDesigns) as unknown as FacTable & { sc: number };
+    const fr = tbl[f.type]?.[f.size]?.[d];
+    if (!fr) return null;
+    const sc = tbl.sc;
+    // The anchor is the centre of the site; for an n x n site that is (n-2)*16 above the top vertex of the front tile
+    return { atlas: civic ? 'civic' : fac2 ? 'facilities2' : 'facilities', sx: fr[0], sy: fr[1], w: fr[2], h: fr[3], dx: -fr[4] * sc, dy: -(f.w - 2) * 16 - fr[5] * sc, sc };
+  }
   if (SIZED_TYPES.includes(f.type) && f.design !== undefined && f.size !== undefined) {
     const band = (sheetInfo as Record<string, { sizes: Record<string, Band> }>)[f.type]?.sizes[f.size];
     if (!band) return null;
     // For an n x n site, the centre is (n-2)*16 above the top vertex of the front tile
-    return { atlas: f.type, sx: (d % 5) * band.w, sy: band.y0 + Math.floor(d / 5) * band.h, w: band.w, h: band.h, dx: -band.cx, dy: -(f.w - 2) * 16 - band.cy };
+    return { atlas: f.type, sx: (d % 5) * band.w, sy: band.y0 + Math.floor(d / 5) * band.h, w: band.w, h: band.h, dx: -band.cx, dy: -(f.w - 2) * 16 - band.cy, sc: 1 };
   }
-  if (f.type !== 'school' && f.type !== 'cityhall' && f.type !== 'department' && f.type !== 'mall' && f.type !== 'sight') return null;
-  const si = f.size === 'L' ? 2 : f.size === 'M' ? 1 : 0;
-  // Centre of the foot: for 1x1 the tile centre (py+16), for 2x2 the shared point of the four tiles (py)
-  return { atlas: f.type, sx: ((d % 5) * 3 + si) * SPRITE_W, sy: Math.floor(d / 5) * SPRITE_H, w: SPRITE_W, h: SPRITE_H, dx: -CX, dy: (si === 2 ? 0 : 16) - CY };
+  if (f.type !== 'sight') return null;
+  const fr = (sightDesigns as unknown as Record<string, (number[] | null)[]>)[f.size ?? 'S']?.[d];
+  if (!fr) return null;
+  const sc = sightDesigns.sc;
+  return { atlas: 'sights', sx: fr[0], sy: fr[1], w: fr[2], h: fr[3], dx: -fr[4] * sc, dy: -(f.w - 2) * 16 - fr[5] * sc, sc };
 }
 
 export interface FacilityFrame extends FacilityGeom {
@@ -224,9 +196,16 @@ export interface FacilityFrame extends FacilityGeom {
 export function facilitySpriteFrame(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>): FacilityFrame | null {
   const g = facilityGeom(f);
   if (!g) return null;
-  const img = SIZED_URLS[g.atlas]
-    ? sizedAtlas[g.atlas]
-    : { school: atlasSchool, cityhall: atlasCityhall, department: atlasDepartment, mall: atlasMall, sight: atlasSights }[g.atlas];
+  const img =
+    g.atlas === 'facilities'
+      ? atlasFacilities
+      : g.atlas === 'facilities2'
+        ? atlasFacilities2
+        : g.atlas === 'civic'
+          ? atlasCivic
+          : SIZED_URLS[g.atlas]
+            ? sizedAtlas[g.atlas]
+            : atlasSights;
   return img ? { ...g, img } : null;
 }
 
@@ -237,9 +216,11 @@ export function facilitySpriteFrame(f: Pick<Facility, 'type' | 'design' | 'size'
 export function drawFacilitySprite(ctx: CanvasRenderingContext2D, px: number, py: number, f: Facility): boolean {
   const r = facilitySpriteFrame(f);
   if (!r) return false;
-  const scale = ctx.getTransform().a;
-  ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
-  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, Math.round(px + r.dx), Math.round(py + r.dy), r.w, r.h);
+  if (r.sc === 1) {
+    const scale = ctx.getTransform().a;
+    ctx.imageSmoothingEnabled = scale < 1; // keep the pixels crisp when enlarged
+  }
+  ctx.drawImage(r.img, r.sx, r.sy, r.w, r.h, Math.round(px + r.dx), Math.round(py + r.dy), r.w * r.sc, r.h * r.sc);
   ctx.imageSmoothingEnabled = true;
   return true;
 }
@@ -251,7 +232,11 @@ export function drawFacilityPreview(canvas: HTMLCanvasElement, type: Facility['t
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (SIZED_TYPES.includes(type)) {
-    const band = (sheetInfo as Record<string, { sizes: Record<string, Band> }>)[type]?.sizes[size];
+    const tbl = (FAC2_3D.includes(type) ? facilityDesigns2 : facilityDesigns) as unknown as FacTable & { sc: number };
+    const fr3 = tbl[type]?.[size]?.[design];
+    const band: Band | null | undefined = fr3
+      ? { w: fr3[2] * tbl.sc, h: fr3[3] * tbl.sc, y0: 0, cx: fr3[4] * tbl.sc, cy: fr3[5] * tbl.sc }
+      : (sheetInfo as Record<string, { sizes: Record<string, Band> }>)[type]?.sizes[size];
     if (!band) return;
     const n = facilityDims(type, size).w;
     const k = Math.min(1, (canvas.width - 8) / band.w, (canvas.height - 12) / band.h);

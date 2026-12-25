@@ -47,6 +47,7 @@ import {
   Stop,
   StockVehicle,
   TransitSave,
+  type TrainPoint,
   Vehicle,
   todOf,
   trainLen,
@@ -165,6 +166,14 @@ export class Transit {
       }
     }
     return undefined;
+  }
+
+  /** Whether a station, a stop, or a depot is on the surface of a tile, so that no bridge can pass over it (waypoints do not matter) */
+  blocksBridge(i: number): boolean {
+    const x = this.map.xOf(i);
+    const y = this.map.yOf(i);
+    const rail = this.stopAtTile(x, y, 'rail', false);
+    return (!!rail && !rail.waypoint) || !!this.stopAtTile(x, y, 'road') || !!this.depotAtTile(x, y, false);
   }
 
   /** Where a stop or depot is on the track: its rail node (for roads and airports this is just the tile index) */
@@ -425,6 +434,7 @@ export class Transit {
     const u = kind === 'rail' && this.railLayer(idx, under);
     const node = m.node(idx, u);
     if (!this.tileValid(kind, node)) return null;
+    if (!u && m.over.get(idx)) return null; // no room for a stop below a bridge
     const ex = this.stopAtTile(x, y, kind, u);
     if (ex) return ex;
     if (form && (kind !== 'road' || !canPlaceForm(form, m.road.get(idx)))) return null;
@@ -618,7 +628,7 @@ export class Transit {
     else if ((m.air.get(idx) === 3 || m.air.get(idx) === 6) && !under) kind = 'air';
     const below = kind === 'rail' && u;
     if (this.depotAt.has(m.node(idx, below))) return { reason: 'すでに車両基地があります' };
-    if (!below && m.span.get(idx) && !(kind === 'rail' && (m.span.get(idx) & SPAN_VIADUCT) !== 0)) return { reason: '橋・トンネルには置けません' };
+    if (!below && m.hasSpan(idx) && !(kind === 'rail' && (m.span.get(idx) & SPAN_VIADUCT) !== 0)) return { reason: '橋・トンネルには置けません' };
     if (!kind) return { reason: m.air.get(idx) ? '道路・直線の線路・空港の格納庫(またはターミナル)の上に置いてください' : '道路か、まっすぐな線路の上に置いてください' };
     if (this.stopAtTile(x, y, kind, below)) return { reason: '停留所・駅と同じタイルには置けません' };
     const id = this.nextId++;
@@ -884,8 +894,8 @@ export class Transit {
     return undefined;
   }
 
-  /** The depot of the same kind nearest to the route's first stop */
-  nearestDepot(routeId: number): Depot | undefined {
+  /** The depot of the same kind nearest to the route's first stop. With `who`, another company's depots are skipped (a depot that has no owner is open to everyone) */
+  nearestDepot(routeId: number, who?: number): Depot | undefined {
     const r = this.routes.get(routeId);
     const s = r && this.stops.get(r.orders[0]?.stopId);
     if (!r || !s) return undefined;
@@ -893,6 +903,7 @@ export class Transit {
     let bd = Infinity;
     for (const d of this.depots.values()) {
       if (d.kind !== r.mode) continue;
+      if (who !== undefined && d.owner && d.owner !== who) continue;
       const dist = Math.hypot(d.x - s.x, d.y - s.y);
       if (dist < bd) {
         bd = dist;
@@ -1144,7 +1155,7 @@ export class Transit {
     return this.mirror.mirrorWaiting(list);
   }
 
-  mirrorVehicles(list: (Omit<Vehicle, 'path' | 'cargo'> & { path?: number[] })[], gone: number[]): void {
+  mirrorVehicles(list: (Partial<Omit<Vehicle, 'path' | 'cargo'>> & { id: number; path?: number[] })[], gone: number[]): void {
     return this.mirror.mirrorVehicles(list, gone);
   }
 
@@ -1168,7 +1179,7 @@ export class Transit {
     return this.motion.position(v);
   }
 
-  trainPoints(v: Vehicle): [number, number, boolean][] {
+  trainPoints(v: Vehicle): TrainPoint[] {
     return this.motion.trainPoints(v);
   }
 
