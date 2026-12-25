@@ -94,7 +94,7 @@ export class DiagramPanel extends ModalPanel {
         return h * 60 + m;
       };
       const say = (p: Promise<{ ok: boolean; msg?: string; id?: number }>, after?: (id?: number) => void) =>
-        void p.then((r) => (this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('失敗しました'))), r.ok && after?.(r.id)));
+        void p.then((r) => (this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))), r.ok && after?.(r.id)));
       if (act === 'auto') say(net.cmd({ t: 'tx', m: 'autoTimetable', a: [rid, todOf(this.getTick())] }));
       else if (act === 'bulk') say(net.cmd({ t: 'routeBulk', routeId: rid, intervalMin: Number(val('interval')), firstMin: tmin(val('first')) }));
       else if (act === 'rev') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: true, shiftMin: 0 }), (id) => this.select(id));

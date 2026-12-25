@@ -218,7 +218,7 @@ const server = createServer(async (req, res) => {
       if (captcha) {
         // Checked before anything expensive (the password hash), once per attempt (a token works only once)
         const c = await verifyCaptcha(captcha, b.captcha);
-        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('人かどうかの確認ができませんでした。もう一度お試しください') });
+        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('認証に失敗しました。もう一度お試しください') });
         if (c === 'unavailable') console.warn('[captcha] 確認サービスに届きません。確認なしで通しました');
       }
       const name = String(b.name ?? '');
@@ -289,7 +289,7 @@ const server = createServer(async (req, res) => {
       if (accounts.readOnly) return json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
       if (captcha && (url === '/api/recover/mail' || url === '/api/recover/code')) {
         const c = await verifyCaptcha(captcha, b.captcha);
-        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('人かどうかの確認ができませんでした。もう一度お試しください') });
+        if (c === 'bad') return json(res, 400, { ok: false, reason: L.tr('認証に失敗しました。もう一度お試しください') });
         if (c === 'unavailable') console.warn('[captcha] 確認サービスに届きません。確認なしで通しました');
       }
       if (url === '/api/recover/mail') {

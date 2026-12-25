@@ -131,9 +131,9 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
   if (!hasSub(v)) return void io.msg('地下鉄の線路の上をクリックしてください');
   if (map.industryTiles.has(i)) return void io.msg('建物・道路・線路などがあります');
   if (map.rail.get(i)) return void io.msg('地上の線路の真下は、出入口にできません');
-  if (subDepth(v) !== 1) return void io.msg('出入口にできるのは、いちばん浅い(深さ1)線路のはしだけです');
+  if (subDepth(v) !== 1) return void io.msg('出入口にできるのは、いちばん浅い(深さ1)線路の端だけです');
   const conn = subConn(v);
-  if (conn === 0 || (conn & (conn - 1)) !== 0) return void io.msg('出入口にできるのは、線路のはし(つながりが1つだけの所)です');
+  if (conn === 0 || (conn & (conn - 1)) !== 0) return void io.msg('出入口にできるのは、線路の端(つながりが1か所だけの場所)です');
   for (let d = 0; d < 4; d++) {
     if (conn & CONN(d)) continue;
     const nx = p.x + DX[d];
@@ -152,7 +152,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
     map.subwayVer++;
     return;
   }
-  io.msg('となりに、そこで終わっている地上の線路がありません(線路のはしにつなぎます)');
+  io.msg('隣に、行き止まりになっている地上の線路がありません(出入口は、地上の線路の端につなぎます)');
 }
 
 /**

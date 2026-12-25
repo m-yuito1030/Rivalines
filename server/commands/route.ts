@@ -135,14 +135,15 @@ export function tx(cmd: Extract<Cmd, { t: 'tx' }>, ctx: CommandContext): CmdResu
       break;
     case 'departHeld':
       res = t.departHeld(a[0], sim.tick);
-      if (!res) return fail(tr('出発できません'));
+      if (!res) return fail(tr('この編成は待機中ではないため、出発できません'));
       break;
     case 'coupleTrains':
       res = t.coupleTrains(a[0], a[1]);
       if (!res) return fail(tr('連結できません(端がつながっていない/両数が多すぎる)'));
       break;
   }
-  if (res && typeof res === 'object' && 'ok' in res && !(res as { ok: boolean }).ok) return fail((res as { reason?: string }).reason ?? tr('失敗しました'));
+  if (res && typeof res === 'object' && 'ok' in res && !(res as { ok: boolean }).ok)
+    return fail((res as { reason?: string }).reason ?? tr('処理に失敗しました。もう一度お試しください'));
   return { ok: true, id: res && typeof res === 'object' && 'id' in res ? (res as { id: number }).id : undefined };
 }
 
@@ -218,7 +219,7 @@ export function routeClone(cmd: Extract<Cmd, { t: 'routeClone' }>, ctx: CommandC
   const full = routeLimit(ctx);
   if (full) return full;
   const copy = t.cloneRoute(src.id, !!cmd.reverse, Math.round(finite(cmd.shiftMin)) * MINT);
-  return copy ? { ok: true, id: copy.id, msg: tr('「{name}」を作りました。車両は車両基地から購入してください', { name: copy.name }) } : fail(tr('複製できません'));
+  return copy ? { ok: true, id: copy.id, msg: tr('「{name}」を作りました。車両は車両基地から購入してください', { name: copy.name }) } : fail(tr('路線を複製できませんでした'));
 }
 
 /** routeRank */
@@ -234,7 +235,7 @@ export function routeRank(cmd: Extract<Cmd, { t: 'routeRank' }>, ctx: CommandCon
     const full = routeLimit(ctx);
     if (full) return full;
     target = t.cloneRoute(src.id, false, Math.round(finite(cmd.shiftMin ?? 5, 5)) * MINT);
-    if (!target) return fail(tr('複製できません'));
+    if (!target) return fail(tr('路線を複製できませんでした'));
     target.name = `${src.name.replace(/\((複製|\+\d+分)\)$/, '')}(${RANKS[rank].name})`;
   }
   const ranked = t.applyRank(target.id, rank);
@@ -312,7 +313,7 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
     }
     const res = t.buyVehicle(depot.id, r.id, m.id, cars, sim.tick);
     if (!res.vehicle) {
-      lack = res.reason ?? tr('購入できません');
+      lack = res.reason ?? tr('車両を購入できません');
       break;
     }
     co.spend('vehicle', price);
@@ -328,7 +329,7 @@ export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandCon
       P: Math.round(P / Math.min(n, Math.max(1, vs.length)) / MINT),
       yard: fromYard ? tr('、留置線から{fromYard}本を出庫', { fromYard }) : '',
       bought: bought ? tr('、{bought}本を購入', { bought }) : '',
-      n: lack ? tr('。{lack}のため {n} 本には届きませんでした', { lack, n }) : '',
+      n: lack ? tr('。{n}本には届きませんでした({lack})', { lack, n }) : '',
     }),
   };
 }

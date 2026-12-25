@@ -2,7 +2,7 @@ import type { Catalog } from '../locale';
 
 /** 各パネル(路線・情報・経営・一覧・ランキングなど)の英訳(キーは `ja:` + 日本語の文) */
 export const EN_PANELS: Catalog = {
-  'ja:先に「人かどうかの確認」を完了してください': 'Please complete the human check first.',
+  'ja:先に画面に表示されている認証を完了してください': 'Please complete the human check first.',
   'ja:完了しました': 'Done.',
   // The watch page (no login)
   'ja:いまのプレイ画面': 'Live view',
@@ -169,7 +169,7 @@ export const EN_PANELS: Catalog = {
   'ja:従業員 / 必要数': 'Employees / needed',
   'ja:熟練度': 'Skill',
   'ja:充足率(熟練度込み)': 'Staffing (with skill)',
-  'ja:今の動き(速度・乗客・施設売上)': 'Current performance (speed, passengers, facility sales)',
+  'ja:現在の業務効率(速度・乗客・施設売上)': 'Current performance (speed, passengers, facility sales)',
   'ja:給料(毎日)': 'Wages (daily)',
   'ja:採用の見込み(1日)': 'Expected hiring (per day)',
   'ja:応募 {a}人 / 採用 {h}人': '{a} applicants / {h} hired',
@@ -200,7 +200,7 @@ export const EN_PANELS: Catalog = {
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'Cash is low ({cash}). Take a loan (Finance screen) or review routes that lose money.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Route with no vehicle: {name}. Buy a vehicle, or delete it if unused.',
-  'ja:従業員が足りません(必要 {need}人・いま {have}人)。動きが {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
+  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Not enough staff (need {need}, have {have}). Performance has fallen to {pct}%. Raise the hiring and advertising budgets in the Finance screen.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Crowded stop: {name} ({pct}% waiting). Add vehicles or another route.',
   'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
