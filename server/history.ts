@@ -33,7 +33,7 @@ export const MIGRATIONS = [
      net_worth REAL NOT NULL, passengers INTEGER NOT NULL, profit REAL NOT NULL,
      PRIMARY KEY (world, week, company)) WITHOUT ROWID;`,
   // The rows of one day now sit together, so closing a day writes a few pages and not one page per route.
-  // `leaving`: companies whose route days are still being deleted, a few days at a time (see step)
+  // `leaving`: companies whose days are still being deleted, a few days at a time (see step)
   `ALTER TABLE route_day RENAME TO route_day_old;
    CREATE TABLE route_day (
      world INTEGER NOT NULL, day INTEGER NOT NULL, route INTEGER NOT NULL,
@@ -140,7 +140,11 @@ export class HistoryDb {
 
   /** The latest days of a company in this world, oldest first */
   company(id: number, days = 30): CompanyDay[] {
-    return (this.db.prepare('SELECT * FROM company_day WHERE world = ? AND company = ? ORDER BY day DESC LIMIT ?').all(this.world, id, days) as unknown as CompanyDay[]).reverse();
+    return (
+      this.db
+        .prepare('SELECT * FROM company_day WHERE world = ? AND company = ? AND company NOT IN (SELECT company FROM leaving) ORDER BY day DESC LIMIT ?')
+        .all(this.world, id, days) as unknown as CompanyDay[]
+    ).reverse();
   }
 
   /** How much is kept, for the operator */
@@ -150,13 +154,11 @@ export class HistoryDb {
     );
   }
 
-  /** Delete everything about a company (its account was deleted), in every world. The days of its routes go in the background: there can be very many */
+  /** Delete everything about a company (its account was deleted), in every world. Its days go in the background: there can be very many */
   forget(id: number): void {
     try {
       transaction(this.db, () => {
         this.db.prepare('INSERT OR IGNORE INTO leaving VALUES (?)').run(id);
-        // Naming the worlds lets the primary key (world, company, day) find the rows
-        this.db.prepare('DELETE FROM company_day WHERE world IN (SELECT id FROM worlds) AND company = ?').run(id);
         this.db.prepare('DELETE FROM weekly WHERE company = ?').run(id);
       });
       this.sweep();
@@ -168,7 +170,7 @@ export class HistoryDb {
   private timer: NodeJS.Timeout | null = null;
   private cursor: { company: number; todo: [world: number, day: number][] } | null = null;
 
-  /** Delete in the background, a little at a time: days past HISTORY_DAYS, and the route days of companies that left. Runs at start and after each day */
+  /** Delete in the background, a little at a time: days past HISTORY_DAYS, and the days of companies that left. Runs at start and after each day */
   sweep(): void {
     this.timer ??= setInterval(() => {
       try {
@@ -193,18 +195,15 @@ export class HistoryDb {
     return true;
   }
 
-  /** One small piece of deleting: a day past its time, else `days` days of routes of a company that left. False when nothing is left to do */
-  step(days = 20, now = Date.now()): boolean {
+  /** One small piece of deleting: a day past its time, else `days` days of a company that left. False when nothing is left to do */
+  step(days = 5, now = Date.now()): boolean {
     if (this.expire(now)) return true;
     if (!this.cursor) {
       const next = this.db.prepare('SELECT company FROM leaving LIMIT 1').get() as { company: number } | undefined;
       if (!next) return false;
       const todo: [number, number][] = [];
-      for (const { world } of this.db.prepare('SELECT DISTINCT world FROM routes WHERE company = ?').all(next.company) as { world: number }[]) {
-        const last = this.db.prepare('SELECT max(day) AS d FROM route_day WHERE world = ?').get(world) as { d: number | null };
-        const first = this.db.prepare('SELECT min(day) AS d FROM route_day WHERE world = ?').get(world) as { d: number | null };
-        if (last.d !== null && first.d !== null) for (let d = first.d; d <= last.d; d += days) todo.push([world, d]);
-      }
+      const range = this.db.prepare('SELECT world, min(day) AS first, max(day) AS last FROM days GROUP BY world').all() as { world: number; first: number; last: number }[];
+      for (const { world, first, last } of range) for (let d = first; d <= last; d += days) todo.push([world, d]);
       this.cursor = { company: next.company, todo };
     }
     const { company, todo } = this.cursor;
@@ -213,6 +212,7 @@ export class HistoryDb {
       if (at) {
         const [world, day] = at;
         const del = this.db.prepare('DELETE FROM route_day WHERE world = ? AND day = ? AND route = ?');
+        this.db.prepare('DELETE FROM company_day WHERE world = ? AND company = ? AND day >= ? AND day < ?').run(world, company, day, day + days);
         const routes = this.db.prepare('SELECT route FROM routes WHERE company = ? AND world = ?').all(company, world) as { route: number }[];
         for (let d = day; d < day + days; d++) for (const { route } of routes) del.run(world, d, route);
       } else {

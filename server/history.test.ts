@@ -133,7 +133,7 @@ describe('長期の記録', () => {
     // Every statement that runs during the game finds its rows by an index
     for (const q of [
       'SELECT * FROM company_day WHERE world = 1 AND company = 1 ORDER BY day DESC LIMIT 30',
-      'DELETE FROM company_day WHERE world IN (SELECT id FROM worlds) AND company = 1',
+      'DELETE FROM company_day WHERE world = 1 AND company = 1 AND day >= 1 AND day < 6',
       'DELETE FROM weekly WHERE company = 1',
       'DELETE FROM route_day WHERE world = 1 AND day = 1 AND route = 1',
       'SELECT route FROM routes WHERE company = 1 AND world = 1',
@@ -168,9 +168,9 @@ describe('長期の記録', () => {
     clock.mockReturnValue(now + 86_400_000);
     close(2, 2, [1]);
     const end = now + HISTORY_DAYS * 86_400_000;
-    while (h.step(20, end));
+    while (h.step(5, end));
     expect(h.counts()).toMatchObject({ company_day: 4, route_day: 3, routes: 2, weekly: 2 });
-    while (h.step(20, end + 1));
+    while (h.step(5, end + 1));
     expect(h.counts()).toMatchObject({ company_day: 2, route_day: 1, routes: 1, weekly: 1 });
     expect(h.company(1).map((r) => r.day)).toEqual([2]);
     clock.mockRestore();
