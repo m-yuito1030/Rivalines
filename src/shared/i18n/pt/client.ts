@@ -95,6 +95,14 @@ export const PT_CLIENT: Catalog = {
   'ja:コピー': 'Copiar',
   'ja:復旧コードを保存しました': 'Salvei o código de recuperação',
   'ja:メールで': 'Por e-mail',
+  'ja:入力したメールアドレスに、確認コードを送ります。アドレスは本人の確認・ログイン・パスワードの再設定だけに使い、ほかのプレイヤーには見せません。':
+    'Enviaremos um código de confirmação para este endereço. Ele é usado apenas para confirmar sua identidade, entrar e redefinir a senha. Os outros jogadores nunca o veem.',
+  'ja:確認コードを入力': 'Digite o código',
+  'ja:{address} にメールを送りました。届いた6桁の確認コードを、30分以内に入力してください。届かない場合は、迷惑メールフォルダも確認してください。':
+    'Enviamos um e-mail para {address}. Digite o código de 6 dígitos em até 30 minutos. Se ele não chegar, verifique a pasta de spam.',
+  'ja:確認コード(6桁)': 'Código de confirmação (6 dígitos)',
+  'ja:新しいメールアドレス': 'Novo endereço de e-mail',
+  'ja:確認コードを送信する': 'Enviar código',
   'ja:登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。': 'Enviaremos seu nome de usuário e um link para redefinir a senha para o e-mail cadastrado.',
   'ja:メールアドレス': 'E-mail',
   'ja:メールを送る': 'Enviar e-mail',
@@ -111,20 +119,12 @@ export const PT_CLIENT: Catalog = {
   'ja:名前と復旧コードを入力してください': 'Digite seu nome e o código de recuperação.',
   'ja:復旧コードを更新しました。古いコードは使えません。': 'Guarde o novo código de recuperação. O anterior perdeu a validade.',
   'ja:決める': 'Definir',
-  'ja:復旧用メールアドレス（任意）': 'E-mail de recuperação (opcional)',
-  'ja:好きな名前とパスワードで登録できます。本名を使う必要はありません。': 'Escolha um nome de usuário e uma senha. Você não precisa usar seu nome real.',
+  'ja:登録に本名は必要ありません。': 'Não é necessário informar seu nome verdadeiro.',
   'ja:登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。':
     'Guarde o código de recuperação que aparecerá após o cadastro. Com ele, você pode redefinir sua senha.',
-  'ja:メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。':
-    'O e-mail é opcional e serve apenas para recuperar sua conta. O servidor armazena um valor para conferência, sem guardar o endereço em si.',
-  'ja:確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。': 'Enviamos um e-mail de confirmação. Abra o link nele para cadastrar o endereço.',
-  'ja:メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。':
-    'Não foi possível cadastrar o e-mail ({reason}). Você pode cadastrá-lo depois nas configurações do jogo.',
   'ja:メールアドレスを登録しました。': 'O e-mail foi cadastrado.',
   'ja:アカウントの復旧設定': 'Recuperação da conta',
   'ja:設定を確認・変更するには、先に「現在のパスワード」を入力してください。': 'Digite sua senha atual para consultar ou alterar estas configurações.',
-  'ja:確認のメールを送る': 'Enviar e-mail de confirmação',
-  'ja:メールアドレスを消す': 'Remover o e-mail',
   'ja:復旧コードを再発行': 'Gerar novo código',
   'ja:登録状況を確認': 'Ver o estado atual',
   'ja:メールアドレス: {mail} / 復旧コード: {code}': 'E-mail: {mail} / Código de recuperação: {code}',
@@ -133,6 +133,4 @@ export const PT_CLIENT: Catalog = {
   'ja:発行済み': 'emitido',
   'ja:未発行': 'não emitido',
   'ja:これまでの復旧コードは使えなくなります。新しく出しますか？': 'Seu código de recuperação atual deixará de funcionar. Emitir um novo?',
-  'ja:確認のメールを送りました。メールのリンクを開くと、登録されます。': 'Enviamos um e-mail de confirmação. Abra o link nele para concluir o cadastro.',
-  'ja:メールアドレスを消しました': 'O e-mail foi removido.',
 };

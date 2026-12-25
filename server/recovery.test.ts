@@ -1,9 +1,10 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LOCALES } from '../src/shared/i18n';
 import { Accounts, normalizeEmail } from './accounts';
+import { EmailVault } from './emailVault';
 import { mailConfig } from './mail';
 import { Recovery } from './recovery';
 
@@ -20,17 +21,25 @@ function fakeMail() {
   }) as typeof fetch;
   return { sent, fetcher };
 }
+const vault = new EmailVault('k'.repeat(32));
+const codeOf = (text: string) => /\d{6}/.exec(text)![0];
 const linkOf = (text: string, key: string) => new RegExp(`\\?${key}=(\\S+)`).exec(text)![1];
 
 async function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'rec-'));
   const file = join(dir, 'a.json');
-  const accounts = new Accounts(file);
+  const accounts = new Accounts(file, { vault });
   const m = fakeMail();
   const rec = new Recovery(accounts, cfg, m.fetcher);
   const taro = await accounts.register('taro', 'secret12');
   if (!taro.ok) throw new Error('register');
   return { dir, file, accounts, rec, m, taro: taro.account };
+}
+type Env = Awaited<ReturnType<typeof setup>>;
+/** Put an address on taro the way the settings screen does, then forget the mails sent so far */
+async function giveEmail({ rec, m, taro }: Env, email = 'a@example.com') {
+  const r = await rec.startChange(taro, email, L);
+  expect((await rec.finishChange(taro, r.body.pending, codeOf(m.sent.at(-1)!.text), L)).status).toBe(200);
 }
 
 describe('メールアドレスの扱い', () => {
@@ -39,59 +48,119 @@ describe('メールアドレスの扱い', () => {
     for (const bad of ['', 'taro', 'taro@', '@example.com', 'a b@example.com', 'a@b', 'a@b,c.com', 42, null]) expect(normalizeEmail(bad)).toBeNull();
   });
 
-  it('確認のリンクを開くまで保存されず、保存されるのはハッシュだけ(アドレスそのものはファイルに残らない)', async () => {
-    const { file, accounts, rec, m, taro } = await setup();
-    expect(await rec.sendConfirm(taro, 'Taro@Example.com', L)).toBeNull();
-    expect(accounts.recoveryState(taro.id).hasEmail).toBe(false); // まだ確認前
-    expect(accounts.byEmail('taro@example.com')).toBeUndefined();
-    expect(rec.confirm(linkOf(m.sent[0].text, 'confirm'), L).status).toBe(200);
-    expect(accounts.byEmail('TARO@example.com')?.name).toBe('taro');
-    accounts.flush();
+  it('新規登録は、メールのコードを入れて初めてアカウントができる。コードは1回だけ使える', async () => {
+    const { accounts, rec, m } = await setup();
+    expect((await rec.startSignup('hanako', 'secret12', 'not-an-address', L)).status).toBe(400);
+    const r = await rec.startSignup('hanako', 'secret12', ' Hana@Example.com ', L);
+    expect(r.status).toBe(200);
+    expect(accounts.byName('hanako')).toBeUndefined();
+    expect(m.sent[0].to).toBe('hana@example.com');
+    const code = codeOf(m.sent[0].text);
+    expect(JSON.stringify(r.body)).not.toContain(code);
+    const wrong = code === '000000' ? '000001' : '000000';
+    expect(rec.finishSignup(r.body.pending, wrong, L).status).toBe(400);
+    expect(rec.finishSignup(r.body.pending, ` ${code.slice(0, 3)} ${code.slice(3)}`, L).account?.name).toBe('hanako');
+    expect(rec.finishSignup(r.body.pending, code, L).status).toBe(400);
+    // Logging in works by name and by address
+    expect((await accounts.verify('HANA@example.com', 'secret12'))?.name).toBe('hanako');
+    expect(await accounts.verify('hana@example.com', 'wrong-one')).toBeNull();
+    expect((await accounts.verify('hanako', 'secret12'))?.name).toBe('hanako');
+  });
+
+  it('コードは5回まちがえるか、30分たつと使えなくなる', async () => {
+    const { rec, m } = await setup();
+    const r = await rec.startSignup('hanako', 'secret12', 'h@example.com', L);
+    const code = codeOf(m.sent[0].text);
+    for (let i = 0; i < 5; i++) expect(rec.finishSignup(r.body.pending, code === '111111' ? '222222' : '111111', L).status).toBe(400);
+    expect(rec.finishSignup(r.body.pending, code, L).status).toBe(400);
+    const r2 = await rec.startSignup('hanako', 'secret12', 'h@example.com', L);
+    vi.useFakeTimers({ now: Date.now() + 31 * 60_000, toFake: ['Date'] });
+    expect(rec.finishSignup(r2.body.pending, codeOf(m.sent[1].text), L).status).toBe(400);
+    vi.useRealTimers();
+  });
+
+  it('登録済みのアドレスで登録しても、画面の答えは同じ。持ち主にだけメールで知らせ、コードは送らない', async () => {
+    const env = await setup();
+    const { accounts, rec, m } = env;
+    await giveEmail(env);
+    const known = await rec.startSignup('hanako', 'secret12', 'A@example.com', L);
+    const fresh = await rec.startSignup('jiro', 'secret12', 'j@example.com', L);
+    expect(Object.keys(known.body)).toEqual(Object.keys(fresh.body));
+    expect(known.status).toBe(fresh.status);
+    expect(m.sent[1]).toMatchObject({ to: 'a@example.com' });
+    expect(m.sent[1].text).toContain('「taro」');
+    expect(m.sent[1].text).not.toMatch(/\d{6}/);
+    expect(rec.finishSignup(known.body.pending, '000000', L).status).toBe(400);
+    expect(accounts.byName('hanako')).toBeUndefined();
+  });
+
+  it('待っているあいだに名前やアドレスが取られたら、あとの人は登録できない', async () => {
+    const { accounts, rec, m } = await setup();
+    const a = await rec.startSignup('hanako', 'secret12', 'h@example.com', L);
+    const b = await rec.startSignup('Hanako', 'secret12', 'i@example.com', L);
+    const c = await rec.startSignup('jiro', 'secret12', 'h@example.com', L);
+    expect(rec.finishSignup(a.body.pending, codeOf(m.sent[0].text), L).status).toBe(200);
+    expect(rec.finishSignup(b.body.pending, codeOf(m.sent[1].text), L).body.reason).toMatch(/名前/);
+    expect(rec.finishSignup(c.body.pending, codeOf(m.sent[2].text), L).body.reason).toMatch(/メールアドレス/);
+    expect(accounts.count).toBe(2);
+  });
+
+  it('アドレスは暗号化して保存する。本人には表示でき、DB・テストワールド用の書き出しには平文で出ない', async () => {
+    const env = await setup();
+    const { dir, file, accounts, taro } = env;
+    await giveEmail(env, 'Taro@Example.com');
+    expect(accounts.recoveryState(taro.id).email).toBe('taro@example.com');
     const raw = readFileSync(file.replace(/json$/, 'db'), 'latin1');
-    expect(raw).not.toContain('taro@example.com');
-    expect(raw).not.toContain('example.com');
-    expect(new Accounts(file).byEmail('taro@example.com')?.name).toBe('taro'); // 再起動しても残る
+    expect(raw).not.toMatch(/taro@|example\.com/i);
+    const again = new Accounts(file, { vault, exportTo: join(dir, 'shared') });
+    expect(again.emailOf(taro.id)).toBe('taro@example.com');
+    expect(readFileSync(join(dir, 'shared', 'accounts.public.json'), 'utf8')).not.toMatch(/example|sealed|"eh"/);
+    // Another key opens nothing, but finding the account by the typed address still works
+    const other = new Accounts(file, { vault: new EmailVault('z'.repeat(32)) });
+    expect(other.recoveryState(taro.id)).toMatchObject({ hasEmail: true, email: null });
+    expect(other.byEmail('taro@example.com')?.name).toBe('taro');
   });
 
-  it('同じアドレスは1つのアカウントにだけ。別の人が先に使っていれば、確認メールを送らない', async () => {
-    const { accounts, rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
-    const hanako = await accounts.register('hanako', 'secret12');
-    if (!hanako.ok) throw new Error('register');
-    expect(await rec.sendConfirm(hanako.account, 'A@example.com', L)).toMatch(/ほかのアカウント/);
-    expect(m.sent).toHaveLength(1);
+  it('暗号化した値は、別のアカウントに移したり書き換えたりすると開けない。短い鍵は受け付けない', () => {
+    const s = vault.seal(1, 'a@example.com');
+    expect(vault.open(1, s)).toBe('a@example.com');
+    expect(vault.seal(1, 'a@example.com')).not.toBe(s);
+    expect(vault.open(2, s)).toBeNull();
+    expect(vault.open(1, s.slice(0, -2) + (s.endsWith('AA') ? 'BB' : 'AA'))).toBeNull();
+    expect(vault.open(1, 'v1.')).toBeNull();
+    expect(() => new EmailVault('short')).toThrow();
   });
 
-  it('リンクは改ざん・期限切れ・別の種類では使えない', async () => {
-    const { accounts, rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    const t = linkOf(m.sent[0].text, 'confirm');
-    expect(accounts.confirmEmail(t.slice(0, -1) + (t.endsWith('0') ? '1' : '0'))).toBeNull();
-    expect(accounts.confirmEmail(t.replace(/^e1\.\d+/, 'e1.1000000000000'))).toBeNull();
-    expect(accounts.confirmEmail('r' + t.slice(1))).toBeNull();
-    expect(accounts.confirmEmail(undefined)).toBeNull();
-    expect(accounts.confirmEmail(t)?.name).toBe('taro');
-  });
-
-  it('消すと、そのアドレスでは見つからない。退会しても同じ', async () => {
-    const { accounts, rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
-    expect(accounts.clearEmail(taro.id)).toBe(true);
+  it('アドレスを変えると、前のアドレスに知らせる。ほかの人のコードでは変えられない。退会したアドレスはまた使える', async () => {
+    const env = await setup();
+    const { accounts, rec, m, taro } = env;
+    await giveEmail(env);
+    const jiro = await accounts.register('jiro', 'secret12');
+    if (!jiro.ok) throw new Error('register');
+    const r = await rec.startChange(taro, 'new@example.com', L);
+    const code = codeOf(m.sent.at(-1)!.text);
+    expect((await rec.finishChange(jiro.account, r.body.pending, code, L)).status).toBe(400);
+    expect((await rec.finishChange(taro, r.body.pending, code, L)).status).toBe(200);
+    expect(m.sent.at(-1)).toMatchObject({ to: 'a@example.com' });
     expect(accounts.byEmail('a@example.com')).toBeUndefined();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[1].text, 'confirm'), L);
+    expect(accounts.byEmail('new@example.com')?.name).toBe('taro');
     accounts.remove(taro.id);
-    expect(accounts.byEmail('a@example.com')).toBeUndefined();
+    expect(accounts.byEmail('new@example.com')).toBeUndefined();
+  });
+
+  it('送れなかったときは、そう答える(コード待ちにしない)', async () => {
+    const { accounts } = await setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const down = new Recovery(accounts, cfg, (async () => new Response('{}', { status: 429 })) as typeof fetch);
+    expect((await down.startSignup('hanako', 'secret12', 'h@example.com', L)).status).toBe(502);
   });
 });
 
 describe('忘れたとき(メール)', () => {
   it('登録済みのアドレスには名前と再設定リンクを送り、未登録でも答えは同じ(探りを入れられない)', async () => {
-    const { rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
+    const env = await setup();
+    const { rec, m } = env;
+    await giveEmail(env);
     const known = await rec.forgot('a@example.com', L);
     const unknown = await rec.forgot('nobody@example.com', L);
     expect(known).toEqual(unknown);
@@ -101,9 +170,9 @@ describe('忘れたとき(メール)', () => {
   });
 
   it('リンクで新しいパスワードを決められる。使えるのは1回で、古いパスワードは使えなくなる', async () => {
-    const { accounts, rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
+    const env = await setup();
+    const { accounts, rec, m } = env;
+    await giveEmail(env);
     await rec.forgot('a@example.com', L);
     const t = linkOf(m.sent[1].text, 'reset');
     expect((await rec.reset(t, '12', L)).status).toBe(400); // 短すぎる
@@ -115,9 +184,9 @@ describe('忘れたとき(メール)', () => {
   });
 
   it('同じアドレスに1時間に送るメールは3通まで', async () => {
-    const { rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
+    const env = await setup();
+    const { rec, m } = env;
+    await giveEmail(env);
     for (let i = 0; i < 6; i++) await rec.forgot('a@example.com', L);
     expect(m.sent).toHaveLength(3);
   });
@@ -130,9 +199,9 @@ describe('忘れたとき(メール)', () => {
   });
 
   it('利用停止中のアカウントには送らない', async () => {
-    const { accounts, rec, m, taro } = await setup();
-    await rec.sendConfirm(taro, 'a@example.com', L);
-    rec.confirm(linkOf(m.sent[0].text, 'confirm'), L);
+    const env = await setup();
+    const { accounts, rec, m, taro } = env;
+    await giveEmail(env);
     accounts.setBan(taro.id, 'test');
     await rec.forgot('a@example.com', L);
     expect(m.sent).toHaveLength(1);

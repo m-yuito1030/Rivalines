@@ -27,6 +27,7 @@ import { Replicator, type Client } from './replicate';
 import { WatchHub } from './watch';
 import type { ClientMsg } from '../src/shared/protocol';
 import { captchaConfig, verifyCaptcha } from './captcha';
+import { EmailVault } from './emailVault';
 import { mailConfig } from './mail';
 import { Recovery } from './recovery';
 import { Governor, KeyedWindow, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
@@ -75,7 +76,9 @@ startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
 startUsagePulse(usage, process.env.USAGE_WEBHOOK_URL, () => ({ online: clients.size, watching: watch.count }));
 /** Problem notices to the same Discord channel. Only the live world sends them (the next-version world is for trying things) */
 const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
-const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR });
+/** Encrypts the players' addresses. The key is kept out of the data folder (see emailVault.ts) */
+const vault = process.env.EMAIL_KEY && !ACCOUNTS_FROM ? new EmailVault(process.env.EMAIL_KEY) : undefined;
+const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR, vault });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat();
 /** Announcements. The next-version world shows the live world's announcements (read-only) */
@@ -141,8 +144,12 @@ syncOnline();
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
 /** The human check at sign-up and login (null = off) */
 const captcha = captchaConfig();
-/** Account recovery by a confirmed e-mail address or a one-time code (mail is off unless MAIL_API_KEY, MAIL_FROM and PUBLIC_URL are set) */
-const recovery = new Recovery(accounts, mailConfig());
+/** Accounts by mail: sign-up codes, "forgot", changing the address (off unless MAIL_API_KEY, MAIL_FROM, PUBLIC_URL and EMAIL_KEY are all set) */
+const recovery = new Recovery(accounts, vault ? mailConfig() : null);
+/** An address is needed to sign up whenever mail works. With EMAIL_REQUIRED=1 (the public site) sign-up stays closed while mail is not set up, instead of letting people in without one */
+const EMAIL_REQUIRED = process.env.EMAIL_REQUIRED === '1';
+if (EMAIL_REQUIRED && !recovery.mailEnabled && !accounts.readOnly)
+  console.error('[mail] メールの設定が足りないため、新規登録を止めています(MAIL_API_KEY・MAIL_FROM・PUBLIC_URL・EMAIL_KEY)');
 
 const json = (res: import('node:http').ServerResponse, code: number, body: unknown) => {
   // Used from the same origin as the page, so CORS is not allowed (other sites cannot call it)
@@ -186,7 +193,9 @@ const throttled = (ip: string) => {
   return attempts.count(key) > AUTH_RATE;
 };
 /** Whether the name has had too many wrong passwords lately */
-const nameLocked = (name: string) => nameFails.count(name.toLowerCase()) >= NAME_FAILS;
+const nameLocked = (name: string) => nameFails.count(lockKey(name)) >= NAME_FAILS;
+/** The account's name and its address count as the same target */
+const lockKey = (who: string) => (accounts.forLogin(who)?.name ?? who).toLowerCase();
 
 /** Counting a page open is limited to a few per minute for one address, so a script cannot fill the totals */
 const hitTimes = new KeyedWindow(6);
@@ -228,34 +237,46 @@ const server = createServer(async (req, res) => {
         // Cheap checks first (bad name, short password, name taken), so requests that cannot succeed use up no allowance
         const bad = accounts.registerProblem(name, password);
         if (bad) return json(res, 400, { ok: false, reason: L.tr(bad) });
+        if (EMAIL_REQUIRED && !recovery.mailEnabled) return json(res, 503, { ok: false, reason: L.tr('現在、新規登録を受け付けていません。時間をおいてもう一度お試しください') });
         if (!registerPerSource.take(rateKey(clientIp(req))))
           return json(res, 429, { ok: false, reason: L.tr('このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください') });
         if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
+        if (recovery.mailEnabled) {
+          // The account is made only when the mailed code comes back (/api/register/confirm)
+          const r = await recovery.startSignup(name, password, b.email, L);
+          return json(res, r.status, r.body);
+        }
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
         usage.signup(r.account.id);
-        // Everyone gets a one-time recovery code (shown once on the screen). An address is optional, and is kept only after its owner opens the confirmation link
+        // Without mail, a one-time recovery code (shown once on the screen) is the only way back in
         const recoveryCode = accounts.issueRecoveryCode(r.account.id);
-        const email = typeof b.email === 'string' ? b.email.trim() : '';
-        const mailError = email ? await recovery.sendConfirm(r.account, email, L) : null;
         return json(res, 200, {
           ok: true,
           token: accounts.issueToken(r.account.id),
           nextToken: accounts.issueNextToken(r.account.id),
           name: r.account.name,
           recoveryCode,
-          ...(email ? { mailSent: !mailError, mailError: mailError ? L.tr(mailError) : undefined } : {}),
         });
       }
       if (nameLocked(name)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
       const a = await accounts.verify(name, password);
       if (!a) {
-        nameFails.add(name.toLowerCase());
+        nameFails.add(lockKey(name));
         return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
       }
-      nameFails.clear(name.toLowerCase());
+      nameFails.clear(lockKey(name));
       if (a.banned) return json(res, 403, { ok: false, reason: L.tr('このアカウントは利用停止中です(理由: {reason})', { reason: a.banned.reason }) });
       return json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
+    }
+    if (req.method === 'POST' && url === '/api/register/confirm') {
+      const b = await readBody(req);
+      const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
+      if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      const r = recovery.finishSignup(b.pending, b.code, L);
+      if (!r.account) return json(res, r.status, r.body);
+      usage.signup(r.account.id);
+      return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
     }
     if (req.method === 'POST' && (url === '/api/password' || url === '/api/leave')) {
       // The player proves they know the current password, then changes it or leaves (leaving deletes the company and its records)
@@ -266,10 +287,10 @@ const server = createServer(async (req, res) => {
       if (nameLocked(who)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
       const a = await accounts.verify(who, String(b.password ?? ''));
       if (!a) {
-        nameFails.add(who.toLowerCase());
+        nameFails.add(lockKey(who));
         return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
       }
-      nameFails.clear(who.toLowerCase());
+      nameFails.clear(lockKey(who));
       if (url === '/api/leave') {
         removeAccount(a.id);
         return json(res, 200, { ok: true });
@@ -296,10 +317,6 @@ const server = createServer(async (req, res) => {
         const r = await recovery.forgot(b.email, L);
         return json(res, r.status, r.body);
       }
-      if (url === '/api/recover/confirm') {
-        const r = recovery.confirm(b.token, L);
-        return json(res, r.status, r.body);
-      }
       if (url === '/api/recover/reset' || url === '/api/recover/code') {
         const r = url === '/api/recover/reset' ? await recovery.reset(b.token, b.newPassword, L) : await recovery.byCode(b.name, b.code, b.newPassword, L);
         if (!r.account) return json(res, r.status, r.body);
@@ -323,12 +340,12 @@ const server = createServer(async (req, res) => {
         return code ? json(res, 200, { ok: true, code, ...state() }) : json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
       }
       if (url === '/api/recovery/email') {
-        const why = await recovery.sendConfirm(a, b.email, L);
-        return why ? json(res, 400, { ok: false, reason: L.tr(why) }) : json(res, 200, { ok: true, ...state() });
+        const r = await recovery.startChange(a, b.email, L);
+        return json(res, r.status, r.status === 200 ? { ...r.body, ...state() } : r.body);
       }
-      if (url === '/api/recovery/email-clear') {
-        accounts.clearEmail(a.id);
-        return json(res, 200, { ok: true, ...state() });
+      if (url === '/api/recovery/email-confirm') {
+        const r = await recovery.finishChange(a, b.pending, b.code, L);
+        return json(res, r.status, r.status === 200 ? { ...r.body, ...state() } : r.body);
       }
       return json(res, 404, { ok: false });
     }

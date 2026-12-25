@@ -1,12 +1,12 @@
 /**
- * Sending mail, only for account recovery (confirming an address, and the "forgot my name / password" mail). It is optional: with no keys set,
- * nothing is sent and the screens hide the e-mail choices (development and tests).
+ * Sending mail, only about accounts (the sign-up code, a changed address, and the "forgot my name / password" mail). News goes to Discord, never by mail.
+ * With no keys set nothing is sent, and the screens hide the e-mail choices (development and tests); EMAIL_REQUIRED=1 then closes sign-up instead.
  *
  * The mail goes through an HTTP mail service (Resend-compatible API), so the server needs no mail software of its own.
  *   MAIL_API_KEY  the service's key (private)
  *   MAIL_FROM     the sender, such as "Rivalines <no-reply@example.com>"
  *   PUBLIC_URL    the address players open (the links in the mail point here), such as "https://example.com/"
- * The server never stores the address: it is used for this one request and then dropped (only a keyed hash is kept once the owner confirms it).
+ * A failure is logged with the service's status only, never the address.
  */
 export interface MailConfig {
   key: string;
@@ -32,8 +32,10 @@ export async function sendMail(cfg: MailConfig, to: string, subject: string, tex
       body: JSON.stringify({ from: cfg.from, to: [to], subject, text }),
       signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok) console.warn(`[mail] 送れませんでした: ${res.status}`); // 429 = the service's daily or monthly limit
     return res.ok;
-  } catch {
+  } catch (e) {
+    console.warn(`[mail] 送信サービスに届きません: ${(e as Error).name}`);
     return false;
   }
 }

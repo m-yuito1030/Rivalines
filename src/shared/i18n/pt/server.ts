@@ -232,15 +232,24 @@ export const PT_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'Esta garagem não tem pátio.',
   'ja:路線に停留所が2つ以上必要です': 'A linha precisa de ao menos duas paradas.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} enviados do pátio',
-  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirme seu e-mail',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: seu nome e uma nova senha',
-  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
-    'Para registrar este e-mail na conta "{name}", abra o link abaixo (em até 30 minutos).\n{link}\n\nSe você não reconhece esta mensagem, ignore-a.',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'O nome da sua conta é "{name}". Para definir uma nova senha, abra o link abaixo (em até 30 minutos).\n{link}\n\nSe você não reconhece esta mensagem, ignore-a.',
   'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'Por enquanto não é possível enviar mais e-mails para este endereço. Tente novamente mais tarde.',
   'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'Este link é inválido ou expirou. Solicite o e-mail novamente.',
   'ja:現在、メールを送信できません': 'O envio de e-mails ainda não está disponível.',
+  'ja:Rivalines: 確認コード {code}': 'Rivalines: seu código é {code}',
+  'ja:確認コードは {code} です。30分以内に、Rivalines の画面に入力してください。\n\n心当たりがない場合は、このメールを無視してください。':
+    'Seu código de confirmação é {code}. Digite-o no Rivalines em até 30 minutos.\n\nSe você não fez essa solicitação, ignore este e-mail.',
+  'ja:Rivalines: このメールアドレスは登録済みです': 'Rivalines: este e-mail já tem uma conta',
+  'ja:このメールアドレスは、アカウント「{name}」に登録されています。新しい登録や変更は行っていません。パスワードを忘れたときは、ログイン画面の「名前やパスワードを忘れた方へ」から再設定できます。\n\n心当たりがない場合は、このメールを無視してください。':
+    'Este endereço já pertence à conta “{name}”. Nada foi criado nem alterado. Se você esqueceu a senha, redefina-a pelo link na tela de login.\n\nSe você não fez essa solicitação, ignore este e-mail.',
+  'ja:Rivalines: メールアドレスが変更されました': 'Rivalines: seu e-mail foi alterado',
+  'ja:アカウント「{name}」のメールアドレスが、別のアドレスに変更されました。心当たりがない場合は、パスワードを変更し、Discord で運営者に連絡してください。':
+    'O e-mail da conta “{name}” foi trocado por outro. Se não foi você, altere a senha e fale com o operador no Discord.',
+  'ja:確認コードが正しくないか、有効期限が切れています。入力した番号を確かめるか、最初からやり直してください':
+    'O código está errado ou expirou. Confira-o ou solicite um novo e-mail.',
+  'ja:現在、新規登録を受け付けていません。時間をおいてもう一度お試しください': 'O cadastro está fechado no momento. Tente novamente mais tarde.',
   'ja:メールアドレスが正しくありません': 'Esse endereço de e-mail não parece correto.',
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Esse e-mail já é usado por outra conta.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'Não foi possível enviar o e-mail. Tente novamente daqui a pouco.',

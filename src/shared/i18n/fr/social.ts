@@ -40,13 +40,10 @@ export const FR_SOCIAL: Catalog = {
   'ja:ログインを復元しています…': 'Restauration de votre connexion…',
   'ja:別のアカウントでログインする': 'Se connecter avec un autre compte',
   'ja:新規登録': "S'inscrire",
-  'ja:名前とパスワードだけで登録できます。メールアドレスや本名は要りません。': "Un nom et un mot de passe suffisent. Aucune adresse e-mail ni vrai nom n'est nécessaire.",
   'ja:名前(半角英数字と「_」で2〜16文字)': 'Nom (2 à 16 caractères : A–Z, a–z, 0–9, _)',
   'ja:パスワード(6文字以上)': 'Mot de passe (6 caractères minimum)',
   'ja:パスワード(確認用)': 'Mot de passe (confirmation)',
   'ja:名前は、ほかのプレイヤーにも見えます。本名は使わないでください。': "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
-  'ja:メールアドレスを登録しないので、パスワードを忘れたときは、運営に連絡して、仮のパスワードを出してもらうことになります。':
-    "Comme vous n'enregistrez pas d'adresse e-mail, si vous oubliez votre mot de passe, vous devrez contacter les opérateurs pour en obtenir un provisoire.",
   'ja:アカウントは、1人につき1つです。': 'Un compte par personne.',
   'ja:次に同意します:': "J'accepte les",
   'ja:利用規約': "Conditions d'utilisation",

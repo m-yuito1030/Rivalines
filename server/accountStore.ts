@@ -18,6 +18,7 @@ const MIGRATIONS = [
      created_at INTEGER NOT NULL, color INTEGER NOT NULL, company TEXT, bio TEXT, last_x REAL, last_y REAL,
      banned_reason TEXT, banned_at INTEGER, release_seen INTEGER, email_hash TEXT, recovery_hash TEXT);
    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;`,
+  `ALTER TABLE accounts ADD COLUMN email_sealed TEXT;`,
 ];
 
 type Row = Record<string, string | number | null>;
@@ -38,6 +39,7 @@ const toRow = (a: Account): Row => ({
   banned_at: a.banned?.at ?? null,
   release_seen: a.releaseSeen ?? null,
   email_hash: a.eh ?? null,
+  email_sealed: a.sealed ?? null,
   recovery_hash: a.rc ?? null,
 });
 
@@ -49,6 +51,7 @@ const fromRow = (r: Row): Account => {
   if (r.banned_reason !== null) a.banned = { reason: r.banned_reason as string, at: (r.banned_at as number) ?? 0 };
   if (r.release_seen !== null) a.releaseSeen = r.release_seen as number;
   if (r.email_hash !== null) a.eh = r.email_hash as string;
+  if (r.email_sealed !== null) a.sealed = r.email_sealed as string;
   if (r.recovery_hash !== null) a.rc = r.recovery_hash as string;
   return a;
 };
