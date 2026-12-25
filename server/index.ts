@@ -109,6 +109,7 @@ const sim = await loadWorld();
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
 const history = HistoryDb.open(`${DATA}/history.db`);
 history?.attach(sim, sim.tick === 0);
+history?.sweep();
 // Small worlds (e.g. the next version) generate every region's towns at startup instead of waiting for players to explore
 if (process.env.WORLD_PREGEN === '1') {
   const t0 = performance.now();
@@ -922,7 +923,11 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
     usage.flush();
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
-      .finally(() => process.exit(0));
+      .finally(() => {
+        chat.close();
+        history?.close();
+        process.exit(0);
+      });
   });
 
 /** The operator's screen in a browser, on its own port (off unless ADMIN_UI_PORT and ADMIN_KEY are set). It listens only on this machine unless ADMIN_UI_HOST says otherwise */

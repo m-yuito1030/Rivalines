@@ -15,10 +15,13 @@ const REPEAT_MS = 30_000;
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
 const MIGRATIONS = [
-  `CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+  `CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL);
    CREATE INDEX messages_at ON messages (at);
-   CREATE INDEX messages_account ON messages (account);`,
+   CREATE INDEX messages_account ON messages (account);
+   -- Messages of this account up to this ID are not shown to players (it was deleted or banned). One row, however much it wrote
+   CREATE TABLE hidden (account INTEGER PRIMARY KEY, upto INTEGER NOT NULL);`,
 ];
+const SHOWN = 'NOT EXISTS (SELECT 1 FROM hidden h WHERE h.account = messages.account AND h.upto >= messages.id)';
 const COLUMNS = 'id, account AS "from", name, text, at';
 
 /**
@@ -30,6 +33,8 @@ export class Chat {
   private log: ChatMsg[] = [];
   private nextId = 1;
   private db: DatabaseSync | null = null;
+  /** Accounts with messages that players can see (kept here, so that the hourly check does not read the whole table) */
+  private shown = new Set<number>();
   private recent = new Map<number, { at: number; text: string }[]>();
   private mutedUntil = new Map<number, number>();
 
@@ -37,11 +42,12 @@ export class Chat {
   constructor(file?: string, now = Date.now()) {
     if (!file) return;
     try {
-      this.db = openDatabase(file, MIGRATIONS);
+      this.db = openDatabase(file, MIGRATIONS, true);
       this.purge(now);
-      this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM messages WHERE hidden = 0 ORDER BY id DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
+      this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM messages WHERE ${SHOWN} ORDER BY id DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
         .map((m) => ({ ...m }))
         .reverse();
+      for (const r of this.db.prepare(`SELECT DISTINCT account FROM messages WHERE ${SHOWN}`).all()) this.shown.add(r.account as number);
       // Never reuse the ID of a deleted message
       const last = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'messages'").get() as { seq: number } | undefined;
       this.nextId = (last?.seq ?? 0) + 1;
@@ -64,16 +70,15 @@ export class Chat {
   purge(now = Date.now()): void {
     const before = now - CHAT_DAYS * DAY_MS;
     this.log = this.log.filter((m) => m.at >= before);
-    this.write('古い発言の削除', (db) => db.prepare('DELETE FROM messages WHERE at < ?').run(before));
+    this.write('古い発言の削除', (db) => {
+      // Empty the -wal file too, so that the deleted text is really gone
+      if (db.prepare('DELETE FROM messages WHERE at < ?').run(before).changes) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    });
   }
 
   /** The accounts whose messages players can see */
   authors(): number[] {
-    const ids = new Set(this.log.map((m) => m.from));
-    this.write('発言者の一覧', (db) => {
-      for (const r of db.prepare('SELECT DISTINCT account FROM messages WHERE hidden = 0').all()) ids.add(r.account as number);
-    });
-    return [...ids];
+    return [...this.shown];
   }
 
   /** For the operator: kept messages of the last `days` days, of one account or of everyone, oldest first (at most the latest 1000) */
@@ -81,9 +86,12 @@ export class Chat {
     const since = now - days * DAY_MS;
     let out = this.log.filter((m) => m.at >= since && (account === null || m.from === account));
     this.write('発言の読み出し', (db) => {
-      out = (
-        db.prepare(`SELECT ${COLUMNS} FROM messages WHERE at >= ? AND (? IS NULL OR account = ?) ORDER BY id DESC LIMIT 1000`).all(since, account, account) as unknown as ChatMsg[]
-      ).reverse();
+      // Two statements: with one "account is null or equal" condition SQLite cannot use the index
+      const rows =
+        account === null
+          ? db.prepare(`SELECT ${COLUMNS} FROM messages WHERE at >= ? ORDER BY id DESC LIMIT 1000`).all(since)
+          : db.prepare(`SELECT ${COLUMNS} FROM messages WHERE account = ? AND at >= ? ORDER BY id DESC LIMIT 1000`).all(account, since);
+      out = (rows as unknown as ChatMsg[]).map((m) => ({ ...m })).reverse();
     });
     return out;
   }
@@ -111,6 +119,7 @@ export class Chat {
     this.recent.set(from.id, mine);
     const msg: ChatMsg = { id: this.nextId++, from: from.id, name: from.name, text: t, at: now };
     this.log.push(msg);
+    this.shown.add(from.id);
     if (this.log.length > CHAT_KEEP) this.log.splice(0, this.log.length - CHAT_KEEP);
     this.write('発言の保存', (db) => db.prepare('INSERT INTO messages (id, account, name, text, at) VALUES (?, ?, ?, ?, ?)').run(msg.id, msg.from, msg.name, msg.text, msg.at));
     return { ok: true, msg };
@@ -130,7 +139,8 @@ export class Chat {
   /** Take an account's messages off the players' screens; the operator can still read them until CHAT_DAYS have passed (on account deletion or ban) */
   hide(id: number): void {
     this.log = this.log.filter((m) => m.from !== id);
-    this.write('発言の非表示', (db) => db.prepare('UPDATE messages SET hidden = 1 WHERE account = ?').run(id));
+    this.write('発言の非表示', (db) => db.prepare('INSERT OR REPLACE INTO hidden VALUES (?, ?)').run(id, this.nextId - 1));
+    this.shown.delete(id);
     this.recent.delete(id);
     this.mutedUntil.delete(id);
   }

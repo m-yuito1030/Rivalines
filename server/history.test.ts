@@ -1,10 +1,12 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Simulation, TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
-import { HistoryDb } from './history';
+import { HistoryDb, MIGRATIONS } from './history';
+import { openDatabase } from './sqlite';
 
 let dir: string;
 const opened: HistoryDb[] = [];
@@ -89,7 +91,61 @@ describe('長期の記録', () => {
     h.forget(1);
     expect(h.company(1)).toHaveLength(0);
     expect(h.company(2)).toHaveLength(1);
-    expect(h.counts()).toMatchObject({ routes: 0, route_day: 0 });
+    // The route days go in the background, and go on after a restart
+    opened.pop()!.close();
+    const again = open();
+    while (again.step());
+    expect(again.counts()).toMatchObject({ routes: 0, route_day: 0, company_day: 1 });
+  });
+
+  it('路線の多い会社の退会: ほかの会社の路線は残り、離れた日の記録も残らず消える', () => {
+    const h = open();
+    const sim = world();
+    h.attach(sim, true);
+    const r = (id: number, owner: number) => ({ route: { id, name: 'r', mode: 'bus', owner, carried: 1 }, revenue: 1, running: 1, toll: 0 }) as never;
+    for (const d of [0, 1, 19, 20, 21, 57]) sim.onDayClosed!(d, [r(1, 1), r(2, 1), r(3, 2)]);
+    h.forget(1);
+    while (h.step());
+    expect(h.counts()).toMatchObject({ routes: 1, route_day: 6 });
+  });
+
+  it('前の形のDBを開くと、路線の記録を保ったまま新しい形に変わる', () => {
+    const file = join(dir, 'history.db');
+    openDatabase(file, MIGRATIONS.slice(0, 1)).close();
+    const old = new DatabaseSync(file);
+    old.exec(
+      "INSERT INTO worlds VALUES (1, 1, 1024, 1); INSERT INTO routes VALUES (1, 7, 1, 'a', 'bus'); INSERT INTO route_day VALUES (1, 7, 3, 10, 5, 1, 99), (1, 7, 4, 11, 6, 2, 100)",
+    );
+    old.close();
+    open();
+    const db = new DatabaseSync(file);
+    expect(
+      db
+        .prepare('SELECT * FROM route_day')
+        .all()
+        .map((x) => ({ ...x })),
+    ).toEqual([
+      { world: 1, day: 3, route: 7, revenue: 10, running: 5, toll: 1, passengers: 99 },
+      { world: 1, day: 4, route: 7, revenue: 11, running: 6, toll: 2, passengers: 100 },
+    ]);
+    // Every statement that runs during the game finds its rows by an index
+    for (const q of [
+      'SELECT * FROM company_day WHERE world = 1 AND company = 1 ORDER BY day DESC LIMIT 30',
+      'DELETE FROM company_day WHERE world IN (SELECT id FROM worlds) AND company = 1',
+      'DELETE FROM weekly WHERE company = 1',
+      'DELETE FROM route_day WHERE world = 1 AND day = 1 AND route = 1',
+      'SELECT route FROM routes WHERE company = 1 AND world = 1',
+    ]) {
+      const plan = db
+        .prepare(`EXPLAIN QUERY PLAN ${q}`)
+        .all()
+        .map((x) => String(x.detail));
+      expect(
+        plan.filter((d) => /^SCAN (?!worlds)/.test(d)),
+        q,
+      ).toEqual([]);
+    }
+    db.close();
   });
 
   it('DBが壊れていても、例外にせず履歴なしで続ける', () => {

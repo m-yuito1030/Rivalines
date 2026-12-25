@@ -12,7 +12,7 @@ import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
 import { openDatabase, transaction } from './sqlite';
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `CREATE TABLE worlds (id INTEGER PRIMARY KEY, seed INTEGER NOT NULL, size INTEGER NOT NULL, started_at INTEGER NOT NULL);
    CREATE TABLE company_day (
      world INTEGER NOT NULL, company INTEGER NOT NULL, day INTEGER NOT NULL,
@@ -32,6 +32,17 @@ const MIGRATIONS = [
      world INTEGER NOT NULL, week INTEGER NOT NULL, company INTEGER NOT NULL,
      net_worth REAL NOT NULL, passengers INTEGER NOT NULL, profit REAL NOT NULL,
      PRIMARY KEY (world, week, company)) WITHOUT ROWID;`,
+  // The rows of one day now sit together, so closing a day writes a few pages and not one page per route.
+  // `leaving`: companies whose route days are still being deleted, a few days at a time (see step)
+  `ALTER TABLE route_day RENAME TO route_day_old;
+   CREATE TABLE route_day (
+     world INTEGER NOT NULL, day INTEGER NOT NULL, route INTEGER NOT NULL,
+     revenue REAL NOT NULL, running REAL NOT NULL, toll REAL NOT NULL, passengers INTEGER NOT NULL,
+     PRIMARY KEY (world, day, route)) WITHOUT ROWID;
+   INSERT INTO route_day SELECT world, day, route, revenue, running, toll, passengers FROM route_day_old ORDER BY world, day, route;
+   DROP TABLE route_day_old;
+   CREATE INDEX weekly_company ON weekly (company);
+   CREATE TABLE leaving (company INTEGER PRIMARY KEY);`,
 ];
 
 export interface CompanyDay {
@@ -59,7 +70,7 @@ export class HistoryDb {
   /** Open (and create or upgrade) the database. Null when it cannot be used: the game then runs without long-term records */
   static open(file: string): HistoryDb | null {
     try {
-      return new HistoryDb(openDatabase(file, MIGRATIONS));
+      return new HistoryDb(openDatabase(file, MIGRATIONS, true));
     } catch (e) {
       console.error('[history] DBを開けません。履歴なしで続けます:', (e as Error).message);
       return null;
@@ -102,7 +113,7 @@ export class HistoryDb {
         const r = f.route;
         if (!r.owner || !sim.online.has(r.owner)) continue;
         route.run(w, r.id, r.owner, r.name, r.mode);
-        routeDay.run(w, r.id, day, f.revenue, f.running, f.toll, Math.floor(r.carried ?? 0));
+        routeDay.run(w, day, r.id, f.revenue, f.running, f.toll, Math.floor(r.carried ?? 0));
       }
       const week = sim.weekly.last;
       if (week) {
@@ -124,19 +135,71 @@ export class HistoryDb {
     );
   }
 
-  /** Delete everything about a company (its account was deleted), in every world */
+  /** Delete everything about a company (its account was deleted), in every world. The days of its routes go in the background: there can be very many */
   forget(id: number): void {
     try {
       transaction(this.db, () => {
-        this.db.prepare('DELETE FROM route_day WHERE (world, route) IN (SELECT world, route FROM routes WHERE company = ?)').run(id);
-        for (const t of ['routes', 'company_day', 'weekly']) this.db.prepare(`DELETE FROM ${t} WHERE company = ?`).run(id);
+        this.db.prepare('INSERT OR IGNORE INTO leaving VALUES (?)').run(id);
+        // Naming the worlds lets the primary key (world, company, day) find the rows
+        this.db.prepare('DELETE FROM company_day WHERE world IN (SELECT id FROM worlds) AND company = ?').run(id);
+        this.db.prepare('DELETE FROM weekly WHERE company = ?').run(id);
       });
+      this.sweep();
     } catch (e) {
       console.error(`[history] #${id} の履歴を消せませんでした:`, (e as Error).message);
     }
   }
 
+  private timer: NodeJS.Timeout | null = null;
+  private cursor: { company: number; todo: [world: number, day: number][] } | null = null;
+
+  /** Go on deleting the route days of companies that left, also after a restart */
+  sweep(): void {
+    this.timer ??= setInterval(() => {
+      try {
+        if (this.step()) return;
+      } catch (e) {
+        console.error('[history] 路線の履歴を消せませんでした(次の起動で続けます):', (e as Error).message);
+      }
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+    }, 200).unref();
+  }
+
+  /** Delete `days` days of routes of a company that left. False when nothing is left to do */
+  step(days = 20): boolean {
+    if (!this.cursor) {
+      const next = this.db.prepare('SELECT company FROM leaving LIMIT 1').get() as { company: number } | undefined;
+      if (!next) return false;
+      const todo: [number, number][] = [];
+      for (const { world } of this.db.prepare('SELECT DISTINCT world FROM routes WHERE company = ?').all(next.company) as { world: number }[]) {
+        const last = this.db.prepare('SELECT max(day) AS d FROM route_day WHERE world = ?').get(world) as { d: number | null };
+        const first = this.db.prepare('SELECT min(day) AS d FROM route_day WHERE world = ?').get(world) as { d: number | null };
+        if (last.d !== null && first.d !== null) for (let d = first.d; d <= last.d; d += days) todo.push([world, d]);
+      }
+      this.cursor = { company: next.company, todo };
+    }
+    const { company, todo } = this.cursor;
+    const at = todo.pop();
+    transaction(this.db, () => {
+      if (at) {
+        const [world, day] = at;
+        const del = this.db.prepare('DELETE FROM route_day WHERE world = ? AND day = ? AND route = ?');
+        const routes = this.db.prepare('SELECT route FROM routes WHERE company = ? AND world = ?').all(company, world) as { route: number }[];
+        for (let d = day; d < day + days; d++) for (const { route } of routes) del.run(world, d, route);
+      } else {
+        // The routes themselves go last: they say what is still to be deleted
+        this.db.prepare('DELETE FROM routes WHERE company = ?').run(company);
+        this.db.prepare('DELETE FROM leaving WHERE company = ?').run(company);
+      }
+    });
+    if (!at) this.cursor = null;
+    return true;
+  }
+
   close(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
     this.db.close();
   }
 }
