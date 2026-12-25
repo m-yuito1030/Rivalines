@@ -16,7 +16,7 @@ export function rename(cmd: Extract<Cmd, { t: 'rename' }>, ctx: CommandContext):
   if (cmd.kind === 'facility') {
     // Facilities: your own only. Names that could be mistaken for the operators or an official account are refused (the reason for the refusal is hidden, as for user and company names)
     const f = ctx.map.facilities.find((x) => x.id === cmd.id);
-    if (!f) return fail(tr('見つかりません'));
+    if (!f) return fail(tr('施設が見つかりません'));
     if ((f.owner ?? 'player') !== 'player' || f.playerId !== who) return fail(tr('自社の施設ではありません'));
     if (isReservedName(name)) return fail(tr('この名前は使えません'));
     f.name = name;
@@ -24,7 +24,7 @@ export function rename(cmd: Extract<Cmd, { t: 'rename' }>, ctx: CommandContext):
     return { ok: true };
   }
   const e = cmd.kind === 'stop' ? t.stops.get(cmd.id) : t.depots.get(cmd.id);
-  if (!e) return fail(tr('見つかりません'));
+  if (!e) return fail(tr('停留所または車両基地が見つかりません'));
   if (e.owner && e.owner !== who) return fail(tr('他社のものは名前を変えられません'));
   e.name = name;
   t.version++;

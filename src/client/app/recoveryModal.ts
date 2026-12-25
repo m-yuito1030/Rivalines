@@ -118,7 +118,7 @@ export function openForgotModal(mailOn: boolean, onLogin: (token: string) => voi
           ? tr('このアドレスが登録されていれば、メールが届きます。届かない場合は迷惑メールフォルダもご確認ください。')
           : r.reason
             ? tr(r.reason)
-            : tr('失敗しました');
+            : tr('処理に失敗しました。もう一度お試しください');
       })
       .catch((e: Error) => (msg.textContent = e.message))
       .finally(() => busy(false));
@@ -136,7 +136,7 @@ export function openForgotModal(mailOn: boolean, onLogin: (token: string) => voi
     void net
       .recovery('recover/code', { name, code, newPassword: pw, captcha: c })
       .then(async (r) => {
-        if (!r.ok) return void (msg.textContent = r.reason ? tr(r.reason) : tr('失敗しました'));
+        if (!r.ok) return void (msg.textContent = r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください'));
         m.close();
         if (r.code) await showRecoveryCode(r.code, tr('復旧コードを更新しました。古いコードは使えません。'));
         onLogin(r.token!);
@@ -152,7 +152,7 @@ export function openResetModal(token: string, onLogin: (token: string) => void):
   const m = modal(
     tr('パスワードを再設定'),
     `<label><span>${esc(tr('新しいパスワード(6文字以上)'))}</span><input id="rsPw" type="password" maxlength="72" autocomplete="new-password"></label>
-     <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="rsPw2" type="password" maxlength="72" autocomplete="new-password"></label>
+     <label><span>${esc(tr('パスワード(確認用)'))}</span><input id="rsPw2" type="password" maxlength="72" autocomplete="new-password"></label>
      <p id="rsMsg" class="err" role="alert"></p>
      <div class="row"><button type="button" id="rsClose">${esc(tr('キャンセル'))}</button><button type="submit" id="rsGo" class="primary">${esc(tr('決める'))}</button></div>`,
   );
@@ -168,7 +168,7 @@ export function openResetModal(token: string, onLogin: (token: string) => void):
       .recovery('recover/reset', { token, newPassword: pw })
       .then((r) => {
         if (!r.ok) {
-          msg.textContent = r.reason ? tr(r.reason) : tr('失敗しました');
+          msg.textContent = r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください');
           return void (m.$<HTMLButtonElement>('#rsGo').disabled = false);
         }
         m.close();

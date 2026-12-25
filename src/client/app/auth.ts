@@ -109,7 +109,7 @@ export function initAuth(startGame: StartGame): void {
       loginCaptcha?.reset();
       const r = await net.auth(kind, $<HTMLInputElement>('uname').value, $<HTMLInputElement>('upw').value, tok);
       if (!r.ok) {
-        errEl.textContent = r.reason ? trReason(r.reason) : tr('失敗しました');
+        errEl.textContent = r.reason ? trReason(r.reason) : tr('処理に失敗しました。もう一度お試しください');
         return authBusy(false);
       }
       await enterWorld(r.token!, kind === 'register');
@@ -140,7 +140,9 @@ export function initAuth(startGame: StartGame): void {
             ? ''
             : r.mailSent
               ? tr('確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。')
-              : tr('メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。', { reason: r.mailError ? trReason(r.mailError) : tr('失敗しました') });
+              : tr('メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。', {
+                  reason: r.mailError ? trReason(r.mailError) : tr('サーバーの応答がありません'),
+                });
           if (r.recoveryCode) await showRecoveryCode(r.recoveryCode, mailNote);
           authBusy(true);
           void enterWorld(r.token!, true).catch((e: Error) => {
@@ -187,7 +189,9 @@ export function initAuth(startGame: StartGame): void {
       showForm();
       openResetModal(reset, loginWith);
     } else if (confirm && /^e[0-9.a-f]+$/.test(confirm)) {
-      void net.recovery('recover/confirm', { token: confirm }).then((r) => alert(r.ok ? tr('メールアドレスを登録しました。') : r.reason ? trReason(r.reason) : tr('失敗しました')));
+      void net
+        .recovery('recover/confirm', { token: confirm })
+        .then((r) => alert(r.ok ? tr('メールアドレスを登録しました。') : r.reason ? trReason(r.reason) : tr('処理に失敗しました。もう一度お試しください')));
     }
   }
   void fetch(`${BASE}api/status`)

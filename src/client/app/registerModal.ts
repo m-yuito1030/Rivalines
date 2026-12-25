@@ -29,7 +29,7 @@ export function openRegisterModal(
     <p>${esc(tr('好きな名前とパスワードで登録できます。本名を使う必要はありません。'))}</p>
     <label><span>${esc(tr('名前(半角英数字と「_」で2〜16文字)'))}</span><input id="regName" maxlength="16" autocomplete="username" value="${esc(prefillName)}"></label>
     <label><span>${esc(tr('パスワード(6文字以上)'))}</span><input id="regPw" type="password" maxlength="72" autocomplete="new-password"></label>
-    <label><span>${esc(tr('パスワード(もう一度)'))}</span><input id="regPw2" type="password" maxlength="72" autocomplete="new-password"></label>
+    <label><span>${esc(tr('パスワード(確認用)'))}</span><input id="regPw2" type="password" maxlength="72" autocomplete="new-password"></label>
     ${mailOn ? `<label><span>${esc(tr('復旧用メールアドレス（任意）'))}</span><input id="regEmail" type="email" maxlength="254" autocomplete="email"></label>` : ''}
     <ul>
       <li>${esc(tr('名前は、ほかのプレイヤーにも見えます。本名は使わないでください。'))}</li>
@@ -79,7 +79,7 @@ export function openRegisterModal(
     void submit(name, pw, tok, email)
       .then((r) => {
         if (r.ok) return close();
-        err.textContent = r.reason ? tr(r.reason) : tr('失敗しました');
+        err.textContent = r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください');
         go.disabled = !$<HTMLInputElement>('regAgree').checked;
       })
       .catch((e2: Error) => {

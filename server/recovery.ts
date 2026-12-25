@@ -44,7 +44,7 @@ export class Recovery {
 
   /** Send the address-confirmation mail for an account (used at sign-up and from the settings screen). Returns a reason on failure */
   async sendConfirm(a: Account, email: unknown, L: Locale): Promise<string | null> {
-    if (!this.mail) return 'メールの送信は、まだ使えません';
+    if (!this.mail) return '現在、メールを送信できません';
     const t = this.accounts.emailConfirmToken(a.id, email);
     if (!t) return normalizeEmail(email) ? 'そのメールアドレスは、ほかのアカウントで使われています' : 'メールアドレスが正しくありません';
     if (!this.allowMail(t.address)) return 'このメールアドレスには、しばらくメールを送れません。時間をおいてください';
@@ -64,7 +64,7 @@ export class Recovery {
 
   /** "Forgot": mail the account name and a reset link to the address typed. Always the same answer */
   async forgot(email: unknown, L: Locale): Promise<Reply> {
-    if (!this.mail) return fail(503, 'メールの送信は、まだ使えません', L);
+    if (!this.mail) return fail(503, '現在、メールを送信できません', L);
     const n = normalizeEmail(email);
     if (!n) return fail(400, 'メールアドレスが正しくありません', L);
     const a = this.accounts.byEmail(n);

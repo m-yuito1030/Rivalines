@@ -27,7 +27,7 @@ export const ES_CENTER: Catalog = {
   'ja:{n}番線': 'Vía {n}:',
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Trenes estacionados {used}/{all} (hasta {cars} coches cada uno)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'La entrada no está conectada. Tiende vía hasta tu línea.',
-  'ja:出す路線': 'Línea de destino',
+  'ja:出庫先の路線': 'Línea de destino',
   'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Crea una línea ferroviaria antes de poner un tren en servicio.',
   'ja:番線を増やす {cost}': 'Añadir vía {cost}',
   'ja:番線を減らす': 'Quitar vía',

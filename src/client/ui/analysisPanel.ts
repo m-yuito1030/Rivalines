@@ -33,7 +33,10 @@ export class AnalysisPanel extends ModalPanel {
       const t = e.target as HTMLElement;
       if (t === modal) return this.close();
       const dev = t.closest<HTMLElement>('[data-dev]');
-      if (dev) return void net.cmd({ t: 'develop', stopId: Number(dev.dataset.dev) }).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('失敗しました'))));
+      if (dev)
+        return void net
+          .cmd({ t: 'develop', stopId: Number(dev.dataset.dev) })
+          .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
       const j = t.closest<HTMLElement>('[data-jx]');
       if (j) {
         this.onJump(Number(j.dataset.jx), Number(j.dataset.jy));

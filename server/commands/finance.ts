@@ -27,19 +27,19 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
   const { sim, map, co, who } = ctx;
   // Only a real number is accepted: anything else would turn cash and debt into NaN
   const amount: unknown = cmd.amount ?? 0;
-  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return fail(tr('不正な値です'));
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return fail(tr('入力した値が正しくありません'));
   const assets = assetValueFor(sim, who);
   if (cmd.op === 'payout') {
-    if (![0, 0.2, 0.4].includes(amount)) return fail(tr('不正な値です'));
+    if (![0, 0.2, 0.4].includes(amount)) return fail(tr('入力した値が正しくありません'));
     co.payout = amount;
-    return { ok: true, msg: co.payout > 0 ? tr('配当性向を {co}% にしました', { co: Math.round(co.payout * 100) }) : tr('配当をしないことにしました') };
+    return { ok: true, msg: co.payout > 0 ? tr('配当性向を {co}% にしました', { co: Math.round(co.payout * 100) }) : tr('配当を行わない設定にしました') };
   }
   if (cmd.op === 'train') {
     const err = co.startTraining();
     return err ? fail(err) : { ok: true, msg: tr('従業員の研修を始めました({days}日後にレベル{to}になります)', { days: TRAINING.days, to: co.trainingPending!.to }) };
   }
   if (cmd.op === 'budget-hire' || cmd.op === 'budget-ad' || cmd.op === 'budget-edu') {
-    if (!(STAFF.budgets as readonly number[]).includes(amount)) return fail(tr('不正な値です'));
+    if (!(STAFF.budgets as readonly number[]).includes(amount)) return fail(tr('入力した値が正しくありません'));
     co.staffBudget[cmd.op === 'budget-hire' ? 'hire' : cmd.op === 'budget-ad' ? 'ad' : 'edu'] = amount;
     return { ok: true, msg: tr('1日の予算を {amount} にしました', { amount: yen(amount) }) };
   }
@@ -64,7 +64,7 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
   }
   if (cmd.op === 'rival-buy' || cmd.op === 'rival-sell') {
     const r = sim.rivals.find((x) => x.id === cmd.id);
-    if (!r) return fail(tr('見つかりません'));
+    if (!r) return fail(tr('会社が見つかりません'));
     if (cmd.op === 'rival-buy') {
       const err = acquireRival(co, r, map, who);
       return err ? fail(err) : { ok: true, msg: tr('{name}を買収しました({acquirePrice})', { name: r.name, acquirePrice: yen(acquirePrice(r)) }) };
@@ -74,10 +74,10 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
   }
   if (cmd.op === 'acquire' || cmd.op === 'sell') {
     const f = map.facilities.find((x) => x.id === cmd.id);
-    if (!f) return fail(tr('見つかりません'));
+    if (!f) return fail(tr('施設が見つかりません'));
     const v = facilityValue(f);
     if (cmd.op === 'acquire') {
-      if ((f.owner ?? 'player') === 'player' || f.owner === 'public') return fail(tr('買収できません'));
+      if ((f.owner ?? 'player') === 'player' || f.owner === 'public') return fail(tr('この施設は買収できません(プレイヤーの施設と公共施設は対象外です)'));
       if (f.buyer !== undefined) return fail(tr('ほかの会社が購入の手続き中です'));
       const forSale = isForSale(f);
       if (!co.spend('acquire', v)) return fail(tr('資金が足りません(買収額 {v})', { v: yen(v) }));

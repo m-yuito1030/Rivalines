@@ -27,7 +27,7 @@ export const EN_CENTER: Catalog = {
   'ja:{n}番線': 'Track {n}:',
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Parked trains {used}/{all} (up to {cars} cars each)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'The entrance is not connected. Lay track from it to your line.',
-  'ja:出す路線': 'Send to route',
+  'ja:出庫先の路線': 'Send to route',
   'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Create a rail route before putting a train into service.',
   'ja:番線を増やす {cost}': 'Add a track {cost}',
   'ja:番線を減らす': 'Remove a track',

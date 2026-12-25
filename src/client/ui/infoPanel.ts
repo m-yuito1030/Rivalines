@@ -249,7 +249,8 @@ export class InfoPanel {
 
   private trainAction(b: HTMLElement): void {
     const vid = Number(b.dataset.v);
-    const say = (p: Promise<{ ok: boolean; msg?: string }>, okMsg?: string) => void p.then((r) => this.onMessage(r.msg ?? (r.ok ? (okMsg ?? '') : tr('失敗しました'))));
+    const say = (p: Promise<{ ok: boolean; msg?: string }>, okMsg?: string) =>
+      void p.then((r) => this.onMessage(r.msg ?? (r.ok ? (okMsg ?? '') : tr('処理に失敗しました。もう一度お試しください'))));
     const act = b.dataset.act;
     if (act === 'ad') say(net.cmd({ t: 'ad', facilityId: Number(b.dataset.id), kind: b.dataset.kind as AdKind }));
     else if (act === 'upgrade') say(net.cmd({ t: 'facUpgrade', facilityId: Number(b.dataset.id) }));
@@ -522,7 +523,7 @@ export class InfoPanel {
     const joined = this.map.railAt(this.transit.nodeOf(d)) & ~(1 << c.rot);
     return `<div class="ib"><div class="ibt">${tr('止まっている電車 {used}/{all}(1本は{cars}両まで)', { used: stock.length, all: c.tracks, cars: c.cars })}</div>
       ${joined ? '' : `<div class="im"><b>${tr('出入口が線路につながっていません。本線まで線路を引いてください。')}</b></div>`}
-      ${stock.length ? (routes.length ? `<div>${tr('出す路線')} <select data-buy="aroute">${aopts}</select></div>` : `<div class="im muted">${tr('電車を走らせるには、まず鉄道の路線を作成してください。')}</div>`) : ''}
+      ${stock.length ? (routes.length ? `<div>${tr('出庫先の路線')} <select data-buy="aroute">${aopts}</select></div>` : `<div class="im muted">${tr('電車を走らせるには、まず鉄道の路線を作成してください。')}</div>`) : ''}
       <div style="max-height:22vh;overflow-y:auto">${rows}</div>
       <div class="im"><button data-act="addtrack" ${c.tracks >= CENTER_MAX_TRACKS ? 'disabled' : ''}>${tr('番線を増やす {cost}', { cost: yen(trackCost(c.cars, !!d.under)) })}</button> <button data-act="deltrack" ${c.tracks <= 1 || stock.length >= c.tracks ? 'disabled' : ''}>${tr('番線を減らす')}</button></div></div>`;
   }

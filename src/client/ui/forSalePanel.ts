@@ -49,7 +49,10 @@ export class ForSalePanel extends ModalPanel {
         return this.close();
       }
       const b = t.closest<HTMLElement>('[data-buy]');
-      if (b) void net.cmd({ t: 'fin', op: 'acquire', id: Number(b.dataset.buy) }).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('購入しました') : tr('失敗しました'))));
+      if (b)
+        void net
+          .cmd({ t: 'fin', op: 'acquire', id: Number(b.dataset.buy) })
+          .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('購入しました') : tr('処理に失敗しました。もう一度お試しください'))));
     });
   }
 

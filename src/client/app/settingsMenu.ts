@@ -23,20 +23,20 @@ export class SettingsMenu {
     $('profSave').addEventListener('click', () => {
       void net
         .profile($<HTMLInputElement>('profCompany').value, $<HTMLTextAreaElement>('profBio').value, parseInt(this.color.value.slice(1), 16))
-        .then((r) => d.notify(r.msg ?? (r.ok ? tr('保存しました') : tr('失敗しました'))));
+        .then((r) => d.notify(r.msg ?? (r.ok ? tr('保存しました') : tr('処理に失敗しました。もう一度お試しください'))));
     });
     d.sheet.onOpen(() => this.fillProfile());
     const pw = () => $<HTMLInputElement>('accPw').value;
     $('accChange').addEventListener('click', () => {
       void net.account('password', net.you, pw(), $<HTMLInputElement>('accNewPw').value).then((r) => {
-        d.notify(r.ok ? tr('パスワードを変更しました(ほかの端末は、ログインし直しが必要です)') : r.reason ? tr(r.reason) : tr('失敗しました'));
+        d.notify(r.ok ? tr('パスワードを変更しました(ほかの端末は、ログインし直しが必要です)') : r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください'));
         if (r.ok) $<HTMLInputElement>('accNewPw').value = $<HTMLInputElement>('accPw').value = '';
       });
     });
     $('accLeave').addEventListener('click', () => {
       if (!window.confirm(tr('本当に退会しますか？アカウントと会社が消え、元に戻せません。'))) return;
       void net.account('leave', net.you, pw()).then((r) => {
-        if (!r.ok) return d.notify(r.reason ? tr(r.reason) : tr('失敗しました'));
+        if (!r.ok) return d.notify(r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください'));
         alert(tr('退会しました。ご利用ありがとうございました'));
         toLoginScreen();
       });
@@ -63,7 +63,7 @@ export class SettingsMenu {
           : ''
       }
       <button type="button" id="rcNew">${esc(tr('復旧コードを再発行'))}</button>
-      <button type="button" id="rcShow">${esc(tr('いまの状態を見る'))}</button>`;
+      <button type="button" id="rcShow">${esc(tr('登録状況を確認'))}</button>`;
     const state = (r: { hasEmail?: boolean; hasCode?: boolean }) => {
       $('rcState').textContent = tr('メールアドレス: {mail} / 復旧コード: {code}', {
         mail: r.hasEmail ? tr('登録済み') : tr('未登録'),
@@ -72,7 +72,7 @@ export class SettingsMenu {
     };
     const call = (path: string, extra: Record<string, unknown> = {}) =>
       net.recovery(`recovery/${path}`, { name: net.you, password: pw(), ...extra }).then((r) => {
-        if (!r.ok) this.d.notify(r.reason ? tr(r.reason) : tr('失敗しました'));
+        if (!r.ok) this.d.notify(r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください'));
         else state(r);
         return r;
       });
