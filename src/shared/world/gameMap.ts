@@ -25,6 +25,13 @@ export class GameMap {
   readonly rail: TileLayer;
   /** Middle tiles of a bridge/tunnel: bit4 = bridge, bit5 = tunnel, low 4 bits = the road-surface level (bridge height). 0 is normal */
   readonly span: TileLayer;
+  /**
+   * Rail decks of bridges that pass over surface tracks or roads. Separate from `rail`, so the track below keeps working on the same tile.
+   * Bits 0-3 = connections (N,E,S,W), bit 7 = present, bits 8-11 = the deck's level. The other tiles of the same bridge are ordinary span tiles
+   */
+  readonly over: TileLayer<Uint16Array>;
+  /** Multiplayer: the company that owns each deck tile of `over` (0 = none). The track or road below keeps its own owner in infraOwner */
+  readonly overOwner: TileLayer<Uint16Array>;
   /** Airport tile: 0 = none, 1 = apron, 2 = runway, 3 = terminal */
   readonly air: TileLayer;
   /** Building: 0 = none, bits 0-1 = level (1..3), bits 2-5 = look variant */
@@ -37,8 +44,9 @@ export class GameMap {
   subwayVer = 0;
 
   // ---------------------------------------------------------------- Rail nodes
-  // The surface rail and the subway are two separate networks, even where they are on the same tile. A "rail node" says which one:
-  // the surface node of a tile is the tile index itself, and the subway node is the tile index plus size*size.
+  // The surface rail, the subway, and the bridge decks over other tracks are separate networks, even where they are on the same tile.
+  // A "rail node" says which one: the surface node of a tile is the tile index itself, the subway node is the tile index plus size*size,
+  // and the deck node (see `over`) is the tile index plus 2*size*size.
   // Everything that follows the track (paths, trains, reservations, signals, where stations and depots are) uses nodes.
   // Nodes of a huge map do not fit in 32 bits, so keep them in plain numbers or Float64Array.
 
@@ -48,13 +56,32 @@ export class GameMap {
   }
 
   isUnderNode(n: number): boolean {
-    return n >= this.size * this.size;
+    const base = this.size * this.size;
+    return n >= base && n < base * 2;
+  }
+
+  /** The node of the bridge deck above a tile (see `over`) */
+  overNode(i: number): number {
+    return i + 2 * this.size * this.size;
+  }
+
+  isOverNode(n: number): boolean {
+    return n >= 2 * this.size * this.size;
+  }
+
+  /** The level of the bridge deck above a tile (0 = no deck) */
+  overLevel(i: number): number {
+    return this.over.get(i) >> 8;
+  }
+
+  /** Whether any part of a bridge or tunnel is on this tile, including a deck passing over it */
+  hasSpan(i: number): boolean {
+    return this.span.get(i) !== 0 || this.over.get(i) !== 0;
   }
 
   /** The tile index of a node */
   tileOf(n: number): number {
-    const base = this.size * this.size;
-    return n >= base ? n - base : n;
+    return n % (this.size * this.size);
   }
 
   /** x of a node or tile index */
@@ -71,19 +98,22 @@ export class GameMap {
   railAt(n: number): number {
     const base = this.size * this.size;
     if (n < base) return this.rail.get(n);
+    if (n >= base * 2) return this.over.get(n - base * 2) & 15;
     const s = this.subway.get(n - base);
     // Orthogonal connections are bits 0-3 of both; the subway's diagonals (bits 8-11) are the rail's bits 4-7
     return s & 0x80 ? (s & 15) | (((s >> 8) & 15) << 4) : 0;
   }
 
-  /** Whether a bridge or tunnel is at this node (they exist only on the surface) */
+  /** Whether this node is on a bridge or in a tunnel (never in the subway). The track below a deck is not */
   spanAt(n: number): number {
+    if (this.isOverNode(n)) return this.over.get(this.tileOf(n));
     return this.isUnderNode(n) ? 0 : this.span.get(n);
   }
 
   /**
    * The node reached by leaving node n in direction d, or -1 when the track does not go on that way.
-   * It stays in its own network; the only way between the two is a portal, where one side has no track of that network to join.
+   * It stays in its own network where it can. The surface joins the subway only at a portal, and a deck only at the ends of the stretch that crosses
+   * other tracks: there, the neighbouring tile has no track of the same network that joins this way. A deck and the subway never join.
    */
   railNext(n: number, d: number): number {
     if (!(this.railAt(n) & (1 << d))) return -1;
@@ -93,6 +123,11 @@ export class GameMap {
     const under = this.isUnderNode(n);
     const i = this.idx(x, y);
     const back = 1 << opposite8(d);
+    if (!under) {
+      const deck = (this.over.get(i) & 15 & back) !== 0;
+      if (this.isOverNode(n)) return deck ? this.overNode(i) : this.rail.get(i) & back ? i : -1;
+      if (deck && !(this.rail.get(i) & back)) return this.overNode(i);
+    }
     if (this.railAt(this.node(i, under)) & back) return this.node(i, under);
     return this.railAt(this.node(i, !under)) & back ? this.node(i, !under) : -1;
   }
@@ -161,6 +196,8 @@ export class GameMap {
     this.rail = u8Layer(size);
     this.air = u8Layer(size);
     this.span = u8Layer(size);
+    this.over = u16Layer(size);
+    this.overOwner = u16Layer(size);
     this.building = u8Layer(size);
     this.construction = u8Layer(size);
     this.subway = u16Layer(size);

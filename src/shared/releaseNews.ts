@@ -285,6 +285,22 @@ export const releases: ReleaseNote[] = [
   {
     id: 18,
     version: null,
+    icon: '🌉',
+    text: {
+      ja: '線路の橋を、ほかの線路や道路の上に架けられるようになりました。他社の線路も、両側の地面を1段以上高くすれば立体交差でまたげます。',
+      en: "Rail bridges can now pass over other tracks and roads. Raise the ground on both sides by at least one level to cross even another company's track.",
+      de: 'Eisenbahnbrücken können jetzt über andere Gleise und Straßen führen. Hebe den Boden auf beiden Seiten um mindestens eine Stufe an, um auch Gleise anderer Firmen zu überqueren.',
+      fr: "Les ponts ferroviaires peuvent désormais passer au-dessus d'autres voies et routes. Surélevez le terrain d'au moins un niveau de chaque côté pour franchir même la voie d'une autre entreprise.",
+      es: 'Los puentes ferroviarios ya pueden pasar sobre otras vías y carreteras. Eleva el terreno al menos un nivel a ambos lados para cruzar incluso las vías de otra empresa.',
+      pt: 'As pontes ferroviárias agora podem passar sobre outros trilhos e ruas. Eleve o terreno pelo menos um nível dos dois lados para cruzar até os trilhos de outra empresa.',
+      'zh-TW': '鐵路橋現在可以跨越其他軌道與道路。只要將兩側地面墊高至少一階，連其他公司的軌道也能立體交叉通過。',
+      ko: '철도 다리를 다른 선로나 도로 위에 놓을 수 있게 되었습니다. 양쪽 땅을 한 단 이상 높이면 다른 회사의 선로도 입체 교차로 건널 수 있습니다.',
+      th: 'สะพานรถไฟข้ามรางและถนนอื่นได้แล้ว ยกพื้นทั้งสองฝั่งให้สูงขึ้นอย่างน้อยหนึ่งระดับ ก็ข้ามรางของบริษัทอื่นได้ด้วย',
+    },
+  },
+  {
+    id: 19,
+    version: null,
     icon: '🌳',
     text: {
       ja: '木の絵を、ドット絵にして描き直しました。針葉樹・広葉樹・桜・紅葉・枯れ木があり、草地の色も落ち着いた緑にそろえました。拡大しても、ドットがくっきり見えます。',
@@ -299,7 +315,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 19,
+    id: 20,
     version: null,
     icon: '🚆',
     text: {
@@ -315,7 +331,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 20,
+    id: 21,
     version: null,
     icon: '🚉',
     text: {

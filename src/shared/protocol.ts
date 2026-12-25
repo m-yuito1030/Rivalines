@@ -203,8 +203,8 @@ export type VehDelta = Pick<VehMsg, 'id'> & Partial<VehMsg>;
 /** Every this many frames, all fields of all vehicles are sent again (a safety net: a client that missed something heals itself) */
 export const FULL_VEH_EVERY = 150;
 
-/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner] */
-export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number];
+/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner, bridge deck over other tracks, its owner] */
+export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number, number, number];
 
 /** Summary of the company's own vehicles for the list (including out-of-view ones). [id, routeId, modelId, mode, x, y, state (0 moving, 1 stopped, 2 no route, 3 held), load %, car count] */
 export type MyVeh = [number, number, string, Mode, number, number, number, number, number];

@@ -210,7 +210,7 @@ export class Simulation {
       if (!this.multi || !route.owner) return;
       // A subway node belongs to whoever dug it
       const tile = this.map.tileOf(node);
-      const own = this.map.isUnderNode(node) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
+      const own = this.map.isOverNode(node) ? this.map.overOwner.get(tile) : this.map.isUnderNode(node) ? this.map.subwayOwner.get(tile) : this.map.infraOwner.get(tile);
       if (!own || own === route.owner) return;
       const toll = (this.map.railAt(node) ? TOLL.rail : TOLL.road) * (1 - this.pacts.discountBetween(route.owner, own));
       route.dayToll = (route.dayToll ?? 0) + toll;
