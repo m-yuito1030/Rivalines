@@ -42,6 +42,11 @@
 
 名前の代わりに `#12`(アカウントID)でも指定できる。
 
+## アカウントのデータベース
+アカウントは `accounts.db`(SQLite)に保存する。この版で初めて起動したとき、`accounts.json` の内容を自動で移し、元のファイルは `accounts.json.before-db` という名前で残す(移したあとは更新されない)。
+- 移せないとき、DB がなくなっているとき、DB と `accounts.json` の両方があるときは、サーバーは起動しない(アカウントのない状態で始めないため)。理由はサーバーのログに出る。
+- 前の版に戻すときは、サーバーを止めてから `docker compose run --rm --no-deps server npx tsx server/accountsExport.ts` で、いまのアカウントを `accounts.json` に書き出す。そのあとで前の版を起動する。`accounts.json.before-db` をそのまま使うと、移したあとの登録やパスワードの変更が失われる。
+
 ## 運営の操作の記録
 運営の操作は、データの置き場の `admin.jsonl` に1行ずつ残る(いつ・どの接続元から・何を・だれに・成功したか)。鍵を間違えた試みも残る。パスワードと鍵は書かない。
 - 見る: `docker compose exec server tail -n 50 /data/admin.jsonl`(同じ内容が、サーバーのログに `[admin]` でも出る)。

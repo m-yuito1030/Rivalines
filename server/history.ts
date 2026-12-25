@@ -6,9 +6,10 @@
  * Every row belongs to a world (`worlds`), so starting a new world never mixes or erases older records.
  * A failure here must never stop the game: it is logged, and the day is skipped.
  */
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import { playerMetrics } from '../src/shared/sim/economy/weekly';
 import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
+import { openDatabase, transaction } from './sqlite';
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
 const MIGRATIONS = [
@@ -57,35 +58,11 @@ export class HistoryDb {
 
   /** Open (and create or upgrade) the database. Null when it cannot be used: the game then runs without long-term records */
   static open(file: string): HistoryDb | null {
-    let db: DatabaseSync | undefined;
     try {
-      db = new DatabaseSync(file);
-      // A single file at rest (no -wal beside it), so the nightly copy of the data folder is enough as a backup
-      db.exec('PRAGMA journal_mode = DELETE; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 1000;');
-      const h = new HistoryDb(db);
-      h.migrate();
-      return h;
+      return new HistoryDb(openDatabase(file, MIGRATIONS));
     } catch (e) {
       console.error('[history] DBを開けません。履歴なしで続けます:', (e as Error).message);
-      db?.close();
       return null;
-    }
-  }
-
-  private migrate(): void {
-    const { user_version: at } = this.db.prepare('PRAGMA user_version').get() as { user_version: number };
-    if (at > MIGRATIONS.length) throw new Error(`このDBは新しい版のものです(${at})`);
-    for (let v = at; v < MIGRATIONS.length; v++) this.transaction(() => this.db.exec(`${MIGRATIONS[v]} PRAGMA user_version = ${v + 1};`));
-  }
-
-  private transaction(fn: () => void): void {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      fn();
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
     }
   }
 
@@ -110,7 +87,7 @@ export class HistoryDb {
     const w = this.world;
     const order = [...sim.players].sort((a, b) => b[1].marketCap - a[1].marketCap).map(([id]) => id);
     const rank = new Map(order.map((id, i) => [id, i + 1]));
-    this.transaction(() => {
+    transaction(this.db, () => {
       const company = this.db.prepare('INSERT OR REPLACE INTO company_day VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       for (const id of sim.online) {
         const c = sim.players.get(id);
@@ -150,7 +127,7 @@ export class HistoryDb {
   /** Delete everything about a company (its account was deleted), in every world */
   forget(id: number): void {
     try {
-      this.transaction(() => {
+      transaction(this.db, () => {
         this.db.prepare('DELETE FROM route_day WHERE (world, route) IN (SELECT world, route FROM routes WHERE company = ?)').run(id);
         for (const t of ['routes', 'company_day', 'weekly']) this.db.prepare(`DELETE FROM ${t} WHERE company = ?`).run(id);
       });

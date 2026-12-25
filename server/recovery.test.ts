@@ -47,7 +47,7 @@ describe('メールアドレスの扱い', () => {
     expect(rec.confirm(linkOf(m.sent[0].text, 'confirm'), L).status).toBe(200);
     expect(accounts.byEmail('TARO@example.com')?.name).toBe('taro');
     accounts.flush();
-    const raw = readFileSync(file, 'utf8');
+    const raw = readFileSync(file.replace(/json$/, 'db'), 'latin1');
     expect(raw).not.toContain('taro@example.com');
     expect(raw).not.toContain('example.com');
     expect(new Accounts(file).byEmail('taro@example.com')?.name).toBe('taro'); // 再起動しても残る
@@ -167,7 +167,7 @@ describe('復旧コード', () => {
   it('コードは再起動後も有効で、ファイルには平文で残らない', async () => {
     const { file, accounts, taro } = await setup();
     const code = accounts.issueRecoveryCode(taro.id)!;
-    expect(readFileSync(file, 'utf8')).not.toContain(code.replace(/-/g, '').slice(0, 8));
+    expect(readFileSync(file.replace(/json$/, 'db'), 'latin1')).not.toContain(code.replace(/-/g, '').slice(0, 8));
     const again = new Accounts(file);
     expect((await again.recoverWithCode('taro', code, 'newsecret1')).ok).toBe(true);
   });
