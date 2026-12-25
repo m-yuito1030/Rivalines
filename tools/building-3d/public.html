@@ -112,9 +112,17 @@ function cityhall(k,lv){const K=new THREE.Group();const r=rng(k*337+lv*19+1);con
 function school(k,lv){const K=new THREE.Group();const r=rng(k*211+lv*5+2);const n=lv===3?2:1,s=lv===1?.8:1;lawnSite(K,n,[96,142,84]);
  const wall=[[196,82,60],[236,230,214],[214,198,160],[170,190,206],[226,226,222]][k%5],glassC=[80,120,160],acc=ACC[k%6],roofC=ROOF[(k+2)%7];
  const W=(lv===3?1.2:.66)*s,D=(lv===3?.36:.28)*s,F=3+(k%3===0?1:0);
- const y=block(K,0,-.1*n,W,D,F,'punched',wall,glassC,k,.1);
- if(k%2===0){const t=block(K,-W*.3,-.1*n,.16*s,.16*s,F+2,'punched',wall,glassC,k+1);hipRoof(K,-W*.3,t-.02,-.1*n,.16*s,.16*s,.14*s,.02,shingle(roofC));discFace(K,-W*.3,t-.12,-.1*n+.09*s,.04*s,'z')}
- else hipRoof(K,0,y-.02,-.1*n,W,D,.1*s,.04,shingle(roofC));
+ const sf=Math.floor(k/5)%4,zc=-.1*n,rr=shingle(roofC);
+ if(sf===0){const y=block(K,0,zc,W,D,F,'punched',wall,glassC,k,.1);
+  if(k%2===0){const t=block(K,-W*.3,zc,.16*s,.16*s,F+2,'punched',wall,glassC,k+1);hipRoof(K,-W*.3,t-.02,zc,.16*s,.16*s,.14*s,.02,rr);discFace(K,-W*.3,t-.12,zc+.09*s,.04*s,'z')}
+  else hipRoof(K,0,y-.02,zc,W,D,.1*s,.04,rr)}
+ else if(sf===1){const t=D*.8,wb=W*.95;const y=block(K,0,zc-D*.5,wb,t,F,'punched',wall,glassC,k,.1);hipRoof(K,0,y-.02,zc-D*.5,wb,t,.08*s,.03,rr);
+  for(const sg of[-1,1]){block(K,sg*(wb/2-t/2),zc,t,D*1.5,F,'punched',wall,glassC,k+sg+2,.1);hipRoof(K,sg*(wb/2-t/2),y-.02,zc,t,D*1.5,.08*s,.03,rr)}
+  const tw=block(K,0,zc-D*.5,.14*s,.14*s,F+3,'punched',wall,glassC,k+1,.1);hipRoof(K,0,tw-.02,zc-D*.5,.14*s,.14*s,.12*s,.02,rr);discFace(K,0,tw-.12,zc-D*.5+.08*s,.035*s,'z');add(K,new THREE.BoxGeometry(wb-2*t,.006,D*.6),flat([196,186,160]),0,.039,zc+.0,false)}
+ else if(sf===2){const wb=W*.9,d1=D*.7;for(const sg of[-1,1]){const y=block(K,0,zc+sg*D*.65,wb,d1,F,'strip',wall,glassC,k+sg+2,.1);gableRoof(K,0,y-.02,zc+sg*D*.65,wb,d1,.05*s,.02,true,rr,flat(mul(wall,.9)))}
+  block(K,0,zc,.16*s,D*.6,2,'glass',mul(wall,.7),glassC,k+5,.1,.034+F*.1*.55)}
+ else{const y=block(K,-W*.1,zc,W*.8,D,F,'punched',wall,glassC,k,.1);hipRoof(K,-W*.1,y-.02,zc,W*.8,D,.08*s,.03,rr);const wb=.3*s,y2=block(K,-W*.1+W*.4-wb/2,zc+D*.9,wb,D*1.3,F,'punched',mul(wall,.95),glassC,k+3,.1);hipRoof(K,-W*.1+W*.4-wb/2,y2-.02,zc+D*.9,wb,D*1.3,.07*s,.03,rr);
+  const gx=W*.42,gz=zc+D*.15,gw=.34*s,gd=.3*s;add(K,new THREE.BoxGeometry(gw,.16*s,gd),flat([214,214,208]),gx,.034+.08*s,gz);const gm=add(K,new THREE.CylinderGeometry(gd/2,gd/2,gw,16,1,false,0,PI),paint([196,204,214],{metalness:.5}),gx,.034+.16*s,gz);gm.rotation.z=PI/2;gm.rotation.y=PI/2}
  if(lv>=2){const g=new THREE.CylinderGeometry(.18*s,.18*s,.34*s,16,1,false,0,PI);const m=add(K,g,paint([200,204,210],{metalness:.4}),W*.45,.034+.18*s,.3*n*.5);m.rotation.z=PI/2;m.rotation.y=0;add(K,new THREE.BoxGeometry(.34*s,.1,.3*s),flat(mul(wall,.95)),W*.45,.08,.3*n*.5)}
  // track and field
  add(K,new THREE.BoxGeometry(.5*n,.008,.34*n),flat([196,150,110]),-.1*n,.039,.35*n,false);add(K,new THREE.BoxGeometry(.38*n,.01,.22*n),flat([96,158,84]),-.1*n,.041,.35*n,false);
@@ -128,6 +136,11 @@ function department(k,lv){const K=new THREE.Group();const r=rng(k*127+lv*9+3);co
  else if(k%4===1){y=block(K,0,0,W,D,Math.round(F*.6),'strip',wall,glassC,k,.1);y=block(K,0,0,W*.6,D*.6,Math.round(F*.5),'strip',wall,glassC,k+1,.1,y-.02)}
  else if(k%4===2){y=block(K,-W*.15,0,W*.7,D,F,'glass',mul(wall,.6),glassC,k,.1);block(K,W*.3,D*.1,W*.35,D*.7,Math.round(F*.6),'strip',wall,glassC,k+1,.1)}
  else{const rr=Math.min(W,D)*.5;const t=facade(colsFor(rr*6.3,.09),F,{style:'strip',wall,glass:glassC,seed:k,lit:.02,cw:13,ch:16});add(K,new THREE.CylinderGeometry(rr,rr,F*.1,28),[fmat(t,{rough:.5}),flat([104,108,116]),flat([104,108,116])],0,.034+F*.05,0);y=.034+F*.1;block(K,0,D*.3,W*.9,D*.4,Math.round(F*.4),'strip',wall,glassC,k+2,.1)}
+ // rooftop feature (5 kinds, independent of the body shape)
+ {const rf=Math.floor(k/4)%5,rx=0,rz=0;if(rf===1){add(K,new THREE.BoxGeometry(W*.5,.012,D*.4),flat([86,150,80]),rx,y+.008,rz);for(let i=0;i<4;i++)tree(K,-W*.18+i*W*.12,(i%2?.06:-.06),.5,[70,128,72])}
+  else if(rf===2){const pm=add(K,new THREE.ConeGeometry(Math.min(W,D)*.3,.14*s,4),new THREE.MeshStandardMaterial({color:col([150,200,225]),roughness:.1,metalness:.6,envMap:ENV}),rx,y+.07*s,rz);pm.rotation.y=PI/4}
+  else if(rf===3){add(K,new THREE.BoxGeometry(W*.55,.12*s,.04),flat(acc,{roughness:.4}),rx,y+.1*s,rz);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.02,.1*s,.02),flat([180,184,190]),rx+sg*W*.22,y+.05*s,rz)}
+  else if(rf===4){add(K,new THREE.CylinderGeometry(.07*s,.08*s,.2*s,16),flat(mul(wall,.95)),rx,y+.1*s,rz);add(K,new THREE.SphereGeometry(.075*s,14,7,0,PI*2,0,PI/2),paint([190,200,215],{metalness:.5}),rx,y+.2*s,rz)}}
  // sign band, vertical banner and awning
  add(K,new THREE.BoxGeometry(W*.7,.06,.02),flat(acc,{roughness:.4}),0,y+.05,D*.5*.5);add(K,new THREE.BoxGeometry(.05,F*.07,.03),flat(acc),W/2-.04,.034+F*.07,D/2+.03);
  const cv=document.createElement('canvas');cv.width=64;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<8;i++){g.fillStyle=css(i%2?acc:[240,240,236]);g.fillRect(i*8,0,8,8)}const tt=new THREE.CanvasTexture(cv);tt.colorSpace=THREE.SRGBColorSpace;add(K,new THREE.BoxGeometry(W*.8,.02,.1),new THREE.MeshStandardMaterial({map:tt,roughness:.7}),0,.12,D/2+.06);
@@ -138,10 +151,18 @@ function department(k,lv){const K=new THREE.Group();const r=rng(k*127+lv*9+3);co
 function mall(k,lv){const K=new THREE.Group();const r=rng(k*149+lv*3+5);const n=lv===3?2:1,s=lv===1?.85:1;civicBase(K,n,[120,122,128]);
  const wall=[[226,214,190],[200,206,214],[236,234,228],[196,150,120]][k%4],glassC=GLASS[(k*5)%7],acc=ACC[(k+1)%6];
  const W=(lv===3?1.35:.7)*s,D=(lv===3?.6:.4)*s,F=2+(lv===3?1:0);
- const y=block(K,0,-.12*n,W,D,F,'strip',wall,glassC,k,.12);
- // glass barrel-vault atrium along the middle (half cylinder)
- const m=add(K,new THREE.CylinderGeometry(D*.28,D*.28,W*.7,18,1,false,0,PI),new THREE.MeshStandardMaterial({color:col([150,200,225]),roughness:.1,metalness:.6,envMap:ENV,envMapIntensity:1.2,transparent:false}),0,y,-.12*n);m.rotation.z=PI/2;m.rotation.y=PI/2;
- if(k%2===0)add(K,new THREE.BoxGeometry(.06,.34*s,.06),flat(acc),W/2+.02,.2,D/2-.12*n+.04);else add(K,new THREE.BoxGeometry(.3*s,.06,.03),flat(acc),0,y+.1,-.12*n+D/2+.02);
+ const form=Math.floor(k/4)%5,zc=-.12*n,glassM=new THREE.MeshStandardMaterial({color:col([150,200,225]),roughness:.1,metalness:.6,envMap:ENV,envMapIntensity:1.2});let y;
+ if(form===0){y=block(K,0,zc,W,D,F,'strip',wall,glassC,k,.12);
+  const m=add(K,new THREE.CylinderGeometry(D*.28,D*.28,W*.7,18,1,false,0,PI),glassM,0,y,zc);m.rotation.z=PI/2;m.rotation.y=PI/2}
+ else if(form===1){const wa=W*.9,da=D*.62,wb=D*.62,db=D*1.5*(n===1?1:1.1);y=block(K,-W*.05,zc-da*.5,wa,da,F,'strip',wall,glassC,k,.12);block(K,W*.4-wb/2,zc-da*.5+db/2-da/2+.0,wb,db,F,'strip',mul(wall,.95),glassC,k+3,.12);
+  add(K,new THREE.SphereGeometry(wb*.45,18,9,0,PI*2,0,PI/2),glassM,W*.4-wb/2,y,zc-da*.5)}
+ else if(form===2){y=block(K,0,zc,W,D,F,'strip',wall,glassC,k,.12);const cnt=Math.max(3,Math.round(W/.22)),sw=W*.92/cnt;for(let i=0;i<cnt;i++)gableRoof(K,-W*.46+sw*(i+.5),y-.02,zc,sw,D*.94,.09*s,0,false,paint([205,208,214],{metalness:.5}),flat(mul(wall,.9)));
+  add(K,new THREE.BoxGeometry(W*.35,.03,.14),flat(acc),0,.17,zc+D/2+.07);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.02,.14,.02),flat([200,204,210]),sg*W*.16,.1,zc+D/2+.13)}
+ else if(form===3){y=block(K,0,zc,W*.4,D,F+1,'glass',mul(wall,.6),glassC,k,.12);block(K,-W*.33,zc,W*.28,D*.85,F,'strip',wall,glassC,k+1,.12);block(K,W*.33,zc,W*.28,D*.85,F,'strip',wall,glassC,k+2,.12);
+  const pm=add(K,new THREE.ConeGeometry(Math.min(W*.4,D)*.5,.16*s,4),glassM,0,y+.08*s,zc);pm.rotation.y=PI/4}
+ else{const t=.16*s,wb=W*.95;y=block(K,0,zc-D*.3,wb,t,F,'strip',wall,glassC,k,.12);block(K,-wb/2+t/2,zc,t,D*.9,F,'strip',wall,glassC,k+1,.12);block(K,wb/2-t/2,zc,t,D*.9,F,'strip',wall,glassC,k+2,.12);
+  const ty=block(K,0,zc-D*.3,.14*s,.14*s,F+4,'punched',mul(wall,.9),glassC,k+3,.12);hipRoof(K,0,ty-.02,zc-D*.3,.14*s,.14*s,.12*s,.02,shingle(ROOF[k%7]));discFace(K,0,ty-.14,zc-D*.3+.075*s,.035*s,'z');add(K,new THREE.BoxGeometry(wb-2*t,.006,D*.5),flat([186,182,170]),0,.039,zc+D*.05,false)}
+ if(form!==2){if(k%2===0)add(K,new THREE.BoxGeometry(.06,.34*s,.06),flat(acc),W/2+.02,.2,D/2-.12*n+.04);else add(K,new THREE.BoxGeometry(.3*s,.06,.03),flat(acc),0,y+.1,-.12*n+D/2+.02)}
  // parking lot with cars
  add(K,new THREE.BoxGeometry(n*.8,.008,.3*n),flat([66,68,74]),0,.039,.38*n,false);cars(K,0,.38*n,n*.7,Math.round(n*7),k);cars(K,0,.38*n+.08,n*.7,Math.round(n*6),k+2);
  for(let i=0;i<n*4;i++)tree(K,(r()-.5)*(n-.25),(r()>.5?-1:1)*(.5*n-.05),.85,[70,128,72]);lamp(K,-W*.4,.2*n,.2,1);
