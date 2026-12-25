@@ -19,6 +19,7 @@ import facilityDesigns from '../../shared/data/facilityDesigns.json';
 import facilitiesUrl from '../assets/facilities.webp';
 import civicDesigns from '../../shared/data/civicDesigns.json';
 import civicUrl from '../assets/civic.webp';
+import sightDesigns from '../../shared/data/sightDesigns.json';
 import { SIZED_TYPES, type Facility, facilityDims } from '../../shared/world/facilities';
 import { DANCHI_DESIGNS, buildingLevel, buildingVariant, danchiSize, isOffice } from '../../shared/world/buildings';
 
@@ -26,14 +27,10 @@ import { DANCHI_DESIGNS, buildingLevel, buildingVariant, danchiSize, isOffice } 
  * Town buildings (houses and offices x S/M/L): smooth 2x art, trimmed frames packed into one atlas (buildings.webp);
  * buildingDesigns.json holds the frame table [x,y,w,h,anchorX,anchorY] (sheet pixels, anchor = the centre of the foot) for house[kind][level-1] and office[kind][level-1].
  * Houses have 25 kinds (the building's variant). Offices have 125 kinds: the first 25 follow the variant, the rest are chosen by the per-tile variation (hv).
- * S/M occupy one tile, L a 2x2-tile site. Facility sheets (school, town hall, ...) still use the old 128x192 cells (SPRITE_W x SPRITE_H).
+ * S/M occupy one tile, L a 2x2-tile site.
  */
 const OFFICE_KINDS = 125;
 const OFFICE_OLD = 25;
-export const SPRITE_W = 128;
-export const SPRITE_H = 192;
-const CX = 64;
-const CY = 150;
 /**
  * Housing-complex blocks, in three sizes (S = 1x1 tile, M = 2x2, L = 3x3; DANCHI_DESIGNS designs each): smooth 2x art in danchi.webp, with the frame table in danchiDesigns.json.
  * The anchor is the centre of the lawn diamond. foot = where that centre lies relative to the anchor tile's top vertex:
@@ -50,6 +47,7 @@ const FAC_3D = ['hotel', 'hospital', 'stadium', 'amusement'];
 const CIVIC_3D = ['school', 'cityhall', 'department', 'mall'];
 type FacTable = Record<string, Record<string, (number[] | null)[]>>;
 let atlasCivic: HTMLImageElement | null = null;
+/** Sights (180 designs: shrines, temples, towers, hot springs, outlets, casinos, landmarks) are 3D art too: sights.webp + sightDesigns.json ([size][design]) */
 let atlasSights: HTMLImageElement | null = null;
 /** Facility kinds whose cell differs by size (hotels, parks, and later additions) -> the atlas image URL and the loaded image */
 const SIZED_URLS: Record<string, string> = {
@@ -172,7 +170,7 @@ type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 /**
  * Work out the geometry of a facility's sprite. null if it cannot be drawn (not a sprite facility).
  * Hotels, parks, later additions, amusement parks, stadiums: the cell differs by size (the site is n x n). The foot centre is aligned with the centre of the site.
- * Schools, town halls, department stores, malls, sights: the atlas has 15 columns x N rows (kind i at row = floor(i/5), column = (i%5)*3 + S/M/L). S/M are one tile, L is 2x2 tiles.
+ * Schools, town halls, department stores, malls and sights (3D art): trimmed frames from a table, anchored at the centre of the site (S/M are one tile, L is 2x2 tiles).
  */
 export function facilityGeom(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>): FacilityGeom | null {
   const d = f.design ?? 0;
@@ -192,9 +190,10 @@ export function facilityGeom(f: Pick<Facility, 'type' | 'design' | 'size' | 'w'>
     return { atlas: f.type, sx: (d % 5) * band.w, sy: band.y0 + Math.floor(d / 5) * band.h, w: band.w, h: band.h, dx: -band.cx, dy: -(f.w - 2) * 16 - band.cy, sc: 1 };
   }
   if (f.type !== 'sight') return null;
-  const si = f.size === 'L' ? 2 : f.size === 'M' ? 1 : 0;
-  // Centre of the foot: for 1x1 the tile centre (py+16), for 2x2 the shared point of the four tiles (py)
-  return { atlas: f.type, sx: ((d % 5) * 3 + si) * SPRITE_W, sy: Math.floor(d / 5) * SPRITE_H, w: SPRITE_W, h: SPRITE_H, dx: -CX, dy: (si === 2 ? 0 : 16) - CY, sc: 1 };
+  const fr = (sightDesigns as unknown as Record<string, (number[] | null)[]>)[f.size ?? 'S']?.[d];
+  if (!fr) return null;
+  const sc = sightDesigns.sc;
+  return { atlas: 'sights', sx: fr[0], sy: fr[1], w: fr[2], h: fr[3], dx: -fr[4] * sc, dy: -(f.w - 2) * 16 - fr[5] * sc, sc };
 }
 
 export interface FacilityFrame extends FacilityGeom {

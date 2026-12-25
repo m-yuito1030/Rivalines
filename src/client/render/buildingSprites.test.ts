@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SPRITE_H, SPRITE_W, facilityGeom } from './buildingSprites';
+import { facilityGeom } from './buildingSprites';
 import sheetInfo from '../../shared/data/facilitySprites.json';
 import { SIZED_TYPES, facilityDims } from '../../shared/world/facilities';
 import facilityDesigns from '../../shared/data/facilityDesigns.json';
 import civicDesigns from '../../shared/data/civicDesigns.json';
+import sightDesigns from '../../shared/data/sightDesigns.json';
 
 type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 const bands = sheetInfo as unknown as Record<string, { sizes: Record<string, Band> }>;
@@ -53,20 +54,17 @@ describe('facilityGeom: 施設スプライトの切り出しと描画位置', ()
     expect(facilityGeom(s)!.dy).toBe(16 - bands.cinema.sizes.S.cy);
   });
 
-  it('名所: 15列のアトラス(種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)。S/Mは1タイル、Lは2x2', () => {
-    const d = { type: 'sight' as const, design: 7, size: 'L' as const, w: 2 };
-    expect(facilityGeom(d)).toEqual({
-      atlas: 'sight',
-      sx: ((7 % 5) * 3 + 2) * SPRITE_W,
-      sy: Math.floor(7 / 5) * SPRITE_H,
-      w: SPRITE_W,
-      h: SPRITE_H,
-      dx: -64,
-      dy: 0 - 150,
-      sc: 1,
-    });
-    const m = { type: 'sight' as const, design: 1, size: 'S' as const, w: 1 };
-    expect(facilityGeom(m)).toMatchObject({ sx: (1 * 3 + 0) * SPRITE_W, dy: 16 - 150 });
+  it('名所: 立体モデルから作った 180 デザイン。S/Mは1タイル、Lは2x2で、敷地の中心に足元を合わせる', () => {
+    for (const size of ['S', 'M', 'L'] as const) {
+      const n = size === 'L' ? 2 : 1;
+      expect(sightDesigns[size].length).toBe(180);
+      sightDesigns[size].forEach((fr, d) => {
+        expect(fr).not.toBeNull();
+        const g = facilityGeom({ type: 'sight', design: d, size, w: n })!;
+        expect(g).toMatchObject({ atlas: 'sights', sx: fr![0], sy: fr![1], w: fr![2], h: fr![3], sc: sightDesigns.sc });
+        expect(g.dy).toBeCloseTo((n === 2 ? 0 : 16) - fr![5] * sightDesigns.sc);
+      });
+    }
   });
 
   it('描けないもの: デザインのない古い施設・スプライトのない種類は null', () => {
