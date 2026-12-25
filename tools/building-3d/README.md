@@ -22,7 +22,7 @@ Save the PNG as lossy WebP to `src/client/assets/danchi.webp` (same call as abov
 
     PAGE=facility.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/facilities.png /tmp/facilityDesigns.json 5396
 
-Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the first 4 designs of one type. The other facility sheets (school, town hall, department store, mall, sights and the other sized kinds) still use the old pixel art.
+Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the first 4 designs of one type. The other facility sheets are drawn by `civic`, `sights` and `facility2.html` below.
 
 ## School, town hall, department store, mall
 
@@ -30,7 +30,7 @@ Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the
 
     PAGE=public.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/civic.png /tmp/civicDesigns.json 5398
 
-Save as lossy WebP (same call as above). Sights and the other sized facility kinds (cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, park, station mall) still use the old pixel art.
+Save as lossy WebP (same call as above).
 
 ## Sights
 
@@ -39,3 +39,11 @@ Save as lossy WebP (same call as above). Sights and the other sized facility kin
     PAGE=sights.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/sights.png /tmp/sightDesigns.json 5400
 
 Save as lossy WebP (same call as above). `QUERY='?lim=45'` draws every fourth design only. The remaining sized facility kinds (cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, park, station mall) still use the old pixel art.
+
+## Other sized facilities
+
+`facility2.html` draws park (20 designs), cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf and station mall (16 each) in S / M / L (sites 1 / 2 / 3 tiles) into `facilities2.webp` (table `facilityDesigns2.json`: `{sc, type:{S,M,L}}`, same format as `facilityDesigns.json`).
+
+    PAGE=facility2.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/f2.png /tmp/facilityDesigns2.json 5400
+
+Save as lossy WebP (same call as above). `QUERY='?lim=4&only=ski'` draws the first 4 designs of one type.
