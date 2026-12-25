@@ -225,16 +225,25 @@ export const DE_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'Dieses Depot hat kein Abstellgleis.',
   'ja:路線に停留所が2つ以上必要です': 'Die Linie braucht mindestens zwei Haltestellen.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} aus dem Abstellgleis ausgefahren',
-  'ja:Rivalines: メールアドレスの確認': 'Rivalines: E-Mail-Adresse bestätigen',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: Name und neues Passwort',
-  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
-    'Um diese E-Mail-Adresse für das Konto „{name}“ zu registrieren, öffne den folgenden Link (innerhalb von 30 Minuten).\n{link}\n\nWenn du damit nichts zu tun hast, ignoriere diese Nachricht bitte.',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'Dein Kontoname lautet „{name}“. Um ein neues Passwort festzulegen, öffne den folgenden Link (innerhalb von 30 Minuten).\n{link}\n\nWenn du damit nichts zu tun hast, ignoriere diese Nachricht bitte.',
   'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください':
     'An diese Adresse kann vorerst keine weitere E-Mail gesendet werden. Bitte versuche es später erneut.',
   'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'Dieser Link ist ungültig oder abgelaufen. Bitte fordere die E-Mail erneut an.',
   'ja:現在、メールを送信できません': 'Der E-Mail-Versand ist noch nicht verfügbar.',
+  'ja:Rivalines: 確認コード {code}': 'Rivalines: Dein Code ist {code}',
+  'ja:確認コードは {code} です。30分以内に、Rivalines の画面に入力してください。\n\n心当たりがない場合は、このメールを無視してください。':
+    'Dein Bestätigungscode ist {code}. Gib ihn innerhalb von 30 Minuten in Rivalines ein.\n\nFalls du das nicht angefordert hast, ignoriere diese E-Mail.',
+  'ja:Rivalines: このメールアドレスは登録済みです': 'Rivalines: Für diese E-Mail-Adresse gibt es bereits ein Konto',
+  'ja:このメールアドレスは、アカウント「{name}」に登録されています。新しい登録や変更は行っていません。パスワードを忘れたときは、ログイン画面の「名前やパスワードを忘れた方へ」から再設定できます。\n\n心当たりがない場合は、このメールを無視してください。':
+    'Diese Adresse gehört bereits zum Konto „{name}“. Es wurde nichts angelegt oder geändert. Falls du dein Passwort vergessen hast, kannst du es über den Link „vergessen“ im Anmeldebildschirm zurücksetzen.\n\nFalls du das nicht angefordert hast, ignoriere diese E-Mail.',
+  'ja:Rivalines: メールアドレスが変更されました': 'Rivalines: Deine E-Mail-Adresse wurde geändert',
+  'ja:アカウント「{name}」のメールアドレスが、別のアドレスに変更されました。心当たりがない場合は、パスワードを変更し、Discord で運営者に連絡してください。':
+    'Die E-Mail-Adresse des Kontos „{name}“ wurde geändert. Falls du das nicht warst, ändere dein Passwort und wende dich auf Discord an den Betreiber.',
+  'ja:確認コードが正しくないか、有効期限が切れています。入力した番号を確かめるか、最初からやり直してください':
+    'Der Code ist falsch oder abgelaufen. Prüfe ihn oder fordere eine neue E-Mail an.',
+  'ja:現在、新規登録を受け付けていません。時間をおいてもう一度お試しください': 'Die Registrierung ist derzeit geschlossen. Bitte versuche es später erneut.',
   'ja:メールアドレスが正しくありません': 'Diese E-Mail-Adresse sieht nicht richtig aus.',
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'Die E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',

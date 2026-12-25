@@ -13,7 +13,7 @@
       imgAlt: 'Rivalines: a pixel-art town with roads and houses',
       tag: 'Build transit. Grow cities. Outplay your rivals.',
       lang: 'Language',
-      name: 'Name',
+      name: 'Name or email',
       password: 'Password',
       login: 'Log in',
       register: 'Sign up',
@@ -33,12 +33,18 @@
       nextGo: 'Try the Test World',
       shared: 'Your account is shared, and your company data is separate for each world. You can choose again anytime from "Choose world" in the game.',
       regTitle: 'Sign up',
-      regLead: 'You only need a name and a password. No email address or real name is needed.',
+      regLead: 'You don’t need to give your real name.',
       regName: 'Name (2–16 characters: A–Z, a–z, 0–9, _)',
       regPw: 'Password (at least 6 characters)',
       regPw2: 'Password (again)',
       regNote1: 'Your name is visible to other players. Please do not use your real name.',
       regNote2: 'Save the recovery code you’ll see after signing up. You can use it to reset your password.',
+      regMail: 'Email address',
+      regNoteMail: 'We’ll send a confirmation code to this address. It is used only to confirm it’s you, to log in and to reset your password. Other players never see it.',
+      mailNeeded: 'Enter your email address.',
+      mcTitle: 'Enter the code',
+      mcLead: 'We sent an email to {address}. Enter the 6-digit code from it within 30 minutes. If it doesn’t arrive, check your spam folder.',
+      mcLabel: 'Confirmation code (6 digits)',
       forgot: 'Forgot your username or password?',
       oldBtn: "Play the old version",
       oldNote: "The old version (v1) no longer gets updates. Its accounts and companies are separate from this version.",
@@ -68,7 +74,7 @@
       feat2: '<b>Grow towns:</b> better connections attract passengers and encourage new development around your stations.',
       feat3: '<b>Run a company:</b> earn fares, build hotels, malls and stadiums, take loans, buy rivals and watch your share price.',
       feat4: '<b>Compete live:</b> one shared world with rankings, auctions, partnerships and chat.',
-      feat5: '<b>No install, no email:</b> play on a PC or phone — sign up with just a name and password.',
+      feat5: '<b>No install:</b> play in your browser on a PC or phone.',
       aboutP2: 'Available in English, Japanese, German, French, Spanish, Portuguese, Traditional Chinese (Taiwan), Korean and Thai. All names in the game are fictional.',
       checking: 'Checking…',
       down: '● Down (please try again in a little while)',
@@ -85,7 +91,7 @@
       imgAlt: 'Rivalines: eine Pixelart-Stadt mit Straßen und Häusern',
       tag: 'Verkehrsnetze bauen. Städte wachsen lassen. Die Rivalen ausstechen.',
       lang: 'Sprache',
-      name: 'Name',
+      name: 'Name oder E-Mail',
       password: 'Passwort',
       login: 'Anmelden',
       register: 'Registrieren',
@@ -105,12 +111,18 @@
       nextGo: 'Testwelt ausprobieren',
       shared: 'Dein Konto gilt für beide Welten, die Firmendaten sind je Welt getrennt. Im Spiel kannst du jederzeit über „Welt wechseln“ neu wählen.',
       regTitle: 'Registrieren',
-      regLead: 'Du brauchst nur einen Namen und ein Passwort. E-Mail-Adresse und echter Name sind nicht nötig.',
+      regLead: 'Dein echter Name ist nicht nötig.',
       regName: 'Name (2–16 Zeichen: A–Z, a–z, 0–9, _)',
       regPw: 'Passwort (mindestens 6 Zeichen)',
       regPw2: 'Passwort (wiederholen)',
       regNote1: 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',
       regNote2: 'Speichere den Code, der nach der Registrierung erscheint. Damit kannst du dein Passwort zurücksetzen.',
+      regMail: 'E-Mail-Adresse',
+      regNoteMail: 'Wir senden einen Bestätigungscode an diese Adresse. Sie dient nur zur Bestätigung, zur Anmeldung und zum Zurücksetzen des Passworts. Andere Spieler sehen sie nie.',
+      mailNeeded: 'Gib deine E-Mail-Adresse ein.',
+      mcTitle: 'Code eingeben',
+      mcLead: 'Wir haben eine E-Mail an {address} gesendet. Gib den 6-stelligen Code innerhalb von 30 Minuten ein. Falls nichts ankommt, sieh im Spam-Ordner nach.',
+      mcLabel: 'Bestätigungscode (6 Ziffern)',
       forgot: 'Benutzername oder Passwort vergessen?',
       oldBtn: "Alte Version spielen",
       oldNote: "Die alte Version (v1) wird nicht mehr aktualisiert. Konten und Unternehmen sind von dieser Version getrennt.",
@@ -140,7 +152,7 @@
       feat2: '<b>Städte entwickeln:</b> Gute Verbindungen locken Fahrgäste an. Rund um deine Bahnhöfe entstehen neue Gebäude.',
       feat3: '<b>Eine Firma führen:</b> Fahrgeld verdienen, Hotels, Einkaufszentren und Stadien bauen, Kredite aufnehmen, Rivalen kaufen und den Aktienkurs im Blick behalten.',
       feat4: '<b>Live konkurrieren:</b> eine gemeinsame Welt mit Ranglisten, Auktionen, Partnerschaften und Chat.',
-      feat5: '<b>Keine Installation, keine E-Mail:</b> auf PC oder Handy spielen – Registrierung nur mit Name und Passwort.',
+      feat5: '<b>Keine Installation:</b> spiele im Browser auf PC oder Handy.',
       aboutP2: 'Verfügbar auf Englisch, Japanisch, Deutsch, Französisch, Spanisch, Portugiesisch, traditionellem Chinesisch (Taiwan), Koreanisch und Thailändisch. Alle Namen im Spiel sind frei erfunden.',
       checking: 'Wird geprüft …',
       down: '● Nicht erreichbar (bitte in Kürze erneut versuchen)',
@@ -157,7 +169,7 @@
       imgAlt: 'Rivalines : une ville en pixel art avec des routes et des maisons',
       tag: 'Construisez des réseaux. Faites grandir les villes. Battez vos rivaux.',
       lang: 'Langue',
-      name: 'Nom',
+      name: 'Nom ou e-mail',
       password: 'Mot de passe',
       login: 'Se connecter',
       register: "S'inscrire",
@@ -178,12 +190,18 @@
       shared:
         'Votre compte est commun, et les données de votre entreprise sont séparées pour chaque monde. Vous pouvez rechoisir à tout moment avec « Changer de monde » dans le jeu.',
       regTitle: "S'inscrire",
-      regLead: "Un nom et un mot de passe suffisent. Aucune adresse e-mail ni vrai nom n'est nécessaire.",
+      regLead: 'Votre vrai nom n’est pas nécessaire.',
       regName: 'Nom (2 à 16 caractères : A–Z, a–z, 0–9, _)',
       regPw: 'Mot de passe (6 caractères minimum)',
       regPw2: 'Mot de passe (confirmation)',
       regNote1: "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
       regNote2: 'Conservez le code de récupération qui s’affichera après l’inscription. Il permet de réinitialiser votre mot de passe.',
+      regMail: 'Adresse e-mail',
+      regNoteMail: 'Un code de confirmation sera envoyé à cette adresse. Elle sert uniquement à vous identifier, à vous connecter et à réinitialiser votre mot de passe. Les autres joueurs ne la voient jamais.',
+      mailNeeded: 'Saisissez votre adresse e-mail.',
+      mcTitle: 'Saisir le code',
+      mcLead: 'Un e-mail a été envoyé à {address}. Saisissez le code à 6 chiffres dans les 30 minutes. S’il n’arrive pas, vérifiez vos courriers indésirables.',
+      mcLabel: 'Code de confirmation (6 chiffres)',
       forgot: 'Pseudo ou mot de passe oublié ?',
       oldBtn: "Jouer à l’ancienne version",
       oldNote: "L’ancienne version (v1) n’est plus mise à jour. Ses comptes et ses entreprises sont distincts de cette version.",
@@ -213,7 +231,7 @@
       feat2: '<b>Développez les villes :</b> de bonnes correspondances attirent les voyageurs et de nouveaux bâtiments apparaissent autour des gares.',
       feat3: '<b>Diriger une entreprise :</b> encaissez les recettes, construisez hôtels, centres commerciaux et stades, empruntez, rachetez vos rivaux et surveillez votre cours.',
       feat4: '<b>Se mesurer en direct :</b> un monde partagé avec classements, enchères, partenariats et chat.',
-      feat5: '<b>Sans installation, sans e-mail :</b> jouez sur PC ou mobile — inscription avec un simple nom et un mot de passe.',
+      feat5: '<b>Sans installation :</b> jouez dans votre navigateur, sur PC ou mobile.',
       aboutP2: 'Disponible en anglais, japonais, allemand, français, espagnol, portugais, chinois traditionnel (Taïwan), coréen et thaï. Tous les noms du jeu sont fictifs.',
       checking: 'Vérification…',
       down: '● Hors service (réessayez dans un moment)',
@@ -230,7 +248,7 @@
       imgAlt: 'Rivalines: una ciudad en pixel art con carreteras y casas',
       tag: 'Construye redes de transporte. Haz crecer tus ciudades. Supera a tus rivales.',
       lang: 'Idioma',
-      name: 'Nombre',
+      name: 'Nombre o correo electrónico',
       password: 'Contraseña',
       login: 'Iniciar sesión',
       register: 'Registrarse',
@@ -251,12 +269,18 @@
       shared:
         'Tu cuenta es la misma en ambos mundos, pero los datos de tu empresa son independientes en cada uno. Puedes volver a elegir en cualquier momento desde "Elegir mundo" dentro del juego.',
       regTitle: 'Registrarse',
-      regLead: 'Solo necesitas un nombre y una contraseña. No se requiere correo electrónico ni nombre real.',
+      regLead: 'No necesitas dar tu nombre real.',
       regName: 'Nombre (2–16 caracteres: A–Z, a–z, 0–9, _)',
       regPw: 'Contraseña (mínimo 6 caracteres)',
       regPw2: 'Contraseña (repetir)',
       regNote1: 'Tu nombre es visible para otros jugadores. No uses tu nombre real.',
       regNote2: 'Guarda el código de recuperación que aparecerá al registrarte. Te servirá para restablecer tu contraseña.',
+      regMail: 'Correo electrónico',
+      regNoteMail: 'Enviaremos un código de confirmación a esta dirección. Solo se usa para verificar tu identidad, iniciar sesión y restablecer la contraseña. Los demás jugadores nunca la ven.',
+      mailNeeded: 'Introduce tu correo electrónico.',
+      mcTitle: 'Introduce el código',
+      mcLead: 'Hemos enviado un correo a {address}. Introduce el código de 6 dígitos en un plazo de 30 minutos. Si no llega, revisa la carpeta de spam.',
+      mcLabel: 'Código de confirmación (6 dígitos)',
       forgot: '¿Olvidaste tu usuario o contraseña?',
       oldBtn: "Jugar a la versión anterior",
       oldNote: "La versión anterior (v1) ya no recibe actualizaciones. Sus cuentas y empresas son independientes de esta versión.",
@@ -286,7 +310,7 @@
       feat2: '<b>Haz crecer las ciudades:</b> las buenas conexiones atraen pasajeros y favorecen la construcción cerca de las estaciones.',
       feat3: '<b>Dirige una empresa:</b> cobra tarifas, construye hoteles, centros comerciales y estadios, solicita préstamos, compra a tus rivales y vigila tu cotización.',
       feat4: '<b>Compite en directo:</b> un mundo compartido con clasificaciones, subastas, alianzas y chat.',
-      feat5: '<b>Sin instalación, sin correo:</b> juega en PC o móvil, con solo un nombre y una contraseña.',
+      feat5: '<b>Sin instalación:</b> juega en el navegador, en PC o móvil.',
       aboutP2: 'Disponible en inglés, japonés, alemán, francés, español, portugués, chino tradicional (Taiwán), coreano y tailandés. Todos los nombres del juego son ficticios.',
       checking: 'Comprobando…',
       down: '● Fuera de servicio (inténtalo de nuevo en un momento)',
@@ -303,7 +327,7 @@
       imgAlt: 'Rivalines: uma cidade em pixel art com ruas e casas',
       tag: 'Construa redes de transporte. Faça suas cidades crescerem. Supere seus rivais.',
       lang: 'Idioma',
-      name: 'Nome',
+      name: 'Nome ou e-mail',
       password: 'Senha',
       login: 'Entrar',
       register: 'Cadastrar-se',
@@ -324,12 +348,18 @@
       shared:
         'Sua conta é a mesma nos dois mundos, mas os dados da sua empresa são separados em cada um. Você pode escolher de novo a qualquer momento em "Escolher mundo", dentro do jogo.',
       regTitle: 'Cadastrar-se',
-      regLead: 'Basta um nome e uma senha. Não é necessário e-mail nem nome verdadeiro.',
+      regLead: 'Não é necessário informar seu nome verdadeiro.',
       regName: 'Nome (2 a 16 caracteres: A–Z, a–z, 0–9, _)',
       regPw: 'Senha (mínimo de 6 caracteres)',
       regPw2: 'Senha (confirmar)',
       regNote1: 'Seu nome é visível para outros jogadores. Não use seu nome verdadeiro.',
       regNote2: 'Guarde o código de recuperação que aparecerá após o cadastro. Com ele, você pode redefinir sua senha.',
+      regMail: 'E-mail',
+      regNoteMail: 'Enviaremos um código de confirmação para este endereço. Ele é usado apenas para confirmar sua identidade, entrar e redefinir a senha. Os outros jogadores nunca o veem.',
+      mailNeeded: 'Digite seu e-mail.',
+      mcTitle: 'Digite o código',
+      mcLead: 'Enviamos um e-mail para {address}. Digite o código de 6 dígitos em até 30 minutos. Se ele não chegar, verifique a pasta de spam.',
+      mcLabel: 'Código de confirmação (6 dígitos)',
       forgot: 'Esqueceu seu usuário ou senha?',
       oldBtn: "Jogar a versão antiga",
       oldNote: "A versão antiga (v1) não recebe mais atualizações. As contas e empresas dela são separadas desta versão.",
@@ -359,7 +389,7 @@
       feat2: '<b>Desenvolva as cidades:</b> boas conexões atraem passageiros e incentivam novas construções perto das estações.',
       feat3: '<b>Administre uma empresa:</b> receba tarifas, construa hotéis, shoppings e estádios, faça empréstimos, compre rivais e acompanhe o valor das suas ações.',
       feat4: '<b>Compita em tempo real:</b> um mundo compartilhado com rankings, leilões, parcerias e chat.',
-      feat5: '<b>Sem instalação, sem e-mail:</b> jogue no PC ou no celular, cadastrando-se apenas com nome e senha.',
+      feat5: '<b>Sem instalação:</b> jogue no navegador, no PC ou no celular.',
       aboutP2: 'Disponível em inglês, japonês, alemão, francês, espanhol, português, chinês tradicional (Taiwan), coreano e tailandês. Todos os nomes do jogo são fictícios.',
       checking: 'Verificando…',
       down: '● Fora do ar (tente novamente em breve)',
@@ -376,7 +406,7 @@
       imgAlt: 'Rivalines: 道路と家が並ぶ、ドット絵の街',
       tag: '路線を築き、街を育て、ライバル会社と競い合う。',
       lang: '言語',
-      name: '名前',
+      name: '名前またはメールアドレス',
       password: 'パスワード',
       login: 'ログイン',
       register: '新規登録',
@@ -397,12 +427,18 @@
       shared:
         'アカウントは両ワールドで共通ですが、会社のデータやゲームの進行状況はワールドごとに独立しています。<br>ワールドはゲーム内の「ワールド選択」から、いつでも切り替えられます。',
       regTitle: '新規登録',
-      regLead: '名前とパスワードだけで登録できます。メールアドレスや本名は要りません。',
+      regLead: '登録に本名は必要ありません。',
       regName: '名前(半角英数字と「_」で2〜16文字)',
       regPw: 'パスワード(6文字以上)',
       regPw2: 'パスワード(確認用)',
       regNote1: '名前は、ほかのプレイヤーにも見えます。本名は使わないでください。',
       regNote2: '登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。',
+      regMail: 'メールアドレス',
+      regNoteMail: '入力したメールアドレスに、確認コードを送ります。アドレスは本人の確認・ログイン・パスワードの再設定だけに使い、ほかのプレイヤーには見せません。',
+      mailNeeded: 'メールアドレスを入力してください',
+      mcTitle: '確認コードを入力',
+      mcLead: '{address} にメールを送りました。届いた6桁の確認コードを、30分以内に入力してください。届かない場合は、迷惑メールフォルダも確認してください。',
+      mcLabel: '確認コード(6桁)',
       forgot: '名前やパスワードを忘れた方へ',
       oldBtn: "旧バージョンでプレイ",
       oldNote: "旧バージョン(v1)の更新は終了しました。アカウントと会社のデータは、このバージョンとは別です。",
@@ -433,8 +469,7 @@
       feat3: '<b>会社を経営する</b><br>運賃収入でホテルや商業施設、スタジアムを建てたり、融資を受けて競合会社を買収したりできます。会社の価値や株価にも注目しましょう。',
       feat4:
         '<b>世界中のプレイヤーと競う</b><br>すべてのプレイヤーが同じワールドを共有するリアルタイムのマルチプレイ。ランキングや競売、企業間の提携、チャットを通じて、ほかのプレイヤーとの交流や競争を楽しめます。',
-      feat5:
-        '<b>すぐに始められる</b><br>インストールは不要。パソコンでもスマートフォンでも、ブラウザからそのままプレイできます。メールアドレスも必要ありません。名前とパスワードだけで登録できます。',
+      feat5: '<b>すぐに始められる</b><br>インストールは不要。パソコンでもスマートフォンでも、ブラウザからそのままプレイできます。',
       aboutP2: '日本語・英語・ドイツ語・フランス語・スペイン語・ポルトガル語・繁体字中国語（台湾）・韓国語・タイ語に対応しています。なお、ゲーム内に登場する名称や企業などは、すべて架空のものです。',
       checking: '確認中…',
       down: '● 停止中(しばらくしてからお試しください)',
@@ -451,7 +486,7 @@
       lang: "語言",
       imgAlt: "像素風格的 Rivalines 街景，有道路和房屋",
       tag: "串聯城鎮，打造比對手更便利的交通網。",
-      name: "使用者名稱",
+      name: '名稱或電子郵件',
       password: "密碼",
       login: "登入",
       register: "註冊",
@@ -471,12 +506,18 @@
       nextDesc3: "，不影響主世界。",
       nextGo: "進入測試世界",
       shared: "兩個世界共用同一個帳號，但公司資料各自獨立。隨時可從遊戲內的「選擇世界」切換。",
-      regLead: "只要輸入使用者名稱和密碼即可註冊，不需要電子郵件或真實姓名。",
+      regLead: '註冊不需要真實姓名。',
       regName: '使用者名稱（2～16 個字元：A–Z、a–z、0–9、_）',
       regPw: "密碼（至少 6 個字元）",
       regPw2: "再次輸入密碼",
       regNote1: "其他玩家看得到你的名稱，請勿使用真實姓名。",
       regNote2: "註冊完成後請保存復原碼，以便日後重設密碼。",
+      regMail: '電子郵件',
+      regNoteMail: '我們會將驗證碼寄到這個信箱。信箱僅用於確認身分、登入與重設密碼，其他玩家不會看到。',
+      mailNeeded: '請輸入電子郵件。',
+      mcTitle: '輸入驗證碼',
+      mcLead: '已寄信到 {address}。請在 30 分鐘內輸入信中的 6 位數驗證碼。若未收到，請查看垃圾郵件匣。',
+      mcLabel: '驗證碼（6 位數）',
       forgot: "忘記使用者名稱或密碼？",
       oldBtn: "遊玩舊版",
       oldNote: "舊版（v1）已停止更新。帳號與公司資料和目前版本分開。",
@@ -506,7 +547,7 @@
       feat2: "<b>帶動發展：</b>交通越便利，乘客越多，車站周圍也會出現新建築。",
       feat3: "<b>經營公司：</b>用票款收入投資飯店和商場，申請貸款、收購對手，留意股價走勢。",
       feat4: "<b>即時競爭：</b>查看排行榜、參加競標，也能和其他玩家合作或聊天。",
-      feat5: "<b>免安裝：</b>電腦、手機都能玩，只要名稱和密碼即可註冊。",
+      feat5: '<b>免安裝：</b>電腦、手機都能用瀏覽器直接玩。',
       aboutP2: "提供 9 種語言。遊戲中的名稱均為虛構。",
       checking: "確認中…",
       down: "● 暫停服務，請稍後再試",
@@ -523,7 +564,7 @@
       lang: "언어",
       imgAlt: "도로와 집이 있는 Rivalines 픽셀 마을",
       tag: "교통망을 넓히고 도시를 키워 경쟁사를 앞서세요.",
-      name: "사용자 이름",
+      name: '이름 또는 이메일',
       password: "비밀번호",
       login: "로그인",
       register: "회원 가입",
@@ -543,12 +584,18 @@
       nextDesc3: ". 메인 월드에는 영향이 없습니다.",
       nextGo: "테스트 월드 입장",
       shared: "두 월드에서 같은 계정을 사용하지만 회사 정보는 따로 저장됩니다. 게임 내 ‘월드 선택’에서 언제든 바꿀 수 있습니다.",
-      regLead: "사용자 이름과 비밀번호만 있으면 됩니다. 이메일과 실명은 필요 없습니다.",
+      regLead: '실명은 필요 없습니다.',
       regName: '사용자 이름 (2~16자: A–Z, a–z, 0–9, _)',
       regPw: "비밀번호 (6자 이상)",
       regPw2: "비밀번호 확인",
       regNote1: "다른 플레이어에게 보이는 이름이니 실명은 사용하지 마세요.",
       regNote2: "가입 후 표시되는 복구 코드를 보관하세요. 비밀번호를 재설정할 때 필요합니다.",
+      regMail: '이메일 주소',
+      regNoteMail: '입력한 주소로 인증 코드를 보냅니다. 이메일은 본인 확인, 로그인, 비밀번호 재설정에만 사용하며 다른 플레이어에게는 보이지 않습니다.',
+      mailNeeded: '이메일 주소를 입력해 주세요.',
+      mcTitle: '인증 코드 입력',
+      mcLead: '{address}(으)로 이메일을 보냈습니다. 30분 안에 6자리 인증 코드를 입력해 주세요. 도착하지 않으면 스팸함도 확인해 주세요.',
+      mcLabel: '인증 코드(6자리)',
       forgot: "사용자 이름이나 비밀번호를 잊으셨나요?",
       oldBtn: "이전 버전 플레이",
       oldNote: "이전 버전(v1)은 더 이상 업데이트되지 않습니다. 계정과 회사 데이터는 현재 버전과 별개입니다.",
@@ -578,7 +625,7 @@
       feat2: "<b>도시 성장</b> 교통이 편리해지면 승객이 늘고 역 주변에 새 건물이 들어섭니다.",
       feat3: "<b>회사 경영</b> 운임 수입으로 호텔과 쇼핑몰을 짓고 대출과 인수를 활용하며 주가를 살펴보세요.",
       feat4: "<b>실시간 경쟁</b> 순위와 경매를 확인하고 다른 플레이어와 협력하거나 대화하세요.",
-      feat5: "<b>설치 없이 플레이</b> 이름과 비밀번호만으로 가입하고 PC나 휴대폰에서 즐기세요.",
+      feat5: '<b>설치 없이 플레이</b> PC나 휴대폰의 브라우저에서 바로 즐기세요.',
       aboutP2: "9개 언어를 지원합니다. 게임에 나오는 이름은 모두 가상입니다.",
       checking: "확인 중…",
       down: "● 접속 불가 (잠시 후 다시 시도하세요)",
@@ -595,7 +642,7 @@
       lang: "ภาษา",
       imgAlt: "เมืองพิกเซลใน Rivalines ที่มีถนนและบ้านเรือน",
       tag: "เชื่อมเส้นทาง สร้างเมืองให้เติบโต แซงหน้าคู่แข่ง",
-      name: "ชื่อผู้ใช้",
+      name: 'ชื่อหรืออีเมล',
       password: "รหัสผ่าน",
       login: "เข้าสู่ระบบ",
       register: "สมัครสมาชิก",
@@ -615,12 +662,18 @@
       nextDesc3: " โดยไม่กระทบโลกหลัก",
       nextGo: "เข้าโลกทดสอบ",
       shared: "ทั้งสองโลกใช้บัญชีเดียวกัน แต่แยกข้อมูลบริษัทออกจากกัน สลับได้ทุกเมื่อที่เมนู “เลือกโลก” ในเกม",
-      regLead: "ใช้แค่ชื่อผู้ใช้และรหัสผ่าน ไม่ต้องใช้อีเมลหรือชื่อจริง",
+      regLead: 'ไม่ต้องใช้ชื่อจริง',
       regName: 'ชื่อผู้ใช้ (2–16 ตัว: A–Z, a–z, 0–9, _)',
       regPw: "รหัสผ่าน (อย่างน้อย 6 ตัว)",
       regPw2: "ยืนยันรหัสผ่าน",
       regNote1: "ผู้เล่นคนอื่นจะเห็นชื่อของคุณ โปรดอย่าใช้ชื่อจริง",
       regNote2: "เก็บรหัสกู้คืนที่แสดงหลังสมัครไว้ใช้ตั้งรหัสผ่านใหม่",
+      regMail: 'อีเมล',
+      regNoteMail: 'เราจะส่งรหัสยืนยันไปที่อีเมลนี้ อีเมลใช้สำหรับยืนยันตัวตน เข้าสู่ระบบ และตั้งรหัสผ่านใหม่เท่านั้น ผู้เล่นอื่นจะไม่เห็น',
+      mailNeeded: 'กรอกอีเมล',
+      mcTitle: 'ใส่รหัสยืนยัน',
+      mcLead: 'ส่งอีเมลไปที่ {address} แล้ว ใส่รหัส 6 หลักภายใน 30 นาที หากไม่ได้รับ โปรดดูในโฟลเดอร์สแปม',
+      mcLabel: 'รหัสยืนยัน (6 หลัก)',
       forgot: "ลืมชื่อผู้ใช้หรือรหัสผ่านใช่ไหม",
       oldBtn: "เล่นเวอร์ชันเก่า",
       oldNote: "เวอร์ชันเก่า (v1) จะไม่มีการอัปเดตอีก บัญชีและข้อมูลบริษัทแยกจากเวอร์ชันนี้",
@@ -650,7 +703,7 @@
       feat2: "<b>พัฒนาเมือง</b> การเดินทางที่สะดวกดึงดูดผู้โดยสารและทำให้เกิดอาคารใหม่รอบสถานี",
       feat3: "<b>บริหารบริษัท</b> นำค่าโดยสารไปลงทุนในโรงแรมและห้าง กู้เงิน ซื้อกิจการคู่แข่ง และติดตามราคาหุ้น",
       feat4: "<b>แข่งขันแบบเรียลไทม์</b> ดูอันดับ ร่วมประมูล จับมือกับผู้เล่นอื่นหรือพูดคุยกัน",
-      feat5: "<b>ไม่ต้องติดตั้ง</b> เล่นได้ทั้งคอมพิวเตอร์และมือถือ สมัครด้วยชื่อผู้ใช้และรหัสผ่านเท่านั้น",
+      feat5: '<b>ไม่ต้องติดตั้ง</b> เล่นผ่านเบราว์เซอร์ได้ทั้งคอมพิวเตอร์และมือถือ',
       aboutP2: "รองรับ 9 ภาษา ชื่อทั้งหมดในเกมเป็นชื่อสมมติ",
       checking: "กำลังตรวจสอบ…",
       down: "● ปิดให้บริการชั่วคราว โปรดลองอีกครั้ง",
@@ -887,12 +940,13 @@
   const captchaId = (kind) => (kind === 'register' ? 'cfReg' : 'cfAuth');
 
   /** Log in or register. Returns true on success. `errEl` is where a failure is shown (the login form, or the sign-up window) */
-  async function auth(kind, name, password, errEl) {
+  async function auth(kind, name, password, errEl, email) {
     errEl.textContent = '';
     for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = true;
     try {
       // lang: the server returns the reason for a failure in this language
       const body = { name, password, lang };
+      if (email) body.email = email;
       const cid = captchaId(kind);
       if (CAPTCHA.siteKey) {
         if (!CAPTCHA.tokens[cid]) {
@@ -902,10 +956,15 @@
         body.captcha = CAPTCHA.tokens[cid];
       }
       const r = await fetch(`/api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({ ok: false, reason: t('badResponse') }));
+      let j = await r.json().catch(() => ({ ok: false, reason: t('badResponse') }));
       if (!j.ok) {
         errEl.textContent = j.reason || t('failed');
         return false;
+      }
+      // Sign-up with mail: the account is made when the mailed code comes back
+      if (j.pending) {
+        j = await askMailCode(email, j.pending);
+        if (!j) return false; // closed: back to the form
       }
       localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
       $('upw').value = '';
@@ -926,6 +985,41 @@
       for (const b of document.querySelectorAll('#authForm button, #regForm button')) b.disabled = false;
       $('regGo').disabled = !$('regAgree').checked;
     }
+  }
+
+  /** Ask for the 6-digit code that was mailed. Resolves with the login, or null when the window is closed */
+  function askMailCode(address, pending) {
+    return new Promise((resolve) => {
+      const err = $('mcErr');
+      const done = (v) => {
+        $('mcModal').hidden = true;
+        $('mcCode').value = '';
+        err.textContent = '';
+        resolve(v);
+      };
+      $('mcLead').textContent = t('mcLead').replace('{address}', address);
+      $('mcModal').hidden = false;
+      $('mcCode').focus();
+      $('mcCancel').onclick = () => done(null);
+      $('mcForm').onsubmit = async (e) => {
+        e.preventDefault();
+        $('mcGo').disabled = true;
+        try {
+          const r = await fetch('/api/register/confirm', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ pending, code: $('mcCode').value, lang }),
+          });
+          const j = await r.json().catch(() => ({ ok: false, reason: t('badResponse') }));
+          if (j.ok) done(j);
+          else err.textContent = j.reason || t('failed');
+        } catch {
+          err.textContent = t('noConnect');
+        } finally {
+          $('mcGo').disabled = false;
+        }
+      };
+    });
   }
 
   /** Show the one-time recovery code and wait until the player says it is saved */
@@ -957,10 +1051,20 @@
     for (const id of ['regPwIn', 'regPw2In']) $(id).value = '';
     $('regErr').textContent = '';
   };
+  /** Whether the server signs people up by e-mail. Without it the address field stays hidden and a recovery code is given instead */
+  let mailOn = false;
+  async function useMail() {
+    const s = await status('live');
+    mailOn = !!(s && s.mail);
+    $('regMailRow').hidden = $('regNoteMail').hidden = !mailOn;
+    $('regNoteCode').hidden = mailOn;
+  }
   $('register').addEventListener('click', () => {
     hit('register');
     $('err').textContent = '';
-    $('regNameIn').value = $('uname').value;
+    // The login field also takes an address: do not carry that over as a name
+    $('regNameIn').value = $('uname').value.includes('@') ? '' : $('uname').value;
+    void useMail();
     $('regAgree').checked = false;
     $('regGo').disabled = true;
     $('regModal').hidden = false;
@@ -970,7 +1074,7 @@
   $('regCancel').addEventListener('click', closeReg);
   $('regAgree').addEventListener('change', () => ($('regGo').disabled = !$('regAgree').checked));
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('regModal').hidden) closeReg();
+    if (e.key === 'Escape' && !$('regModal').hidden && $('mcModal').hidden) closeReg();
   });
   $('regForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -980,7 +1084,9 @@
     if (!NAME_OK.test(name)) return void (err.textContent = t('badName'));
     if (pw.length < 6) return void (err.textContent = t('shortPw'));
     if (pw !== $('regPw2In').value) return void (err.textContent = t('pwMismatch'));
-    if (await auth('register', name, pw, err)) closeReg();
+    const email = mailOn ? $('regMailIn').value.trim() : '';
+    if (mailOn && !email) return void (err.textContent = t('mailNeeded'));
+    if (await auth('register', name, pw, err, email)) closeReg();
   });
 
   $('authForm').addEventListener('submit', (e) => {
@@ -998,8 +1104,12 @@
     });
   }
   setInterval(() => !$('choose').hidden && refresh(), 15000);
+  // The link in a recovery mail opens this page: the game page has the form for the new password
+  const reset = new URLSearchParams(location.search).get('reset');
+  if (reset) return void location.replace(`/live/?reset=${encodeURIComponent(reset)}`);
   applyDom();
   hit('visit');
+  void useMail();
   setupLive();
   show();
 })();

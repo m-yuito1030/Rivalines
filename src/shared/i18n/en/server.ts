@@ -231,15 +231,24 @@ export const EN_SERVER: Catalog = {
   'ja:この車両基地には留置線がありません': 'This depot has no siding.',
   'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
   'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sent out from the siding',
-  'ja:Rivalines: メールアドレスの確認': 'Rivalines: confirm your e-mail address',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: your name and a new password',
-  'ja:アカウント「{name}」にこのメールアドレスを登録するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
-    'To register this e-mail address for the account "{name}", open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'Your account name is "{name}". To set a new password, open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',
   'ja:このメールアドレスには、しばらくメールを送れません。時間をおいてください': 'No more mail can be sent to this address for a while. Please try again later.',
   'ja:このリンクは無効か、期限が切れています。もう一度、メールを送ってください': 'This link is invalid or has expired. Please request the mail again.',
   'ja:現在、メールを送信できません': 'Sending mail is not available yet.',
+  'ja:Rivalines: 確認コード {code}': 'Rivalines: your code is {code}',
+  'ja:確認コードは {code} です。30分以内に、Rivalines の画面に入力してください。\n\n心当たりがない場合は、このメールを無視してください。':
+    'Your confirmation code is {code}. Enter it on the Rivalines screen within 30 minutes.\n\nIf you did not ask for this, you can ignore this email.',
+  'ja:Rivalines: このメールアドレスは登録済みです': 'Rivalines: this email address already has an account',
+  'ja:このメールアドレスは、アカウント「{name}」に登録されています。新しい登録や変更は行っていません。パスワードを忘れたときは、ログイン画面の「名前やパスワードを忘れた方へ」から再設定できます。\n\n心当たりがない場合は、このメールを無視してください。':
+    'This address already belongs to the account “{name}”. Nothing was created or changed. If you forgot your password, reset it from the “Forgot” link on the login screen.\n\nIf you did not ask for this, you can ignore this email.',
+  'ja:Rivalines: メールアドレスが変更されました': 'Rivalines: your email address was changed',
+  'ja:アカウント「{name}」のメールアドレスが、別のアドレスに変更されました。心当たりがない場合は、パスワードを変更し、Discord で運営者に連絡してください。':
+    'The email address of the account “{name}” was changed to another one. If this was not you, change your password and contact the operator on Discord.',
+  'ja:確認コードが正しくないか、有効期限が切れています。入力した番号を確かめるか、最初からやり直してください':
+    'The code is wrong or has expired. Please check it, or start again to get a new email.',
+  'ja:現在、新規登録を受け付けていません。時間をおいてもう一度お試しください': 'Sign-up is closed at the moment. Please try again later.',
   'ja:メールアドレスが正しくありません': 'That e-mail address does not look right.',
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'That e-mail address is already used by another account.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'The mail could not be sent. Please try again in a little while.',

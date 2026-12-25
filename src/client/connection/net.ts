@@ -4,15 +4,15 @@ import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol
 /** Not the old version's key: v1 runs on the same domain (/v1/) with its own accounts, so the two logins must not overwrite each other */
 const SESSION = 'rivalines-v2-session';
 
-/** What login, sign-up and recovery answer. `recoveryCode` and `mail*` come only with a sign-up */
+/** What login, sign-up and recovery answer. `recoveryCode` and `pending` come only with a sign-up */
 export interface AuthReply {
   ok: boolean;
   reason?: string;
   token?: string;
   name?: string;
   recoveryCode?: string;
-  mailSent?: boolean;
-  mailError?: string;
+  /** A code was mailed: send it back with this ID (sign-up: confirmSignup) */
+  pending?: string;
 }
 
 /**
@@ -121,17 +121,26 @@ export class Net {
       body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}), ...(email ? { email } : {}) }),
     });
     const j = (await r.json()) as AuthReply & { nextToken?: string };
-    if (j.ok) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
-    return IS_NEXT && j.ok ? { ...j, token: j.nextToken } : j;
+    // A sign-up that waits for the mailed code is not a login yet
+    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+    return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
+  }
+
+  /** The code from the sign-up mail: makes the account and logs in */
+  confirmSignup(pending: string, code: string): Promise<AuthReply> {
+    return this.recovery('register/confirm', { pending, code });
   }
 
   /**
    * Recovery calls: forgot (mail), the mailed link, the recovery code, and the recovery settings. A login that comes back (a new password was set)
    * is saved like a normal login.
    */
-  async recovery(path: string, body: Record<string, unknown>): Promise<AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string }> {
+  async recovery(
+    path: string,
+    body: Record<string, unknown>,
+  ): Promise<AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string; email?: string | null }> {
     const r = await fetch(`${BASE}api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, lang: lang() }) });
-    const j = (await r.json()) as AuthReply & { nextToken?: string; hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string };
+    const j = (await r.json()) as AuthReply & { nextToken?: string; hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string; email?: string | null };
     if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
     return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
   }

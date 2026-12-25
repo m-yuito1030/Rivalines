@@ -3,7 +3,7 @@ import type { PlayerInfo } from '../../shared/protocol';
 import { net, toLoginScreen } from '../connection/net';
 import { tr } from '../i18n';
 import { $, esc } from './dom';
-import { mailAvailable, showRecoveryCode } from './recoveryModal';
+import { askMailCode, mailAvailable, showRecoveryCode } from './recoveryModal';
 import type { Sheet } from './sheet';
 
 interface Deps {
@@ -57,16 +57,16 @@ export class SettingsMenu {
       <p id="rcState" class="muted"></p>
       ${
         mailOn
-          ? `<label><span>${esc(tr('メールアドレス'))}</span> <input id="rcEmail" type="email" maxlength="254" autocomplete="email"></label>
-      <button type="button" id="rcMailSet">${esc(tr('確認のメールを送る'))}</button>
-      <button type="button" id="rcMailClear">${esc(tr('メールアドレスを消す'))}</button>`
+          ? `<label><span>${esc(tr('新しいメールアドレス'))}</span> <input id="rcEmail" type="email" maxlength="254" autocomplete="email"></label>
+      <button type="button" id="rcMailSet">${esc(tr('確認コードを送信する'))}</button>
+`
           : ''
       }
       <button type="button" id="rcNew">${esc(tr('復旧コードを再発行'))}</button>
       <button type="button" id="rcShow">${esc(tr('登録状況を確認'))}</button>`;
-    const state = (r: { hasEmail?: boolean; hasCode?: boolean }) => {
+    const state = (r: { hasEmail?: boolean; hasCode?: boolean; email?: string | null }) => {
       $('rcState').textContent = tr('メールアドレス: {mail} / 復旧コード: {code}', {
-        mail: r.hasEmail ? tr('登録済み') : tr('未登録'),
+        mail: r.email ? r.email : r.hasEmail ? tr('登録済み') : tr('未登録'),
         code: r.hasCode ? tr('発行済み') : tr('未発行'),
       });
     };
@@ -85,13 +85,16 @@ export class SettingsMenu {
     });
     if (mailOn) {
       $('rcMailSet').addEventListener('click', () => {
-        void call('email', { email: $<HTMLInputElement>('rcEmail').value.trim() }).then((r) => {
-          if (r.ok) this.d.notify(tr('確認のメールを送りました。メールのリンクを開くと、登録されます。'));
-        });
-      });
-      $('rcMailClear').addEventListener('click', () => {
-        void call('email-clear').then((r) => {
-          if (r.ok) this.d.notify(tr('メールアドレスを消しました'));
+        const email = $<HTMLInputElement>('rcEmail').value.trim();
+        if (!email) return this.d.notify(tr('メールアドレスを入力してください'));
+        const password = pw();
+        void call('email', { email }).then(async (r) => {
+          if (!r.ok || !r.pending) return;
+          const done = await askMailCode(email, (code) => net.recovery('recovery/email-confirm', { name: net.you, password, pending: r.pending, code }));
+          if (!done) return;
+          state(done);
+          $<HTMLInputElement>('rcEmail').value = '';
+          this.d.notify(tr('メールアドレスを登録しました。'));
         });
       });
     }

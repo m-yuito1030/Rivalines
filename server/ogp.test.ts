@@ -38,8 +38,8 @@ describe('SNS に貼ったときのカード(OGP)', () => {
     expect(`${meta(html, 'og:image')}${canonical}`).not.toMatch(/localhost|127\.0\.0\.1|192\.168\./);
   });
 
-  it('英語のカードの文言が、規約・ポリシーの方針と食い違わない(メールを求めない)', () => {
-    expect(meta(read('index.html'), 'og:description')).toMatch(/no email needed/i);
+  it('英語のカードの文言が、規約・ポリシーの方針と食い違わない(メールが必要なのに「不要」と書かない)', () => {
+    expect(meta(read('index.html'), 'og:description')).not.toMatch(/no email/i);
     expect(read('public/privacy.en.html')).toContain('We do not ask for your real name');
   });
 });

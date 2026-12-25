@@ -1,10 +1,10 @@
 import './register.css';
-import { BASE, net } from '../connection/net';
+import { BASE, net, type AuthReply } from '../connection/net';
 import { tr } from '../i18n';
 import { esc } from './dom';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
 
-/** Whether the server can send recovery mail (set in /api/status) */
+/** Whether the server works with e-mail addresses (set in /api/status). Then signing up needs one */
 export const mailAvailable = (): Promise<boolean> =>
   fetch(`${BASE}api/status`, { cache: 'no-store' })
     .then((r) => r.json())
@@ -62,6 +62,41 @@ export function showRecoveryCode(code: string, note = ''): Promise<void> {
       m.close();
       resolve();
     });
+  });
+}
+
+/**
+ * Ask for the 6-digit code that was mailed to `address`. `confirm` sends it to the server; the window stays open while the code is wrong.
+ * Resolves with the server's answer, or null when the player closes the window.
+ */
+export function askMailCode<R extends AuthReply>(address: string, confirm: (code: string) => Promise<R>): Promise<R | null> {
+  return new Promise((resolve) => {
+    const m = modal(
+      tr('確認コードを入力'),
+      `<p>${esc(tr('{address} にメールを送りました。届いた6桁の確認コードを、30分以内に入力してください。届かない場合は、迷惑メールフォルダも確認してください。', { address }))}</p>
+       <label><span>${esc(tr('確認コード(6桁)'))}</span><input id="mcCode" inputmode="numeric" maxlength="12" autocomplete="one-time-code" style="font-family:monospace;font-size:20px;text-align:center"></label>
+       <p id="mcMsg" class="err" role="alert"></p>
+       <div class="row"><button type="button" id="mcClose">${esc(tr('キャンセル'))}</button><button type="submit" id="mcGo" class="primary">${esc(tr('登録する'))}</button></div>`,
+    );
+    let answer: R | null = null;
+    m.onClose(() => resolve(answer));
+    m.$('#mcClose').addEventListener('click', m.close);
+    const go = m.$<HTMLButtonElement>('#mcGo');
+    m.wrap.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      go.disabled = true;
+      void confirm(m.$<HTMLInputElement>('#mcCode').value)
+        .then((r) => {
+          if (r.ok) {
+            answer = r;
+            return m.close();
+          }
+          m.$('#mcMsg').textContent = r.reason ? tr(r.reason) : tr('処理に失敗しました。もう一度お試しください');
+        })
+        .catch((e2: Error) => (m.$('#mcMsg').textContent = e2.message))
+        .finally(() => (go.disabled = false));
+    });
+    m.$('#mcCode').focus();
   });
 }
 

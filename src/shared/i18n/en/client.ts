@@ -96,6 +96,14 @@ export const EN_CLIENT: Catalog = {
   'ja:コピー': 'Copy',
   'ja:復旧コードを保存しました': 'I have saved the recovery code',
   'ja:メールで': 'Use email',
+  'ja:入力したメールアドレスに、確認コードを送ります。アドレスは本人の確認・ログイン・パスワードの再設定だけに使い、ほかのプレイヤーには見せません。':
+    'We’ll send a confirmation code to this address. It is used only to confirm it’s you, to log in and to reset your password. Other players never see it.',
+  'ja:確認コードを入力': 'Enter the code',
+  'ja:{address} にメールを送りました。届いた6桁の確認コードを、30分以内に入力してください。届かない場合は、迷惑メールフォルダも確認してください。':
+    'We sent an email to {address}. Enter the 6-digit code from it within 30 minutes. If it doesn’t arrive, check your spam folder.',
+  'ja:確認コード(6桁)': 'Confirmation code (6 digits)',
+  'ja:新しいメールアドレス': 'New email address',
+  'ja:確認コードを送信する': 'Send code',
   'ja:登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。': 'We’ll email your username and a password reset link to the address on your account.',
   'ja:メールアドレス': 'E-mail address',
   'ja:メールを送る': 'Send reset link',
@@ -111,20 +119,12 @@ export const EN_CLIENT: Catalog = {
   'ja:名前と復旧コードを入力してください': 'Please enter your name and recovery code.',
   'ja:復旧コードを更新しました。古いコードは使えません。': 'Save your new recovery code. The old one no longer works.',
   'ja:決める': 'Set',
-  'ja:復旧用メールアドレス（任意）': 'Recovery email (optional)',
-  'ja:好きな名前とパスワードで登録できます。本名を使う必要はありません。': 'Choose a username and password. You don’t need to use your real name.',
+  'ja:登録に本名は必要ありません。': 'You don’t need to give your real name.',
   'ja:登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。':
     'Save the recovery code you’ll see after signing up. You can use it to reset your password.',
-  'ja:メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。':
-    'Your email is optional and only used for account recovery. The server stores a value for matching addresses, never the address itself.',
-  'ja:確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。': 'Check your inbox and follow the link to confirm your email address.',
-  'ja:メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。':
-    'The e-mail address could not be registered ({reason}). You can register it later in the game settings.',
   'ja:メールアドレスを登録しました。': 'The e-mail address has been registered.',
   'ja:アカウントの復旧設定': 'Account recovery',
   'ja:設定を確認・変更するには、先に「現在のパスワード」を入力してください。': 'Enter your current password above to view or change these settings.',
-  'ja:確認のメールを送る': 'Send confirmation email',
-  'ja:メールアドレスを消す': 'Remove e-mail address',
   'ja:復旧コードを再発行': 'Get a new recovery code',
   'ja:登録状況を確認': 'Show current status',
   'ja:メールアドレス: {mail} / 復旧コード: {code}': 'E-mail address: {mail} / Recovery code: {code}',
@@ -133,6 +133,4 @@ export const EN_CLIENT: Catalog = {
   'ja:発行済み': 'issued',
   'ja:未発行': 'not issued',
   'ja:これまでの復旧コードは使えなくなります。新しく出しますか？': 'Your current recovery code will stop working. Issue a new one?',
-  'ja:確認のメールを送りました。メールのリンクを開くと、登録されます。': 'Follow the link in the email we just sent to confirm your address.',
-  'ja:メールアドレスを消しました': 'The e-mail address has been removed.',
 };

@@ -35,10 +35,11 @@ services:
       USAGE_WEBHOOK_URL: "${USAGE_WEBHOOK_URL:-}" # Discord webhook for the usage totals (a secret; empty = not sent)
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
-      # Account recovery mail (a confirmed e-mail address, "forgot" mail). Off unless all three are set. The key is only written in .env
+      # Account mail (sign-up code, "forgot" mail). Off unless all four are set. The key is only written in .env
       MAIL_API_KEY: "${MAIL_API_KEY:-}"
       MAIL_FROM: "${MAIL_FROM:-}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
+      EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
       INDUSTRY: "0" # industries and freight (docs/INDUSTRY.md). Off in the main world until the user decides
       ENV_NAME: live
