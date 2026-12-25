@@ -566,7 +566,19 @@ setInterval(
   60 * 60 * 1000,
 ).unref();
 
-const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+const wss = new WebSocketServer({
+  noServer: true,
+  maxPayload: 64 * 1024,
+  // Compress large messages (facilities, towns, structure, chunks). Small frames stay raw (threshold), and no context
+  // is kept between messages so the memory per connection stays small.
+  perMessageDeflate: {
+    threshold: 1024,
+    serverNoContextTakeover: true,
+    clientNoContextTakeover: true,
+    concurrencyLimit: 4,
+    zlibDeflateOptions: { level: 3 },
+  },
+});
 /** Extra sites allowed to open a connection (comma separated hosts, e.g. a second domain). The page's own host is always allowed */
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean);
 server.on('upgrade', (req, socket, head) => {

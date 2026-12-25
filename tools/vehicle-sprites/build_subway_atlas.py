@@ -5,7 +5,8 @@ Design numbers in the JSON are 1000 + d (d = 0..29), so they never collide with 
 import json,os,sys
 from PIL import Image
 import subway
-CW,CH,OX,OY=96,76,48,46
+FINAL=os.environ.get('FINAL')=='1'
+CW,CH,OX,OY=(44,36,22,21) if FINAL else (96,76,48,46)
 SRC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'subway_out','vehicles')
 def main(out_png,out_json):
     frames=[]
@@ -24,8 +25,12 @@ def main(out_png,out_json):
     for i,(d,role,k,im,bb) in enumerate(frames):
         px,py=pos[i];atlas.paste(im,(px,py))
         L=subway.BODIES[subway.DESIGNS[d][6]]['L']
-        e=meta.setdefault(str(1000+d),{'sc':round(min(0.42,20.0/(L+0.6)),3),'h':[None]*8,'m':[None]*8})
+        e=meta.setdefault(str(1000+d),{'sc':1 if FINAL else round(min(0.42,20.0/(L+0.6)),3),'h':[None]*8,'m':[None]*8})
         e[role][k]=[px,py,im.width,im.height,OX-bb[0],OY-bb[1]]
+    # calmer colours, same as build_train_atlas.py
+    from PIL import ImageEnhance
+    r,g,bl,a=atlas.split();rgb=ImageEnhance.Brightness(ImageEnhance.Color(Image.merge('RGB',(r,g,bl))).enhance(0.68)).enhance(0.92)
+    atlas=Image.merge('RGBA',(*rgb.split(),a))
     q=atlas.quantize(colors=255,method=Image.FASTOCTREE,dither=Image.NONE);tr=q.getpixel((0,0))
     q.save(out_png,transparency=tr,optimize=True)
     json.dump({'names':[d[0] for d in subway.DESIGNS],'designs':meta},open(out_json,'w'),separators=(',',':'),ensure_ascii=False)

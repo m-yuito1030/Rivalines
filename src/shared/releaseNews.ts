@@ -252,6 +252,102 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 16,
+    version: '1.8.5',
+    icon: '🏘',
+    text: {
+      ja: '街の名前を、約1万通りの日本語名から付けるようにしました。「街621」のように番号になっていた街にも、名前が付きました。',
+      en: 'Towns are now named from about 10,000 Japanese names. Towns that were shown with a number, like "Town 621", now have real names.',
+      de: 'Städte werden jetzt aus rund 10.000 japanischen Namen benannt. Städte, die nur eine Nummer trugen, etwa „Stadt 621“, haben jetzt richtige Namen.',
+      fr: 'Les villes reçoivent désormais un nom parmi environ 10 000 noms japonais. Les villes affichées avec un numéro, comme « Ville 621 », ont maintenant un vrai nom.',
+      es: 'Las ciudades ahora reciben nombre de entre unos 10 000 nombres japoneses. Las que se mostraban con un número, como «Ciudad 621», ya tienen un nombre propio.',
+      pt: 'As cidades agora recebem nomes de cerca de 10.000 nomes japoneses. As que apareciam com número, como "Cidade 621", agora têm nomes de verdade.',
+      'zh-TW': '城鎮現在會從約一萬個日文地名中取名。原本顯示為編號的城鎮（例如「街621」）也有了正式名稱。',
+      ko: '마을 이름을 약 1만 개의 일본어 이름에서 붙이도록 했습니다. 「街621」처럼 번호로 표시되던 마을에도 이름이 생겼습니다.',
+      th: 'เมืองจะได้ชื่อจากชื่อภาษาญี่ปุ่นราว 10,000 ชื่อ เมืองที่เคยแสดงเป็นตัวเลข เช่น "街621" ก็มีชื่อจริงแล้ว',
+    },
+  },
+  {
+    id: 17,
+    version: '1.8.6',
+    icon: '🚉',
+    text: {
+      ja: '自社の車両基地があるのに、「他社の車両基地は使えません」と出て車両を買えないことがある問題を直しました。',
+      en: 'Fixed a problem where you could not buy a vehicle and saw "You cannot use another company\'s depot" even though you had your own depot.',
+      de: 'Behoben: Fahrzeuge ließen sich manchmal nicht kaufen („Du kannst das Depot einer anderen Firma nicht nutzen“), obwohl du ein eigenes Depot hattest.',
+      fr: "Correction : il était parfois impossible d'acheter un véhicule (« Vous ne pouvez pas utiliser le dépôt d'une autre entreprise ») alors que vous aviez votre propre dépôt.",
+      es: 'Corregido: a veces no se podía comprar un vehículo («No puedes usar la cochera de otra empresa») aunque tuvieras una propia.',
+      pt: 'Corrigido: às vezes não era possível comprar um veículo ("Você não pode usar a garagem de outra empresa") mesmo tendo a sua própria.',
+      'zh-TW': '修正了明明有自己的車庫，卻出現「不能使用其他公司的車庫」而無法購買車輛的問題。',
+      ko: '자사 차고가 있는데도 「다른 회사의 차고는 쓸 수 없습니다」라고 나와 차량을 살 수 없던 문제를 고쳤습니다.',
+      th: 'แก้ปัญหาที่ซื้อรถไม่ได้และขึ้นว่า "ใช้อู่ของบริษัทอื่นไม่ได้" ทั้งที่มีอู่ของบริษัทตัวเองอยู่แล้ว',
+    },
+  },
+  {
+    id: 18,
+    version: null,
+    icon: '🌉',
+    text: {
+      ja: '線路の橋を、ほかの線路や道路の上に架けられるようになりました。他社の線路も、両側の地面を1段以上高くすれば立体交差でまたげます。',
+      en: "Rail bridges can now pass over other tracks and roads. Raise the ground on both sides by at least one level to cross even another company's track.",
+      de: 'Eisenbahnbrücken können jetzt über andere Gleise und Straßen führen. Hebe den Boden auf beiden Seiten um mindestens eine Stufe an, um auch Gleise anderer Firmen zu überqueren.',
+      fr: "Les ponts ferroviaires peuvent désormais passer au-dessus d'autres voies et routes. Surélevez le terrain d'au moins un niveau de chaque côté pour franchir même la voie d'une autre entreprise.",
+      es: 'Los puentes ferroviarios ya pueden pasar sobre otras vías y carreteras. Eleva el terreno al menos un nivel a ambos lados para cruzar incluso las vías de otra empresa.',
+      pt: 'As pontes ferroviárias agora podem passar sobre outros trilhos e ruas. Eleve o terreno pelo menos um nível dos dois lados para cruzar até os trilhos de outra empresa.',
+      'zh-TW': '鐵路橋現在可以跨越其他軌道與道路。只要將兩側地面墊高至少一階，連其他公司的軌道也能立體交叉通過。',
+      ko: '철도 다리를 다른 선로나 도로 위에 놓을 수 있게 되었습니다. 양쪽 땅을 한 단 이상 높이면 다른 회사의 선로도 입체 교차로 건널 수 있습니다.',
+      th: 'สะพานรถไฟข้ามรางและถนนอื่นได้แล้ว ยกพื้นทั้งสองฝั่งให้สูงขึ้นอย่างน้อยหนึ่งระดับ ก็ข้ามรางของบริษัทอื่นได้ด้วย',
+    },
+  },
+  {
+    id: 19,
+    version: null,
+    icon: '🌳',
+    text: {
+      ja: '木の絵を、ドット絵にして描き直しました。針葉樹・広葉樹・桜・紅葉・枯れ木があり、草地の色も落ち着いた緑にそろえました。拡大しても、ドットがくっきり見えます。',
+      en: 'Trees are redrawn as pixel art: conifers, broadleaf trees, cherry blossoms, autumn leaves and bare trees. The grass now uses calmer greens, and the pixels stay sharp when you zoom in.',
+      de: 'Die Bäume sind als Pixelgrafik neu gezeichnet: Nadelbäume, Laubbäume, Kirschblüten, Herbstlaub und kahle Bäume. Das Gras hat ruhigere Grüntöne, und die Pixel bleiben beim Hineinzoomen scharf.',
+      fr: 'Les arbres sont redessinés en pixel art : conifères, feuillus, cerisiers en fleurs, feuillages d’automne et arbres nus. L’herbe adopte des verts plus sobres, et les pixels restent nets quand on zoome.',
+      es: 'Los árboles se han redibujado en pixel art: coníferas, árboles de hoja ancha, cerezos en flor, hojas de otoño y árboles sin hojas. La hierba usa verdes más sobrios y los píxeles se ven nítidos al acercar.',
+      pt: 'As árvores foram redesenhadas em pixel art: coníferas, árvores de folha larga, cerejeiras em flor, folhas de outono e árvores sem folhas. A grama usa verdes mais calmos, e os pixels continuam nítidos ao ampliar.',
+      'zh-TW': '樹木改以像素畫重新繪製，有針葉樹、闊葉樹、櫻花、秋葉與枯樹。草地的顏色也統一為沉穩的綠色，放大時像素依然清晰。',
+      ko: '나무를 도트 그림으로 다시 그렸습니다. 침엽수, 활엽수, 벚꽃, 단풍, 앙상한 나무가 있습니다. 풀밭도 차분한 초록색으로 맞췄고, 확대해도 도트가 선명하게 보입니다.',
+      th: 'วาดต้นไม้ใหม่เป็นพิกเซลอาร์ต มีทั้งต้นสน ไม้ใบกว้าง ซากุระ ใบไม้เปลี่ยนสี และต้นไม้ไร้ใบ สีหญ้าปรับเป็นเขียวที่นุ่มลง และพิกเซลยังคมชัดแม้ซูมเข้า',
+    },
+  },
+  {
+    id: 20,
+    version: null,
+    icon: '🚆',
+    text: {
+      ja: '線路の絵を描き直しました。茶色の砂利の帯に、枕木と2本の細いレールが、くっきりしたドットで並びます。',
+      en: 'Railway track is redrawn: a brown gravel bed with sleepers and two thin rails, in crisp pixels.',
+      de: 'Die Gleise sind neu gezeichnet: ein braunes Schotterbett mit Schwellen und zwei dünnen Schienen, in scharfen Pixeln.',
+      fr: 'Les voies ferrées sont redessinées : un lit de ballast brun avec des traverses et deux rails fins, en pixels nets.',
+      es: 'Las vías del tren se han redibujado: un lecho de balasto marrón con traviesas y dos raíles finos, en píxeles nítidos.',
+      pt: 'Os trilhos foram redesenhados: um leito de brita marrom com dormentes e dois trilhos finos, em pixels nítidos.',
+      'zh-TW': '鐵軌重新繪製：褐色的碎石道床上，有枕木與兩條細細的鋼軌，以清晰的像素呈現。',
+      ko: '선로 그림을 다시 그렸습니다. 갈색 자갈 길에 침목과 가는 레일 두 줄이 또렷한 도트로 놓입니다.',
+      th: 'วาดรางรถไฟใหม่ เป็นแนวหินโรยทางสีน้ำตาล มีไม้หมอนและรางบางสองเส้น ด้วยพิกเซลที่คมชัด',
+    },
+  },
+  {
+    id: 21,
+    version: null,
+    icon: '🚉',
+    text: {
+      ja: '駅と電車の絵を描き直しました。駅は線路と草地の色を街の絵にそろえ、ホームの端に黄色い線を引きました。電車はくっきりしたドットで、落ち着いた色になりました。木の色も少し落ち着かせました。',
+      en: 'Stations and trains are redrawn. Stations now match the new track and grass and have a yellow platform edge. Trains are crisp pixels in calmer colours, and trees are toned down a little too.',
+      de: 'Bahnhöfe und Züge sind neu gezeichnet. Die Bahnhöfe passen zu den neuen Gleisen und dem Gras und haben eine gelbe Bahnsteigkante. Die Züge haben scharfe Pixel und ruhigere Farben; auch die Bäume sind etwas gedämpfter.',
+      fr: 'Les gares et les trains sont redessinés. Les gares s’accordent aux nouvelles voies et à l’herbe, avec une ligne jaune au bord du quai. Les trains ont des pixels nets et des couleurs plus sobres, et les arbres sont un peu adoucis.',
+      es: 'Se han redibujado las estaciones y los trenes. Las estaciones combinan con las nuevas vías y la hierba, y tienen una línea amarilla en el borde del andén. Los trenes tienen píxeles nítidos y colores más sobrios, y los árboles también son algo más suaves.',
+      pt: 'As estações e os trens foram redesenhados. As estações combinam com os novos trilhos e a grama, e têm uma linha amarela na borda da plataforma. Os trens têm pixels nítidos e cores mais sóbrias, e as árvores também ficaram um pouco mais suaves.',
+      'zh-TW': '車站與列車重新繪製。車站配合新的鐵軌與草地，月台邊緣加上黃線。列車改用清晰的像素與較沉穩的色彩，樹木的顏色也稍微柔和了。',
+      ko: '역과 열차 그림을 다시 그렸습니다. 역은 새 선로와 잔디 색에 맞췄고 승강장 가장자리에 노란 선을 그었습니다. 열차는 또렷한 도트와 차분한 색이 되었고, 나무 색도 조금 차분해졌습니다.',
+      th: 'วาดสถานีและรถไฟใหม่ สถานีเข้ากับรางและหญ้าแบบใหม่ และมีเส้นสีเหลืองที่ขอบชานชาลา รถไฟใช้พิกเซลที่คมชัดและสีที่สงบขึ้น ส่วนต้นไม้ก็ลดความจัดลงเล็กน้อย',
+    },
+  },
+  {
+    id: 22,
     version: null,
     icon: '🌴',
     text: {
@@ -267,7 +363,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 17,
+    id: 23,
     version: null,
     icon: '📊',
     text: {
@@ -283,7 +379,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 18,
+    id: 24,
     version: null,
     icon: '🎓',
     text: {
@@ -299,7 +395,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 19,
+    id: 25,
     version: null,
     icon: '🚄',
     text: {
@@ -316,7 +412,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 20,
+    id: 26,
     version: null,
     icon: '♨️',
     text: {
@@ -332,7 +428,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 21,
+    id: 27,
     version: null,
     icon: '🛤️',
     text: {
@@ -348,7 +444,7 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 22,
+    id: 28,
     version: null,
     icon: '🚉',
     text: {

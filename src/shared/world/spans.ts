@@ -25,7 +25,19 @@ export interface SpanPlan {
   /** Tile indexes of the start, the middle tiles, and the end */
   tiles: number[];
   level: number;
+  /** Middle tiles (indexes) where a rail bridge passes over a track or road */
+  crossed?: number[];
 }
+
+/** Says whether something at ground level on this tile (a station, a stop, a depot) keeps a bridge from passing over it */
+export type SpanBlocked = (i: number) => boolean;
+
+/** Marks a deck tile in GameMap.over as present */
+const OVER_PRESENT = 0x80;
+
+const FLAT_CROSSING = '線路や道路をまたぐには、両端を途中の線路や道路より1段以上高くしてください';
+const PARALLEL = '途中の線路や道路に対して、直角にまたぐ向きで橋を架けてください';
+const STOP_BELOW = '駅・停留所・車両基地の上には橋を架けられません';
 
 const fail = (reason: string, d = 0, tiles: number[] = [], level = 0): SpanPlan => ({ ok: false, reason, d, tiles, level });
 
@@ -33,8 +45,9 @@ const fail = (reason: string, d = 0, tiles: number[] = [], level = 0): SpanPlan 
  * Consider a bridge/tunnel exactly between (x0,y0) and (x1,y1). Both ends are land of the same height (no buildings or airport);
  * for a bridge the middle is lower (water included) and for a tunnel higher, with empty tiles. Middle tiles at the same height as the ends
  * are fine too (a hill with a flat top, a river with a sandbank), as long as the others are all lower or all higher.
+ * A rail bridge may also pass over tracks and roads that lie lower than its ends, whoever owns them, as long as they do not run along it.
  */
-function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
+function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode, blocked?: SpanBlocked): SpanPlan {
   const line = lineTiles(x0, y0, x1, y1);
   const d = line[0] ? line[0].d : 0;
   const n = line.length - 1;
@@ -47,7 +60,7 @@ function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number,
   const L = map.levelAt(line[0].x, line[0].y);
   if (L === 0 || map.levelAt(line[n].x, line[n].y) !== L) return fail('両端は同じ高さの陸地にしてください', d, tiles);
   for (const k of [a, b]) {
-    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k)) return fail('端点に建物・空港・橋があります', d, tiles, L);
+    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k)) return fail('端点に建物・空港・橋があります', d, tiles, L);
   }
   const od = opposite(d);
   const roadA = mode === 'road' ? map.road.get(a) | CONN(d) : map.road.get(a);
@@ -57,16 +70,24 @@ function planExact(map: GameMap, x0: number, y0: number, x1: number, y1: number,
   if (!crossingOk(roadA, railA) || !crossingOk(roadB, railB)) return fail('端点で道路と線路が交差できません', d, tiles, L);
   let lower = 0;
   let higher = 0;
+  const crossed: number[] = [];
   for (let i = 1; i < n; i++) {
     const k = tiles[i];
-    if (map.road.get(k) || map.rail.get(k) || map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k)) return fail('途中に道路・線路・建物があります', d, tiles, L);
     const lv = map.levelAt(line[i].x, line[i].y);
+    const below = (map.road.get(k) & 15) | map.rail.get(k);
+    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k) || (below && mode === 'road')) return fail('途中に道路・線路・建物があります', d, tiles, L);
+    if (below) {
+      if (lv >= L) return fail(FLAT_CROSSING, d, tiles, L);
+      if (below & (CONN(d) | CONN(od))) return fail(PARALLEL, d, tiles, L);
+      if (blocked?.(k)) return fail(STOP_BELOW, d, tiles, L);
+      crossed.push(k);
+    }
     if (lv < L) lower++;
     else if (lv > L) higher++;
   }
   if (lower && higher) return fail('橋とトンネルが混在しています', d, tiles, L);
   if (!lower && !higher) return fail('途中が平らです(通常の敷設を使ってください)', d, tiles, L);
-  return { ok: true, kind: lower ? 'bridge' : 'tunnel', d, tiles, level: L };
+  return { ok: true, kind: lower ? 'bridge' : 'tunnel', d, tiles, level: L, crossed };
 }
 
 /** The longest line the automatic fit searches (tiles) */
@@ -77,8 +98,8 @@ const FIT_MAX = 48;
  * the way...), the best stretch inside the dragged line is chosen: the longest one whose two ends are land of the same height and whose middle
  * is all lower (bridge) or all higher (tunnel). So dragging roughly across a hill or a river is enough; the plan says which tiles it really uses.
  */
-export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
-  const first = planExact(map, x0, y0, x1, y1, mode);
+export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode, blocked?: SpanBlocked): SpanPlan {
+  const first = planExact(map, x0, y0, x1, y1, mode, blocked);
   if (first.ok) return first;
   const line = lineTiles(x0, y0, x1, y1);
   const n = line.length - 1;
@@ -87,7 +108,7 @@ export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: n
   let bestScore = -Infinity;
   for (let i = 0; i < n; i++) {
     for (let j = i + 2; j <= n && j - i <= MAX_SPAN + 1; j++) {
-      const p = planExact(map, line[i].x, line[i].y, line[j].x, line[j].y, mode);
+      const p = planExact(map, line[i].x, line[i].y, line[j].x, line[j].y, mode, blocked);
       if (!p.ok) continue;
       // Cover as much of the obstacle (the lower / higher tiles) as possible, with the fewest tiles (no needless flat tiles), near the drag
       const obstacle = p.tiles.slice(1, -1).filter((k) => map.levelAt(k % map.size, Math.floor(k / map.size)) !== p.level).length;
@@ -100,14 +121,14 @@ export function planSpan(map: GameMap, x0: number, y0: number, x1: number, y1: n
   }
   if (best) return best;
   const reason =
-    first.reason === '途中に道路・線路・建物があります' || first.reason === '端点に建物・空港・橋があります'
+    first.reason && ['途中に道路・線路・建物があります', '端点に建物・空港・橋があります', FLAT_CROSSING, PARALLEL, STOP_BELOW].includes(first.reason)
       ? first.reason
       : '橋・トンネルをかけられる所がありません(トンネルは山の両側のふもと、橋は川や海の両岸の、同じ高さの陸地を結びます)';
   return { ...first, reason };
 }
 
-export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode): SpanPlan {
-  const plan = planSpan(map, x0, y0, x1, y1, mode);
+export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: number, mode: SpanMode, blocked?: SpanBlocked): SpanPlan {
+  const plan = planSpan(map, x0, y0, x1, y1, mode, blocked);
   if (!plan.ok) return plan;
   const { d, tiles } = plan;
   const od = opposite(d);
@@ -116,7 +137,12 @@ export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: 
   const layer = mode === 'road' ? map.road : map.rail;
   const bit = (dir: number) => (mode === 'road' ? CONN(dir) | OUT(dir) : CONN(dir));
   layer.set(tiles[0], layer.get(tiles[0]) | bit(d));
+  const crossed = new Set(plan.crossed);
   for (let i = 1; i < n; i++) {
+    if (crossed.has(tiles[i])) {
+      map.over.set(tiles[i], OVER_PRESENT | CONN(d) | CONN(od) | (plan.level << 8));
+      continue;
+    }
     layer.set(tiles[i], layer.get(tiles[i]) | (bit(d) | bit(od)));
     map.span.set(tiles[i], flag);
   }
@@ -125,17 +151,20 @@ export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: 
   return plan;
 }
 
+/** The connections of the bridge or tunnel on a tile: of the deck where it passes over something, else of the road or rail itself */
+const spanConn = (map: GameMap, i: number): number => (map.over.get(i) || map.road.get(i) | map.rail.get(i)) & 15;
+
 /** If (x,y) is a middle tile of a bridge/tunnel, remove the whole thing; if an end point, remove the adjacent bridge/tunnel */
 export function removeSpansAround(map: GameMap, x: number, y: number): boolean {
   const i = map.idx(x, y);
-  if (map.span.get(i)) return removeSpanChain(map, i);
+  if (map.hasSpan(i)) return removeSpanChain(map, i);
   let any = false;
   for (let d = 0; d < 4; d++) {
     const nx = x + DX[d];
     const ny = y + DY[d];
     if (!map.inBounds(nx, ny)) continue;
     const k = map.idx(nx, ny);
-    if (map.span.get(k) && (map.road.get(i) | map.rail.get(i)) & CONN(d)) any = removeSpanChain(map, k) || any;
+    if (map.hasSpan(k) && (map.road.get(i) | map.rail.get(i)) & CONN(d) && spanConn(map, k) & CONN(opposite(d))) any = removeSpanChain(map, k) || any;
   }
   return any;
 }
@@ -144,36 +173,38 @@ function removeSpanChain(map: GameMap, start: number): boolean {
   const s = map.size;
   const chain = new Set<number>([start]);
   const stack = [start];
+  /** Tiles just past the ends: [tile, direction back to the bridge] */
+  const ends: [number, number][] = [];
   while (stack.length) {
     const k = stack.pop()!;
     for (let d = 0; d < 4; d++) {
-      const nx = (k % s) + DX[d];
-      const ny = Math.floor(k / s) + DY[d];
-      if (!map.inBounds(nx, ny)) continue;
-      const nk = ny * s + nx;
-      if (map.span.get(nk) && !chain.has(nk) && (map.road.get(k) | map.rail.get(k)) & CONN(d)) {
-        chain.add(nk);
-        stack.push(nk);
-      }
-    }
-  }
-  for (const k of chain) {
-    for (let d = 0; d < 4; d++) {
+      if (!(spanConn(map, k) & CONN(d))) continue;
       const nx = (k % s) + DX[d];
       const ny = Math.floor(k / s) + DY[d];
       if (!map.inBounds(nx, ny)) continue;
       const nk = ny * s + nx;
       if (chain.has(nk)) continue;
-      const od = opposite(d);
-      map.road.set(nk, map.road.get(nk) & ~(CONN(od) | OUT(od)));
-      map.rail.set(nk, map.rail.get(nk) & ~CONN(od));
-      map.touch(nx, ny);
+      if (map.hasSpan(nk) && spanConn(map, nk) & CONN(opposite(d))) {
+        chain.add(nk);
+        stack.push(nk);
+      } else ends.push([nk, opposite(d)]);
     }
   }
+  for (const [k, d] of ends) {
+    map.road.set(k, map.road.get(k) & ~(CONN(d) | OUT(d)));
+    map.rail.set(k, map.rail.get(k) & ~CONN(d));
+    map.touch(k % s, Math.floor(k / s));
+  }
   for (const k of chain) {
-    map.road.set(k, 0);
-    map.rail.set(k, 0);
-    map.span.set(k, 0);
+    if (map.over.get(k)) {
+      // Only the deck goes; the track or road below stays
+      map.over.set(k, 0);
+      map.overOwner.set(k, 0);
+    } else {
+      map.road.set(k, 0);
+      map.rail.set(k, 0);
+      map.span.set(k, 0);
+    }
     map.touch(k % s, Math.floor(k / s));
   }
   return true;
@@ -198,7 +229,7 @@ export function planViaduct(map: GameMap, x0: number, y0: number, x1: number, y1
     const k = tiles[i];
     if (map.levelAt(line[i].x, line[i].y) !== L) return fail('高架は平らな土地にだけ架けられます(高さが違う所は、橋やトンネルを使ってください)', d, tiles, L);
     const end = i === 0 || i === n;
-    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.span.get(k)) return fail('途中に建物・空港・橋があります(家や道路の上には建てられません)', d, tiles, L);
+    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k)) return fail('途中に建物・空港・橋があります(家や道路の上には建てられません)', d, tiles, L);
     if (!end && (map.road.get(k) || map.rail.get(k))) return fail('途中に道路・線路があります(家や道路の上には建てられません)', d, tiles, L);
   }
   const od = opposite(d);

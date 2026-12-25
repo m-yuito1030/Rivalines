@@ -2,7 +2,7 @@ import type { WebSocket } from 'ws';
 import type { Facility } from '../src/shared/world/facilities';
 import { aiProfile } from '../src/shared/sim/economy/aiCompanies';
 import type { Simulation } from '../src/shared/sim/simulation';
-import type { FlightMsg, MyVeh, PlayerInfo, ServerMsg, TileRec, VehMsg } from '../src/shared/protocol';
+import { FULL_VEH_EVERY, type FlightMsg, type MyVeh, type PlayerInfo, type ServerMsg, type TileRec, type VehDelta, type VehMsg } from '../src/shared/protocol';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
 import { assetValue } from '../src/shared/sim/economy/economy';
@@ -22,6 +22,15 @@ const MAX_SENT_CHUNKS = 6000;
 /** Industries this far (tiles) outside a client's view are sent too, so they do not pop in at the edge */
 const IND_VIEW_MARGIN = 256;
 
+/** Whether two vehicle field values are the same (numbers, strings, flags, and the arrays and small objects of trail, cars, and flight) */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
+}
+
 export interface Client {
   ws: WebSocket;
   /** Watching without an account: gets only what is drawn on the map, and changes nothing in the world */
@@ -35,6 +44,9 @@ export interface Client {
   paths: Map<number, number>;
   /** The id of the aircraft path each vehicle's screen already has (so the path is sent once) */
   flights: Map<number, number>;
+  /** The vehicle fields this client was last sent (so only what changed is sent again), and how many frames it has been sent */
+  lastVeh: Map<number, VehMsg>;
+  frames: number;
   structVer: number;
   facVer: number;
   townCount: number;
@@ -77,7 +89,21 @@ export class Replicator {
   }
 
   newClient(ws: WebSocket, id: number, name: string): Client {
-    return { ws, id, name, view: { x0: 0, y0: 0, x1: 0, y1: 0 }, sent: new Set(), paths: new Map(), flights: new Map(), structVer: -1, facVer: -1, townCount: -1, lastDiscover: 0 };
+    return {
+      ws,
+      id,
+      name,
+      view: { x0: 0, y0: 0, x1: 0, y1: 0 },
+      sent: new Set(),
+      paths: new Map(),
+      flights: new Map(),
+      lastVeh: new Map(),
+      frames: 0,
+      structVer: -1,
+      facVer: -1,
+      townCount: -1,
+      lastDiscover: 0,
+    };
   }
 
   setView(c: Client, x0: number, y0: number, x1: number, y1: number): void {
@@ -117,6 +143,8 @@ export class Replicator {
       m.construction.get(i),
       m.subway.get(i),
       m.subwayOwner.get(i),
+      m.over.get(i),
+      m.overOwner.get(i),
     ];
   }
 
@@ -138,8 +166,10 @@ export class Replicator {
           g = m.infraOwner.get(i),
           k = m.construction.get(i),
           sw = m.subway.get(i),
-          so = m.subwayOwner.get(i);
-        if (a | b | c | d | e | f | g | sw) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so]);
+          so = m.subwayOwner.get(i),
+          ov = m.over.get(i),
+          oo = m.overOwner.get(i);
+        if (a | b | c | d | e | f | g | sw | ov) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so, ov, oo]);
       }
     }
     const edits: [number, number][] = [];
@@ -197,6 +227,21 @@ export class Replicator {
     return out;
   }
 
+  /** Only the fields of m that differ from what was last sent to this client (all of them for a vehicle it has not seen, or when full is set) */
+  private vehDelta(c: Client, m: VehMsg, full: boolean): VehDelta {
+    const last = c.lastVeh.get(m.id);
+    // stuck is only ever compared with 20 on the screen: send it as 0 / 1 / ... up to 21, so that a vehicle waiting for a long time does not change every frame
+    const next: VehMsg = { ...m, stuck: Math.min(m.stuck, 21) };
+    c.lastVeh.set(m.id, { ...next, path: undefined });
+    if (!last || full) return next;
+    const out: VehDelta = { id: m.id };
+    for (const k of Object.keys(next) as (keyof VehMsg)[]) {
+      if (k === 'id') continue;
+      if (k === 'path' ? next.path !== undefined : !sameValue(next[k], last[k])) (out as Record<string, unknown>)[k] = next[k];
+    }
+    return out;
+  }
+
   private inView(c: Client, v: Vehicle): boolean {
     const m = this.sim.map;
     const { x0, y0, x1, y1 } = c.view;
@@ -249,18 +294,20 @@ export class Replicator {
         const y = (i - x) / sim.map.size;
         if (c.sent.has(this.chunkKey(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT))) tiles.push(this.tileRec(i));
       }
-      const veh: VehMsg[] = [];
+      const veh: VehDelta[] = [];
       const present = new Set<number>();
+      const full = c.frames++ % FULL_VEH_EVERY === 0;
       for (const v of sim.transit.vehicles) {
         if (!this.inView(c, v)) continue;
         present.add(v.id);
-        veh.push(this.vehMsg(c, v));
+        veh.push(this.vehDelta(c, this.vehMsg(c, v), full));
       }
       const gone: number[] = [];
       for (const id of c.paths.keys()) if (!present.has(id)) gone.push(id);
       for (const id of gone) {
         c.paths.delete(id);
         c.flights.delete(id);
+        c.lastVeh.delete(id);
       }
       // Amounts earned by the company's own vehicles and facilities (the client draws them above whatever earned them)
       const earn: [number, number][] = [];

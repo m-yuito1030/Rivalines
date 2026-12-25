@@ -1,6 +1,6 @@
 import kit from '../../shared/data/airportKit.json';
 import { AIR } from '../../shared/world/airportLayout';
-import url from '../assets/airport.png';
+import url from '../assets/airport.webp';
 
 /**
  * Airport sprites (tools/airport-sprites/airportkit.py). One cell is 64x96; the tile's diamond is at the bottom with its top corner at (32, 64).
