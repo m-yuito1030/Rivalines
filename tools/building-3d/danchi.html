@@ -1,0 +1,139 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Renders housing-complex blocks (120 designs x 3 site sizes) from small procedural 3D models.
+// S and M stand on one tile, L on a 2x2 site. Output: an atlas of trimmed frames at 2 sheet pixels per game pixel and a table [x,y,w,h,anchorX,anchorY].
+// Axes: +x is the game's +u (lower right on screen), +z is +v (lower left). The model origin is the centre of the foot (the tile centre; the shared corner for 2x2).
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);
+const KD=P.get('kd')?+P.get('kd'):120;
+const CW=640,CH=760,OX=320,OY=560;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const mul=(c,k)=>c.map(v=>Math.max(0,Math.min(255,v*k)));
+const col=(c,s=.9)=>{const l=.3*c[0]+.59*c[1]+.11*c[2];const d=c.map(v=>Math.max(0,Math.min(255,l+(v-l)*s)));return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255,THREE.SRGBColorSpace)};
+const css=(c)=>`rgb(${c.map(v=>Math.round(Math.max(0,Math.min(255,v)))).join(',')})`;
+function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:col(c),roughness:.7,metalness:.05,envMap:ENV,envMapIntensity:.35,...o});
+const WALL=[[168,86,62],[232,220,190],[236,234,228],[226,200,120],[150,162,176],[150,108,70],[160,176,140],[214,150,130]];
+const ROOF=[[172,74,52],[74,78,88],[112,78,58],[72,112,86],[84,98,130],[198,112,72],[46,48,54]];
+const GLASS=[[58,104,152],[48,120,130],[70,110,86],[120,130,142],[34,40,52],[150,120,70],[90,120,190]];
+const STONE=[[214,206,186],[152,82,66],[124,126,134],[232,232,234],[202,178,132],[100,76,60],[186,190,196]];
+// ---- facade textures (colour + emissive map for the lit windows)
+function facade(cols,floors,o){const cw=o.cw||14,ch=o.ch||16;const W=Math.max(8,cols*cw),H=Math.max(8,floors*ch);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const eg=e.getContext('2d');eg.fillStyle='#000';eg.fillRect(0,0,W,H);
+ const r=rng(o.seed||1);const wall=o.wall,glassC=o.glass,fr=o.frame||mul(wall,.8);
+ g.fillStyle=css(wall);g.fillRect(0,0,W,H);
+ if(o.style==='brick'){g.fillStyle=css(mul(wall,.84));for(let y=0;y<H;y+=3){g.fillRect(0,y,W,1);for(let x=((y/3)%2)*3;x<W;x+=6)g.fillRect(x,y,1,3)}}
+ else{for(let i=0;i<W*H/40;i++){g.fillStyle=css(mul(wall,.94+r()*.1));g.fillRect(r()*W,r()*H,2,2)}}
+ const lit=o.lit??.1;
+ for(let f=0;f<floors;f++)for(let k=0;k<cols;k++){const x=k*cw,y=H-(f+1)*ch;let wx,wy,ww,wh;
+  if(o.style==='glass'||o.style==='lattice'){wx=x;wy=y+ch*.3;ww=cw;wh=ch*.7;g.fillStyle=css(mul(wall,.55));g.fillRect(x,y,cw,ch*.3)}
+  else if(o.style==='strip'){wx=x;wy=y+ch*.22;ww=cw;wh=ch*.5}
+  else{wx=x+cw*.2;wy=y+ch*.2;ww=cw*.6;wh=ch*.6}
+  const gr=g.createLinearGradient(0,wy,0,wy+wh);gr.addColorStop(0,css(mul(glassC,1.35)));gr.addColorStop(1,css(mul(glassC,.8)));g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);
+  const isLit=r()<lit;if(isLit){eg.fillStyle=`rgb(${230+r()*25|0},${190+r()*30|0},${110+r()*40|0})`;eg.fillRect(wx+1,wy+1,ww-2,wh-2)}
+  g.strokeStyle=css(fr);g.lineWidth=o.style==='punched'||o.style==='brick'?1.6:1;g.strokeRect(wx+.5,wy+.5,ww-1,wh-1);
+  if(o.style==='punched'||o.style==='brick'){g.fillStyle=css(mul(wall,1.15));g.fillRect(wx-1,wy+wh,ww+2,2)}}
+ if(o.style==='lattice'){g.strokeStyle=css(mul(wall,.6));g.lineWidth=1.2;for(let d=-H;d<W+H;d+=cw*2){g.beginPath();g.moveTo(d,H);g.lineTo(d+H,0);g.stroke();g.beginPath();g.moveTo(d,0);g.lineTo(d+H,H);g.stroke()}}
+ const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4;x.generateMipmaps=true;x.minFilter=THREE.LinearMipmapLinearFilter}
+ return {map:t,emi:te}}
+const fmat=(tx,o={})=>new THREE.MeshStandardMaterial({map:tx.map,emissive:0xffffff,emissiveMap:tx.emi,emissiveIntensity:.9,roughness:o.rough??.5,metalness:o.metal??.15,envMap:ENV,envMapIntensity:o.env??.5});
+const flat=(c,o={})=>std(c,o);
+function add(K,geo,mat,x,y,z,sh=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;K.add(m);return m}
+// box with facade textures on its sides: tx for the x faces (depth d wide), tz for the z faces
+function mass(K,cx,y0,cz,w,h,d,fx,fz,roofM){const mats=[fx,fx,roofM,roofM,fz,fz];return add(K,new THREE.BoxGeometry(w,h,d),mats,cx,y0+h/2,cz)}
+function colsFor(w,per=.11){return Math.max(2,Math.round(w/per))}
+function gableRoof(K,cx,y,cz,w,d,h,over,alongX,mat,gableMat){ // ridge along x if alongX
+ const L=alongX?w:d,Wd=alongX?d:w;const sh=new THREE.Shape();sh.moveTo(-Wd/2-over,0);sh.lineTo(Wd/2+over,0);sh.lineTo(0,h);sh.closePath();
+ const g=new THREE.ExtrudeGeometry(sh,{depth:L+over*2,bevelEnabled:false});g.translate(0,0,-(L+over*2)/2);
+ // uv for shingles
+ const uv=g.attributes.uv,pos=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)*6,pos.getY(i)*8+pos.getZ(i)*6);
+ if(alongX)g.rotateY(Math.PI/2);
+ const m=add(K,g,mat,cx,y,cz);return m}
+function hipRoof(K,cx,y,cz,w,d,h,over,mat){const W=w/2+over,D=d/2+over;const long=W>=D;const rl=long?W-D*.9:0,rs=long?0:D-W*.9;
+ const v=[[-W,0,-D],[W,0,-D],[W,0,D],[-W,0,D]];const a=long?[-rl,h,0]:[0,h,-rs],b=long?[rl,h,0]:[0,h,rs];
+ const T=[];const tr=(p,q,r_)=>T.push(p,q,r_);
+ if(long){tr(v[0],v[1],b);tr(v[0],b,a);tr(v[1],v[2],b);tr(v[2],v[3],a);tr(v[2],a,b);tr(v[3],v[0],a)}else{tr(v[0],v[1],a);tr(v[1],v[2],b);tr(v[1],b,a);tr(v[2],v[3],b);tr(v[3],v[0],a);tr(v[3],a,b)}
+ const g=new THREE.BufferGeometry();const arr=[],uvs=[];for(const p of T){arr.push(...p);uvs.push(p[0]*6,p[1]*8+p[2]*6)}g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeVertexNormals();
+ return add(K,g,mat,cx,y,cz)}
+function shingle(c){const cv=document.createElement('canvas');cv.width=64;cv.height=64;const g=cv.getContext('2d');g.fillStyle=css(c);g.fillRect(0,0,64,64);for(let y=0;y<64;y+=8){g.fillStyle=css(mul(c,.78));g.fillRect(0,y,64,1.5);g.fillStyle=css(mul(c,1.1));g.fillRect(0,y+2,64,1)}
+ const r=rng(c[0]*7+c[1]);for(let i=0;i<300;i++){g.fillStyle=css(mul(c,.9+r()*.2));g.fillRect(r()*64,r()*64,3,2)}
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,roughness:.8,metalness:.05,envMap:ENV,envMapIntensity:.2,side:THREE.DoubleSide})}
+function tree(K,x,z,s,c=[64,120,64]){add(K,new THREE.CylinderGeometry(.012*s,.016*s,.1*s,6),flat([92,66,44]),x,.05*s,z);const r=rng(Math.floor(x*977+z*131));
+ for(let i=0;i<3;i++){const m=add(K,new THREE.IcosahedronGeometry(.075*s*(1-i*.15),1),flat(mul(c,.85+i*.14),{roughness:.9}),x+(r()-.5)*.03*s,.14*s+i*.05*s,z+(r()-.5)*.03*s)}}
+function lot(K,w,d,c,edge){add(K,new THREE.BoxGeometry(w,.03,d),flat(edge,{roughness:.9}),0,.015,0,false);add(K,new THREE.BoxGeometry(w-.05,.034,d-.05),flat(c,{roughness:.95}),0,.017,0,false)}
+function door(K,x,y,z,facing){const m=add(K,new THREE.BoxGeometry(facing==='x'?.01:.07,.12,facing==='x'?.07:.01),flat([96,64,44]),x,y+.06,z,false)}
+// ---- housing-complex blocks: n x n tile sites (n = 1, 2, 3), 120 designs each. 0-19 panel slabs, 20-69 apartment blocks, 70-119 condominium towers
+const PANEL=[[200,196,184],[176,190,200],[214,196,170],[190,170,160],[205,205,210],[164,92,70],[188,200,176],[222,210,190]];
+const CAR=[[200,60,50],[60,90,170],[230,230,230],[40,40,44],[220,190,60],[90,150,100]];
+function danchi(k,n){const K=new THREE.Group();const r=rng(k*7919+n*101+11);
+ const group=k<20?0:k<70?1:2;const half=n/2-.06;
+ const wall=group===2?[[232,230,224],[214,208,196],[196,206,214],[222,214,200]][(k*3)%4]:PANEL[(k*3+n)%8];
+ const glassC=group===2?GLASS[(k*5)%7]:[96,130,170];const sty=group===0?'punched':group===1?['punched','strip','brick'][k%3]:['glass','strip','lattice','punched'][k%4];
+ const palette=sty==='brick'?STONE[1]:wall;
+ const roofM=flat([96,100,108],{roughness:.85}),edgeM=flat(mul(wall,.9));
+ // lawn with a paved border
+ add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([150,152,148],{roughness:.9}),0,.015,0,false);
+ add(K,new THREE.BoxGeometry(n-.08,.034,n-.08),flat([84+(k%5)*3,134,76],{roughness:.95}),0,.017,0,false);
+ const fl=(h)=>Math.max(3,Math.round(h/.11));const per=.1+((k%3)*.01);
+ const slab=(cx,cz,w,d,floors,sd,tower)=>{const h=floors*.11;
+  const fx=facade(colsFor(d,per),floors,{style:sty,wall:palette,glass:glassC,seed:k*9+sd,lit:.04,cw:13,ch:16}),fz=facade(colsFor(w,per),floors,{style:sty,wall:palette,glass:glassC,seed:k*9+sd+1,lit:.04,cw:13,ch:16});
+  const mt=[fmat(fx,{rough:.6,env:.3}),fmat(fz,{rough:.6,env:.3})];mass(K,cx,.034,cz,w,h,d,mt[0],mt[1],roofM);
+  add(K,new THREE.BoxGeometry(w+.02,.025,d+.02),edgeM,cx,.034+h+.01,cz);
+  const y=.034+h+.02;
+  if(group===0&&k%4===0)hipRoof(K,cx,y-.02,cz,w,d,.12,.03,shingle(ROOF[(k+1)%7]));
+  else{ // roof clutter
+   add(K,new THREE.BoxGeometry(.07,.04,.06),flat([150,154,160]),cx+(r()-.5)*w*.6,y+.02,cz+(r()-.5)*d*.4);
+   if(group===2&&k%2===0)for(let i=0;i<2;i++)tree(K,cx+(i-.5)*w*.3,cz,.7,[80,140,76])}
+  // stair tower attached to the back (panel blocks and apartments)
+  if(group<2&&!tower&&w>.4){const sw=.1,sdp=.07;const ft=facade(2,floors,{style:'punched',wall:mul(wall,.92),glass:glassC,seed:k+sd,lit:.03,cw:10,ch:16});const fm=fmat(ft,{rough:.6,env:.2});
+   mass(K,cx+(k%2?-1:1)*w*.18,.034,cz-d/2-sdp/2,sw,h+.04,sdp,fm,fm,roofM)}
+  return y};
+ const fMax=n===1?9:n===2?13:17,fMin=n===1?4:5;
+ const F=()=>{const g=group===2?1.45:1;return Math.round((fMin+r()*(fMax-fMin))*g)};
+ const L1=n*.78,D1=.27+r()*.07;
+ const lay=(k*7+n)%(n===1?4:6);
+ const along=(k+n)%2===0;
+ const P=(x,z,w,d,f,sd,t)=>along?slab(x,z,w,d,f,sd,t):slab(z,x,d,w,f,sd,t); // `along` swaps the axes
+ if(n===1){
+  if(lay===0)P(0,0,.7,D1,F(),1);
+  else if(lay===1){P(0,-.17,.66,.22,F(),1);P(0,.2,.6,.22,Math.max(3,F()-2),2)}
+  else if(lay===2){P(-.08,0,.5,.3,F(),1);P(.22,.08,.2,.34,Math.max(3,F()-3),2)}
+  else{const f=F()+2;P(0,0,.34,.34,f,1,true)}
+ }else{
+  const f1=F(),f2=Math.max(3,F()-2);
+  if(lay===0)P(0,0,L1,D1,f1,1);
+  else if(lay===1){P(0,-n*.22,L1,D1,f1,1);P(0,n*.22,L1,D1,f2,2)}
+  else if(lay===2){P(0,-n*.25,L1,D1,f1,1);P(-L1/2+D1/2,n*.1,D1,n*.55,f2,2)}
+  else if(lay===3){P(0,-n*.28,L1,D1,f1,1);P(-L1/2+D1/2,0,D1,n*.56,f2,2);P(L1/2-D1/2,0,D1,n*.56,f2,3)}
+  else if(lay===4){const tw=.4+n*.06;P(-n*.18,-n*.12,tw,tw,F()+3,1,true);P(n*.12,n*.25,L1*.8,D1,Math.max(3,F()-3),2)}
+  else{const m=n===2?2:3;for(let i=0;i<m;i++)for(let j=0;j<m;j++)if(m<3||(i+j)%2===0||j===1){const s=.32+r()*.06;P((i-(m-1)/2)*(n/m)*.86,(j-(m-1)/2)*(n/m)*.86,s,s,F()+(i+j)%3,i*3+j+1,true)}}
+ }
+ // parking lot, playground, trees, paths
+ const pw=n*.36,pd=.14;const px=along?-n*.1:n*.0,pz=n*.42;
+ add(K,new THREE.BoxGeometry(pw,.008,pd),flat([74,76,82]),px,.039,Math.min(half-pd/2,pz),false);
+ for(let i=0;i<Math.floor(pw/.075);i++)add(K,new THREE.BoxGeometry(.05,.022,.035),flat(CAR[(i+k)%6],{metalness:.3,roughness:.4}),px-pw/2+.05+i*.075,.05,Math.min(half-pd/2,pz)+(i%2?.02:-.02));
+ add(K,new THREE.BoxGeometry(.12*n,.006,.12*n),flat([196,170,120]),n*.32*(k%2?1:-1),.038,-n*.34,false);
+ const nt=Math.round(n*n*5+r()*4);for(let i=0;i<nt;i++){const a=(r()-.5)*2*half*.95,b=(r()-.5)*2*half*.95;tree(K,a,b,.8+r()*.7,[[62,118,64],[84,140,72],[70,126,86]][i%3])}
+ return K}
+// ---- camera / light
+const az=Math.PI/4,el=Math.PI/6,pxu=90.51; // 64 sheet px per tile unit along u
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+function shoot(group,tag,kind,level){const sc=new THREE.Scene();group.rotation.y=0;sc.add(group);
+ const key=new THREE.DirectionalLight(0xfff1de,2.8);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(14));key.castShadow=true;key.shadow.mapSize.set(2048,2048);const sc2=key.shadow.camera;sc2.left=-3;sc2.right=3;sc2.top=3;sc2.bottom=-3;sc2.near=.5;sc2.far=40;key.shadow.bias=-.0004;key.shadow.normalBias=.01;sc.add(key);
+ sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a6d5a,1.0));sc.environmentIntensity=1;R.render(sc,cam);
+ tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x0===0||y0===0||x1===CW-1||y1===CH-1)console.log('clipped',tag,kind,level);
+ const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({tag,kind,level,c,w,h,ax:OX-x0,ay:OY-y0});
+ sc.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()});key.dispose();key.shadow.map?.dispose()}
+for(const [n,tag] of [[1,'S'],[2,'M'],[3,'L']]){for(let k=0;k<KD;k++){shoot(danchi(k,n),tag,k,0);}console.log('size',tag)}
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const W=4096;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>W){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const H=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+const meta={sc:.5,S:Array(KD).fill(null),M:Array(KD).fill(null),L:Array(KD).fill(null)};
+for(const f of frames)meta[f.tag][f.kind]=[f.x,f.y,f.w,f.h,f.ax,f.ay];
+window.RESULT={png:atlas.toDataURL('image/png'),meta,w:W,h:H};window.done=1;
+</script>

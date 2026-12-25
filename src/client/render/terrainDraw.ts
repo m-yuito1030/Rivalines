@@ -1,5 +1,7 @@
 import { LEVEL_PX, SEA_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
+import { grassPiece } from './groundDetail';
+import { drawSheetTree } from './treeSprites';
 
 /** Deterministic hash/noise for drawing (decided only by coordinates and seed; does not affect game state) */
 export function hash2(x: number, y: number, seed: number): number {
@@ -26,8 +28,15 @@ const css = (c: RGB, k = 1) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(25
 const mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const SAND: RGB = [226, 210, 154];
-const LUSH: RGB = [74, 146, 56];
-const DRY: RGB = [152, 160, 76];
+const LUSH: RGB = [64, 124, 48];
+const DRY: RGB = [128, 140, 64];
+const GRASS: RGB[] = [
+  [54, 108, 46],
+  [62, 122, 50],
+  [72, 134, 54],
+  [92, 144, 58],
+  [122, 144, 62],
+];
 const ROCK: RGB = [126, 116, 100];
 const HIGH_ROCK: RGB = [152, 144, 138];
 const SNOW: RGB = [238, 242, 250];
@@ -44,6 +53,14 @@ export function landColor(map: GameMap, x: number, y: number, lvl: number, h: nu
   }
   const m = vnoise(x / 38, y / 38, s + 11); // moisture
   const patch = vnoise(x / 6.5, y / 6.5, s + 23);
+  if (lvl <= 4) {
+    // Grass uses a short ladder of flat greens (dark and lush to dry), so the ground reads as a few clear colours
+    const v = Math.max(0, Math.min(1, (m - 0.35) * 2)) * 0.6 + patch * 0.5 - 0.1;
+    // Blend between neighbouring shades (not a hard ladder) so the colour changes smoothly from tile to tile
+    const f = Math.max(0, Math.min(1, v)) * (GRASS.length - 1);
+    const i = Math.min(GRASS.length - 2, Math.floor(f));
+    return mixc(GRASS[i], GRASS[i + 1], f - i);
+  }
   const jit = hash2(x, y, s + 5);
   let c: RGB = mixc(LUSH, DRY, Math.max(0, Math.min(1, (m - 0.35) * 2)));
   // Even within the same level, slightly brighter the higher it is (a hint of gentle relief)
@@ -220,18 +237,10 @@ export function drawTerrainTile(
         ctx.fillRect(px + (u - v) * HW * 0.8, py + (u + v) * HH * 0.8 + 3, 1.4, 1);
       }
     } else if (lvl <= 5) {
-      // Tufts of grass
-      const dark = css(top, 0.82);
-      const light = css(top, 1.14);
-      for (let i = 0; i < 4; i++) {
-        const u = 0.12 + hash2(tx, ty, seed + 300 + i) * 0.76;
-        const v = 0.12 + hash2(tx, ty, seed + 400 + i) * 0.76;
-        const gx = px + (u - v) * HW;
-        const gy = py + (u + v) * HH;
-        ctx.fillStyle = i & 1 ? dark : light;
-        ctx.fillRect(gx - 1, gy - 2, 1.2, 3);
-        ctx.fillRect(gx + 1, gy - 1, 1.2, 2);
-      }
+      // Grass detail: the part of one seamless texture that lies under this tile (see groundDetail.ts)
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(grassPiece(tx, ty), px - HW, py, TILE_W, TILE_H);
       if (hv > 0.965) {
         const col = hv > 0.985 ? '#fff6a8' : hv > 0.975 ? '#ffffff' : '#f6a0c0';
         ctx.fillStyle = col;
@@ -264,7 +273,7 @@ export function drawTerrainTile(
           const u = 0.22 + hash2(tx, ty, seed + 70 + i) * 0.56;
           const v = 0.22 + hash2(tx, ty, seed + 80 + i) * 0.56;
           const conifer = lvl >= 4 || hash2(tx, ty, seed + 90 + i) < 0.28;
-          drawTree(ctx, px + (u - v) * HW, py + (u + v) * HH, conifer, hash2(tx, ty, seed + 95 + i), top);
+          drawTree(ctx, px + (u - v) * HW, py + (u + v) * HH, conifer, hash2(tx, ty, seed + 95 + i));
         }
       }
     }
@@ -311,54 +320,9 @@ export function drawTerrainTile(
   }
 }
 
-/** One tree. (x,y) is the base */
-function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number, ground: RGB): void {
-  const sc = 0.85 + r * 0.35;
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(x + 3, y + 1, 8 * sc, 3.2 * sc, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (conifer) {
-    ctx.fillStyle = '#5a3f2a';
-    ctx.fillRect(x - 1, y - 4 * sc, 2, 4 * sc);
-    const g = mixc([30, 92, 52], ground, 0.12);
-    for (let i = 0; i < 3; i++) {
-      const by = y - 3 * sc - i * 5.5 * sc;
-      const w = (9.5 - i * 2.2) * sc;
-      const tip = by - 9 * sc;
-      ctx.fillStyle = css(g, 0.78);
-      ctx.beginPath();
-      ctx.moveTo(x, tip);
-      ctx.lineTo(x + w, by);
-      ctx.lineTo(x - w, by);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = css(g, 1.12);
-      ctx.beginPath();
-      ctx.moveTo(x, tip);
-      ctx.lineTo(x, by);
-      ctx.lineTo(x - w, by);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else {
-    const autumn = r > 0.965;
-    const g: RGB = autumn ? [212, 122, 44] : mixc([58, 132, 50], [96, 156, 58], r);
-    ctx.fillStyle = '#5e4330';
-    ctx.fillRect(x - 1.2, y - 7 * sc, 2.4, 7 * sc);
-    ctx.fillStyle = css(g, 0.72);
-    ctx.beginPath();
-    ctx.ellipse(x, y - 13 * sc, 8.2 * sc, 7.4 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = css(g, 1.0);
-    ctx.beginPath();
-    ctx.ellipse(x - 1.6 * sc, y - 14.5 * sc, 6 * sc, 5.4 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = css(g, 1.25);
-    ctx.beginPath();
-    ctx.ellipse(x - 3 * sc, y - 16 * sc, 2.8 * sc, 2.2 * sc, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+/** One tree. (x,y) is the base. The pictures come from the tree sheet (see treeSprites.ts) */
+function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, conifer: boolean, r: number): void {
+  drawSheetTree(ctx, x, y, conifer, r);
 }
 
 /** Cell color at a coarse LOD (forests darker, water by depth) */

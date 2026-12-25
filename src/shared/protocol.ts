@@ -194,8 +194,17 @@ export interface VehMsg {
   path?: number[];
 }
 
-/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner] */
-export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number];
+/**
+ * A vehicle in a frame: the id, plus only the fields that differ from what this client was last sent (all of them the first time, and at every FULL_VEH_EVERY-th frame).
+ * The client keeps the last value of each field it has not been sent again
+ */
+export type VehDelta = Pick<VehMsg, 'id'> & Partial<VehMsg>;
+
+/** Every this many frames, all fields of all vehicles are sent again (a safety net: a client that missed something heals itself) */
+export const FULL_VEH_EVERY = 150;
+
+/** One tile: [index, road, rail, span, air, building, owner, infraOwner, terraform height (-1 = none), under construction (1 = yes), subway, subwayOwner, bridge deck over other tracks, its owner] */
+export type TileRec = [number, number, number, number, number, number, number, number, number, number, number, number, number, number];
 
 /** Summary of the company's own vehicles for the list (including out-of-view ones). [id, routeId, modelId, mode, x, y, state (0 moving, 1 stopped, 2 no route, 3 held), load %, car count] */
 export type MyVeh = [number, number, string, Mode, number, number, number, number, number];
@@ -261,7 +270,7 @@ export type ServerMsg =
   /** industry: the world has industry turned on (freight routes, cargo, industries on the map) */
   | { type: 'init'; releases?: ReleaseState; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string; industry?: boolean }
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
-  | { type: 'frame'; tick: number; veh: VehMsg[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
+  | { type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }
   | { type: 'struct'; nextId: number; routes: unknown[]; stops: unknown[]; depots: unknown[]; signals: [number, number][]; grants?: [number, number[]][] }
   | {

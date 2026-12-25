@@ -1,0 +1,205 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Renders park, cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf and station mall (S/M/L sites 1/2/3) from small procedural 3D models.
+// S and M stand on one tile, L on a 2x2 site. Output: an atlas of trimmed frames at 2 sheet pixels per game pixel and a table [x,y,w,h,anchorX,anchorY].
+// Axes: +x is the game's +u (lower right on screen), +z is +v (lower left). The model origin is the centre of the foot (the tile centre; the shared corner for 2x2).
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);
+const LIM=P.get('lim')?+P.get('lim'):999,ONLY=P.get('only');
+const CW=640,CH=760,OX=320,OY=580;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const mul=(c,k)=>c.map(v=>Math.max(0,Math.min(255,v*k)));
+const col=(c,s=.9)=>{const l=.3*c[0]+.59*c[1]+.11*c[2];const d=c.map(v=>Math.max(0,Math.min(255,l+(v-l)*s)));return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255,THREE.SRGBColorSpace)};
+const css=(c)=>`rgb(${c.map(v=>Math.round(Math.max(0,Math.min(255,v)))).join(',')})`;
+function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:col(c),roughness:.7,metalness:.05,envMap:ENV,envMapIntensity:.35,...o});
+const WALL=[[168,86,62],[232,220,190],[236,234,228],[226,200,120],[150,162,176],[150,108,70],[160,176,140],[214,150,130]];
+const ROOF=[[172,74,52],[74,78,88],[112,78,58],[72,112,86],[84,98,130],[198,112,72],[46,48,54]];
+const GLASS=[[58,104,152],[48,120,130],[70,110,86],[120,130,142],[34,40,52],[150,120,70],[90,120,190]];
+const STONE=[[214,206,186],[152,82,66],[124,126,134],[232,232,234],[202,178,132],[100,76,60],[186,190,196]];
+// ---- facade textures (colour + emissive map for the lit windows)
+function facade(cols,floors,o){const cw=o.cw||14,ch=o.ch||16;const W=Math.max(8,cols*cw),H=Math.max(8,floors*ch);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const eg=e.getContext('2d');eg.fillStyle='#000';eg.fillRect(0,0,W,H);
+ const r=rng(o.seed||1);const wall=o.wall,glassC=o.glass,fr=o.frame||mul(wall,.8);
+ g.fillStyle=css(wall);g.fillRect(0,0,W,H);
+ if(o.style==='brick'){g.fillStyle=css(mul(wall,.84));for(let y=0;y<H;y+=3){g.fillRect(0,y,W,1);for(let x=((y/3)%2)*3;x<W;x+=6)g.fillRect(x,y,1,3)}}
+ else{for(let i=0;i<W*H/40;i++){g.fillStyle=css(mul(wall,.94+r()*.1));g.fillRect(r()*W,r()*H,2,2)}}
+ const lit=o.lit??.1;
+ for(let f=0;f<floors;f++)for(let k=0;k<cols;k++){const x=k*cw,y=H-(f+1)*ch;let wx,wy,ww,wh;
+  if(o.style==='glass'||o.style==='lattice'){wx=x;wy=y+ch*.3;ww=cw;wh=ch*.7;g.fillStyle=css(mul(wall,.55));g.fillRect(x,y,cw,ch*.3)}
+  else if(o.style==='strip'){wx=x;wy=y+ch*.22;ww=cw;wh=ch*.5}
+  else{wx=x+cw*.2;wy=y+ch*.2;ww=cw*.6;wh=ch*.6}
+  const gr=g.createLinearGradient(0,wy,0,wy+wh);gr.addColorStop(0,css(mul(glassC,1.35)));gr.addColorStop(1,css(mul(glassC,.8)));g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);
+  const isLit=r()<lit;if(isLit){eg.fillStyle=`rgb(${230+r()*25|0},${190+r()*30|0},${110+r()*40|0})`;eg.fillRect(wx+1,wy+1,ww-2,wh-2)}
+  g.strokeStyle=css(fr);g.lineWidth=o.style==='punched'||o.style==='brick'?1.6:1;g.strokeRect(wx+.5,wy+.5,ww-1,wh-1);
+  if(o.style==='punched'||o.style==='brick'){g.fillStyle=css(mul(wall,1.15));g.fillRect(wx-1,wy+wh,ww+2,2)}}
+ if(o.style==='lattice'){g.strokeStyle=css(mul(wall,.6));g.lineWidth=1.2;for(let d=-H;d<W+H;d+=cw*2){g.beginPath();g.moveTo(d,H);g.lineTo(d+H,0);g.stroke();g.beginPath();g.moveTo(d,0);g.lineTo(d+H,H);g.stroke()}}
+ const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4;x.generateMipmaps=true;x.minFilter=THREE.LinearMipmapLinearFilter}
+ return {map:t,emi:te}}
+const fmat=(tx,o={})=>new THREE.MeshStandardMaterial({map:tx.map,emissive:0xffffff,emissiveMap:tx.emi,emissiveIntensity:.9,roughness:o.rough??.5,metalness:o.metal??.15,envMap:ENV,envMapIntensity:o.env??.5});
+const flat=(c,o={})=>std(c,o);
+function add(K,geo,mat,x,y,z,sh=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;K.add(m);return m}
+// box with facade textures on its sides: tx for the x faces (depth d wide), tz for the z faces
+function mass(K,cx,y0,cz,w,h,d,fx,fz,roofM){const mats=[fx,fx,roofM,roofM,fz,fz];return add(K,new THREE.BoxGeometry(w,h,d),mats,cx,y0+h/2,cz)}
+function colsFor(w,per=.11){return Math.max(2,Math.round(w/per))}
+function gableRoof(K,cx,y,cz,w,d,h,over,alongX,mat,gableMat){ // ridge along x if alongX
+ const L=alongX?w:d,Wd=alongX?d:w;const sh=new THREE.Shape();sh.moveTo(-Wd/2-over,0);sh.lineTo(Wd/2+over,0);sh.lineTo(0,h);sh.closePath();
+ const g=new THREE.ExtrudeGeometry(sh,{depth:L+over*2,bevelEnabled:false});g.translate(0,0,-(L+over*2)/2);
+ // uv for shingles
+ const uv=g.attributes.uv,pos=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)*6,pos.getY(i)*8+pos.getZ(i)*6);
+ if(alongX)g.rotateY(Math.PI/2);
+ const m=add(K,g,mat,cx,y,cz);return m}
+function hipRoof(K,cx,y,cz,w,d,h,over,mat){const W=w/2+over,D=d/2+over;const long=W>=D;const rl=long?W-D*.9:0,rs=long?0:D-W*.9;
+ const v=[[-W,0,-D],[W,0,-D],[W,0,D],[-W,0,D]];const a=long?[-rl,h,0]:[0,h,-rs],b=long?[rl,h,0]:[0,h,rs];
+ const T=[];const tr=(p,q,r_)=>T.push(p,q,r_);
+ if(long){tr(v[0],v[1],b);tr(v[0],b,a);tr(v[1],v[2],b);tr(v[2],v[3],a);tr(v[2],a,b);tr(v[3],v[0],a)}else{tr(v[0],v[1],a);tr(v[1],v[2],b);tr(v[1],b,a);tr(v[2],v[3],b);tr(v[3],v[0],a);tr(v[3],a,b)}
+ const g=new THREE.BufferGeometry();const arr=[],uvs=[];for(const p of T){arr.push(...p);uvs.push(p[0]*6,p[1]*8+p[2]*6)}g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeVertexNormals();
+ return add(K,g,mat,cx,y,cz)}
+function shingle(c){const cv=document.createElement('canvas');cv.width=64;cv.height=64;const g=cv.getContext('2d');g.fillStyle=css(c);g.fillRect(0,0,64,64);for(let y=0;y<64;y+=8){g.fillStyle=css(mul(c,.78));g.fillRect(0,y,64,1.5);g.fillStyle=css(mul(c,1.1));g.fillRect(0,y+2,64,1)}
+ const r=rng(c[0]*7+c[1]);for(let i=0;i<300;i++){g.fillStyle=css(mul(c,.9+r()*.2));g.fillRect(r()*64,r()*64,3,2)}
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,roughness:.8,metalness:.05,envMap:ENV,envMapIntensity:.2,side:THREE.DoubleSide})}
+function tree(K,x,z,s,c=[64,120,64]){add(K,new THREE.CylinderGeometry(.012*s,.016*s,.1*s,6),flat([92,66,44]),x,.05*s,z);const r=rng(Math.floor(x*977+z*131));
+ for(let i=0;i<3;i++){const m=add(K,new THREE.IcosahedronGeometry(.075*s*(1-i*.15),1),flat(mul(c,.85+i*.14),{roughness:.9}),x+(r()-.5)*.03*s,.14*s+i*.05*s,z+(r()-.5)*.03*s)}}
+function lot(K,w,d,c,edge){add(K,new THREE.BoxGeometry(w,.03,d),flat(edge,{roughness:.9}),0,.015,0,false);add(K,new THREE.BoxGeometry(w-.05,.034,d-.05),flat(c,{roughness:.95}),0,.017,0,false)}
+function door(K,x,y,z,facing){const m=add(K,new THREE.BoxGeometry(facing==='x'?.01:.07,.12,facing==='x'?.07:.01),flat([96,64,44]),x,y+.06,z,false)}
+const paint=(c,o={})=>std(c,{metalness:.3,roughness:.4,...o});
+// ---- facilities: stadium, amusement park, hotel, hospital (n x n tile sites; the model origin is the centre of the site)
+const PI=Math.PI,sgnpow=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
+const dbl=(m)=>{m.side=THREE.DoubleSide;return m};
+function ringPts(rx,rz,e,N=72){const a=[];for(let i=0;i<N;i++){const t=i/N*PI*2;a.push([rx*sgnpow(Math.cos(t),2/e),rz*sgnpow(Math.sin(t),2/e)])}return a}
+function strip(K,A,ya,B,yb,mat,uvs=[1,1]){const N=A.length,pos=[],uv=[],idx=[];for(let i=0;i<=N;i++){const a=A[i%N],b=B[i%N];pos.push(a[0],ya,a[1],b[0],yb,b[1]);uv.push(i/N*uvs[0],0,i/N*uvs[0],uvs[1])}
+ for(let i=0;i<N;i++){const p=i*2;idx.push(p,p+1,p+2,p+1,p+3,p+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return add(K,g,dbl(mat),0,0,0)}
+const rep=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+function seatTex(c1,c2){const cv=document.createElement('canvas');cv.width=128;cv.height=32;const g=cv.getContext('2d');g.fillStyle=css(c1);g.fillRect(0,0,128,32);const r=rng(c1[0]+c2[1]);for(let y=0;y<32;y+=4){g.fillStyle=css(mul(c1,.8));g.fillRect(0,y,128,1)}for(let i=0;i<500;i++){g.fillStyle=css(r()<.35?c2:mul(c1,.9+r()*.2));g.fillRect(r()*128,r()*32,2,2)}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return rep(t)}
+function pitchTex(){const cv=document.createElement('canvas');cv.width=256;cv.height=160;const g=cv.getContext('2d');for(let i=0;i<10;i++){g.fillStyle=i%2?'#4f9a48':'#5aa852';g.fillRect(i*25.6,0,26,160)}g.strokeStyle='#e8f0e0';g.lineWidth=2;g.strokeRect(10,10,236,140);g.beginPath();g.moveTo(128,10);g.lineTo(128,150);g.stroke();g.beginPath();g.arc(128,80,22,0,PI*2);g.stroke();g.strokeRect(10,50,34,60);g.strokeRect(212,50,34,60);const t=new THREE.CanvasTexture(g.canvas);t.colorSpace=THREE.SRGBColorSpace;return t}
+function lamp(K,x,z,h,s=1){add(K,new THREE.BoxGeometry(.015*s,h,.015*s),flat([170,174,180],{metalness:.5}),x,h/2+.03,z);add(K,new THREE.BoxGeometry(.09*s,.05*s,.025*s),new THREE.MeshStandardMaterial({color:col([250,250,240]),emissive:col([255,240,200]),emissiveIntensity:.5}),x,h+.05,z)}
+function cars(K,x,z,w,cnt,k){for(let i=0;i<cnt;i++)add(K,new THREE.BoxGeometry(.05,.022,.03),flat(CAR2[(i+k)%6],{metalness:.3,roughness:.4}),x-w/2+i*(w/Math.max(1,cnt)),.05,z+(i%2?.025:-.025))}
+const CAR2=[[200,60,50],[60,90,170],[230,230,230],[40,40,44],[220,190,60],[90,150,100]];
+function plaza(K,n,c=[170,166,156]){add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([150,152,148],{roughness:.9}),0,.015,0,false);add(K,new THREE.BoxGeometry(n-.07,.034,n-.07),flat(c,{roughness:.95}),0,.017,0,false)}
+function lawnSite(K,n,g=[84,134,76]){add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([150,152,148],{roughness:.9}),0,.015,0,false);add(K,new THREE.BoxGeometry(n-.07,.034,n-.07),flat(g,{roughness:.95}),0,.017,0,false)}
+// ---- civic and commercial buildings: school, town hall, department store, mall (S/M on one tile, L on a 2x2 site)
+const STONEW=[[226,220,204],[236,234,228],[196,150,120],[170,174,184],[210,196,160],[150,84,66]];
+const ACC=[[200,60,50],[50,100,190],[230,170,40],[60,150,100],[150,70,170],[230,120,50]];
+function flag(K,x,z,h,c){add(K,new THREE.CylinderGeometry(.006,.006,h,5),flat([220,222,226],{metalness:.5}),x,h/2+.034,z);add(K,new THREE.BoxGeometry(.1,.06,.008),flat(c),x+.05,h+.0,z)}
+function steps(K,cx,cz,w,d,nst=3){for(let i=0;i<nst;i++)add(K,new THREE.BoxGeometry(w+(nst-i)*.05,.012,d+(nst-i)*.05),flat([206,202,194]),cx,.04+i*.012,cz)}
+function colonnade(K,cx,cz,w,h,cnt,c,ax){for(let i=0;i<cnt;i++){const t=cnt===1?0:(i/(cnt-1)-.5)*w;add(K,new THREE.CylinderGeometry(.018,.02,h,10),flat(c),cx+(ax?0:t),h/2+.034,cz+(ax?t:0))}}
+function discFace(K,x,y,z,r,dir,c=[240,240,232]){const m=add(K,new THREE.CircleGeometry(r,20),dbl(flat(c)),x,y,z,false);if(dir==='x')m.rotation.y=PI/2;return m}
+function fountain(K,x,z,s=1){add(K,new THREE.CylinderGeometry(.09*s,.1*s,.025,20),flat([190,190,186]),x,.05,z);add(K,new THREE.CylinderGeometry(.075*s,.075*s,.02,20),new THREE.MeshStandardMaterial({color:col([90,170,210]),roughness:.1,metalness:.3,envMap:ENV}),x,.058,z);add(K,new THREE.CylinderGeometry(.01*s,.015*s,.1*s,6),flat([200,200,200]),x,.1,z)}
+function civicBase(K,n,paved=[186,182,170]){plaza(K,n,paved)}
+function wallTex(w,d,fl,sty,wall,glassC,seed,per=.09){return [fmat(facade(colsFor(d,per),fl,{style:sty,wall,glass:glassC,seed,lit:.02,cw:13,ch:16}),{rough:.55,env:.35}),fmat(facade(colsFor(w,per),fl,{style:sty,wall,glass:glassC,seed:seed+1,lit:.02,cw:13,ch:16}),{rough:.55,env:.35})]}
+function block(K,cx,cz,w,d,fl,sty,wall,glassC,seed,fh=.1,y0=.034,roofC=[104,108,116]){const h=fl*fh;const [a,b]=wallTex(w,d,fl,sty,wall,glassC,seed);mass(K,cx,y0,cz,w,h,d,a,b,flat(roofC,{roughness:.85}));add(K,new THREE.BoxGeometry(w+.02,.02,d+.02),flat(mul(wall,.9)),cx,y0+h+.01,cz);return y0+h+.02}
+function rod(K,a,b,th,c){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();const m=new THREE.Mesh(new THREE.BoxGeometry(th,L,th),flat(c,{metalness:.4}));m.position.copy(A.clone().add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;K.add(m);return m}
+// ---- remaining sized facilities: park, cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, station mall (n x n sites, n = 1, 2, 3)
+const NEONS=[[255,60,120],[60,220,255],[255,200,40],[140,255,100]];
+const neonM=(c)=>new THREE.MeshStandardMaterial({color:col(c),emissive:col(c),emissiveIntensity:.7,roughness:.4});
+const bench=(K,x,z,rot=0)=>{const m=add(K,new THREE.BoxGeometry(.07,.025,.025),flat([150,110,70]),x,.05,z);m.rotation.y=rot};
+const water=()=>new THREE.MeshStandardMaterial({color:col([80,170,205]),roughness:.1,metalness:.3,envMap:ENV,envMapIntensity:1});
+const pondAt=(K,x,z,rx,rz,shore=[170,166,150])=>{const a=add(K,new THREE.CylinderGeometry(1,1,.02,24),flat(shore),x,.04,z,false);a.scale.set(rx+.03,1,rz+.03);const b=add(K,new THREE.CylinderGeometry(1,1,.02,24),water(),x,.046,z,false);b.scale.set(rx,1,rz)};
+const fenceRing=(K,cx,cz,w,d,c=[120,100,80])=>{const h=.035;add(K,new THREE.BoxGeometry(w,.006,.008),flat(c),cx,.07,cz-d/2,false);add(K,new THREE.BoxGeometry(w,.006,.008),flat(c),cx,.07,cz+d/2,false);add(K,new THREE.BoxGeometry(.008,.006,d),flat(c),cx-w/2,.07,cz,false);add(K,new THREE.BoxGeometry(.008,.006,d),flat(c),cx+w/2,.07,cz,false);for(const [x,z] of[[-1,-1],[1,-1],[-1,1],[1,1]])add(K,new THREE.BoxGeometry(.01,h,.01),flat(c),cx+x*w/2,.034+h/2,cz+z*d/2,false)};
+function park(k,n){const K=new THREE.Group();const r=rng(k*131+n*7+1);lawnSite(K,n,[[84,134,76],[96,146,80],[78,126,84]][k%3]);const half=n/2-.12;const sty=k%5;
+ const pathc=[200,186,150];add(K,new THREE.BoxGeometry(.1,.008,n-.2),flat(pathc),0,.037,0,false);if(k%2===0)add(K,new THREE.BoxGeometry(n-.2,.008,.1),flat(pathc),0,.037,0,false);else{const t=add(K,new THREE.TorusGeometry(n*.28,.045,2,32),flat(pathc),0,.037,0,false);t.rotation.x=PI/2}
+ if(sty===0){pondAt(K,-n*.22,n*.2,n*.22,n*.14);add(K,new THREE.BoxGeometry(.04,.015,n*.3),flat([160,110,70]),-n*.22,.06,n*.2);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1+r()*.5,[[70,126,70],[210,120,160],[200,130,60]][i%3])}
+ else if(sty===1){fountain(K,0,0,n*.9);for(let i=0;i<4*n;i++){const a=i/(4*n)*PI*2;add(K,new THREE.CylinderGeometry(.05,.05,.015,10),flat([[220,70,80],[240,200,60],[160,80,180]][i%3]),Math.cos(a)*n*.34,.045,Math.sin(a)*n*.34,false);bench(K,Math.cos(a)*n*.24,Math.sin(a)*n*.24,-a)}for(let i=0;i<n*3;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1.1,[70,126,70])}
+ else if(sty===2){const gx=n*.18,gz=-n*.18;for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.01,.12,.01),flat([210,210,214]),gx+sg*.09,.1,gz,false);add(K,new THREE.BoxGeometry(.2,.006,.01),flat([210,210,214]),gx,.16,gz,false);add(K,new THREE.BoxGeometry(.12,.05,.012),flat([230,120,50]),gx+.1,.06,gz+.1);add(K,new THREE.BoxGeometry(.1,.01,.1),flat([226,206,150]),gx-.14,.04,gz+.14,false);add(K,new THREE.BoxGeometry(.04,.14,.04),flat([60,110,200]),gx-.2,.1,gz-.1);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1.1,[70,126,70]);const gz2=n*.24;add(K,new THREE.BoxGeometry(.18,.06,.18),flat([236,230,216]),-n*.2,.07,gz2);hipRoof(K,-n*.2,.1,gz2,.2,.2,.1,.03,shingle([196,70,56]))}
+ else if(sty===3){pondAt(K,0,n*.1,n*.3,n*.18);const b=add(K,new THREE.TorusGeometry(.14,.012,6,14,PI),flat([200,60,50]),n*.12,.09,n*.1);b.rotation.y=PI/2;for(let i=0;i<7;i++){const a=r()*PI*2;add(K,new THREE.IcosahedronGeometry(.03+r()*.03,0),flat([120,118,112]),Math.cos(a)*n*.32,.06,n*.1+Math.sin(a)*n*.2)}lantern2(K,-n*.3,-n*.2);for(let i=0;i<n*3;i++){const a=(r()-.5)*2*half,b2=(r()-.5)*2*half;add(K,new THREE.ConeGeometry(.07,.16,8),flat([52,100,60]),a,.13,b2);add(K,new THREE.CylinderGeometry(.012,.015,.06,5),flat([100,72,50]),a,.065,b2)}}
+ else{const pm=new THREE.Mesh(new THREE.PlaneGeometry(n*.6,n*.4),new THREE.MeshStandardMaterial({map:pitchTex(),roughness:.9}));pm.rotation.x=-PI/2;pm.position.set(-n*.1,.04,n*.05);K.add(pm);add(K,new THREE.BoxGeometry(n*.72,.006,n*.52),flat([190,100,70]),-n*.1,.037,n*.05,false);for(let i=0;i<n*4;i++)tree(K,(r()-.5)*2*half,(r()>.5?1:-1)*(half-.05),1,[70,126,70])}
+ for(let i=0;i<n*2;i++)bench(K,(r()-.5)*half*1.6,(r()-.5)*half*1.6,r()*PI);return K}
+function lantern2(K,x,z){add(K,new THREE.BoxGeometry(.03,.07,.03),flat([186,184,176]),x,.07,z);add(K,new THREE.BoxGeometry(.06,.03,.06),flat([186,184,176]),x,.12,z);add(K,new THREE.BoxGeometry(.07,.012,.07),flat([160,158,150]),x,.14,z)}
+function cinema(k,n){const K=new THREE.Group();const r=rng(k*97+n*5+2);plaza(K,n,[150,150,156]);const sty=k%4,NC=NEONS[k%4],wall=[[236,230,214],[60,64,80],[196,82,60],[210,214,222]][(k>>2)%4],glassC=GLASS[(k*3)%7];const W=.5+n*.28,D=.34+n*.14;
+ if(sty===0){const y=block(K,0,-n*.1,W*.7,D,3+n,'punched',wall,glassC,k,.11);add(K,new THREE.BoxGeometry(.04,.3+n*.1,.1),neonM(NC),W*.35,.2+n*.05,D/2-n*.1,false);add(K,new THREE.BoxGeometry(W*.6,.025,.12),neonM(NC2c(k)),0,.13,D/2-n*.1+.06,false)}
+ else if(sty===1){const y=block(K,0,-n*.12,W,D,2+(n>1?1:0),'strip',wall,glassC,k,.12);add(K,new THREE.BoxGeometry(W*.6,.12,.03),neonM(NC),0,y+.05,D/2-n*.12+.03,false);add(K,new THREE.BoxGeometry(W*.9,.02,.1),flat([240,240,236]),0,.12,D/2-n*.12+.06,false)}
+ else if(sty===2){const rr=Math.min(W,D*1.4)*.45;add(K,new THREE.CylinderGeometry(rr,rr*1.05,.3+n*.1,28),fmat(facade(30,3,{style:'strip',wall,glass:glassC,seed:k,lit:.02,cw:12,ch:16}),{rough:.4,env:.5}),0,.034+(.3+n*.1)/2,-n*.1);add(K,new THREE.SphereGeometry(rr,24,10,0,PI*2,0,PI/2),paint([210,214,222],{metalness:.5}),0,.034+.3+n*.1,-n*.1);add(K,new THREE.BoxGeometry(.3,.025,.12),neonM(NC),0,.13,rr-n*.1+.05,false)}
+ else{const sw=n*.55,sh=.16*n+.08;add(K,new THREE.BoxGeometry(sw,sh,.025),flat([240,240,236]),0,.034+sh/2+.1,-n*.35);add(K,new THREE.BoxGeometry(.03,.14,.03),flat([90,90,96]),-sw*.4,.1,-n*.35);add(K,new THREE.BoxGeometry(.03,.14,.03),flat([90,90,96]),sw*.4,.1,-n*.35);for(let row=0;row<2+n;row++)cars(K,0,-n*.15+row*.14,sw*.8,Math.round(3+n*2),k+row);add(K,new THREE.BoxGeometry(.14,.09,.12),flat([236,230,216]),0,.08,n*.38)}
+ if(sty!==3)cars(K,0,n*.4,n*.6,Math.round(n*4),k);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1),.8,[70,126,70]);return K}
+function NC2c(k){return NEONS[(k+1)%4]}
+function zoo(k,n){const K=new THREE.Group();const r=rng(k*113+n*3+4);lawnSite(K,n,[88,138,78]);const half=n/2-.16;
+ add(K,new THREE.BoxGeometry(.1,.008,n-.2),flat([206,190,150]),0,.037,0,false);add(K,new THREE.BoxGeometry(n-.2,.008,.1),flat([206,190,150]),0,.037,0,false);
+ // entrance
+ add(K,new THREE.BoxGeometry(.4,.04,.07),flat([200,70,50]),0,.2,half+.05);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.06,.2,.07),flat([230,200,80]),sg*.18,.13,half+.05);
+ const animals=[(x,z,s=1)=>{add(K,new THREE.BoxGeometry(.1*s,.07*s,.06*s),flat([136,138,142]),x,.09*s,z);add(K,new THREE.BoxGeometry(.04*s,.06*s,.05*s),flat([136,138,142]),x+.07*s,.09*s,z);add(K,new THREE.CylinderGeometry(.008*s,.008*s,.07*s,5),flat([120,122,126]),x+.1*s,.07*s,z)},(x,z,s=1)=>{add(K,new THREE.BoxGeometry(.07*s,.05*s,.03*s),flat([220,170,70]),x,.07*s,z);add(K,new THREE.BoxGeometry(.015*s,.12*s,.015*s),flat([220,170,70]),x+.03*s,.14*s,z);add(K,new THREE.BoxGeometry(.03*s,.02*s,.02*s),flat([220,170,70]),x+.045*s,.21*s,z);for(const a of[-1,1])for(const b of[-1,1])add(K,new THREE.BoxGeometry(.01*s,.06*s,.01*s),flat([200,150,60]),x+a*.025*s,.04*s,z+b*.01*s)},(x,z,s=1)=>{add(K,new THREE.BoxGeometry(.07*s,.04*s,.03*s),flat([206,150,70]),x,.065*s,z);add(K,new THREE.SphereGeometry(.025*s,8,6),flat([160,100,50]),x+.04*s,.075*s,z)},(x,z,s=1)=>{for(let i=0;i<3;i++)add(K,new THREE.CylinderGeometry(.012*s,.014*s,.04*s,6),flat([30,30,36]),x+i*.03*s,.055*s,z+(i%2)*.02*s)},(x,z,s=1)=>{add(K,new THREE.BoxGeometry(.08*s,.05*s,.04*s),flat([60,60,66]),x,.07*s,z);for(const a of[-1,1])add(K,new THREE.BoxGeometry(.01*s,.03*s,.012*s),flat([236,236,236]),x+.045*s,.075*s,z+a*.01*s)}];
+ const m=n===1?2:n===2?4:7;const ps=[];for(let i=0;i<m;i++){const a=i/m*PI*2+k*.7;ps.push([Math.cos(a)*n*.28,Math.sin(a)*n*.28])}
+ ps.forEach(([x,z],i)=>{const w=.28+n*.05;fenceRing(K,x,z,w,w);const an=animals[(k+i)%animals.length];an(x-.04,z,1+n*.1);if(i%2===0)an(x+.06,z+.05,.8+n*.1);if((k+i)%3===0)pondAt(K,x+w*.2,z+w*.2,.06,.04)});
+ if(n>=2){const rr=.14+n*.03;add(K,new THREE.SphereGeometry(rr,16,10,0,PI*2,0,PI/2),new THREE.MeshStandardMaterial({color:col([180,210,220]),transparent:true,opacity:.45,roughness:.2,metalness:.4}),n*.05,.034,-n*.05,false)}
+ for(let i=0;i<n*5;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1+r()*.5,[[70,126,70],[60,140,90]][i%2]);return K}
+function ski(k,n){const K=new THREE.Group();const r=rng(k*71+n*3+5);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([230,234,238],{roughness:.9}),0,.015,0,false);
+ const Lz=n*.9,z0=-n*.02,zlow=z0+Lz/2,rise=n*(.3+(k%3)*.05),tn=rise/Lz,ww=n*.92;
+ {const sh=new THREE.Shape();sh.moveTo(zlow,0);sh.lineTo(z0-Lz/2,0);sh.lineTo(z0-Lz/2,rise);sh.lineTo(zlow,0);const g=new THREE.ExtrudeGeometry(sh,{depth:ww,bevelEnabled:false});const m=new THREE.Mesh(g,[flat([104,100,100],{roughness:.9}),flat([246,248,252],{roughness:.95})]);m.rotation.y=-PI/2;m.position.set(ww/2,.034,0);m.castShadow=m.receiveShadow=true;K.add(m)}
+ const slopeY=z=>.034+tn*(zlow-z);const topY=slopeY(z0-Lz/2);
+ for(let li=0;li<(n>1?2:1);li++){const lx=n===1?-.15:(li?1:-1)*n*.18;const a=[lx,.07,zlow-.03],b=[lx,topY+.05,z0-Lz/2+.03];rod(K,a,b,.008,[60,60,66]);for(const f of[0,.5,1]){const p=[a[0],a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];add(K,new THREE.BoxGeometry(.012,.06,.012),flat([90,90,96]),p[0],p[1]-.02,p[2]);if(f>0&&f<1)add(K,new THREE.BoxGeometry(.04,.025,.03),flat(CAR2[(k+li)%6]),p[0],p[1]-.06,p[2])}}
+ // lodge at the foot
+ const lc=[[150,100,64],[190,70,56],[210,200,184],[96,100,110]][k%4];add(K,new THREE.BoxGeometry(.3+n*.08,.14,.2),flat(lc),n*.18,.1,n*.38);gableRoof(K,n*.18,.17,n*.38,.3+n*.08,.2,.1,.03,true,shingle([84,74,70]));
+ cars(K,-n*.2,n*.46,n*.4,Math.round(n*3),k);for(let i=0;i<n*8;i++){const x=(r()-.5)*(n-.2),z=z0+(r()-.5)*Lz*.95;const y=slopeY(z)+.04;add(K,new THREE.ConeGeometry(.05,.14,7),flat([44,92,60]),x,y+.07,z);add(K,new THREE.ConeGeometry(.035,.07,7),flat([240,244,248]),x,y+.1,z)}return K}
+function beach(k,n){const K=new THREE.Group();const r=rng(k*59+n*3+6);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([226,210,160],{roughness:.95}),0,.015,0,false);
+ const sea=add(K,new THREE.BoxGeometry(n-.02,.025,n*.42),water(),0,.032,-n*.29,false);for(let i=0;i<n*3;i++)add(K,new THREE.BoxGeometry(.2,.004,.012),flat([240,246,248]),(r()-.5)*(n-.3),.046,-n*.1-r()*.06,false);
+ add(K,new THREE.BoxGeometry(n-.1,.012,.1),flat([160,120,80]),0,.04,n*.38,false);
+ const um=n*4;for(let i=0;i<um;i++){const x=(r()-.5)*(n-.3),z=-n*.04+r()*n*.28;const c=CAR2[(i+k)%6];add(K,new THREE.CylinderGeometry(.005,.005,.1,4),flat([220,220,220]),x,.09,z);add(K,new THREE.ConeGeometry(.07,.04,10),flat(c),x,.15,z);add(K,new THREE.BoxGeometry(.05,.01,.025),flat([240,240,236]),x+.04,.045,z+.03,false)}
+ add(K,new THREE.BoxGeometry(.09,.12,.09),flat([236,236,230]),n*.3,.1,n*.12);add(K,new THREE.BoxGeometry(.1,.015,.1),flat([220,60,50]),n*.3,.17,n*.12);
+ const pier=k%2===0;if(pier){add(K,new THREE.BoxGeometry(.08,.014,n*.5),flat([150,110,76]),-n*.3,.05,-n*.28,false)}for(let i=0;i<n;i++){const bx=n*.2+i*.2;add(K,new THREE.BoxGeometry(.12,.025,.045),flat([236,236,236]),bx*.5,.05,-n*.34+(i%2)*.06);add(K,new THREE.BoxGeometry(.12,.012,.047),flat(CAR2[(k+i)%6]),bx*.5,.062,-n*.34+(i%2)*.06)}
+ for(let i=0;i<n*3;i++){const x=(r()-.5)*(n-.3);add(K,new THREE.CylinderGeometry(.008,.012,.2,5),flat([130,96,66]),x,.13,n*.3+r()*n*.08);const g=add(K,new THREE.ConeGeometry(.07,.05,6),flat([60,140,70]),x,.24,n*.3+r()*n*.08)}
+ cars(K,0,n*.45,n*.5,Math.round(n*3),k);return K}
+function arena(k,n){const K=new THREE.Group();const r=rng(k*83+n*3+7);plaza(K,n,[160,160,166]);
+ const e=[2,2.8,3.6,2.2][k%4],rx=(n/2-.18),rz=rx*(.72+(k%3)*.06),h=.22+.06*n,wallc=[[210,214,222],[60,64,80],[190,120,80],[236,236,232],[90,140,170]][(k*3)%5];const N=72,out=ringPts(rx,rz,e,N),inn=ringPts(rx*.8,rz*.8,e,N),mid=ringPts(rx*.9,rz*.9,e,N);
+ strip(K,out,.034,out,.034+h,fmat(facade(48,3,{style:'strip',wall:wallc,glass:[70,100,150],seed:k,lit:.04,cw:12,ch:14}),{rough:.4,env:.5}),[1,1]);
+ const rc=[[200,204,212],[150,156,168],[220,200,120],[236,236,240]][(k>>1)%4];strip(K,out,.034+h,mid,.034+h+.08,paint(rc,{metalness:.5}),[1,1]);strip(K,mid,.034+h+.08,inn,.034+h+.15,paint(rc,{metalness:.5}),[1,1]);
+ const top=add(K,new THREE.CylinderGeometry(1,1,.02,32),paint(mul(rc,.9),{metalness:.5}),0,.034+h+.16,0);top.scale.set(rx*.8,1,rz*.8);
+ if(k%3===0){const ds=add(K,new THREE.SphereGeometry(1,24,8,0,PI*2,0,PI/2),paint(rc,{metalness:.6}),0,.034+h+.15,0);ds.scale.set(rx*.8,.22+n*.04,rz*.8)}
+ for(let i=0;i<4;i++){const t=PI/4+i*PI/2;add(K,new THREE.BoxGeometry(.18,.1,.1),flat(mul(wallc,.85)),Math.cos(t)*rx*1.04,.1,Math.sin(t)*rz*1.04).rotation.y=-t}
+ add(K,new THREE.BoxGeometry(.3,.1,.02),neonM(NEONS[k%4]),0,.034+h*.7,rz*1.01+.02,false);cars(K,0,n*.45,n*.5,Math.round(n*3),k);for(let i=0;i<n*4;i++){const a=r()*PI*2;tree(K,Math.cos(a)*(n/2-.1),Math.sin(a)*(n/2-.1),.8,[70,126,70])}return K}
+function convention(k,n){const K=new THREE.Group();const r=rng(k*67+n*3+8);plaza(K,n,[170,170,176]);const wall=[[230,230,232],[196,204,214],[220,210,190],[150,160,176]][k%4],glassC=GLASS[(k*3)%7],acc=ACC[k%6];
+ const W=n*.8,D=n*.34;const y=block(K,0,-n*.15,W,D,2+(n>1?1:0),'strip',wall,glassC,k,.14);
+ const sty=(k>>2)%4;if(sty===0){const m=add(K,new THREE.CylinderGeometry(D*.5,D*.5,W*.9,20,1,false,0,PI),new THREE.MeshStandardMaterial({color:col([150,200,225]),roughness:.1,metalness:.6,envMap:ENV}),0,y,-n*.15);m.rotation.z=PI/2;m.rotation.y=PI/2}
+ else if(sty===1){for(let i=0;i<4+n;i++){const x=-W*.4+i*(W*.8/(3+n));add(K,new THREE.BoxGeometry(W*.8/(3+n)*.95,.06,D),paint(i%2?[220,224,230]:[200,204,212]),x,y+.03,-n*.15).rotation.z=.12}}
+ else if(sty===2){const t=add(K,new THREE.CylinderGeometry(D*.55,D*.55,.2,22),flat(mul(wall,.95)),-W*.3,.034+.34,-n*.15);Dome(K,-W*.3,.034+.44,-n*.15,D*.55,[190,200,215])}
+ else{block(K,W*.3,-n*.1,W*.25,D*.8,5+n,'glass',mul(wall,.6),glassC,k+2,.12)}
+ add(K,new THREE.BoxGeometry(W*.7,.02,.12),flat([60,64,72]),0,.12,D/2-n*.15+.06,false);for(let i=0;i<6*n;i++)flag(K,-W*.45+i*(W*.9/(6*n)),n*.12,.2,ACC[(i+k)%6]);
+ add(K,new THREE.BoxGeometry(W*.9,.008,.26*n),flat([74,76,82]),0,.039,n*.34,false);cars(K,0,n*.34,W*.8,Math.round(8*n),k);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1)*.9,.8,[70,126,70]);return K}
+function Dome(K,x,y,z,rd,c){return add(K,new THREE.SphereGeometry(rd,20,10,0,PI*2,0,PI/2),paint(c,{metalness:.4}),x,y,z)}
+function bizhotel(k,n){const K=new THREE.Group();const r=rng(k*53+n*3+9);plaza(K,n,[176,172,164]);const wall=[[220,214,200],[236,236,236],[160,120,90],[196,204,212],[90,96,112]][k%5],glassC=GLASS[(k*3)%7],acc=ACC[k%6];
+ const F=(n===1?7:n===2?12:18)+(k%3),W=.3+n*.08,D=.26+n*.06;let y;const sty=(k>>1)%4;
+ if(sty===0)y=block(K,0,-n*.08,W,D,F,'strip',wall,glassC,k,.1);else if(sty===1){y=block(K,0,-n*.08,W,D,F,'punched',wall,glassC,k,.1);y=block(K,0,-n*.08,W*.7,D*.7,2,'punched',wall,glassC,k+1,.1,y-.02)}else if(sty===2){y=block(K,-n*.06,-n*.08,W*.6,D,F,'glass',mul(wall,.6),glassC,k,.1);block(K,n*.1,-n*.04,W*.5,D*.8,Math.round(F*.7),'strip',wall,glassC,k+1,.1)}else{y=block(K,0,-n*.08,W,D,Math.round(F*.6),'punched',wall,glassC,k,.1);y=block(K,0,-n*.08,W*.55,D,Math.round(F*.5),'strip',wall,glassC,k+2,.1,y-.02)}
+ add(K,new THREE.BoxGeometry(W*.9,.08,.03),neonM(NEONS[k%4]),0,y+.06,-n*.08+D/2+.02,false);block(K,0,n*.2,W+n*.1,.2,2,'punched',wall,glassC,k+3,.1);add(K,new THREE.BoxGeometry(.24,.02,.1),flat(acc),0,.1,n*.34,false);cars(K,0,n*.42,n*.5,Math.round(n*3),k);for(let i=0;i<n*2;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1)*.9,.8,[70,126,70]);return K}
+function campus(k,n){const K=new THREE.Group();const r=rng(k*43+n*3+10);lawnSite(K,n,[92,142,82]);const wall=[[172,92,70],[220,212,192],[190,170,140],[150,160,172]][k%4],glassC=[90,120,150],rc=ROOF[(k+3)%7];const half=n/2-.12;
+ add(K,new THREE.BoxGeometry(n*.5,.008,.08),flat([206,190,150]),0,.037,0,false);add(K,new THREE.BoxGeometry(.08,.008,n*.5),flat([206,190,150]),0,.037,0,false);
+ const bld=(x,z,w,d,fl,hip)=>{const y=block(K,x,z,w,d,fl,'punched',wall,glassC,k+fl,.1);if(hip)hipRoof(K,x,y-.02,z,w,d,.12,.03,shingle(rc));return y};
+ const pos=[[0,-half*.8,.7*n*.6,.26],[-half*.8,0,.26,.7*n*.6],[half*.8,0,.26,.7*n*.6],[0,half*.8,.5*n*.6,.22]];const cnt=n===1?2:n===2?3:4;for(let i=0;i<cnt;i++){const [x,z,w,d]=pos[i];bld(x,z,Math.min(w,n*.8),d,3+(i%2)+(n>1?1:0),(k+i)%2===0)}
+ const t=block(K,0,-half*.8,.14,.14,6+n,'punched',wall,glassC,k+7,.1);hipRoof(K,0,t-.02,-half*.8,.14,.14,.14,.02,shingle([70,110,90]));discFace(K,0,t-.12,-half*.8+.075,.03,'z');
+ if(n>1){add(K,new THREE.CylinderGeometry(.14,.14,.1,18),flat(mul(wall,1.05)),half*.5,.1,half*.5);Dome(K,half*.5,.15,half*.5,.14,[110,150,130])}fountain(K,0,0,n*.7);for(let i=0;i<n*7;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1+r()*.3,[70,126,70]);return K}
+function golf(k,n){const K=new THREE.Group();const r=rng(k*37+n*3+11);lawnSite(K,n,[78,132,70]);const half=n/2-.1;
+ // fairway stripes
+ const fw=add(K,new THREE.BoxGeometry(n*.3,.006,n*.9),flat([104,160,86]),(k%2?1:-1)*n*.05,.038,0,false);fw.rotation.y=(k%4-1.5)*.25;
+ for(let i=0;i<3+n;i++){const a=(r()-.5)*2*half*.8,b=(r()-.5)*2*half*.8;add(K,new THREE.CylinderGeometry(.07+r()*.03,.07,.012,12),flat([232,214,160]),a,.04,b,false)}
+ pondAt(K,-n*.25,n*.18,n*.2,n*.12);const gx=n*.3,gz=-n*.3;add(K,new THREE.CylinderGeometry(.12,.12,.01,16),flat([100,180,90]),gx,.042,gz,false);add(K,new THREE.CylinderGeometry(.004,.004,.14,4),flat([230,230,230]),gx,.11,gz);add(K,new THREE.BoxGeometry(.05,.03,.004),flat([220,50,50]),gx+.025,.17,gz);
+ const ch=add(K,new THREE.BoxGeometry(.24,.1,.16),flat([236,230,216]),n*.26,.08,n*.32);hipRoof(K,n*.26,.13,n*.32,.24,.16,.08,.03,shingle([150,70,56]));cars(K,n*.26,n*.44,.24,3,k);
+ for(let i=0;i<n*8;i++){const a=(r()-.5)*2*half,b=(r()-.5)*2*half;tree(K,a,b,1+r()*.5,[[70,126,70],[60,110,64]][i%2])}return K}
+function stationmall(k,n){const K=new THREE.Group();const r=rng(k*29+n*3+12);plaza(K,n,[150,150,158]);const wall=[[236,230,214],[200,206,214],[196,150,120],[226,226,226]][k%4],glassC=GLASS[(k*3)%7],acc=ACC[k%6];
+ // railway along the back edge with a train
+ add(K,new THREE.BoxGeometry(n-.1,.016,.16),flat([110,100,90]),0,.04,-n*.4,false);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(n-.1,.008,.012),flat([190,190,196]),0,.052,-n*.4+sg*.045,false);
+ const cl=CAR2[(k+2)%6];for(let i=0;i<2+n;i++)add(K,new THREE.BoxGeometry(.22,.07,.09),flat(i%2?[236,236,240]:cl,{metalness:.3}),-n*.3+i*.25,.09,-n*.4);
+ add(K,new THREE.BoxGeometry(n*.7,.015,.14),flat([200,204,210]),0,.15,-n*.4+.0,false);for(const x of[-.3,.3])add(K,new THREE.BoxGeometry(.015,.12,.015),flat([180,184,190]),x*n,.09,-n*.4+.08);
+ const F=(n===1?5:n===2?8:11)+(k%3),W=n*.7,D=.3+n*.12;let y;const sty=(k>>1)%3;
+ if(sty===0)y=block(K,0,n*.05,W,D,F,'strip',wall,glassC,k,.1);else if(sty===1){y=block(K,0,n*.05,W,D,Math.round(F*.55),'strip',wall,glassC,k,.1);y=block(K,-W*.2,n*.05,W*.4,D*.8,Math.round(F*.5),'glass',mul(wall,.6),glassC,k+1,.1,y-.02)}else{y=block(K,0,n*.05,W,D,3,'strip',wall,glassC,k,.12);y=block(K,W*.15,n*.05,W*.5,D,F-3,'glass',mul(wall,.6),glassC,k+2,.1,y-.02)}
+ add(K,new THREE.BoxGeometry(W*.5,.08,.03),neonM(NEONS[k%4]),0,y+.06,n*.05+D/2+.02,false);add(K,new THREE.BoxGeometry(W*.6,.02,.1),flat(acc),0,.1,n*.05+D/2+.06,false);
+ add(K,new THREE.BoxGeometry(W*.5,.008,.12),flat([74,76,82]),0,.039,n*.34,false);for(let i=0;i<2*n;i++)add(K,new THREE.BoxGeometry(.1,.045,.04),flat(i%2?[220,70,60]:[240,200,60]),-W*.2+i*.2,.07,n*.34);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1)*.9,.8,[70,126,70]);return K}
+// ---- camera / light
+const az=Math.PI/4,el=Math.PI/6,pxu=90.51; // 64 sheet px per tile unit along u
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+function shoot(group,tag,kind,level){const sc=new THREE.Scene();group.rotation.y=0;sc.add(group);
+ const key=new THREE.DirectionalLight(0xfff1de,2.8);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(14));key.castShadow=true;key.shadow.mapSize.set(2048,2048);const sc2=key.shadow.camera;sc2.left=-3;sc2.right=3;sc2.top=3;sc2.bottom=-3;sc2.near=.5;sc2.far=40;key.shadow.bias=-.0004;key.shadow.normalBias=.01;sc.add(key);
+ sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a6d5a,1.0));sc.environmentIntensity=1;R.render(sc,cam);
+ tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x0===0||y0===0||x1===CW-1||y1===CH-1)console.log('clipped',tag,kind,level);
+ const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({tag,kind,level,c,w,h,ax:OX-x0,ay:OY-y0});
+ sc.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()});key.dispose();key.shadow.map?.dispose()}
+const TYPES={park:{f:park,cnt:20},cinema:{f:cinema,cnt:16},zoo:{f:zoo,cnt:16},ski:{f:ski,cnt:16},beach:{f:beach,cnt:16},arena:{f:arena,cnt:16},convention:{f:convention,cnt:16},bizhotel:{f:bizhotel,cnt:16},campus:{f:campus,cnt:16},golf:{f:golf,cnt:16},stationmall:{f:stationmall,cnt:16}};
+const meta={sc:.5};for(const [t,T] of Object.entries(TYPES)){if(ONLY&&ONLY!==t)continue;meta[t]={S:Array(T.cnt).fill(null),M:Array(T.cnt).fill(null),L:Array(T.cnt).fill(null)};
+ ['S','M','L'].forEach((sz,si)=>{for(let k=0;k<Math.min(T.cnt,LIM);k++)shoot(T.f(k,si+1),t+'/'+sz,k,0)});console.log('done',t)}
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const W=4096;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>W){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const H=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+for(const f of frames){const [t,sz]=f.tag.split('/');meta[t][sz][f.kind]=[f.x,f.y,f.w,f.h,f.ax,f.ay]}
+window.RESULT={png:atlas.toDataURL('image/png'),meta,w:W,h:H};window.done=1;
+</script>

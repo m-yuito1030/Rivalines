@@ -116,6 +116,9 @@ export class ChunkRenderer {
         const e = this.cache.get(key);
         if (e) {
           e.lastUsed = this.frame;
+          // Enlarged on screen: keep the pixels hard. Shrunk or 1:1: smooth, so it does not shimmer
+          const mode = (step / res) * view.zoom > 1.01 ? 'nearest' : 'linear';
+          if (e.sprite.texture.source.scaleMode !== mode) e.sprite.texture.source.scaleMode = mode;
           if (!e.sprite.parent) this.container.addChild(e.sprite);
           if (e.dirty) dirty.push(e);
         } else {
@@ -227,7 +230,7 @@ export class ChunkRenderer {
 
         if (step === 1) {
           const k = map.idx(tx, ty);
-          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0;
+          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
           const sp = map.span.get(k);
           drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
           if (sp & 16) {
@@ -241,6 +244,7 @@ export class ChunkRenderer {
               map.road.get(k),
               map.rail.get(k),
               hash2(tx, ty, seed + 13),
+              true,
               vs ? { alongX: vs.alongX, a: (vs.a - lvl) * LEVEL_PX, b: (vs.b - lvl) * LEVEL_PX } : undefined,
             );
           } else if (sp & 32) {
@@ -256,7 +260,7 @@ export class ChunkRenderer {
               const at = (x: number, y: number) => (map.inBounds(x, y) ? map.air.get(map.idx(x, y)) : 0);
               drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
             }
-            if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail);
+            if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail, tx, ty);
             if (map.rail.get(k)) {
               // The straight ground tile at the end of a viaduct climbs half a level toward it, so the deck joins without a step
               const vs = map.viaductSlope(tx, ty);
@@ -272,6 +276,9 @@ export class ChunkRenderer {
               if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
             }
           }
+          // A bridge deck passing over the track or road just drawn
+          const ov = map.over.get(k);
+          if (ov) drawBridgeTile(ctx, px, py, ((ov >> 8) - lvl) * LEVEL_PX, 0, ov & 15, 0, false);
           if (map.subwayVer !== 0 && !sp) {
             // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
             if (map.subway.get(k) & 0x80)

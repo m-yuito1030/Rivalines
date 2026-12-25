@@ -1,7 +1,7 @@
 import { CONN, OUT } from '../../world/directions';
 import { modelOf } from '../../data/models';
 import { FARE, fareMulOf, linearFareMul } from './fares';
-import { DECEL_TILES, Route, Stop, Vehicle, dirBetween, nearestDiff, todOf } from './types';
+import { DECEL_TILES, Route, Stop, TrainPoint, Vehicle, dirBetween, nearestDiff, todOf } from './types';
 import { flightAt, speedAt } from './flightPath';
 import type { Transit } from './transit';
 
@@ -233,20 +233,20 @@ export class Motion {
   }
 
   /**
-   * Rail: the polyline from head to tail (tile coordinates, and whether that point is in the subway: a train may be half way through a portal).
+   * Rail: the polyline from head to tail (tile coordinates, whether that point is in the subway (a train may be half way through a portal), and whether it is on a bridge deck over other tracks).
    * While moving it includes an interpolated point ahead of the head
    */
-  trainPoints(v: Vehicle): [number, number, boolean][] {
+  trainPoints(v: Vehicle): TrainPoint[] {
     const m = this.t.map;
-    const pts: [number, number, boolean][] = [];
+    const pts: TrainPoint[] = [];
     if (v.state === 'move' && v.pi < v.path.length - 1 && v.trail.length) {
       const h = v.trail[0];
       const n = v.path[v.pi + 1];
       const hx = m.xOf(h);
       const hy = m.yOf(h);
-      pts.push([hx + (m.xOf(n) - hx) * v.t, hy + (m.yOf(n) - hy) * v.t, m.isUnderNode(v.t < 0.5 ? h : n)]);
+      pts.push([hx + (m.xOf(n) - hx) * v.t, hy + (m.yOf(n) - hy) * v.t, m.isUnderNode(v.t < 0.5 ? h : n), m.isOverNode(v.t < 0.5 ? h : n)]);
     }
-    for (const t of v.trail) pts.push([m.xOf(t), m.yOf(t), m.isUnderNode(t)]);
+    for (const t of v.trail) pts.push([m.xOf(t), m.yOf(t), m.isUnderNode(t), m.isOverNode(t)]);
     return pts;
   }
 

@@ -31,6 +31,7 @@ export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): C
     pay: (c) => co.spend('build', c),
     msg: (m) => msgs.push(m),
     owner: who,
+    blocked: (i) => t.blocksBridge(i),
     z: Array.isArray(cmd.z) && cmd.z.length === 2 && cmd.z.every((n) => Number.isInteger(n) && n >= 1 && n <= 4) ? (cmd.z as [number, number]) : undefined,
     touched: (x, y) => changed.push([x, y]),
   });
@@ -68,7 +69,9 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
       const mineInfra = !own || own === who; // other companies' rails and roads cannot be removed
       let hit = false;
       let hitInfra = false; // a surface road / rail / span was removed (then the tile's infrastructure owner may need clearing)
-      if (!under && k.span && mineInfra && map.span.get(i) && removeSpansAround(map, x, y)) (count.span++, (hit = true), (hitInfra = true));
+      const deckOwner = map.overOwner.get(i);
+      const mineSpan = map.over.get(i) ? !deckOwner || deckOwner === who : mineInfra; // a deck over a track has its own owner
+      if (!under && k.span && mineSpan && map.hasSpan(i) && removeSpansAround(map, x, y)) (count.span++, (hit = true), (hitInfra = true));
       if (!under && k.road && mineInfra && map.road.get(i)) {
         for (let d = 0; d < 4; d++) disconnect(map, x, y, d);
         count.road++;

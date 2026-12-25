@@ -48,11 +48,12 @@ def g_pool(s,t,dx,dy):
     if (-.45<s<-.03 and .0<t<.43) and not(-.42<s<-.06 and .02<t<.4): c=(232,232,226)
     return c
 def g_rail(s,t,dx,dy):
-    n=hsh(dx,dy);c=(122,114,102) if n>200 else (110,102,92)
-    if max(abs(s),abs(t))>.47: c=(80,72,64)
+    # The same colours as the track tiles in the game (src/client/render/drawTile.ts), so a track runs into a platform without a seam
+    n=hsh(dx,dy);c=(122,106,82) if n>200 else (116,100,78)
+    if max(abs(s),abs(t))>.47: c=(84,70,58)
     for tk in(-.3,0,.3):
-        if abs(abs(t-tk)-.035)<.02: c=(200,200,208)
-        elif abs(t-tk)<.035 and int((s+.5)*22)%2==0: c=(84,64,48)
+        if abs(abs(t-tk)-.035)<.02: c=(196,190,176)
+        elif abs(t-tk)<.035 and int((s+.5)*22)%2==0: c=(71,51,31)
     return c
 def g_gravel(s,t,dx,dy):
     n=hsh(dx,dy);c=(136,130,120) if n>180 else (124,118,108)
@@ -405,7 +406,8 @@ BASE=['rail','plat','can','cang','shel','brg','brgr','bump','mast']
 PIECES=[(b,s) for b in BASE for s in 'RL']+[('bld_mid',''),('bld_door',''),('plaza',''),('road','')]
 def pname(b,s): return b+('_'+s if s else '')
 def grass(g,n):
-    return [((78,124,58),(70,114,52)),((190,172,128),(180,162,118)),((134,128,116),(124,118,106)),((218,222,226),(204,210,216))][g][0 if n>120 else 1]
+    # Variant 0 is chosen so that, after grade() below, it comes out as the game's grass greens (62,122,50) and (54,108,46)
+    return [((42,174,34),(36,156,34)),((190,172,128),(180,162,118)),((134,128,116),(124,118,106)),((218,222,226),(204,210,216))][g][0 if n>120 else 1]
 def gnd(name,side,st,ax):
     sg=1 if side!='L' else -1;hp=name in('plat','can','cang','shel','brg')
     def f(s,t,dx,dy):
@@ -417,10 +419,13 @@ def gnd(name,side,st,ax):
         w=v*sg
         if abs(w)<.2:  # the track runs along the tile centre (where the game lays its rails and runs its trains)
             d=abs(w)
-            if abs(d-.07)<.026: return (178,180,188)
-            if d<.13 and (u*8)%1<.32: return (98,72,50)
-            return (130,122,110) if (dx+dy)%2 else (118,110,98)
-        if hp and w>=.2: return st['pf']
+            # The same colours as the track tiles in the game (drawTile.ts drawRail), so a track runs into a platform without a seam
+            if abs(d-.07)<.026: return (196,190,176)
+            if d<.13 and (u*8)%1<.32: return (71,51,31)
+            return (122,106,82) if (dx+dy)%2 else (116,100,78)
+        if hp and w>=.2:
+            if w<.27: return (226,190,58)  # the yellow safety line along the platform edge
+            return st['pf']
         return grass(st['g'],n)
     return f
 def prims(name,side,st):

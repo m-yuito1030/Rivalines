@@ -33,6 +33,7 @@ import { ToolController, type Tool } from './ui/tools';
 import type { Cmd, CmdResult, PlaceTool } from '../shared/protocol';
 import { type FacilityType, planFacility, placeFacility } from '../shared/world/facilities';
 import { RoutePanel } from './ui/routePanel';
+import { loadTreeSprites } from './render/treeSprites';
 import { loadBuildingSprites } from './render/buildingSprites';
 import { loadStationSprites } from './render/stationSprites';
 import { loadAirportSprites } from './render/airportSprites';
@@ -74,7 +75,7 @@ import '@fontsource/dotgothic16/400.css';
 // The theme goes last, so that it decides the look over the layout style sheets
 import './ui/xp.css';
 
-initI18n();
+await initI18n();
 startIcons(document.body);
 initMusic();
 initAuth(startGame);
@@ -83,6 +84,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt: { x: number; y: number }, cam?: { x: number; y: number; zoom: number }): Promise<void> {
   await loadBuildingSprites();
+  await loadTreeSprites();
   await loadVehicleSprites();
   await loadStationSprites();
   await loadAirportSprites();
@@ -243,6 +245,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const n = nearStation(x, y, under).near;
     return stationPicker.joinNear && n && n.gap > 0 ? n.stop.id : undefined;
   };
+  tools.bridgeBlocked = (i) => sim.transit.blocksBridge(i);
   tools.stationPlanner = (x, y) => {
     const under = stationPicker.isUnder;
     const { plan, near } = nearStation(x, y, under);
