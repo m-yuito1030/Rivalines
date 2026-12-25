@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { dirname } from 'node:path';
 import { validRegistrationName } from '../src/shared/accountName';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
+import { AccountStore } from './accountStore';
 import { isReservedName } from './reservedNames';
 
 export interface Account {
@@ -65,7 +66,7 @@ export interface AccountsOptions {
 /** Per-world values kept in follower mode */
 type Overlay = Pick<Account, 'color' | 'company' | 'bio' | 'last' | 'releaseSeen'>;
 
-/** Account storage (a JSON file; writes go through a temporary file so they are atomic) */
+/** The accounts, held in memory and kept in SQLite (see accountStore.ts) */
 export class Accounts {
   private list: Account[] = [];
   /** Indexes by ID and by lower-cased name, so a large number of accounts does not mean scanning everyone each time */
@@ -74,9 +75,9 @@ export class Accounts {
   private byEmailMap = new Map<string, Account>();
   /** Token signing key (stored in the data directory, so logins survive a server restart) */
   private secret: Buffer;
-  /** The next account ID to hand out. IDs of deleted accounts are never reused (so a new person cannot inherit a previous player's facilities). Stored in its own file */
+  /** The next account ID to hand out. IDs of deleted accounts are never reused (so a new person cannot inherit a previous player's facilities). Stored with the accounts */
   private nextId = 1;
-  private readonly idFile: string;
+  private readonly store?: AccountStore;
   /** State of follower mode (using the live side's accounts read-only) */
   private readonly followDir?: string;
   private readonly refreshMs: number;
@@ -97,7 +98,6 @@ export class Accounts {
     this.followDir = opts.followFrom;
     this.exportDir = opts.exportTo;
     this.refreshMs = opts.refreshMs ?? 1000;
-    this.idFile = `${dirname(file)}/accounts.nextid`;
     if (this.followDir) {
       // The follower has no signing key at all (it can check next-world tokens only, with the per-account keys from the public export)
       this.secret = Buffer.alloc(0);
@@ -107,10 +107,11 @@ export class Accounts {
       this.loadShared();
       return;
     }
-    if (existsSync(file)) this.list = JSON.parse(readFileSync(file, 'utf8')) as Account[];
+    this.store = new AccountStore(file);
+    const kept = this.store.load();
+    this.list = kept.list;
     for (const a of this.list) this.index(a);
-    const saved = existsSync(this.idFile) ? Number(readFileSync(this.idFile, 'utf8').trim()) : 0;
-    this.nextId = Math.max(saved || 0, ...this.list.map((a) => a.id + 1), 1);
+    this.nextId = this.list.reduce((n, a) => Math.max(n, a.id + 1), kept.nextId);
     const sf = `${dirname(file)}/token.secret`;
     if (existsSync(sf)) this.secret = Buffer.from(readFileSync(sf, 'utf8').trim(), 'hex');
     else {
@@ -142,7 +143,7 @@ export class Accounts {
     return `${dirname(this.file)}/profiles.json`;
   }
 
-  /** Follower mode: re-read the live side's accounts.json and overlay this world's own values */
+  /** Follower mode: re-read the live side's public export and overlay this world's own values */
   private loadShared(): void {
     const sharedFile = `${this.followDir}/accounts.public.json`;
     // The records have no password hash or salt (placeholders keep the shape of Account; verify() refuses to work on a follower)
@@ -320,10 +321,7 @@ export class Accounts {
       renameSync(this.overlayFile() + '.tmp', this.overlayFile());
       return;
     }
-    mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file + '.tmp', JSON.stringify(this.list));
-    renameSync(this.file + '.tmp', this.file);
-    writeFileSync(this.idFile, String(this.nextId));
+    this.store!.save(this.list, this.nextId);
     this.exportPublic();
   }
 
