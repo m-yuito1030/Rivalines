@@ -239,7 +239,7 @@ export class FrontOverlay {
       n++;
       sp.visible = true;
       sp.texture = tex;
-      sp.scale.set(1);
+      sp.scale.set(fr.sc);
       sp.position.set(Math.round((ax - ay) * 32 + fr.dx), Math.round((ax + ay) * 16 - lvl * LEVEL_PX + fr.dy));
       sp.zIndex = ax + ay;
     }

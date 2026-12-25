@@ -15,3 +15,11 @@ The old pixel-art generators (`tools/office2-sprites`, ...) are no longer used f
     PAGE=danchi.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/danchi.png /tmp/danchiDesigns.json 5390
 
 Save the PNG as lossy WebP to `src/client/assets/danchi.webp` (same call as above) and copy the JSON to `src/shared/data/danchiDesigns.json`. `QUERY='?kd=10'` draws the first 10 designs only.
+
+## Facilities
+
+`facility.html` draws stadium (16 designs, sites 2/3/4), amusement park (16, sites 3/4/5), hotel (30, sites 1/2/3) and hospital (16, sites 1/2/3), each in S/M/L, into one atlas (`facilities.webp`; table `facilityDesigns.json`: `type -> size -> [design] -> [x,y,w,h,anchorX,anchorY]`, the anchor being the centre of the site).
+
+    PAGE=facility.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/facilities.png /tmp/facilityDesigns.json 5396
+
+Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the first 4 designs of one type. The other facility sheets (school, town hall, department store, mall, sights and the other sized kinds) still use the old pixel art.

@@ -1,27 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITE_H, SPRITE_W, facilityGeom } from './buildingSprites';
 import sheetInfo from '../../shared/data/facilitySprites.json';
-import { SIZED_TYPES } from '../../shared/world/facilities';
+import { SIZED_TYPES, facilityDims } from '../../shared/world/facilities';
+import facilityDesigns from '../../shared/data/facilityDesigns.json';
 
 type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 const bands = sheetInfo as unknown as Record<string, { sizes: Record<string, Band> }>;
 
+const FAC_3D_TYPES = ['hotel', 'hospital', 'stadium', 'amusement'];
+
 describe('facilityGeom: 施設スプライトの切り出しと描画位置', () => {
+  it('立体モデルから作った施設(ホテル・病院・スタジアム・遊園地): 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
+    for (const t of FAC_3D_TYPES as ('hotel' | 'hospital' | 'stadium' | 'amusement')[]) {
+      const table = (facilityDesigns as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
+      for (const size of ['S', 'M', 'L'] as const) {
+        const n = facilityDims(t, size).w;
+        expect(table[size].length).toBe((bands[t] as unknown as { count: number }).count);
+        table[size].forEach((fr, d) => {
+          expect(fr).not.toBeNull();
+          const g = facilityGeom({ type: t, design: d, size, w: n })!;
+          expect(g).toMatchObject({ atlas: 'facilities', sx: fr![0], sy: fr![1], w: fr![2], h: fr![3], sc: facilityDesigns.sc });
+          expect(g.dy).toBeCloseTo(-(n - 2) * 16 - fr![5] * facilityDesigns.sc);
+        });
+      }
+    }
+  });
+
   it('大きさごとにセルが違う施設: アトラスの帯からデザインの位置を引き、敷地の中心に足元を合わせる', () => {
-    const f = { type: 'hotel' as const, design: 7, size: 'L' as const, w: 3 };
-    const b = bands.hotel.sizes.L;
-    expect(facilityGeom(f)).toEqual({ atlas: 'hotel', sx: (7 % 5) * b.w, sy: b.y0 + Math.floor(7 / 5) * b.h, w: b.w, h: b.h, dx: -b.cx, dy: -(3 - 2) * 16 - b.cy });
+    const f = { type: 'zoo' as const, design: 7, size: 'L' as const, w: 3 };
+    const b = bands.zoo.sizes.L;
+    expect(facilityGeom(f)).toEqual({ atlas: 'zoo', sx: (7 % 5) * b.w, sy: b.y0 + Math.floor(7 / 5) * b.h, w: b.w, h: b.h, dx: -b.cx, dy: -(3 - 2) * 16 - b.cy, sc: 1 });
     // 1x1 の敷地は中心がタイルの中心(手前タイルの上頂点から 16 下)
     const s = { type: 'cinema' as const, design: 0, size: 'S' as const, w: 1 };
     expect(facilityGeom(s)!.dy).toBe(16 - bands.cinema.sizes.S.cy);
-    // 敷地の大きい遊園地・スタジアムも同じ規則
-    const a = { type: 'amusement' as const, design: 3, size: 'L' as const, w: 5 };
-    expect(facilityGeom(a)).toMatchObject({ atlas: 'amusement', w: bands.amusement.sizes.L.w, dy: -(5 - 2) * 16 - bands.amusement.sizes.L.cy });
   });
 
   it('学校・市役所・百貨店・モール: 15列のアトラス(種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)。S/Mは1タイル、Lは2x2', () => {
     const d = { type: 'department' as const, design: 7, size: 'L' as const, w: 2 };
-    expect(facilityGeom(d)).toEqual({ atlas: 'department', sx: ((7 % 5) * 3 + 2) * SPRITE_W, sy: Math.floor(7 / 5) * SPRITE_H, w: SPRITE_W, h: SPRITE_H, dx: -64, dy: 0 - 150 });
+    expect(facilityGeom(d)).toEqual({
+      atlas: 'department',
+      sx: ((7 % 5) * 3 + 2) * SPRITE_W,
+      sy: Math.floor(7 / 5) * SPRITE_H,
+      w: SPRITE_W,
+      h: SPRITE_H,
+      dx: -64,
+      dy: 0 - 150,
+      sc: 1,
+    });
     const m = { type: 'mall' as const, design: 1, size: 'S' as const, w: 1 };
     expect(facilityGeom(m)).toMatchObject({ sx: (1 * 3 + 0) * SPRITE_W, dy: 16 - 150 });
   });
@@ -34,6 +59,7 @@ describe('facilityGeom: 施設スプライトの切り出しと描画位置', ()
 
   it('スプライトで描く全ての種類・全てのデザインで、切り出しがアトラスの範囲内に収まる', () => {
     for (const t of SIZED_TYPES) {
+      if (FAC_3D_TYPES.includes(t)) continue; // drawn from 3D models: see the next test
       const info = bands[t] as unknown as { count: number; sizes: Record<string, Band> };
       for (const size of ['S', 'M', 'L'] as const) {
         const b = info.sizes[size];
