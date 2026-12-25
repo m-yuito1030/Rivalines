@@ -62,7 +62,6 @@
       pwMismatch: 'The passwords do not match.',
       logout: 'Log out',
       licenses: 'Licenses',
-      watch: 'Watch the world being played (no account needed)',
       liveBtn: 'Watch the live stream (Twitch)',
       liveNote: 'Pressing this opens a Twitch player, and Twitch receives your connection details.',
       streamTitle: 'Live stream',
@@ -140,7 +139,6 @@
       pwMismatch: 'Die Passwörter stimmen nicht überein.',
       logout: 'Abmelden',
       licenses: 'Lizenzen',
-      watch: 'Der laufenden Welt zuschauen (ohne Konto)',
       liveBtn: 'Live-Stream ansehen (Twitch)',
       liveNote: 'Beim Drücken öffnet sich ein Twitch-Player, und Twitch erhält deine Verbindungsdaten.',
       streamTitle: 'Live-Stream',
@@ -219,7 +217,6 @@
       pwMismatch: 'Les mots de passe ne correspondent pas.',
       logout: 'Se déconnecter',
       licenses: 'Licences',
-      watch: 'Regarder le monde en direct (sans compte)',
       liveBtn: 'Voir le direct (Twitch)',
       liveNote: 'Le bouton ouvre un lecteur Twitch, et Twitch reçoit vos informations de connexion.',
       streamTitle: 'Direct',
@@ -298,7 +295,6 @@
       pwMismatch: 'Las contraseñas no coinciden.',
       logout: 'Cerrar sesión',
       licenses: 'Licencias',
-      watch: 'Ver la partida en directo (sin necesidad de cuenta)',
       liveBtn: 'Ver el directo (Twitch)',
       liveNote: 'Al pulsarlo se abre un reproductor de Twitch, y Twitch recibe los datos de tu conexión.',
       streamTitle: 'Directo',
@@ -377,7 +373,6 @@
       pwMismatch: 'As senhas não coincidem.',
       logout: 'Sair',
       licenses: 'Licenças',
-      watch: 'Assistir à partida em andamento (sem necessidade de conta)',
       liveBtn: 'Ver a transmissão ao vivo (Twitch)',
       liveNote: 'Ao tocar, abre-se um player da Twitch, e a Twitch recebe os dados da sua conexão.',
       streamTitle: 'Ao vivo',
@@ -456,7 +451,6 @@
       pwMismatch: 'パスワードが一致しません',
       logout: 'ログアウト',
       licenses: 'ライセンス',
-      watch: 'いまのプレイ画面を見る(登録なしで見られます)',
       liveBtn: 'いまの配信を見る(Twitch)',
       liveNote: '押すと Twitch の再生画面が開き、Twitch にも接続情報が送られます。',
       streamTitle: 'いまの配信',
@@ -535,7 +529,6 @@
       pwMismatch: "兩次輸入的密碼不一致。",
       logout: "登出",
       licenses: "授權資訊",
-      watch: "旁觀遊戲（免註冊）",
       liveBtn: "觀看 Twitch 直播",
       liveNote: "點選後會開啟 Twitch 播放器，並將連線資訊傳給 Twitch。",
       streamTitle: "直播",
@@ -613,7 +606,6 @@
       pwMismatch: "비밀번호가 일치하지 않습니다.",
       logout: "로그아웃",
       licenses: "라이선스",
-      watch: "월드 둘러보기 (계정 불필요)",
       liveBtn: "Twitch 생방송 보기",
       liveNote: "누르면 Twitch 플레이어가 열리고 접속 정보가 Twitch에 전달됩니다.",
       streamTitle: "생방송",
@@ -691,7 +683,6 @@
       pwMismatch: "รหัสผ่านไม่ตรงกัน",
       logout: "ออกจากระบบ",
       licenses: "ใบอนุญาต",
-      watch: "ชมโลกในเกมโดยไม่ต้องสมัคร",
       liveBtn: "ชมถ่ายทอดสดทาง Twitch",
       liveNote: "เมื่อกด เครื่องเล่น Twitch จะเปิดขึ้นและ Twitch จะได้รับข้อมูลการเชื่อมต่อของคุณ",
       streamTitle: "ถ่ายทอดสด",
@@ -779,12 +770,6 @@
     }
   };
 
-  /** Offer the watch page when the main world's server has it (an older server does not) */
-  async function offerWatch() {
-    const s = await status('live');
-    $('watchRow').hidden = !(s && s.watch);
-  }
-
   /** Before login, the Twitch player is loaded only after a click: before that, nothing is sent to Twitch */
   /**
    * Add to the daily totals ('visit' once per browser tab, 'register' when the register screen opens). Nothing that identifies the person is sent;
@@ -855,7 +840,6 @@
   }
 
   function show() {
-    void offerWatch();
     const s = saved();
     $('auth').hidden = !!s;
     if (!s) void captchaMount('cfAuth');
