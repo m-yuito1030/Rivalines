@@ -1,6 +1,6 @@
-import { CONN, OUT, opposite8, squareTurn } from '../../world/directions';
-import { findPath } from './pathfinding';
-import { NET_LOG_MAX, PATH_MARGIN, PathEntry, Stop, Vehicle, dirBetween } from './types';
+import { CONN, OUT, opposite8, sharpTurn } from '../../world/directions';
+import { findPath, railReaches } from './pathfinding';
+import { NET_LOG_MAX, Order, PATH_MARGIN, PathEntry, Stop, Vehicle, dirBetween } from './types';
 import type { Transit } from './transit';
 
 /** Path search, caching, and network-change notification (only paths touching the changed area are searched again) */
@@ -85,10 +85,10 @@ export class PathPlanner {
   }
 
   /** Path search (the result is cached; on use, each edge is checked to still be passable, and the search is redone if not) */
-  route(from: number, to: number, rail: boolean): Float64Array | null {
+  route(from: number, to: number, rail: boolean, heading = -1): Float64Array | null {
     const m = this.t.map;
     const s = m.size;
-    const key = `${from}:${to}`;
+    const key = heading < 0 ? `${from}:${to}` : `${from}:${to}:${heading}`;
     const ce = this.t.pathCache.get(key);
     if (ce && !this.pathAffected(ce)) {
       if (ce.p === null) {
@@ -97,10 +97,10 @@ export class PathPlanner {
       }
       const c = ce.p;
       let ok = true;
-      let prevDir = -1;
+      let prevDir = heading;
       for (let i = 0; i + 1 < c.length && ok; i++) {
         const d = dirBetween(c[i], c[i + 1], s);
-        if (rail && squareTurn(prevDir, d)) ok = false; // an older path may contain a right-angle turn that is no longer allowed
+        if (rail && sharpTurn(prevDir, d)) ok = false; // an older path may contain a sharp turn that is no longer allowed
         prevDir = d;
         ok = ok && d >= 0 && (rail ? m.railNext(c[i], d) === c[i + 1] : (m.road.get(c[i]) & OUT(d)) !== 0 && (m.road.get(c[i + 1]) & CONN(opposite8(d))) !== 0);
         if (ok && rail && this.t.signals.size && d < 8) {
@@ -115,7 +115,7 @@ export class PathPlanner {
         return c;
       }
     }
-    const p = findPath(m, from, to, rail, 300000, rail && this.t.signals.size ? (i) => this.t.signalsSys.signalMask(i) : undefined);
+    const p = findPath(m, from, to, rail, 300000, rail && this.t.signals.size ? (i) => this.t.signalsSys.signalMask(i) : undefined, heading);
     const fx = m.xOf(from);
     const fy = m.yOf(from);
     const tx = m.xOf(to);
@@ -153,27 +153,132 @@ export class PathPlanner {
   }
 
   /**
-   * Candidate departure paths for rail (shortest first). They pass through the waypoints in order and end at a platform track of the station (the far end in the direction of travel).
+   * Rail path for a train at `from` that came from the neighbouring node `prev` (-1 = it may leave either way), so that the joint is not
+   * a sharp turn either. null if there is none, or if the way on is straight back (the caller decides whether to reverse the train).
+   */
+  railOnward(prev: number, from: number, to: number): Float64Array | null {
+    const p = this.route(from, to, true);
+    const s = this.t.map.size;
+    const heading = prev < 0 ? -1 : dirBetween(prev, from, s);
+    if (!p || p.length < 2 || heading < 0) return p;
+    const d = dirBetween(p[0], p[1], s);
+    if (!sharpTurn(heading, d)) return p;
+    return d === opposite8(heading) ? null : this.route(from, to, true, heading);
+  }
+
+  /** Rail path through the nodes in order, without a sharp turn at the joints. If that is impossible, straight from the first to the last, as departing trains do */
+  private railVia(nodes: number[]): number[] | null {
+    const out = [nodes[0]];
+    for (let q = 1; q < nodes.length; q++) {
+      const p = this.railOnward(out.length > 1 ? out[out.length - 2] : -1, out[out.length - 1], nodes[q]);
+      if (!p) return nodes.length > 2 ? this.railVia([nodes[0], nodes[nodes.length - 1]]) : null;
+      for (let i = 1; i < p.length; i++) out.push(p[i]);
+    }
+    return out;
+  }
+
+  /** Rail path from stop a through the waypoint nodes to stop b. When the usual platform tracks have no gentle way between them, the other tracks are tried */
+  railLeg(a: Stop, vias: number[], b: Stop): number[] | null {
+    const p = this.railVia([this.t.nodeOf(a), ...vias, this.t.nodeOf(b)]);
+    if (p || (!a.station && !b.station)) return p;
+    for (const i of this.t.docks(a))
+      for (const j of this.t.docks(b)) {
+        const q = this.railVia([i.a, ...vias, j.a]);
+        if (q) return q;
+      }
+    return null;
+  }
+
+  /**
+   * The places where a rail route with these orders would need a sharp turn, so that no train could run it: two stops in a row joined only
+   * through such a turn, or a stop that can be entered and left only by turning at it. Each is a key that names the stops involved.
+   * Stops with no track between them yet do not count (a route may be made before the track is laid).
+   */
+  sharpSpots(orders: Pick<Order, 'stopId' | 'pass' | 'cond'>[]): Set<string> {
+    const out = new Set<string>();
+    const list = orders.map((o) => ({ s: this.t.stops.get(o.stopId), way: !!o.pass || !!this.t.stops.get(o.stopId)?.waypoint, cond: o.cond }));
+    if (!list.some((o) => o.s?.kind === 'rail')) return out;
+    const m = this.t.map;
+    const budget = { n: 400000 }; // for the whole check, so that a long list cannot stall the server
+    const nodes = (s: Stop) => this.t.docks(s).map((k) => k.a);
+    const free = (s: Stop) => nodes(s).map((n): [number, number] => [n, -1]);
+    const seen = new Set<string>();
+    const pair = (a?: Stop, b?: Stop) => {
+      if (!a || !b || a === b) return;
+      const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (railReaches(m, free(a), nodes(b), false, budget) === false && railReaches(m, free(a), nodes(b), true, budget)) out.add(key);
+    };
+    const through = (a: Stop, b: Stop, c: Stop) => {
+      if (a === b || b === c || a === c) return;
+      const key = `${Math.min(a.id, c.id)}-${b.id}-${Math.max(a.id, c.id)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const all = [false, false]; // whether a and c can be reached from b at all (if not, that is not this stop's fault)
+      for (const n of nodes(b)) {
+        // The directions in which a train can leave this platform track to get to a, and to c
+        const dirs = [0, 1, 2, 3, 4, 5, 6, 7].filter((d) => m.railNext(n, d) >= 0);
+        const to = [a, c].map((s) => dirs.filter((d) => railReaches(m, [[m.railNext(n, d), d]], nodes(s), false, budget) !== false));
+        if (to[0].length) all[0] = true;
+        if (to[1].length) all[1] = true;
+        // It runs on, or turns back: either way the two directions must lie along one line, give or take 45 degrees
+        if (to[0].some((d) => to[1].some((e) => !sharpTurn(d, e) || !sharpTurn(opposite8(d), e)))) return;
+      }
+      if (all[0] && all[1]) out.add(key);
+    };
+    const n = list.length;
+    const realFrom = (i: number) => {
+      for (let g = 0; g < n; g++) if (!list[(i + g) % n].way) return list[(i + g) % n].s;
+      return undefined;
+    };
+    for (let i = 0; i < n; i++) pair(list[i].s, list[(i + 1) % n].s);
+    // Trains skip a waypoint they cannot pass, so the stops they do call at must be joined too
+    const real = list.filter((o) => !o.way).map((o) => o.s);
+    for (let i = 0; i < real.length; i++) pair(real[i], real[(i + 1) % real.length]);
+    for (const o of list) if (o.cond && !o.way && o.cond.to < n) pair(o.s, realFrom(o.cond.to));
+    for (let i = 0; i < real.length; i++) {
+      const [a, b, c] = [real[(i - 1 + real.length) % real.length], real[i], real[(i + 1) % real.length]];
+      if (a && b && c) through(a, b, c);
+    }
+    return out;
+  }
+
+  /** Whether changing a route's orders from `before` to `after` would add a sharp turn. Ones it already has do not block other edits */
+  sharpAdded(before: Pick<Order, 'stopId' | 'pass' | 'cond'>[], after: Pick<Order, 'stopId' | 'pass' | 'cond'>[]): boolean {
+    const now = this.sharpSpots(after);
+    if (!now.size) return false;
+    const old = this.sharpSpots(before);
+    return [...now].some((k) => !old.has(k));
+  }
+
+  /** Whether a train that arrived over path p can go on to the stop, ahead or by turning back */
+  private leadsOn(v: Vehicle, p: number[], stop: Stop): boolean {
+    const line = [...v.trail.slice(1).reverse(), ...p]; // the train may still reach back past the start of the path
+    const head = line.length - 1;
+    const tail = Math.max(0, line.length - v.len);
+    return this.t.docks(stop, v.len).some(({ a }) => this.railOnward(line[head - 1] ?? -1, line[head], a) || this.railOnward(line[tail + 1] ?? -1, line[tail], a));
+  }
+
+  /**
+   * Candidate departure paths for rail (shortest first). `after` is the stop that follows dest. They pass through the waypoints in order and end at a platform track of the station (the far end in the direction of travel).
    * Paths that would reverse (go back along the track they came on) are excluded. Empty if none is found.
    */
-  railCandidates(v: Vehicle, vias: number[], dest: Stop): number[][] {
+  railCandidates(v: Vehicle, vias: number[], dest: Stop, after?: Stop): number[][] {
     let cur = v.trail[0];
     let prev = v.trail.length > 1 ? v.trail[1] : -1;
     const base: number[] = [cur];
     for (const w of vias) {
       if (w === cur) continue;
-      const seg = this.route(cur, w, true);
-      if (!seg || (seg.length > 1 && seg[1] === prev)) return [];
+      const seg = this.railOnward(prev, cur, w);
+      if (!seg) return [];
       for (let i = 1; i < seg.length; i++) base.push(seg[i]);
       prev = base.length > 1 ? base[base.length - 2] : -1;
       cur = w;
     }
     const out: number[][] = [];
     for (const { a, b } of this.t.docks(dest, v.len)) {
-      const toward = (to: number): Float64Array | null => {
-        const p = to === cur ? Float64Array.of(cur) : this.route(cur, to, true);
-        return p && !(p.length > 1 && p[1] === prev) ? p : null;
-      };
+      const toward = (to: number): Float64Array | null => (to === cur ? Float64Array.of(cur) : this.railOnward(prev, cur, to));
       const pa = toward(a);
       const pb = a === b ? pa : toward(b);
       let pick: Float64Array | null;
@@ -181,6 +286,10 @@ export class PathPlanner {
       else pick = pa ?? pb;
       if (pick) out.push([...base.slice(0, -1), ...pick]);
     }
-    return out.sort((x, y) => x.length - y.length);
+    out.sort((x, y) => x.length - y.length);
+    if (!after || out.length < 2) return out;
+    // Do not pull into a platform track that has no gentle way on to the stop after that (unless every track is like that)
+    const good = out.filter((p) => this.leadsOn(v, p, after));
+    return good.length ? good : out;
   }
 }

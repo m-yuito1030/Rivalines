@@ -5,7 +5,7 @@ import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
 import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
-import { CONN, DX8, DY8 } from '../../world/directions';
+import { CONN, DX8, DY8, sharpTurn } from '../../world/directions';
 import { type StopForm, canPlaceForm } from './stopForm';
 import type { GameMap } from '../../world/gameMap';
 import { AirTraffic } from './airTraffic';
@@ -49,6 +49,7 @@ import {
   TransitSave,
   type TrainPoint,
   Vehicle,
+  dirBetween,
   todOf,
   trainLen,
 } from './types';
@@ -700,10 +701,9 @@ export class Transit {
     }
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
-    if (d.kind !== 'air' && !this.planner.route(this.nodeOf(d), first.station ? this.docks(first)[0].a : this.nodeOf(first), d.kind === 'rail'))
-      return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     // Buying straight onto a route needs no parking space; on a siding the vehicle leaves from the exit end
     const yard = this.yardOf(d);
+    if (d.kind !== 'air' && !this.leavesFor(d, yard, first)) return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     const from = yard ? { tile: yard[0], via: yard[1] } : { tile: this.nodeOf(d) };
     const v = this.addVehicle(routeId, tick, 0, { modelId, cars, ...from });
     return v ? { vehicle: v } : { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
@@ -773,6 +773,16 @@ export class Transit {
     return [...live.tiles.slice().reverse(), home, ...dead.tiles];
   }
 
+  /** Whether a vehicle leaving the depot can get to the stop (a train comes out of the siding, so its first turn must not be sharp either) */
+  private leavesFor(d: Depot, yard: number[] | null, stop: Stop): boolean {
+    const home = this.nodeOf(d);
+    if (d.kind !== 'rail') return !!this.planner.route(yard ? yard[0] : home, this.nodeOf(stop), false);
+    // Nor may the siding itself bend sharply between the depot and its exit
+    const out = yard ? yard.slice(0, yard.indexOf(home) + 1) : [];
+    for (let i = 2; i < out.length; i++) if (sharpTurn(dirBetween(out[i], out[i - 1], this.map.size), dirBetween(out[i - 1], out[i - 2], this.map.size))) return false;
+    return this.docks(stop).some((k) => this.planner.railOnward(yard?.[1] ?? -1, yard ? yard[0] : home, k.a));
+  }
+
   /** Tiles a stored vehicle takes in the siding */
   private slotLen(d: Depot, cars: number): number {
     return d.kind === 'rail' ? trainLen(cars) : 0.5;
@@ -823,8 +833,7 @@ export class Transit {
     }
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
-    if (!this.planner.route(yard[0], first.station ? this.docks(first)[0].a : this.nodeOf(first), d.kind === 'rail'))
-      return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
+    if (!this.leavesFor(d, yard, first)) return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
     const v = this.addVehicle(routeId, tick, this.freeOffset(r), { modelId: sv.modelId, cars: sv.cars, tile: yard[0], via: yard[1] });
     if (!v) return { reason: '基地の出口が塞がっているか、置けません(少し待って再度お試しください)' };
     d.stock = d.stock!.filter((x) => x.id !== stockId);
@@ -924,6 +933,7 @@ export class Transit {
       // Leaving a siding: the tail must lie inside it (the direction given by `via`), not toward the exit
       if (via !== undefined && trail.length === 1 && !this.reserved.has(via)) next = via;
       for (let d = 0; d < 8 && next < 0; d++) {
+        if (trail.length > 1 && sharpTurn(dirBetween(trail[trail.length - 2], cur, m.size), d)) continue; // a train does not stand around a sharp corner
         const n = m.railNext(cur, d);
         if (n >= 0 && !trail.includes(n) && !this.reserved.has(n)) next = n;
       }
@@ -1130,7 +1140,7 @@ export class Transit {
     return this.schedule.autoTimetable(routeId, startTod);
   }
 
-  applyRank(routeId: number, rank: number): boolean {
+  applyRank(routeId: number, rank: number): boolean | 'sharp' {
     return this.schedule.applyRank(routeId, rank);
   }
 

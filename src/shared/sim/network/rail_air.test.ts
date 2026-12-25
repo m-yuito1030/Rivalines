@@ -217,23 +217,25 @@ describe('信号', () => {
     const m = flat();
     for (let x = 6; x < 58; x++) {
       connectRail(m, x, 20, 1);
-      connectRail(m, x, 22, 1);
+      connectRail(m, x, 23, 1);
     }
-    // The ends of the loop turn with diagonals (a right-angle turn is not allowed)
+    // The ends of the loop turn with diagonals (a turn of 90 degrees or more is not allowed)
     connectRail(m, 6, 20, 6);
-    connectRail(m, 5, 21, 5);
+    connectRail(m, 5, 21, 2);
+    connectRail(m, 5, 22, 5);
     connectRail(m, 58, 20, 5);
-    connectRail(m, 59, 21, 6);
+    connectRail(m, 59, 21, 2);
+    connectRail(m, 59, 22, 6);
     for (const x of [8, 9, 56, 57]) m.building.set(m.idx(x, 19), 3);
     const tr = new Transit(m);
     const a = tr.addStop(7, 20, 'rail')!;
     const c = tr.addStop(16, 20, 'rail')!;
     const b = tr.addStop(55, 20, 'rail')!;
-    // 上り線(y=20)は東向き、下り線(y=22)は西向きの一方向信号
+    // 上り線(y=20)は東向き、下り線(y=23)は西向きの一方向信号
     for (const x of [24, 32, 40, 48]) {
       expect(tr.cycleSignal(x, 20)).toBe(2);
-      expect(tr.cycleSignal(x, 22)).toBe(2);
-      expect(tr.cycleSignal(x, 22)).toBe(8);
+      expect(tr.cycleSignal(x, 23)).toBe(2);
+      expect(tr.cycleSignal(x, 23)).toBe(8);
     }
     const r1 = tr.addRoute([a.id, b.id])!;
     const r2 = tr.addRoute([c.id, b.id])!;

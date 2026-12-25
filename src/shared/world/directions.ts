@@ -13,10 +13,10 @@ export const OUT = (d: number) => 16 << d;
 export const DX8 = [0, 1, 0, -1, 1, 1, -1, -1] as const;
 export const DY8 = [-1, 0, 1, 0, -1, 1, 1, -1] as const;
 /**
- * Whether going from direction din straight into direction dout is a right-angle turn between two orthogonal directions
- * (north/south to east/west). Trains cannot take it; an orthogonal-diagonal turn is fine. din < 0 means no previous direction.
+ * Whether going from direction din straight into direction dout turns by 90 degrees or more (orthogonal or diagonal alike).
+ * Trains cannot take it; only straight on and 45-degree turns are fine. din < 0 means no previous direction.
  */
-export const squareTurn = (din: number, dout: number): boolean => din >= 0 && din < 4 && dout >= 0 && dout < 4 && (din & 1) !== (dout & 1);
+export const sharpTurn = (din: number, dout: number): boolean => din >= 0 && dout >= 0 && DX8[din] * DX8[dout] + DY8[din] * DY8[dout] <= 0;
 
 export const opposite8 = (d: number) => (d < 4 ? (d + 2) & 3 : 4 + ((d - 2) & 3));
 export const isDiag = (d: number) => d >= 4;

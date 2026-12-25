@@ -166,6 +166,8 @@ export const EN_SERVER: Catalog = {
   'ja:空港({size})を建設しました({PRICES})': 'Built an airport ({size}) ({PRICES}).',
   'ja:路線は1社{MAX_ROUTES_PER_PLAYER}本までです': 'Each company can have up to {MAX_ROUTES_PER_PLAYER} routes.',
   'ja:停留所の指定が正しくありません': 'Invalid stop selection.',
+  'ja:線路が直角に曲がっている所があるため、この停留所の間は路線にできません。斜めの線路をはさんで、ゆるやかにつないでください':
+    'The track between these stops has a right-angle turn, so they cannot form a route. Join it gently with a diagonal piece of track.',
   'ja:路線には異なる停留所を2つ以上選んでください': 'Select at least two different stops for a route.',
   'ja:「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません': '"{name}" belongs to another company. You need the owner\'s permission to use it in a route.',
   'ja:路線を作れません(同じ種別の停留所を2つ以上選んでください)': 'Cannot create the route (select two or more stops of the same type).',

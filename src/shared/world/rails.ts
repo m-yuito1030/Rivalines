@@ -1,5 +1,5 @@
 import { isPortalSubway } from './subway';
-import { CONN, DX8, DY8, isDiag, opposite8 } from './directions';
+import { CONN, DX8, DY8, isDiag, opposite8, sharpTurn } from './directions';
 import type { GameMap } from './gameMap';
 import { crossingOk } from './tileRules';
 
@@ -130,9 +130,17 @@ class Heap {
   }
 }
 
+/** Directions the ends of an auto-laid line must fit: the way a train heads at the start, and the way it goes on after the end (when track is still to be laid there) */
+export interface RailEnds {
+  out?: number;
+  into?: number;
+}
+
 /**
  * The path for auto-laying rail: connect (a) -> (b) in 8 directions. Existing track edges are cheap, new ones expensive, and slopes (one-level difference) costly,
- * and edges that cannot be placed (buildings, crossings, water, differences of two or more levels, diagonal height differences) are not used. Null if none is found. The search is limited to 60000 nodes and distance 600.
+ * and edges that cannot be placed (buildings, crossings, water, differences of two or more levels, diagonal height differences) are not used.
+ * Turns of 90 degrees or more are not made, along the line or where it joins the track already at its ends: trains could not take them.
+ * Null if none is found. The search is limited to 30000 tiles and distance 600.
  */
 export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number; d: number }[] | null {
   const it = autoRailPathSteps(map, a, b);
@@ -142,64 +150,84 @@ export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: 
   }
 }
 
-/** The same search as autoRailPath, as a generator that pauses every 250 expanded nodes (so the AI can spread it over several game ticks). The return value is the path (or null) */
-export function* autoRailPathSteps(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }): Generator<void, { x: number; y: number; d: number }[] | null> {
+/** The same search as autoRailPath, as a generator that pauses every 250 expanded states (so the AI can spread it over several game ticks). The return value is the path (or null) */
+export function* autoRailPathSteps(
+  map: GameMap,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  ends: RailEnds = {},
+): Generator<void, { x: number; y: number; d: number }[] | null> {
   if (!map.inBounds(a.x, a.y) || !map.inBounds(b.x, b.y)) return null;
   if (a.x === b.x && a.y === b.y) return null;
   if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) > 600) return null;
   const S = map.size;
-  const start = a.y * S + a.x;
+  // Whether a line leaving (or, reversed, entering) tile i in direction d joins the track there gently: along it, on from it, or no track yet
+  const joins = (i: number, d: number): boolean => {
+    const c = map.rail.get(i);
+    if (c === 0 || c & CONN(d)) return true;
+    for (let e = 0; e < 8; e++) if (c & CONN(e) && !sharpTurn(opposite8(e), d)) return true;
+    return false;
+  };
+  const from = a.y * S + a.x;
   const goal = b.y * S + b.x;
-  const g = new Map<number, number>([[start, 0]]);
-  const prev = new Map<number, number>();
-  const open = new Heap();
   const hh = (x: number, y: number) => {
     const dx = Math.abs(x - b.x);
     const dy = Math.abs(y - b.y);
     return 8 * Math.max(dx, dy) + 3 * Math.min(dx, dy);
   };
-  open.push(hh(a.x, a.y), start);
-  let expanded = 0;
-  while (open.size > 0) {
-    const cur = open.pop();
-    if (cur === goal) {
-      const idxs = [cur];
-      let c = cur;
-      while (c !== start) {
-        c = prev.get(c)!;
-        idxs.push(c);
-      }
-      idxs.reverse();
-      return idxs.map((i, k) => {
-        const x = i % S;
-        const y = (i - x) / S;
-        const nx = k + 1 < idxs.length ? idxs[k + 1] % S : x;
-        const ny = k + 1 < idxs.length ? Math.floor(idxs[k + 1] / S) : y;
+  // First keep only the best way into each tile: fast, and enough almost always. That can miss a line that must enter a tile another way
+  // to get round a tight spot, so when it runs dry (not when it hits the limit) search again by tile and direction
+  for (const exact of [false, true]) {
+    // A state is tile * 9 + the direction it was entered in (8 = the start). `key` is what counts as the same place
+    const start = from * 9 + 8;
+    const key = (st: number) => (exact ? st : Math.floor(st / 9));
+    const g = new Map<number, number>([[key(start), 0]]);
+    const prev = new Map<number, number>();
+    const closed = new Set<number>();
+    const open = new Heap();
+    open.push(hh(a.x, a.y), start);
+    let expanded = 0;
+    while (open.size > 0) {
+      const st = open.pop();
+      if (closed.has(key(st))) continue;
+      closed.add(key(st)); // never reopened, so the turn from here on stays the one that was checked
+      const cur = Math.floor(st / 9);
+      if (cur === goal) {
+        const out: { x: number; y: number; d: number }[] = [];
         let d = 0;
-        for (let q = 0; q < 8; q++) if (DX8[q] === Math.sign(nx - x) && DY8[q] === Math.sign(ny - y)) d = q;
-        return { x, y, d };
-      });
-    }
-    if (++expanded > 30000) return null;
-    if (expanded % 250 === 0) yield;
-    const cg = g.get(cur)!;
-    const cx = cur % S;
-    const cy = (cur - cx) / S;
-    for (let d = 0; d < 8; d++) {
-      const nx = cx + DX8[d];
-      const ny = cy + DY8[d];
-      if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
-      if (!canConnectRail(map, cx, cy, d, true)) continue;
-      const ni = ny * S + nx;
-      const exists = (map.rail.get(cur) & CONN(d)) !== 0;
-      let cost = exists ? 8 : d < 4 ? 10 : 14;
-      if (!exists && map.levelAt(cx, cy) !== map.levelAt(nx, ny)) cost += 6;
-      const ng = cg + cost;
-      const old = g.get(ni);
-      if (old !== undefined && old <= ng) continue;
-      g.set(ni, ng);
-      prev.set(ni, cur);
-      open.push(ng + hh(nx, ny), ni);
+        for (let c: number | undefined = st; c !== undefined; c = prev.get(c)) {
+          const i = Math.floor(c / 9);
+          out.push({ x: i % S, y: Math.floor(i / S), d });
+          d = c % 9;
+        }
+        return out.reverse();
+      }
+      if (++expanded > (exact ? 60000 : 30000)) return null;
+      if (expanded % 250 === 0) yield;
+      const cg = g.get(key(st))!;
+      const din = st === start ? (ends.out ?? -1) : st % 9;
+      const cx = cur % S;
+      const cy = (cur - cx) / S;
+      for (let d = 0; d < 8; d++) {
+        if (sharpTurn(din, d) || (st === start && !joins(cur, d))) continue;
+        const nx = cx + DX8[d];
+        const ny = cy + DY8[d];
+        if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
+        if (!canConnectRail(map, cx, cy, d, true)) continue;
+        const ni = ny * S + nx;
+        if (ni === goal && (!joins(goal, opposite8(d)) || sharpTurn(d, ends.into ?? -1))) continue;
+        const exists = (map.rail.get(cur) & CONN(d)) !== 0;
+        let cost = exists ? 8 : d < 4 ? 10 : 14;
+        if (!exists && map.levelAt(cx, cy) !== map.levelAt(nx, ny)) cost += 6;
+        const ns = ni * 9 + d;
+        if (closed.has(key(ns))) continue;
+        const ng = cg + cost;
+        const old = g.get(key(ns));
+        if (old !== undefined && old <= ng) continue;
+        g.set(key(ns), ng);
+        prev.set(ns, st);
+        open.push(ng + hh(nx, ny), ns);
+      }
     }
   }
   return null;

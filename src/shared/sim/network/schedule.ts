@@ -20,11 +20,17 @@ export class Schedule {
     for (let k = (i + 1) % route.orders.length; k !== j; k = (k + 1) % route.orders.length) tiles.push(this.t.nodeOf(this.t.stops.get(route.orders[k].stopId)!));
     tiles.push(this.t.nodeOf(b));
     let len = 0;
+    if (route.mode === 'rail') {
+      const p = this.t.planner.railLeg(a, tiles.slice(1, -1), b);
+      if (!p) return null;
+      len = p.length - 1;
+      for (let k = 0; k + 1 < p.length; k++) if (dirBetween(p[k], p[k + 1], this.t.map.size) >= 4) len += Math.SQRT2 - 1;
+      return len / speed;
+    }
     for (let q = 0; q + 1 < tiles.length; q++) {
-      const p = this.t.route(tiles[q], tiles[q + 1], route.mode === 'rail');
+      const p = this.t.route(tiles[q], tiles[q + 1], false);
       if (!p) return null;
       len += p.length - 1;
-      if (route.mode === 'rail') for (let k = 0; k + 1 < p.length; k++) if (dirBetween(p[k], p[k + 1], this.t.map.size) >= 4) len += Math.SQRT2 - 1;
     }
     return len / speed;
   }
@@ -128,7 +134,7 @@ export class Schedule {
    * Set the service class and pick stops automatically: the terminus and the turn-back stop (the farthest) always stop; of the intermediate stops, keep those with large population and more platforms, and make the rest pass.
    * If there is a timetable, rebuild it from travel times. Local (0) restores every stop.
    */
-  applyRank(routeId: number, rank: number): boolean {
+  applyRank(routeId: number, rank: number): boolean | 'sharp' {
     const r = this.t.routes.get(routeId);
     if (!r || rank < 0 || rank >= RANKS.length) return false;
     // Consider every non-waypoint order, so stations already set to pass are candidates too
@@ -155,10 +161,15 @@ export class Schedule {
     const keepN = rank === 0 ? mid.length : Math.ceil(mid.length * RANKS[rank].keep);
     const keep = new Set([...mid].sort((a, b) => score(b) - score(a)).slice(0, keepN));
     const firstTimed = r.orders.find((o, i) => o.kind === 'timed' && !this.t.isWay(r, i));
-    for (const o of r.orders) {
-      if (this.t.stops.get(o.stopId)?.waypoint) continue;
-      o.pass = must.has(o.stopId) || keep.has(o.stopId) ? undefined : true;
-    }
+    const passes = r.orders.map((o) => (this.t.stops.get(o.stopId)?.waypoint ? o.pass : must.has(o.stopId) || keep.has(o.stopId) ? undefined : true));
+    if (
+      this.t.planner.sharpAdded(
+        r.orders,
+        r.orders.map((o, i) => ({ ...o, pass: passes[i] })),
+      )
+    )
+      return 'sharp';
+    r.orders.forEach((o, i) => (o.pass = passes[i]));
     r.rank = rank;
     r.legMeasured = undefined;
     if (firstTimed && r.orders.some((o) => o.kind === 'timed')) this.autoTimetable(r.id, firstTimed.departTod);
@@ -195,18 +206,10 @@ export class Schedule {
       const dest = this.t.stops.get(route.orders[next].stopId);
       if (!dest || next === cur) break;
       tiles.push(this.t.nodeOf(dest));
-      const leg: number[] = [];
-      let ok = true;
-      for (let q = 0; q + 1 < tiles.length; q++) {
-        const p = this.t.route(tiles[q], tiles[q + 1], v.mode === 'rail');
-        if (!p) {
-          ok = false;
-          break;
-        }
-        for (let i = leg.length ? 1 : 0; i < p.length; i++) leg.push(p[i]);
-      }
-      if (!ok) break;
-      legs.push(leg);
+      // Only rail collects waypoints, so a road leg is always a single pair
+      const leg = v.mode === 'rail' ? this.t.planner.railLeg(from, tiles.slice(1, -1), dest) : this.t.route(tiles[0], tiles[1], false);
+      if (!leg) break;
+      legs.push(Array.from(leg));
       stops.push(next);
       total += leg.length;
       cur = next;

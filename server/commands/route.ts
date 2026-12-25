@@ -6,7 +6,8 @@ import { clampCars, modelOf } from '../../src/shared/data/models';
 import { TX_METHODS } from '../../src/shared/protocol';
 import { clampFareMul } from '../../src/shared/sim/network/fares';
 import { DAY_TICKS, RANKS } from '../../src/shared/sim/network/transit';
-import type { Route } from '../../src/shared/sim/network/transit';
+import type { OrderCond, Route } from '../../src/shared/sim/network/transit';
+import { SHARP_ROUTE } from '../../src/shared/sim/network/orderEditor';
 import { vehiclePrice, yen } from '../economyApi';
 
 /** If the player's routes are at the cap, a failure result (check before an action that adds routes) */
@@ -29,6 +30,7 @@ export function routeCreate(cmd: Extract<Cmd, { t: 'routeCreate' }>, ctx: Comman
   if (foreign) return fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません', { name: foreign.name }));
   if (cmd.freight && !ctx.sim.industry) return fail(tr('このワールドでは貨物を運べません'));
   if (cmd.freight && cmd.stops.some((id) => t.stops.get(id)?.kind !== 'road')) return fail(tr('貨物の路線は、いまはバス停だけで作れます'));
+  if (t.planner.sharpSpots(cmd.stops.map((stopId) => ({ stopId }))).size) return fail(tr(SHARP_ROUTE));
   const r = t.addRoute(cmd.stops, !!cmd.freight);
   return r
     ? {
@@ -180,22 +182,27 @@ export function orderSet(cmd: Extract<Cmd, { t: 'orderSet' }>, ctx: CommandConte
   const o = Number.isInteger(cmd.index) ? r.orders[cmd.index] : undefined;
   if (!o) return fail(tr('オーダーがありません'));
   const p = cmd.patch;
-  if (p.kind === 'dwell' || p.kind === 'full' || p.kind === 'timed') o.kind = p.kind;
   if (typeof p.pass === 'boolean') {
     const stopsHere = r.orders.filter((x, i) => i !== cmd.index && !x.pass && !t.stops.get(x.stopId)?.waypoint).length;
     if (p.pass && (t.stops.get(o.stopId)?.waypoint || stopsHere < 2)) return fail(tr('停車する駅が2つ未満になるため通過にできません'));
+    const after = r.orders.map((x, i) => (i === cmd.index ? { ...x, pass: p.pass ? true : undefined } : x));
+    if (t.planner.sharpAdded(r.orders, after)) return fail(tr(SHARP_ROUTE));
     o.pass = p.pass ? true : undefined;
     r.legMeasured = undefined;
   }
+  if (p.kind === 'dwell' || p.kind === 'full' || p.kind === 'timed') o.kind = p.kind;
   if (typeof p.dwell === 'number') o.dwell = Math.max(10, Math.min(6000, p.dwell));
   if (typeof p.maxWait === 'number') o.maxWait = Math.max(10, Math.min(36000, p.maxWait));
   if (typeof p.departTod === 'number' && Number.isFinite(p.departTod)) o.departTod = Math.max(0, Math.min(DAY_TICKS - 1, p.departTod));
   if ('cond' in p) {
     const c = p.cond as { kind?: string; op?: string; value?: number; to?: number } | null;
-    o.cond =
+    const cond: OrderCond | undefined =
       c && (c.kind === 'load' || c.kind === 'wait' || c.kind === 'tod') && (c.op === 'ge' || c.op === 'lt')
         ? { kind: c.kind, op: c.op, value: Number(c.value) || 0, to: Math.max(0, Math.min(r.orders.length - 1, Number(c.to) || 0)) }
         : undefined;
+    const after = r.orders.map((x, i) => (i === cmd.index ? { ...x, cond } : x));
+    if (cond && t.planner.sharpAdded(r.orders, after)) return fail(tr(SHARP_ROUTE));
+    o.cond = cond;
   }
   t.syncOrders(r.id);
   t.version++;
@@ -230,7 +237,11 @@ export function routeRank(cmd: Extract<Cmd, { t: 'routeRank' }>, ctx: CommandCon
     if (!target) return fail(tr('複製できません'));
     target.name = `${src.name.replace(/\((複製|\+\d+分)\)$/, '')}(${RANKS[rank].name})`;
   }
-  if (!t.applyRank(target.id, rank)) return fail(tr('種別を設定できません'));
+  const ranked = t.applyRank(target.id, rank);
+  if (ranked !== true) {
+    if (target !== src) t.removeRoute(target.id); // do not leave the copy behind
+    return fail(tr(ranked === 'sharp' ? SHARP_ROUTE : '種別を設定できません'));
+  }
   return {
     ok: true,
     id: target.id,

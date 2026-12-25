@@ -393,6 +393,25 @@ describe('初回の設定駅に戻ったら経路を計算し直す', () => {
 });
 
 describe('JGRPP風の線路・信号・車両操作', () => {
+  it('直角でしかつながっていない駅どうしは、理由を出して路線にしない(バスは直角でもよい)', () => {
+    for (const [tool, kind, ok] of [
+      ['rail', 'rail', false],
+      ['road', 'road', true],
+    ] as const) {
+      const sim = world();
+      sim.setOnline([1]);
+      execute(sim, 1, { t: 'build', tool, a: { x: 98, y: 100 }, b: { x: 112, y: 100 } });
+      execute(sim, 1, { t: 'build', tool, a: { x: 112, y: 100 }, b: { x: 112, y: 114 } });
+      const stops = [
+        [100, 100],
+        [112, 112],
+      ].map(([x, y]) => execute(sim, 1, { t: 'ensureStop', x, y, kind }).id!);
+      const r = execute(sim, 1, { t: 'routeCreate', stops });
+      expect(r.ok).toBe(ok);
+      if (!ok) expect(r.msg).toContain('直角');
+      expect(sim.transit.routes.size).toBe(ok ? 1 : 0);
+    }
+  });
   it('自動敷設: 障害物(建物の壁)を避けて始点から終点までつなぐ', () => {
     const sim = world();
     sim.setOnline([1]);

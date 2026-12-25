@@ -171,6 +171,8 @@ export const ES_SERVER: Catalog = {
   'ja:空港({size})を建設しました({PRICES})': 'Aeropuerto ({size}) construido ({PRICES}).',
   'ja:路線は1社{MAX_ROUTES_PER_PLAYER}本までです': 'Cada empresa puede tener hasta {MAX_ROUTES_PER_PLAYER} líneas.',
   'ja:停留所の指定が正しくありません': 'Selección de paradas no válida.',
+  'ja:線路が直角に曲がっている所があるため、この停留所の間は路線にできません。斜めの線路をはさんで、ゆるやかにつないでください':
+    'La vía entre estas paradas tiene una curva en ángulo recto, así que no pueden formar una línea. Suavízala con un tramo de vía en diagonal.',
   'ja:路線には異なる停留所を2つ以上選んでください': 'Selecciona al menos dos paradas distintas para una línea.',
   'ja:「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません': '"{name}" pertenece a otra empresa. Necesitas el permiso del propietario para usarla en una línea.',
   'ja:路線を作れません(同じ種別の停留所を2つ以上選んでください)': 'No se puede crear la línea (selecciona dos o más paradas del mismo tipo).',
