@@ -6,13 +6,16 @@
  *   npm run check:ja            list errors and warnings (exit code 1 if there is an error)
  *   npm run check:ja -- --all   every example of every warning
  *   npm run check:ja -- --json  the findings as JSON
+ *   npm run check:ja -- --new   the texts without a review record, as table rows for docs/japanese-review/ (docs/JAPANESE_RULES.md)
  */
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EN } from '../src/shared/i18n/en';
 import { EN_NAMES } from '../src/shared/i18n/en/names';
 import { JA } from '../src/shared/i18n/ja';
+import { releases } from '../src/shared/releaseNews';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f: string): string => readFileSync(join(ROOT, f), 'utf8');
@@ -67,7 +70,109 @@ export function collect(): Item[] {
         if (/[ぁ-んァ-ヶ一-龠]/.test(t)) items.push({ where: `${f}:${i + 1}`, text: t, kind: 'prose' });
       });
   }
+  // 4. The release news shown in the game
+  for (const n of releases) items.push({ where: `releaseNews/${n.id}`, text: n.text.ja, kind: 'prose' });
+  // 5. Sentences written directly in the code (reasons, errors) that are not in the catalog
+  const known = new Set(items.map((i) => i.text));
+  for (const f of sourceFiles()) {
+    read(f)
+      .split('\n')
+      .forEach((line, i) => {
+        for (const text of sentencesInCode(line)) if (!known.has(text)) items.push({ where: `${f}:${i + 1}`, text, kind: 'ui' });
+      });
+  }
   return items;
+}
+
+/** Files only the operator or a developer reads the output of */
+const NOT_PLAYER = /\.test\.ts$|\/i18n\/|\/save\/|releaseNews|^server\/(admin|alerts|announcements|index|watchdog|usage)/;
+const sourceFiles = (): string[] =>
+  ['src', 'server']
+    .flatMap((d) => (readdirSync(join(ROOT, d), { recursive: true }) as string[]).map((f) => `${d}/${f.replace(/\\/g, '/')}`))
+    .filter((f) => f.endsWith('.ts') && !NOT_PLAYER.test(f))
+    .sort();
+
+/** Japanese sentences in the string literals of one line of code; `${...}` becomes {…}. HTML built around tr() is skipped: its texts are in the catalog */
+export function sentencesInCode(line: string): string[] {
+  if (/^\s*(\/\/|\*|\/\*)|console\.|new Error\(/.test(line)) return [];
+  return [...line.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)]
+    .map((m) => m[2].replace(/\$\{[^}]*\}/g, '{…}'))
+    .filter((t) => !/<|\btr\(/.test(t) && /[ぁ-んァ-ヶ一-龠]/.test(t) && /(です|ます|ません|ました|ください|でした)(?:$|[。、()（）])/.test(t));
+}
+
+// ---------------------------------------------------------------- the review records (docs/JAPANESE_RULES.md)
+const REVIEW_DIR = 'docs/japanese-review';
+const oneLine = (s: string): string =>
+  s
+    .replace(/\\n|\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+export const textHash = (s: string): string => createHash('sha256').update(oneLine(s)).digest('hex').slice(0, 16);
+
+export interface Review {
+  file: string;
+  text: string;
+  kind: string;
+  alternatives: string;
+  basis: string;
+}
+
+/** The rows of the review tables: | 文 | 種類 | 比べた案 | 根拠 | (a "|" inside a cell is written "\\|") */
+export function parseReviews(file: string, md: string): Review[] {
+  return md
+    .split('\n')
+    .filter((l) => l.startsWith('|') && !/^\|\s*(文\s*\||-+)/.test(l))
+    .map((l) => {
+      const c = l
+        .trim()
+        .replace(/\|$/, '')
+        .split(/(?<!\\)\|/)
+        .slice(1)
+        .map((x) => x.replace(/\\\|/g, '|').trim());
+      return { file, text: c[0] ?? '', kind: c[1] ?? '', alternatives: c[2] ?? '', basis: c[3] ?? '' };
+    });
+}
+
+/** What is missing in a record (undefined = complete) */
+export function reviewProblem(r: Review): string | undefined {
+  if (r.kind !== '名称' && r.kind !== '文') return '種類は「名称」か「文」';
+  if (!r.alternatives || r.alternatives === '—' || oneLine(r.alternatives) === oneLine(r.text)) return '比べた案がない';
+  if (r.kind === '名称' && !/https?:\/\/\S+|用語集[:：]\s*\S+/.test(r.basis)) return '名称の根拠に、見たページの URL か「用語集: 語」がない';
+  if (r.kind === '文' && r.basis.length < 10) return '根拠が短すぎる';
+  return undefined;
+}
+
+const loadReviews = (): Review[] =>
+  readdirSync(join(ROOT, REVIEW_DIR))
+    .filter((f) => f.endsWith('.md'))
+    .flatMap((f) => parseReviews(`${REVIEW_DIR}/${f}`, read(`${REVIEW_DIR}/${f}`)));
+
+/** Texts that are neither in the baseline (written before the rule) nor in a complete review record, and incomplete records */
+export function reviewFindings(
+  items: Item[] = collect(),
+  reviews: Review[] = loadReviews(),
+  baseline: Set<string> = new Set(read(`${REVIEW_DIR}/baseline.txt`).trim().split('\n')),
+): Finding[] {
+  const out: Finding[] = [];
+  const done = new Set<string>(baseline);
+  for (const r of reviews) {
+    const problem = reviewProblem(r);
+    if (problem) out.push({ level: 'error', rule: 'review:記録の不備', where: r.file, text: r.text, hint: problem });
+    done.add(textHash(r.text)); // an incomplete record is reported once, above
+  }
+  for (const it of items) {
+    const h = textHash(it.text);
+    if (done.has(h)) continue;
+    done.add(h);
+    out.push({
+      level: 'error',
+      rule: 'review:未確認の文',
+      where: it.where,
+      text: it.text,
+      hint: 'docs/JAPANESE_RULES.md の手順で確認し、docs/japanese-review/ に記録する(--new で表が出ます)',
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the rules
@@ -120,6 +225,16 @@ const RULES: Rule[] = [
   { id: 'style:感嘆符', level: 'warn', re: /[ぁ-んァ-ヶ一-龠ー]!|！/, hint: '感嘆符は、できるだけ使わない' },
   { id: 'term:基地(単独)', level: 'warn', re: /(?<!車両)(?<!バス)基地/, hint: '用語集: 「車両基地」(狭い所の略だけ許す)' },
   { id: 'style:〜について', level: 'warn', re: /について(?:の説明)?(?:を行|します)/, hint: '前置き・直訳調になっていないか' },
+  { id: 'style:自分は〜できません', level: 'warn', re: /自分は[^。]*できません/, hint: '「自分自身を〜することはできません」' },
+  { id: 'style:項目名の(もう一度)', level: 'warn', re: /[(（]もう一度[)）]/, hint: '「(確認用)」' },
+  { id: 'style:人かどうか', level: 'warn', re: /人かどうか/, hint: '直訳調。認証の案内として一般的な言い方に' },
+  {
+    id: 'style:何のことか分からない文',
+    level: 'warn',
+    re: /^(失敗しました|見つかりません|不正な(値|操作)です|不正なリクエスト|購入できません|買収できません|複製できません|出発できません|完了しました)$/,
+    hint: '何が起きたか、どうすればよいかを書く',
+  },
+  { id: 'style:ひらがなの多用', level: 'warn', re: /くわし[いく]|つくりかた|はじめかた|のはし|となりの/, hint: '「詳しい」「作り方」「始め方」「端」「隣の」' },
   { id: 'style:〜に関して', level: 'warn', re: /に関して|において(は)?/, hint: '硬い・直訳調。「〜で」「〜は」などに' },
 ];
 
@@ -162,9 +277,16 @@ export function runChecks(items: Item[] = collect()): Finding[] {
 
 // ---------------------------------------------------------------- command line
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const findings = runChecks();
+  const items = collect();
+  const unreviewed = reviewFindings(items);
+  const findings = [...unreviewed, ...runChecks(items)];
   const all = process.argv.includes('--all');
-  if (process.argv.includes('--json')) {
+  if (process.argv.includes('--new')) {
+    const rows = unreviewed.filter((f) => f.rule === 'review:未確認の文');
+    if (rows.length) console.log('| 文 | 種類 | 比べた案 | 根拠 |\n|---|---|---|---|');
+    for (const f of rows) console.log(`| ${oneLine(f.text).replace(/\|/g, '\\|')} |  |  |  |`);
+    if (!rows.length) console.log('記録のない文はありません');
+  } else if (process.argv.includes('--json')) {
     console.log(JSON.stringify(findings, null, 1));
   } else {
     const byRule = new Map<string, Finding[]>();
