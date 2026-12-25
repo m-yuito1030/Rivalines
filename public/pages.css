@@ -1,0 +1,71 @@
+/*
+ * The look of the public pages (entrance, introduction, terms, privacy, manual, news): the same calm, light-blue windows as the game (src/client/ui/theme.css; keep the colours in step).
+ * A page uses it with <body class="page"> and puts its content in <main>, whose <h1> is the title. The text uses the device's own fonts; no font files are loaded.
+ * The game also shows the manual with this file, inside a shadow root: there the :root rules do not apply and the variables come from the game, so use only names that theme.css has too.
+ */
+:root {
+  color-scheme: light;
+  /* Gradients of one colour: see theme.css */
+  --face: linear-gradient(#e6f0fb, #e6f0fb);
+  --card: linear-gradient(#f8fbff, #f8fbff);
+  --ink: #12263f;
+  --muted: #4b617c;
+  --head: #12263f;
+  --link: #0f58ae;
+  --bad: #b3261e;
+  --good: #1b6e2c;
+  --line: #c3d5ea;
+  --select: #cfe1f6;
+  --accent: #1467c8;
+  --accent-hover: #0f58ae;
+  --field-line: #7d97b5;
+  --frame: #a9c1dd;
+  --shadow: 0 10px 28px rgba(10, 30, 60, 0.32), 0 2px 6px rgba(10, 30, 60, 0.2);
+  --script-font: 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP';
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, var(--script-font), sans-serif;
+}
+:root:lang(ja) { --font: 'Segoe UI Variable Text', 'Segoe UI', var(--script-font), system-ui, sans-serif; }
+:root:lang(zh-TW) { --script-font: 'Microsoft JhengHei UI', 'PingFang TC', 'Noto Sans TC'; }
+:root:lang(ko) { --script-font: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR'; }
+:root:lang(th) { --script-font: 'Leelawadee UI', Thonburi, 'Noto Sans Thai'; }
+
+body.page { margin: 0; min-height: 100vh; background: #a5c8ef linear-gradient(#bcd8f5, #80aee3) fixed; color: var(--ink); font: 15px/1.8 var(--font); }
+.page * { box-sizing: border-box; }
+.page main { max-width: 820px; margin: 28px auto 44px; padding: 26px 32px 32px; background: var(--face); border: 1px solid var(--frame); border-radius: 10px; box-shadow: var(--shadow); overflow-wrap: break-word; }
+.page main > h1 { margin: 0 0 14px; font-size: 26px; font-weight: 700; line-height: 1.4; }
+.page h2 { font-size: 19px; font-weight: 600; color: var(--head); margin: 36px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--frame); scroll-margin-top: 12px; line-height: 1.5; }
+.page h3 { font-size: 16px; font-weight: 600; color: var(--head); margin: 24px 0 4px; }
+.page h4 { font-size: 15px; font-weight: 600; color: var(--head); margin: 16px 0 4px; }
+.page b, .page strong { font-weight: 600; }
+.page ul, .page ol { padding-left: 22px; }
+.page li { margin: 4px 0; }
+.page a { color: var(--link); }
+.page a:hover { color: var(--accent); }
+.page a:focus-visible, .page button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page .muted { color: var(--muted); font-size: 13px; }
+.page nav { margin: 12px 0; font-size: 13px; }
+.page .box, .page .tip, .page .warn { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; margin: 12px 0; }
+.page .tip { background: #e3f3e6; border-color: #a9d0b1; }
+.page .warn { background: #fff4d6; border-color: #e2c67c; }
+.page .toc { columns: 2; column-gap: 28px; font-size: 14px; }
+.page .toc a { display: block; padding: 2px 0; }
+.page .table-scroll { overflow-x: auto; }
+.page table { border-collapse: separate; border-spacing: 0; width: 100%; margin: 10px 0; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.page th, .page td { border: solid var(--line); border-width: 0 1px 1px 0; padding: 7px 12px; text-align: left; vertical-align: top; }
+.page tr > :last-child { border-right: 0; }
+.page table > :last-child > tr:last-child > * { border-bottom: 0; }
+.page th { background: #d9e8f9; font-weight: 600; word-break: keep-all; }
+.page code, .page kbd { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; font-family: var(--font); font-size: 13px; }
+.page img, .page video { max-width: 100%; height: auto; border-radius: 8px; }
+.page .play { display: inline-block; margin: 12px 0 6px; padding: 10px 24px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
+.page .play:hover { background: var(--accent-hover); color: #fff; }
+/* Inside the game the manual already sits in a window */
+:host main { margin: 0 auto; border: 0; border-radius: 0; box-shadow: none; background: none; }
+@media (max-width: 640px) {
+  .page main { margin: 8px 8px 20px; padding: 16px 14px 20px; }
+  .page main > h1 { font-size: 21px; }
+  .page h2 { font-size: 17px; }
+  .page th, .page td { padding: 6px 8px; }
+  .page .toc { columns: 1; }
+  :host main { margin: 0; }
+}

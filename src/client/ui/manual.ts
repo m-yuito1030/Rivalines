@@ -25,9 +25,9 @@ export function initManual(closeSettings: () => void) {
   const root = reader.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = './retro.css';
+  css.href = './pages.css';
   const content = document.createElement('div');
-  content.className = 'retro';
+  content.className = 'page';
   root.append(css, content);
   document.body.append(dialog);
   let request: AbortController | undefined;
