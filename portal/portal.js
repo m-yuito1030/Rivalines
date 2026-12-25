@@ -708,12 +708,6 @@
     }
   };
 
-  /** Offer the watch page when the main world's server has it (an older server does not) */
-  async function offerWatch() {
-    const s = await status('live');
-    $('watchRow').hidden = !(s && s.watch);
-  }
-
   /** Before login, the Twitch player is loaded only after a click: before that, nothing is sent to Twitch */
   /**
    * Add to the daily totals ('visit' once per browser tab, 'register' when the register screen opens). Nothing that identifies the person is sent;
@@ -784,7 +778,6 @@
   }
 
   function show() {
-    void offerWatch();
     const s = saved();
     $('auth').hidden = !!s;
     if (!s) void captchaMount('cfAuth');
