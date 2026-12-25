@@ -3,6 +3,7 @@
 ブラウザで遊ぶ、交通と街づくりのマルチプレイゲーム(TypeScript + Vite + PixiJS + Vitest。サーバーが世界を持つ)。
 
 ## 必ず守ること
+- **【2026-12-25〜】`develop` は使用不可(読み取り専用に固定)。今後の作業はすべて `develop-v2` から枝を切り、PR の宛先も `develop-v2`(将来 v2 としてリリース)。** 以下の「`develop`」は、すべて `develop-v2` に読み替える。`develop` と `main` には取り込まない。
 - **ふだんの作業の取り込み先は `develop`。`main` には取り込まない。** ブランチは `develop` から切り、PR の宛先(base)も `develop` にする。ブランチ → PR(→ develop)→ CI が緑 → Squash and merge。`main` は、リリースのときだけ、リリースをする人が `develop` から取り込む。`main` や `develop` に直接コミットしない。流れは [docs/WORKFLOW.md](docs/WORKFLOW.md)。
 - 「マージして」と言われたら、宛先が `develop` の PR だけをマージする。宛先が `main` の PR は、リリースの PR(または hotfix)なので、ユーザーが「リリースして」と言ったときだけ。
 - **複数のエージェントが同時に作業する。** 始める前に開いている PR・枝を確かめ、衝突しやすい場所の約束を守る: [docs/MULTI_AGENT.md](docs/MULTI_AGENT.md)。
