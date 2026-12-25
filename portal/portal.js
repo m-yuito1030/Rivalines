@@ -2,7 +2,7 @@
 // The login information (token) is saved under the same localStorage key as the game screen (so after choosing, you can enter as is).
 // The language follows the same rule as the game: the saved choice (localStorage `rivalines-lang` or ?lang=) → the browser's languages → English.
 (() => {
-  const SESSION = 'simulator-multi-session';
+  const SESSION = 'rivalines-v2-session'; // the same as in src/client/connection/net.ts
   const LAST = 'rivalines-last-env';
   const LANG_KEY = 'rivalines-lang';
   const ENVS = ['live', 'next'];
@@ -40,6 +40,8 @@
       regNote1: 'Your name is visible to other players. Please do not use your real name.',
       regNote2: 'Save the recovery code you’ll see after signing up. You can use it to reset your password.',
       forgot: 'Forgot your username or password?',
+      oldBtn: "Play the old version",
+      oldNote: "The old version (v1) no longer gets updates. Its accounts and companies are separate from this version.",
       rcTitle: 'Recovery code',
       rcLead: 'You’ll need your username and this code to reset your password. You’ll only see the code once. Write it down or save it in a password manager before closing this window.',
       rcCopy: 'Copy',
@@ -110,6 +112,8 @@
       regNote1: 'Dein Name ist für andere Spieler sichtbar. Bitte verwende nicht deinen echten Namen.',
       regNote2: 'Speichere den Code, der nach der Registrierung erscheint. Damit kannst du dein Passwort zurücksetzen.',
       forgot: 'Benutzername oder Passwort vergessen?',
+      oldBtn: "Alte Version spielen",
+      oldNote: "Die alte Version (v1) wird nicht mehr aktualisiert. Konten und Unternehmen sind von dieser Version getrennt.",
       rcTitle: 'Wiederherstellungscode',
       rcLead: 'Mit deinem Benutzernamen und diesem Code kannst du dein Passwort zurücksetzen. Der Code wird nur einmal angezeigt. Schreib ihn auf oder speichere ihn in einem Passwortmanager, bevor du das Fenster schließt.',
       rcCopy: 'Kopieren',
@@ -181,6 +185,8 @@
       regNote1: "Votre nom est visible des autres joueurs. N'utilisez pas votre vrai nom.",
       regNote2: 'Conservez le code de récupération qui s’affichera après l’inscription. Il permet de réinitialiser votre mot de passe.',
       forgot: 'Pseudo ou mot de passe oublié ?',
+      oldBtn: "Jouer à l’ancienne version",
+      oldNote: "L’ancienne version (v1) n’est plus mise à jour. Ses comptes et ses entreprises sont distincts de cette version.",
       rcTitle: 'Code de récupération',
       rcLead: 'Votre pseudo et ce code permettent de réinitialiser votre mot de passe. Le code ne s’affichera qu’une fois. Notez-le ou enregistrez-le dans un gestionnaire de mots de passe avant de fermer cette fenêtre.',
       rcCopy: 'Copier',
@@ -252,6 +258,8 @@
       regNote1: 'Tu nombre es visible para otros jugadores. No uses tu nombre real.',
       regNote2: 'Guarda el código de recuperación que aparecerá al registrarte. Te servirá para restablecer tu contraseña.',
       forgot: '¿Olvidaste tu usuario o contraseña?',
+      oldBtn: "Jugar a la versión anterior",
+      oldNote: "La versión anterior (v1) ya no recibe actualizaciones. Sus cuentas y empresas son independientes de esta versión.",
       rcTitle: 'Código de recuperación',
       rcLead: 'Para restablecer tu contraseña necesitas tu nombre de usuario y este código. Solo se mostrará una vez. Anótalo o guárdalo en un gestor de contraseñas antes de cerrar la ventana.',
       rcCopy: 'Copiar',
@@ -323,6 +331,8 @@
       regNote1: 'Seu nome é visível para outros jogadores. Não use seu nome verdadeiro.',
       regNote2: 'Guarde o código de recuperação que aparecerá após o cadastro. Com ele, você pode redefinir sua senha.',
       forgot: 'Esqueceu seu usuário ou senha?',
+      oldBtn: "Jogar a versão antiga",
+      oldNote: "A versão antiga (v1) não recebe mais atualizações. As contas e empresas dela são separadas desta versão.",
       rcTitle: 'Código de recuperação',
       rcLead: 'Use seu nome de usuário e este código para redefinir a senha. O código só aparece uma vez. Antes de fechar a janela, anote-o ou salve-o em um gerenciador de senhas.',
       rcCopy: 'Copiar',
@@ -394,6 +404,8 @@
       regNote1: '名前は、ほかのプレイヤーにも見えます。本名は使わないでください。',
       regNote2: '登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。',
       forgot: '名前やパスワードを忘れた方へ',
+      oldBtn: "旧バージョンで遊ぶ",
+      oldNote: "旧バージョン(v1)の更新は終了しました。アカウントと会社のデータは、このバージョンとは別です。",
       rcTitle: '復旧コード',
       rcLead: 'パスワードの再設定には、名前とこのコードが必要です。コードは一度しか表示されません。画面を閉じる前に、メモを取るかパスワード管理アプリに保存してください。',
       rcCopy: 'コピー',
@@ -466,6 +478,8 @@
       regNote1: "其他玩家看得到你的名稱，請勿使用真實姓名。",
       regNote2: "註冊完成後請保存復原碼，以便日後重設密碼。",
       forgot: "忘記使用者名稱或密碼？",
+      oldBtn: "遊玩舊版",
+      oldNote: "舊版（v1）已停止更新。帳號與公司資料和目前版本分開。",
       rcTitle: "復原碼",
       rcLead: "重設密碼時需要使用者名稱和這組復原碼。復原碼只會顯示一次，請在關閉視窗前抄下來或存入密碼管理工具。",
       rcCopy: "複製",
@@ -536,6 +550,8 @@
       regNote1: "다른 플레이어에게 보이는 이름이니 실명은 사용하지 마세요.",
       regNote2: "가입 후 표시되는 복구 코드를 보관하세요. 비밀번호를 재설정할 때 필요합니다.",
       forgot: "사용자 이름이나 비밀번호를 잊으셨나요?",
+      oldBtn: "이전 버전 플레이",
+      oldNote: "이전 버전(v1)은 더 이상 업데이트되지 않습니다. 계정과 회사 데이터는 현재 버전과 별개입니다.",
       rcTitle: "복구 코드",
       rcLead: "비밀번호를 재설정하려면 사용자 이름과 이 코드가 필요합니다. 코드는 한 번만 표시되니 창을 닫기 전에 적어 두거나 비밀번호 관리 앱에 저장하세요.",
       rcCopy: "복사",
@@ -606,6 +622,8 @@
       regNote1: "ผู้เล่นคนอื่นจะเห็นชื่อของคุณ โปรดอย่าใช้ชื่อจริง",
       regNote2: "เก็บรหัสกู้คืนที่แสดงหลังสมัครไว้ใช้ตั้งรหัสผ่านใหม่",
       forgot: "ลืมชื่อผู้ใช้หรือรหัสผ่านใช่ไหม",
+      oldBtn: "เล่นเวอร์ชันเก่า",
+      oldNote: "เวอร์ชันเก่า (v1) จะไม่มีการอัปเดตอีก บัญชีและข้อมูลบริษัทแยกจากเวอร์ชันนี้",
       rcTitle: "รหัสกู้คืน",
       rcLead: "ต้องใช้ชื่อผู้ใช้และรหัสนี้เพื่อตั้งรหัสผ่านใหม่ รหัสจะแสดงเพียงครั้งเดียว โปรดจดไว้หรือบันทึกในแอปจัดการรหัสผ่านก่อนปิดหน้าต่าง",
       rcCopy: "คัดลอก",

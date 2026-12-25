@@ -1,0 +1,52 @@
+# The old version of the site (v1), kept playable at /v1/ of the same domain. It gets no more updates.
+# It is separate from v2: its own code (a checkout of the last v1 release), servers, accounts and world. The only link is the network `rivalines-link`,
+# through which v2's entrance (deploy/nginx.gateway.conf) passes /v1/ on to rivalines-v1-web. No port of the game is published here.
+# Steps: docs/DEPLOY_VPS.md. Start: docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d --build
+services:
+  web:
+    build: { context: "${V1_SRC:-../rivalines-v1}", target: web }
+    container_name: rivalines-v1-web
+    restart: unless-stopped
+    depends_on: [server]
+    mem_limit: 128m
+    pids_limit: 200
+    security_opt: [no-new-privileges:true]
+    networks: [default, link]
+  server:
+    build: { context: "${V1_SRC:-../rivalines-v1}", target: server }
+    container_name: rivalines-v1-server
+    restart: unless-stopped
+    stop_grace_period: 30s # on the termination signal, save the world before exiting
+    mem_limit: "${V1_MEM_LIMIT:-1500m}"
+    pids_limit: 200
+    security_opt: [no-new-privileges:true]
+    environment:
+      WORLD_SIZE: "65535"
+      SPEED: "${SPEED:-0.5}"
+      MAX_ONLINE: "${V1_MAX_ONLINE:-100}"
+      REGISTER_PER_HOUR: "${V1_REGISTER_PER_HOUR:-300}" # 0 = no new accounts on v1
+      ADMIN_KEY: "${V1_ADMIN_KEY:?.env に V1_ADMIN_KEY を書いてください(今までの ADMIN_KEY と同じ値でよい)}"
+      AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}"
+      INDUSTRY: "0"
+      ENV_NAME: live
+      ENV_LABEL: 旧バージョン
+      APP_VERSION: "${V1_VERSION:-v1}"
+      TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
+      TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
+      MAIL_API_KEY: "${MAIL_API_KEY:-}"
+      MAIL_FROM: "${MAIL_FROM:-}"
+      PUBLIC_URL: "${V1_PUBLIC_URL:-}" # the links in v1's recovery mail, such as https://example.com/v1/
+      ADMIN_UI_PORT: "8095"
+      ADMIN_UI_HOST: "0.0.0.0" # inside the container; who can reach it is decided by `ports` below
+    ports:
+      - "${ADMIN_UI_BIND:-127.0.0.1}:${V1_ADMIN_UI_HOST_PORT:-8094}:8095"
+    volumes:
+      - v1-data:/data
+networks:
+  link:
+    external: true
+    name: rivalines-link
+volumes:
+  v1-data: # the world and accounts the site has had until now. External: never made (empty) or deleted by this file
+    external: true
+    name: "${V1_DATA_VOLUME:?.env に V1_DATA_VOLUME(今までのデータのボリューム名)を書いてください}"

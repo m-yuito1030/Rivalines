@@ -57,6 +57,41 @@
 - 更新: `git pull` のあと `docker compose -f docker-compose.vps.yml up -d --build`。次期バージョンの世界だけ作り直す(データを消す)なら、`docker compose -f docker-compose.vps.yml stop server-next && docker volume rm rivalines_rivalines-next && docker compose -f docker-compose.vps.yml up -d server-next`(volume 名は `docker volume ls` で確認)。
 - 本稼働と次期バージョンで版を分けたいとき: `scripts/live-checkout.sh v0.2.0` で本稼働のコードを `../rivalines-live` に取り出し、`.env` に `LIVE_SRC=../rivalines-live` と書く。書かなければ、両方とも今のコード(`git pull` した版)になる。詳しくは docs/ENVIRONMENTS.md。
 
+## 5c. 旧バージョン(v1)を `/v1/` に移し、v2 をメインにする
+2026-12-25 の決定: v1 はもう更新しない。ドメインは同じまま、`/` を v2、`/v1/` を v1 にする。v2 のログイン画面の「旧バージョンで遊ぶ」から v1 に入れる。
+
+- v1 は `docker-compose.v1.yml` で、v2 とは別に動かす。コードは最後の v1 のリリースのまま変えない。アカウント・世界・管理画面(8094)も別。
+- v2 は新しいデータ(`rivalines-v2-…` のボリューム)で始まる。v1 のアカウントは v2 では使えない。
+- v2 の入口が `/v1/` を v1 に渡す。v1 が止まっていても v2 は動く。
+
+**切り替え(1回だけ。ユーザーの許可を取ってから)。v2 のタグを付ける前に、必ず 1 を行う。**
+
+1. 自動メンテナンスを止める: `sudo systemctl disable --now rivalines-maintenance.timer`。止めないと、夜中に v1 のデータのまま v2 に更新される。v1 と v2 を分けた形には、まだ対応していない。
+2. バックアップを取る: `bash scripts/backup.sh`
+3. 今の版とデータの名前を控える: `git -C ../rivalines-live describe --tags`(このフォルダがなければ `git describe --tags`)と、
+   `docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' rivalines-server`
+4. v1 のコードを取り出す: `git worktree add --detach ../rivalines-v1 <3 の版>`
+5. つなぐためのネットワークを作る: `docker network create rivalines-link`
+6. `.env` に書く:
+
+       V1_SRC=../rivalines-v1
+       V1_DATA_VOLUME=<3 のデータの名前>
+       V1_ADMIN_KEY=<今までの ADMIN_KEY>
+       V1_PUBLIC_URL=https://rivalines.com/v1/
+
+   `LIVE_SRC` の行があれば消す(残すと、v2 のメインワールドが古いコードで動く)。
+7. 今のサイトを止める: `docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml down`。**`-v` は付けない(データが消える)。** 2つのサーバーで同じデータを開かないよう、必ず止めてから次へ進む。
+8. v1 を起動する: `docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d --build`
+9. v2 のコードに更新し、いつもの起動コマンドで v2 を起動する(5 を参照)。
+10. 確かめる: `/` で v2 に登録して遊べる。`/v1/` で今までのアカウントに入れて、会社が残っている。
+
+元に戻すとき: 両方を `down`(`-v` なし)してから、6 で消した `LIVE_SRC` を戻し、前の版のコードで、いつもの起動コマンドを実行する。
+
+- メモリ: 4GB の VPS で、大きな世界が2つ動く。切り替えの前に `docker stats --no-stream` で今の使用量を見る。上限は v1 が `V1_MEM_LIMIT`(既定 1500m)。
+- バックアップは2つ要る。v1 は `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`。
+- v1 の新規登録を止めるときは、`.env` に `V1_REGISTER_PER_HOUR=0`。
+- 前のアドレス `/live/` は v2 のメインワールドになる。
+
 ## 6. バックアップ(毎日)
 
     crontab -e

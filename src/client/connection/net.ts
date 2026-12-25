@@ -1,7 +1,8 @@
 import { lang, localizeMoney, tr } from '../i18n';
 import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol';
 
-const SESSION = 'simulator-multi-session';
+/** Not the old version's key: v1 runs on the same domain (/v1/) with its own accounts, so the two logins must not overwrite each other */
+const SESSION = 'rivalines-v2-session';
 
 /** What login, sign-up and recovery answer. `recoveryCode` and `mail*` come only with a sign-up */
 export interface AuthReply {

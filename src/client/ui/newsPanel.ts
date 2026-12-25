@@ -3,8 +3,9 @@ import { $, esc } from '../app/dom';
 import { lang, tr } from '../i18n';
 import type { Sheet } from '../app/sheet';
 
-const SEEN_KEY = 'rivalines-news-seen';
-const FORCED_SEEN_KEY = 'rivalines-news-forced-seen';
+// v2's own keys: v1 (same domain) numbers its announcements separately, and its marks would hide ours
+const SEEN_KEY = 'rivalines-v2-news-seen';
+const FORCED_SEEN_KEY = 'rivalines-v2-news-forced-seen';
 const REFRESH_MS = 10 * 60 * 1000;
 /** A forced announcement older than this is not popped up (a player who has never seen it should not get an old notice, e.g. last week's maintenance) */
 const FORCED_MAX_AGE_MS = 24 * 3600 * 1000;
