@@ -63,12 +63,13 @@ services:
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
-      # Account mail (sign-up code, "forgot" mail). Off unless all four are set. The key is only written in .env
+      # Account mail (sign-up code, "forgot" mail), sent by the `mail` service below. MAIL_API_KEY uses an outside mail service in its place (then change the privacy policy)
+      MAIL_SMTP: "mail:25"
       MAIL_API_KEY: "${MAIL_API_KEY:-}"
-      MAIL_FROM: "${MAIL_FROM:-}"
+      MAIL_FROM: "Rivalines <no-reply@${DOMAIN:-localhost}>"
       PUBLIC_URL: "${PUBLIC_URL:-}"
       EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
-      EMAIL_REQUIRED: "1" # no sign-up without a confirmed address: closed until all four values above are set
+      EMAIL_REQUIRED: "1" # no sign-up without a confirmed address: closed until PUBLIC_URL and EMAIL_KEY are set
       # The public part of the accounts (no password hashes, no signing key) and the announcements are written here for the next world to read
       SHARED_EXPORT_DIR: /shared
       # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)
@@ -79,6 +80,22 @@ services:
     volumes:
       - rivalines-v2-data:/data
       - rivalines-v2-shared:/shared
+    # Sends the account mails straight to the players' mail providers. It has no `ports`: nothing outside can reach it, so it cannot be used to relay spam
+  mail:
+    build: ./deploy/mail
+    container_name: rivalines-mail
+    restart: unless-stopped
+    stop_grace_period: 15s
+    mem_limit: 128m
+    pids_limit: 100
+    security_opt: [no-new-privileges:true]
+    environment:
+      MAIL_DOMAIN: "${DOMAIN:-localhost}"
+      MAIL_RELAYHOST: "${MAIL_RELAYHOST:-}" # empty = deliver directly
+      DKIM_BITS: "${DKIM_BITS:-2048}"
+    volumes:
+      - rivalines-v2-mail-key:/keys # the signing key. Losing it means a new DNS record
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
     # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only (only the public export)
   server-next:
     build: { context: ., target: server }
@@ -112,6 +129,7 @@ networks:
 volumes:
   rivalines-v2-data:
   rivalines-v2-shared: # written by the live server, read-only for the next server
+  rivalines-v2-mail-key:
   rivalines-v2-next: # the next version's world (may be wiped)
   caddy-data:
   caddy-config:
