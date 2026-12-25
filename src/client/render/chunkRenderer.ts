@@ -58,14 +58,14 @@ export class ChunkRenderer {
   private hiResZoom: number;
   private lowMem: boolean;
 
-  /** lowMem: for phones. Lowers the cache cap and narrows the zoom range that uses high-resolution textures */
+  /** lowMem: for phones. Lowers the cache cap and narrows the zoom range that uses 1x textures (below it, 0.5x) */
   constructor(
     private map: GameMap,
     opts: { lowMem?: boolean } = {},
   ) {
     this.container.sortableChildren = true;
     this.maxCacheBytes = (opts.lowMem ? 128 : 320) * 1024 * 1024;
-    this.hiResZoom = opts.lowMem ? 0.8 : 0.5;
+    this.hiResZoom = opts.lowMem ? 0.4 : 0.5;
     this.lowMem = !!opts.lowMem;
   }
 
