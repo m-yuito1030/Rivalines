@@ -116,7 +116,7 @@ function cinema(k,n){const K=new THREE.Group();const r=rng(k*97+n*5+2);plaza(K,n
  else{const sw=n*.55,sh=.16*n+.08;add(K,new THREE.BoxGeometry(sw,sh,.025),flat([240,240,236]),0,.034+sh/2+.1,-n*.35);add(K,new THREE.BoxGeometry(.03,.14,.03),flat([90,90,96]),-sw*.4,.1,-n*.35);add(K,new THREE.BoxGeometry(.03,.14,.03),flat([90,90,96]),sw*.4,.1,-n*.35);for(let row=0;row<2+n;row++)cars(K,0,-n*.15+row*.14,sw*.8,Math.round(3+n*2),k+row);add(K,new THREE.BoxGeometry(.14,.09,.12),flat([236,230,216]),0,.08,n*.38)}
  if(sty!==3)cars(K,0,n*.4,n*.6,Math.round(n*4),k);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1),.8,[70,126,70]);return K}
 function NC2c(k){return NEONS[(k+1)%4]}
-function zoo(k,n){const K=new THREE.Group();const r=rng(k*113+n*3+4);lawnSite(K,n,[88,138,78]);const half=n/2-.16;
+function zoo0(k,n){const K=new THREE.Group();const r=rng(k*113+n*3+4);lawnSite(K,n,[88,138,78]);const half=n/2-.16;
  add(K,new THREE.BoxGeometry(.1,.008,n-.2),flat([206,190,150]),0,.037,0,false);add(K,new THREE.BoxGeometry(n-.2,.008,.1),flat([206,190,150]),0,.037,0,false);
  // entrance
  add(K,new THREE.BoxGeometry(.4,.04,.07),flat([200,70,50]),0,.2,half+.05);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.06,.2,.07),flat([230,200,80]),sg*.18,.13,half+.05);
@@ -125,7 +125,7 @@ function zoo(k,n){const K=new THREE.Group();const r=rng(k*113+n*3+4);lawnSite(K,
  ps.forEach(([x,z],i)=>{const w=.28+n*.05;fenceRing(K,x,z,w,w);const an=animals[(k+i)%animals.length];an(x-.04,z,1+n*.1);if(i%2===0)an(x+.06,z+.05,.8+n*.1);if((k+i)%3===0)pondAt(K,x+w*.2,z+w*.2,.06,.04)});
  if(n>=2){const rr=.14+n*.03;add(K,new THREE.SphereGeometry(rr,16,10,0,PI*2,0,PI/2),new THREE.MeshStandardMaterial({color:col([180,210,220]),transparent:true,opacity:.45,roughness:.2,metalness:.4}),n*.05,.034,-n*.05,false)}
  for(let i=0;i<n*5;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1+r()*.5,[[70,126,70],[60,140,90]][i%2]);return K}
-function ski(k,n){const K=new THREE.Group();const r=rng(k*71+n*3+5);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([230,234,238],{roughness:.9}),0,.015,0,false);
+function ski0(k,n){const K=new THREE.Group();const r=rng(k*71+n*3+5);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([230,234,238],{roughness:.9}),0,.015,0,false);
  const Lz=n*.9,z0=-n*.02,zlow=z0+Lz/2,rise=n*(.3+(k%3)*.05),tn=rise/Lz,ww=n*.92;
  {const sh=new THREE.Shape();sh.moveTo(zlow,0);sh.lineTo(z0-Lz/2,0);sh.lineTo(z0-Lz/2,rise);sh.lineTo(zlow,0);const g=new THREE.ExtrudeGeometry(sh,{depth:ww,bevelEnabled:false});const m=new THREE.Mesh(g,[flat([104,100,100],{roughness:.9}),flat([246,248,252],{roughness:.95})]);m.rotation.y=-PI/2;m.position.set(ww/2,.034,0);m.castShadow=m.receiveShadow=true;K.add(m)}
  const slopeY=z=>.034+tn*(zlow-z);const topY=slopeY(z0-Lz/2);
@@ -133,7 +133,7 @@ function ski(k,n){const K=new THREE.Group();const r=rng(k*71+n*3+5);add(K,new TH
  // lodge at the foot
  const lc=[[150,100,64],[190,70,56],[210,200,184],[96,100,110]][k%4];add(K,new THREE.BoxGeometry(.3+n*.08,.14,.2),flat(lc),n*.18,.1,n*.38);gableRoof(K,n*.18,.17,n*.38,.3+n*.08,.2,.1,.03,true,shingle([84,74,70]));
  cars(K,-n*.2,n*.46,n*.4,Math.round(n*3),k);for(let i=0;i<n*8;i++){const x=(r()-.5)*(n-.2),z=z0+(r()-.5)*Lz*.95;const y=slopeY(z)+.04;add(K,new THREE.ConeGeometry(.05,.14,7),flat([44,92,60]),x,y+.07,z);add(K,new THREE.ConeGeometry(.035,.07,7),flat([240,244,248]),x,y+.1,z)}return K}
-function beach(k,n){const K=new THREE.Group();const r=rng(k*59+n*3+6);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([226,210,160],{roughness:.95}),0,.015,0,false);
+function beach0(k,n){const K=new THREE.Group();const r=rng(k*59+n*3+6);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([226,210,160],{roughness:.95}),0,.015,0,false);
  const sea=add(K,new THREE.BoxGeometry(n-.02,.025,n*.42),water(),0,.032,-n*.29,false);for(let i=0;i<n*3;i++)add(K,new THREE.BoxGeometry(.2,.004,.012),flat([240,246,248]),(r()-.5)*(n-.3),.046,-n*.1-r()*.06,false);
  add(K,new THREE.BoxGeometry(n-.1,.012,.1),flat([160,120,80]),0,.04,n*.38,false);
  const um=n*4;for(let i=0;i<um;i++){const x=(r()-.5)*(n-.3),z=-n*.04+r()*n*.28;const c=CAR2[(i+k)%6];add(K,new THREE.CylinderGeometry(.005,.005,.1,4),flat([220,220,220]),x,.09,z);add(K,new THREE.ConeGeometry(.07,.04,10),flat(c),x,.15,z);add(K,new THREE.BoxGeometry(.05,.01,.025),flat([240,240,236]),x+.04,.045,z+.03,false)}
@@ -168,13 +168,75 @@ function campus(k,n){const K=new THREE.Group();const r=rng(k*43+n*3+10);lawnSite
  const pos=[[0,-half*.8,.7*n*.6,.26],[-half*.8,0,.26,.7*n*.6],[half*.8,0,.26,.7*n*.6],[0,half*.8,.5*n*.6,.22]];const cnt=n===1?2:n===2?3:4;for(let i=0;i<cnt;i++){const [x,z,w,d]=pos[i];bld(x,z,Math.min(w,n*.8),d,3+(i%2)+(n>1?1:0),(k+i)%2===0)}
  const t=block(K,0,-half*.8,.14,.14,6+n,'punched',wall,glassC,k+7,.1);hipRoof(K,0,t-.02,-half*.8,.14,.14,.14,.02,shingle([70,110,90]));discFace(K,0,t-.12,-half*.8+.075,.03,'z');
  if(n>1){add(K,new THREE.CylinderGeometry(.14,.14,.1,18),flat(mul(wall,1.05)),half*.5,.1,half*.5);Dome(K,half*.5,.15,half*.5,.14,[110,150,130])}fountain(K,0,0,n*.7);for(let i=0;i<n*7;i++)tree(K,(r()-.5)*2*half,(r()-.5)*2*half,1+r()*.3,[70,126,70]);return K}
-function golf(k,n){const K=new THREE.Group();const r=rng(k*37+n*3+11);lawnSite(K,n,[78,132,70]);const half=n/2-.1;
+function golf0(k,n){const K=new THREE.Group();const r=rng(k*37+n*3+11);lawnSite(K,n,[78,132,70]);const half=n/2-.1;
  // fairway stripes
  const fw=add(K,new THREE.BoxGeometry(n*.3,.006,n*.9),flat([104,160,86]),(k%2?1:-1)*n*.05,.038,0,false);fw.rotation.y=(k%4-1.5)*.25;
  for(let i=0;i<3+n;i++){const a=(r()-.5)*2*half*.8,b=(r()-.5)*2*half*.8;add(K,new THREE.CylinderGeometry(.07+r()*.03,.07,.012,12),flat([232,214,160]),a,.04,b,false)}
  pondAt(K,-n*.25,n*.18,n*.2,n*.12);const gx=n*.3,gz=-n*.3;add(K,new THREE.CylinderGeometry(.12,.12,.01,16),flat([100,180,90]),gx,.042,gz,false);add(K,new THREE.CylinderGeometry(.004,.004,.14,4),flat([230,230,230]),gx,.11,gz);add(K,new THREE.BoxGeometry(.05,.03,.004),flat([220,50,50]),gx+.025,.17,gz);
  const ch=add(K,new THREE.BoxGeometry(.24,.1,.16),flat([236,230,216]),n*.26,.08,n*.32);hipRoof(K,n*.26,.13,n*.32,.24,.16,.08,.03,shingle([150,70,56]));cars(K,n*.26,n*.44,.24,3,k);
  for(let i=0;i<n*8;i++){const a=(r()-.5)*2*half,b=(r()-.5)*2*half;tree(K,a,b,1+r()*.5,[[70,126,70],[60,110,64]][i%2])}return K}
+
+// ---- extra forms (kinds 4-15 of ski, beach, zoo and golf; kinds 0-3 keep the first form)
+const formOf=(k)=>Math.floor(k/4)%4;
+function wedge(K,x,ww,zhigh,zlow,rise,y0=0,snow=[246,248,252],rock=[104,100,100]){const sh=new THREE.Shape();sh.moveTo(zlow,0);sh.lineTo(zhigh,0);sh.lineTo(zhigh,rise);sh.lineTo(zlow,0);const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:ww,bevelEnabled:false}),[flat(rock,{roughness:.9}),flat(snow,{roughness:.95})]);m.rotation.y=-PI/2;m.position.set(x+ww,.034+y0,0);m.castShadow=m.receiveShadow=true;K.add(m)}
+function skiLift(K,lx,zlow,zhigh,topY,k){const a=[lx,.07,zlow-.03],b=[lx,topY+.05,zhigh+.03];rod(K,a,b,.008,[60,60,66]);for(const f of[0,.5,1]){const p=[a[0],a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];add(K,new THREE.BoxGeometry(.012,.06,.012),flat([90,90,96]),p[0],p[1]-.02,p[2]);if(f>0&&f<1)add(K,new THREE.BoxGeometry(.04,.025,.03),flat(CAR2[k%6]),p[0],p[1]-.06,p[2])}}
+function skiTrees(K,r,n,cnt,y,x0,x1,z0,z1){for(let i=0;i<cnt;i++){const x=x0+r()*(x1-x0),z=z0+r()*(z1-z0),yy=y(z)+.04;add(K,new THREE.ConeGeometry(.05,.14,7),flat([44,92,60]),x,yy+.07,z);add(K,new THREE.ConeGeometry(.035,.07,7),flat([240,244,248]),x,yy+.1,z)}}
+function ski(k,n){const f=formOf(k);if(f===0)return ski0(k,n);const K=new THREE.Group();const r=rng(k*71+n*3+5);add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat([230,234,238],{roughness:.9}),0,.015,0,false);
+ const Lz=n*.9,z0=-n*.02,zlow=z0+Lz/2,zhigh=z0-Lz/2,rise=n*(.3+(k%3)*.05);const lodge=(x)=>{const lc=[[150,100,64],[190,70,56],[210,200,184],[96,100,110]][k%4];add(K,new THREE.BoxGeometry(.3+n*.08,.14,.2),flat(lc),x,.1,n*.38);gableRoof(K,x,.17,n*.38,.3+n*.08,.2,.1,.03,true,shingle([84,74,70]))};
+ if(f===1){ // two peaks side by side with a gondola on the taller one
+  const w1=n*.46,w2=n*.4,r1=rise*1.05,r2=rise*.62;wedge(K,-n*.46,w1,zhigh,zlow,r1);wedge(K,n*.06,w2,zhigh+n*.1,zlow,r2);const t1=r1/Lz,t2=r2/(Lz-n*.1);
+  skiLift(K,-n*.23,zlow,zhigh,.034+r1,k);skiTrees(K,r,n,n*3,z=>.034+t1*(zlow-z),-n*.44,-n*.04,zhigh,zlow);skiTrees(K,r,n,n*3,z=>.034+t2*(zlow-z),n*.08,n*.44,zhigh+n*.1,zlow);lodge(n*.2)}
+ else if(f===2){ // one wide slope with a cleared trail, a jump and dense forest at the sides
+  wedge(K,-n*.46,n*.92,zhigh,zlow,rise);const tn=rise/Lz,sy=z=>.034+tn*(zlow-z);
+  const tr=add(K,new THREE.BoxGeometry(n*.16,.006,Math.hypot(Lz,rise)),flat([214,226,238]),n*.1,.034+rise/2+.003,z0);tr.rotation.x=Math.atan2(rise,Lz);
+  skiLift(K,-n*.16,zlow,zhigh,.034+rise,k);skiTrees(K,r,n,n*5,sy,-n*.44,-n*.24,zhigh,zlow);skiTrees(K,r,n,n*3,sy,n*.26,n*.44,zhigh,zlow);
+  add(K,new THREE.BoxGeometry(.2,.03,.14),flat([240,244,248]),n*.1,.07,zlow-.12).rotation.x=-.3;lodge(-n*.2)}
+ else{ // terraced slope: a steep upper wedge and a gentler lower one, with a hut halfway
+  const zm=z0-Lz*.05,lo=rise*.4;wedge(K,-n*.46,n*.92,zhigh,zm,rise-lo,lo);wedge(K,-n*.46,n*.92,zm,zlow,lo);
+  skiLift(K,-n*.2,zlow,zm,.034+lo,k);skiLift(K,n*.2,zm,zhigh,.034+rise,k+1);skiTrees(K,r,n,n*6,z=>.034+lo*(zlow-z)/(zlow-zm),-n*.44,n*.44,zm,zlow);
+  add(K,new THREE.BoxGeometry(.18,.1,.14),flat([150,100,64]),n*.15,.034+lo+.05,zm+.1);gableRoof(K,n*.15,.034+lo+.1,zm+.1,.18,.14,.07,.02,true,shingle([84,74,70]));lodge(n*.2)}
+ cars(K,-n*.25,n*.46,n*.4,Math.round(n*3),k);return K}
+function beach(k,n){const f=formOf(k);if(f===0)return beach0(k,n);const K=new THREE.Group();const r=rng(k*59+n*3+6);const sand=[226,210,160];add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat(sand,{roughness:.95}),0,.015,0,false);
+ const umb=(cnt,zlo,zhi)=>{for(let i=0;i<cnt;i++){const x=(r()-.5)*(n-.3),z=zlo+r()*(zhi-zlo);const c=CAR2[(i+k)%6];add(K,new THREE.CylinderGeometry(.005,.005,.1,4),flat([220,220,220]),x,.09,z);add(K,new THREE.ConeGeometry(.07,.04,10),flat(c),x,.15,z)}};
+ if(f===1){ // a round bay with a sand bar and boats
+  const bay=add(K,new THREE.CylinderGeometry(1,1,.025,36),water(),-n*.05,.032,-n*.28,false);bay.scale.set(n*.46,1,n*.3);const sh=add(K,new THREE.CylinderGeometry(1,1,.02,36),flat([240,232,196]),-n*.05,.031,-n*.28,false);sh.scale.set(n*.5,1,n*.34);bay.position.y=.036;
+  add(K,new THREE.BoxGeometry(n*.4,.014,.07),flat([238,230,190]),-n*.05,.05,-n*.14,false);for(let i=0;i<n+1;i++){const bx=-n*.2+i*n*.25;add(K,new THREE.BoxGeometry(.1,.022,.04),flat([240,240,240]),bx,.056,-n*.3+(i%2)*.06);add(K,new THREE.BoxGeometry(.1,.01,.042),flat(CAR2[(k+i)%6]),bx,.068,-n*.3+(i%2)*.06)}umb(n*4,n*.0,n*.28);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.3),n*.4,.9,[60,140,70])}
+ else if(f===2){ // resort beach: a hotel block with a pool behind a row of loungers
+  add(K,new THREE.BoxGeometry(n-.02,.025,n*.3),water(),0,.032,-n*.34,false);const wallc=[[236,230,214],[214,200,170],[196,214,226],[230,196,170]][k%4];const y=block(K,-n*.1,n*.3,n*.5,.2,3+n,'punched',wallc,GLASS[k%7],k,.1);hipRoof(K,-n*.1,y-.02,n*.3,n*.5,.2,.07,.03,shingle([196,90,60]));
+  add(K,new THREE.BoxGeometry(.22,.012,.14),flat([180,176,168]),n*.25,.04,n*.12,false);add(K,new THREE.BoxGeometry(.18,.014,.1),water(),n*.25,.046,n*.12,false);for(let i=0;i<n*5;i++){const x=-n*.4+i*(n*.8/(n*5));add(K,new THREE.BoxGeometry(.05,.015,.025),flat([240,240,236]),x,.05,-n*.06);add(K,new THREE.BoxGeometry(.05,.02,.025),flat(CAR2[(k+i)%6]),x,.06,-n*.01,false)}umb(n*2,-n*.05,n*.05);for(let i=0;i<n*4;i++){const x=(r()-.5)*(n-.3);add(K,new THREE.CylinderGeometry(.008,.012,.2,5),flat([130,96,66]),x,.13,n*.12+r()*n*.06);add(K,new THREE.ConeGeometry(.07,.05,6),flat([60,140,70]),x,.24,n*.12)}}
+ else{ // rocky cove with a small lighthouse and a boardwalk
+  add(K,new THREE.BoxGeometry(n*.7,.025,n*.4),water(),n*.1,.032,-n*.28,false);for(let i=0;i<n*8;i++){const a=(r()-.5)*n*.9,b=-n*.5+r()*n*.2;add(K,new THREE.IcosahedronGeometry(.04+r()*.05,0),flat([120+r()*20,118,112]),a,.07,b)}
+  add(K,new THREE.CylinderGeometry(.04,.06,.4,10),flat([240,240,236]),-n*.34,.24,-n*.38);add(K,new THREE.CylinderGeometry(.05,.05,.04,10),flat([200,60,50]),-n*.34,.46,-n*.38);add(K,new THREE.ConeGeometry(.055,.06,10),flat([200,60,50]),-n*.34,.51,-n*.38);
+  add(K,new THREE.BoxGeometry(n*.8,.012,.07),flat([150,110,76]),0,.04,n*.1,false);umb(n*3,-n*.05,n*.05);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.3),n*.38,.8,[60,140,70])}
+ cars(K,0,n*.45,n*.5,Math.round(n*3),k);return K}
+function zoo(k,n){const f=formOf(k);if(f===0)return zoo0(k,n);const K=new THREE.Group();const r=rng(k*113+n*3+4);lawnSite(K,n,[88,138,78]);const half=n/2-.16;
+ add(K,new THREE.BoxGeometry(.1,.008,n-.2),flat([206,190,150]),0,.037,0,false);add(K,new THREE.BoxGeometry(.4,.04,.07),flat([200,70,50]),0,.2,half+.05);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(.06,.2,.07),flat([230,200,80]),sg*.18,.13,half+.05);
+ const beast=(x,z,s,c)=>{add(K,new THREE.BoxGeometry(.1*s,.06*s,.05*s),flat(c),x,.08*s,z);add(K,new THREE.BoxGeometry(.04*s,.05*s,.045*s),flat(c),x+.07*s,.09*s,z)};
+ if(f===1){ // a ring path around a big glass aviary
+  const t=add(K,new THREE.TorusGeometry(n*.3,.05,3,36),flat([206,190,150]),0,.037,0,false);t.rotation.x=PI/2;add(K,new THREE.SphereGeometry(n*.2,22,10,0,PI*2,0,PI/2),new THREE.MeshStandardMaterial({color:col([190,215,225]),transparent:true,opacity:.4,roughness:.2,metalness:.4}),0,.034,0,false);for(let i=0;i<6*n;i++){const a=r()*PI*2,d=r()*n*.16;add(K,new THREE.SphereGeometry(.012,5,4),flat(CAR2[i%6]),Math.cos(a)*d,.06+r()*.12,Math.sin(a)*d)}
+  const m=n+2;for(let i=0;i<m*2;i++){const a=i/(m*2)*PI*2+.2,rr=n*.42;if(Math.abs(Math.cos(a-PI/2))>.97)continue;fenceRing(K,Math.cos(a)*rr,Math.sin(a)*rr,.18,.18);beast(Math.cos(a)*rr,Math.sin(a)*rr,1,[[160,160,166],[220,170,70],[206,150,70],[60,60,66]][i%4])}}
+ else if(f===2){ // safari: one big savanna paddock with acacias
+  const sv=add(K,new THREE.BoxGeometry(n*.7,.008,n*.55),flat([196,178,110]),0,.038,-n*.1,false);fenceRing(K,0,-n*.1,n*.72,n*.57);for(let i=0;i<n*4;i++){const x=(r()-.5)*n*.6,z=-n*.1+(r()-.5)*n*.45;add(K,new THREE.CylinderGeometry(.01,.014,.1,5),flat([110,80,56]),x,.09,z);const c=add(K,new THREE.CylinderGeometry(.08,.07,.025,10),flat([84,130,70]),x,.15,z)}
+  for(let i=0;i<n*5;i++)beast((r()-.5)*n*.55,-n*.1+(r()-.5)*n*.4,1.1,[[160,160,166],[220,170,70],[206,150,70],[236,236,236]][i%4]);pondAt(K,n*.18,-n*.1,.12*n,.07*n,[196,178,110])}
+ else{ // aquarium building with a penguin pool
+  const wallc=[[190,214,226],[236,232,220],[170,200,190],[210,216,230]][k%4];const y=block(K,0,-n*.22,n*.6,.3,2+(n>1?1:0),'strip',wallc,[60,110,150],k,.1);const dm=add(K,new THREE.CylinderGeometry(n*.1,n*.1,.1,20,1,false,0,PI),paint([150,200,225],{metalness:.4}),n*.18,y,-n*.22);dm.rotation.z=PI/2;dm.rotation.y=PI/2;
+  pondAt(K,-n*.12,n*.2,n*.2,n*.12,[236,240,244]);for(let i=0;i<n*5;i++)add(K,new THREE.BoxGeometry(.018,.04,.018),flat([30,32,40]),-n*.12+(r()-.5)*n*.3,.07,n*.2+(r()-.5)*n*.18);for(let i=0;i<n;i++){fenceRing(K,n*.28,n*.2+i*.0,.24,.2);beast(n*.28,n*.2,1,[[206,150,70],[160,160,166]][i%2])}}
+ for(let i=0;i<n*4;i++)tree(K,(r()-.5)*2*half,(r()>.5?1:-1)*(half-.05),1+r()*.4,[[70,126,70],[60,140,90]][i%2]);return K}
+function golf(k,n){const f=formOf(k);if(f===0)return golf0(k,n);const K=new THREE.Group();const r=rng(k*37+n*3+11);const half=n/2-.1;
+ if(f===1){ // links: sandy dunes, big bunkers, no trees
+  lawnSite(K,n,[142,150,92]);for(let i=0;i<4+n*2;i++){const a=(r()-.5)*2*half*.9,b=(r()-.5)*2*half*.9;const d=add(K,new THREE.SphereGeometry(.14+r()*.12,12,6,0,PI*2,0,PI/2),flat([196,180,120],{roughness:.95}),a,.034,b,false);d.scale.y=.45}
+  for(let i=0;i<3+n;i++){const b=add(K,new THREE.CylinderGeometry(.1+r()*.05,.1,.012,14),flat([236,220,168]),(r()-.5)*half*1.6,.04,(r()-.5)*half*1.6,false)}
+  const gx=n*.28,gz=-n*.28;add(K,new THREE.CylinderGeometry(.13,.13,.01,16),flat([108,176,86]),gx,.044,gz,false);add(K,new THREE.CylinderGeometry(.004,.004,.14,4),flat([230,230,230]),gx,.11,gz);add(K,new THREE.BoxGeometry(.05,.03,.004),flat([220,50,50]),gx+.025,.17,gz);pondAt(K,-n*.25,n*.2,n*.18,n*.1)}
+ else if(f===2){ // driving range: tee boxes, a net, and a long open field with yardage markers
+  lawnSite(K,n,[84,138,76]);add(K,new THREE.BoxGeometry(n*.8,.006,n*.7),flat([100,158,84]),0,.038,-n*.05,false);for(let i=0;i<4+n;i++)add(K,new THREE.CylinderGeometry(.05,.05,.01,14),flat(i%2?[236,236,230]:[220,200,60]),-n*.3+i*(n*.6/(3+n)),.042,-n*.22+(i%3)*.12*n/3,false);
+  add(K,new THREE.BoxGeometry(n*.7,.012,.12),flat([196,190,176]),0,.04,n*.34,false);for(let i=0;i<3+n*2;i++)add(K,new THREE.BoxGeometry(.04,.03,.04),flat(i%2?[220,70,60]:[60,90,170]),-n*.32+i*(n*.64/(2+n*2)),.055,n*.34);
+  for(const sg of[-1,1])rod(K,[sg*n*.38,.04,-n*.46],[sg*n*.38,.34,-n*.46],.012,[90,94,100]);add(K,new THREE.BoxGeometry(n*.76,.16,.004),new THREE.MeshStandardMaterial({color:col([60,90,60]),transparent:true,opacity:.5}),0,.26,-n*.46);
+  const ch=add(K,new THREE.BoxGeometry(.24,.1,.16),flat([236,230,216]),n*.3,.09,n*.4);hipRoof(K,n*.3,.14,n*.4,.24,.16,.08,.03,shingle([150,70,56]));for(let i=0;i<n*4;i++)tree(K,(r()-.5)*2*half,(r()>.5?1:-1)*(half-.05),1,[70,126,70])}
+ else{ // mini golf: bright small greens and obstacles
+  lawnSite(K,n,[96,146,84]);add(K,new THREE.BoxGeometry(.1,.008,n-.2),flat([206,190,150]),-n*.3,.038,0,false);const cols=[[90,190,110],[70,150,210],[240,200,80],[230,110,110]];
+  for(let i=0;i<4+n*2;i++){const x=-n*.1+((i%3)-1)*n*.26,z=-n*.32+Math.floor(i/3)*(n*.3);add(K,new THREE.BoxGeometry(.26,.016,.16),flat(cols[i%4]),x,.042,z,false);add(K,new THREE.BoxGeometry(.27,.02,.005),flat([236,236,230]),x,.046,z-.08);add(K,new THREE.BoxGeometry(.27,.02,.005),flat([236,236,230]),x,.046,z+.08);if(i%3===0){add(K,new THREE.BoxGeometry(.05,.07,.05),flat([220,60,50]),x,.08,z);add(K,new THREE.BoxGeometry(.1,.01,.01),flat([240,240,236]),x,.11,z)}else if(i%3===1)add(K,new THREE.ConeGeometry(.04,.08,6),flat([60,150,90]),x,.08,z);else add(K,new THREE.BoxGeometry(.012,.07,.012),flat([230,230,230]),x+.08,.08,z)}
+  const ch=add(K,new THREE.BoxGeometry(.24,.1,.16),flat([240,226,170]),n*.3,.09,n*.38);hipRoof(K,n*.3,.14,n*.38,.24,.16,.08,.03,shingle([200,80,60]));cars(K,n*.3,n*.46,.24,3,k);for(let i=0;i<n*5;i++)tree(K,(r()-.5)*2*half,(r()>.5?1:-1)*(half-.05),1,[70,126,70])}
+ return K}
 function stationmall(k,n){const K=new THREE.Group();const r=rng(k*29+n*3+12);plaza(K,n,[150,150,158]);const wall=[[236,230,214],[200,206,214],[196,150,120],[226,226,226]][k%4],glassC=GLASS[(k*3)%7],acc=ACC[k%6];
  // railway along the back edge with a train
  add(K,new THREE.BoxGeometry(n-.1,.016,.16),flat([110,100,90]),0,.04,-n*.4,false);for(const sg of[-1,1])add(K,new THREE.BoxGeometry(n-.1,.008,.012),flat([190,190,196]),0,.052,-n*.4+sg*.045,false);
