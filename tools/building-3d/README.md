@@ -23,3 +23,11 @@ Save the PNG as lossy WebP to `src/client/assets/danchi.webp` (same call as abov
     PAGE=facility.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/facilities.png /tmp/facilityDesigns.json 5396
 
 Save as lossy WebP (same call as above). `QUERY='?lim=4&only=stadium'` draws the first 4 designs of one type. The other facility sheets (school, town hall, department store, mall, sights and the other sized kinds) still use the old pixel art.
+
+## School, town hall, department store, mall
+
+`public.html` draws school (20 designs), town hall (100: 10 shapes x 10 colourings), department store (20) and mall (20), each in S / M (one tile) and L (2x2 site), into `civic.webp` (table `civicDesigns.json`, same layout as `facilityDesigns.json`).
+
+    PAGE=public.html PLAYWRIGHT=... THREE=... node tools/building-3d/run.cjs /tmp/civic.png /tmp/civicDesigns.json 5398
+
+Save as lossy WebP (same call as above). Sights and the other sized facility kinds (cinema, zoo, ski, beach, arena, convention, business hotel, campus, golf, park, station mall) still use the old pixel art.
