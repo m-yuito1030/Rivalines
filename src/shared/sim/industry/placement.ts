@@ -36,7 +36,7 @@ export function industrySiteFree(map: GameMap, x: number, y: number, size: numbe
     for (let tx = x; tx < x + size; tx++) {
       if (map.heightAt(tx, ty) <= SEA_LEVEL + 1) return false;
       const i = map.idx(tx, ty);
-      if (map.road.get(i) || map.surfaceBuildingAt(i) || map.rail.get(i) || map.air.get(i) || map.span.get(i) || isPortalSubway(map, i)) return false;
+      if (map.road.get(i) || map.surfaceBuildingAt(i) || map.rail.get(i) || map.air.get(i) || map.hasSpan(i) || isPortalSubway(map, i)) return false;
     }
   }
   return true;

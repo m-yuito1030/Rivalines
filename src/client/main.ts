@@ -242,6 +242,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const n = nearStation(x, y, under).near;
     return stationPicker.joinNear && n && n.gap > 0 ? n.stop.id : undefined;
   };
+  tools.bridgeBlocked = (i) => sim.transit.blocksBridge(i);
   tools.stationPlanner = (x, y) => {
     const under = stationPicker.isUnder;
     const { plan, near } = nearStation(x, y, under);
