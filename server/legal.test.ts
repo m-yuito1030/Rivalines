@@ -118,6 +118,9 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(terms).toContain('チャットの発言');
     expect(privacyEn).toContain('most recent 100 messages');
     expect(privacyEn).toContain('kept for 120 days');
+    expect(read('server/history.ts')).toContain('export const HISTORY_DAYS = 180');
+    expect(privacy).toContain('記録は180日間');
+    expect(privacyEn).toContain('records: 180 days');
     // Backups are thrown away after two weeks, as the policy says
     expect(read('scripts/backup.sh')).toContain('-mtime +14 -delete');
     expect(termsEn).toContain('chat messages');

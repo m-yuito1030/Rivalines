@@ -42,8 +42,21 @@ export const MIGRATIONS = [
    INSERT INTO route_day SELECT world, day, route, revenue, running, toll, passengers FROM route_day_old ORDER BY world, day, route;
    DROP TABLE route_day_old;
    CREATE INDEX weekly_company ON weekly (company);
-   CREATE TABLE leaving (company INTEGER PRIMARY KEY);`,
+   CREATE TABLE leaving (company INTEGER PRIMARY KEY);
+   -- When each day was recorded, in real time (ms): it decides when the day is deleted. Days from before this table count from now
+   CREATE TABLE days (world INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (world, day)) WITHOUT ROWID;
+   CREATE INDEX days_at ON days (at);
+   INSERT INTO days SELECT world, day, CAST(strftime('%s', 'now') AS INTEGER) * 1000 FROM (SELECT world, day FROM company_day UNION SELECT world, day FROM route_day);
+   CREATE INDEX company_day_day ON company_day (world, day);
+   ALTER TABLE weekly ADD COLUMN day INTEGER NOT NULL DEFAULT 0;
+   UPDATE weekly SET day = coalesce((SELECT max(day) FROM days d WHERE d.world = weekly.world), 0);
+   CREATE INDEX weekly_day ON weekly (world, day);
+   ALTER TABLE routes ADD COLUMN last_day INTEGER NOT NULL DEFAULT 0;
+   UPDATE routes SET last_day = coalesce((SELECT max(day) FROM days d WHERE d.world = routes.world), 0);`,
 ];
+
+/** Records are deleted this many real days after they were made (written in the privacy policy: change both) */
+export const HISTORY_DAYS = 180;
 
 export interface CompanyDay {
   day: number;
@@ -99,6 +112,7 @@ export class HistoryDb {
     const order = [...sim.players].sort((a, b) => b[1].marketCap - a[1].marketCap).map(([id]) => id);
     const rank = new Map(order.map((id, i) => [id, i + 1]));
     transaction(this.db, () => {
+      this.db.prepare('INSERT OR REPLACE INTO days VALUES (?, ?, ?)').run(w, day, Date.now());
       const company = this.db.prepare('INSERT OR REPLACE INTO company_day VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       for (const id of sim.online) {
         const c = sim.players.get(id);
@@ -107,20 +121,21 @@ export class HistoryDb {
         const m = playerMetrics(sim, id);
         company.run(w, id, day, d.revenue, d.cost, c.cash, c.loan, m.nw, c.stock, c.marketCap, c.credit, sim.ratingOf(id).score, m.pax, rank.get(id) ?? 0, order.length);
       }
-      const route = this.db.prepare('INSERT OR REPLACE INTO routes VALUES (?, ?, ?, ?, ?)');
+      const route = this.db.prepare('INSERT OR REPLACE INTO routes VALUES (?, ?, ?, ?, ?, ?)');
       const routeDay = this.db.prepare('INSERT OR REPLACE INTO route_day VALUES (?, ?, ?, ?, ?, ?, ?)');
       for (const f of routes) {
         const r = f.route;
         if (!r.owner || !sim.online.has(r.owner)) continue;
-        route.run(w, r.id, r.owner, r.name, r.mode);
+        route.run(w, r.id, r.owner, r.name, r.mode, day);
         routeDay.run(w, day, r.id, f.revenue, f.running, f.toll, Math.floor(r.carried ?? 0));
       }
       const week = sim.weekly.last;
       if (week) {
-        const row = this.db.prepare('INSERT OR IGNORE INTO weekly VALUES (?, ?, ?, ?, ?, ?)');
-        for (const r of week.rows) row.run(w, week.week, r.id, r.nw, r.pax, r.profit);
+        const row = this.db.prepare('INSERT OR IGNORE INTO weekly VALUES (?, ?, ?, ?, ?, ?, ?)');
+        for (const r of week.rows) row.run(w, week.week, r.id, r.nw, r.pax, r.profit, day);
       }
     });
+    this.sweep();
   }
 
   /** The latest days of a company in this world, oldest first */
@@ -153,21 +168,34 @@ export class HistoryDb {
   private timer: NodeJS.Timeout | null = null;
   private cursor: { company: number; todo: [world: number, day: number][] } | null = null;
 
-  /** Go on deleting the route days of companies that left, also after a restart */
+  /** Delete in the background, a little at a time: days past HISTORY_DAYS, and the route days of companies that left. Runs at start and after each day */
   sweep(): void {
     this.timer ??= setInterval(() => {
       try {
         if (this.step()) return;
       } catch (e) {
-        console.error('[history] 路線の履歴を消せませんでした(次の起動で続けます):', (e as Error).message);
+        console.error('[history] 古い履歴を消せませんでした(あとで続けます):', (e as Error).message);
       }
       if (this.timer) clearInterval(this.timer);
       this.timer = null;
     }, 200).unref();
   }
 
-  /** Delete `days` days of routes of a company that left. False when nothing is left to do */
-  step(days = 20): boolean {
+  /** Delete the oldest day when it is past its time */
+  private expire(now: number): boolean {
+    const old = this.db.prepare('SELECT world, day FROM days WHERE at < ? ORDER BY at LIMIT 1').get(now - HISTORY_DAYS * 86_400_000) as { world: number; day: number } | undefined;
+    if (!old) return false;
+    transaction(this.db, () => {
+      for (const t of ['route_day', 'company_day', 'weekly', 'days']) this.db.prepare(`DELETE FROM ${t} WHERE world = ? AND day = ?`).run(old.world, old.day);
+      // Routes that have no days left (a small table: one row per route)
+      this.db.prepare('DELETE FROM routes WHERE world = ? AND last_day = ?').run(old.world, old.day);
+    });
+    return true;
+  }
+
+  /** One small piece of deleting: a day past its time, else `days` days of routes of a company that left. False when nothing is left to do */
+  step(days = 20, now = Date.now()): boolean {
+    if (this.expire(now)) return true;
     if (!this.cursor) {
       const next = this.db.prepare('SELECT company FROM leaving LIMIT 1').get() as { company: number } | undefined;
       if (!next) return false;
