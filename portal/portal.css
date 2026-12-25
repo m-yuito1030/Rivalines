@@ -22,10 +22,6 @@ button:disabled { background: #dbe5f0; color: #6b7c92; border-color: var(--line)
 .oldbtn { display: inline-block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 3px; background: #fff; color: var(--ink); text-decoration: none; }
 .oldbtn:hover { border-color: var(--link); }
 .old p { margin: 6px 0 0; font-size: 12px; }
-.watch { text-align: center; margin: 0 0 14px; }
-.watch[hidden] { display: none; }
-.page .watch a { display: inline-block; padding: 9px 20px; border-radius: 6px; background: var(--card); border: 1px solid var(--frame); color: var(--link); font-weight: 600; text-decoration: none; }
-.page .watch a:hover { background: var(--select); }
 .demobox { position: relative; margin: 0 0 14px; }
 .demo, .live-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; margin: 0; background: #000; }
 .livebtn { position: absolute; left: 10px; top: 10px; }
