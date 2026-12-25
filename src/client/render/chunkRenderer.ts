@@ -69,9 +69,10 @@ export class ChunkRenderer {
     this.lowMem = !!opts.lowMem;
   }
 
-  /** Texture resolution by zoom: close (2x) is high detail, middle (1x), far (0.5x) */
+  /** Texture resolution by zoom: close (2x; 1.5x on phones, which matches their screen density) is high detail, middle (1x), far (0.5x) */
   private resFor(zoom: number): number {
     if (!this.lowMem && zoom >= 1.15) return 2;
+    if (this.lowMem && zoom >= 1) return 1.5;
     return zoom >= this.hiResZoom ? 1 : 0.5;
   }
 
@@ -116,8 +117,8 @@ export class ChunkRenderer {
         const e = this.cache.get(key);
         if (e) {
           e.lastUsed = this.frame;
-          // Enlarged on screen: keep the pixels hard. Shrunk or 1:1: smooth, so it does not shimmer
-          const mode = (step / res) * view.zoom > 1.01 ? 'nearest' : 'linear';
+          // Enlarged a lot on screen: keep the pixels hard. Shrunk, 1:1 or slightly enlarged: smooth (the art is smooth 2x art), so it does not shimmer or look blocky
+          const mode = (step / res) * view.zoom > 1.4 ? 'nearest' : 'linear';
           if (e.sprite.texture.source.scaleMode !== mode) e.sprite.texture.source.scaleMode = mode;
           if (!e.sprite.parent) this.container.addChild(e.sprite);
           if (e.dirty) dirty.push(e);
@@ -199,7 +200,7 @@ export class ChunkRenderer {
       const span = CELLS * LOD_STEPS[lod];
       const cx = Math.floor(x / span);
       const cy = Math.floor(y / span);
-      for (const res of [2, 1, 0.5]) {
+      for (const res of [2, 1.5, 1, 0.5]) {
         const e = this.cache.get(`${lod}:${res}:${cx}:${cy}`);
         if (e) e.dirty = true;
       }
