@@ -8,8 +8,6 @@ export const EN_UI: Catalog = {
   'ui.rating.title': 'At the lowest company rating, you can’t build facilities or open new routes.',
   'ui.tool.pan.title': 'Pan (V)',
   'ui.tool.pan': '✋ Pan',
-  'ui.win.tools': 'Tools',
-  'ui.win.company': 'Company',
   'ui.dd.road': '🛣 Road ▾',
   'ui.tool.road.title': 'Road (R) Drag to build a road. Slopes can bridge a height difference of one level.',
   'ui.tool.road': '🛣 Road (R)',

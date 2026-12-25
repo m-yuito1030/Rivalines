@@ -4,7 +4,6 @@ html, body { margin: 0; overscroll-behavior: none; -webkit-user-select: none; us
 body.debug #stats { display: block; }
 #stats { display: none; position: absolute; top: 8px; left: 8px; background: #000c; color: #e6ffe6; padding: 6px 10px; border-radius: 6px; font: 12px/1.5 monospace; white-space: pre; }
 #minimap { position: absolute; right: 8px; bottom: 8px; width: 200px; height: 200px; border: 2px solid #fff8; pointer-events: auto; cursor: crosshair; image-rendering: pixelated; }
-#help { position: absolute; left: 8px; bottom: 8px; font-size: 12px; background: var(--face); padding: 4px 8px; }
 #start { position: fixed; inset: 0; display: grid; place-items: center; background: #0b1a2b; z-index: 10; }
 #start[hidden] { display: none; }
 #startForm[hidden] { display: none; }

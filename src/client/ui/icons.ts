@@ -1,9 +1,16 @@
 /**
- * The screen's icons: line drawings (Lucide) and, for the tool box, pixel art, instead of emoji, whose shapes and colours differ between devices.
+ * The screen's icons: line drawings (Lucide) instead of emoji, whose shapes and colours differ between devices.
  * Sentences and markup keep the emoji as a short name for an icon; here every such character on the screen is shown as the drawing.
  * The character stays in the page (hidden), so reading textContent and copying a label elsewhere work as before.
  */
-import { pxBuilding, pxErase, pxHand, pxLand, pxMenu, pxPlane, pxRail, pxRoad, pxSubway } from './pixelIcons';
+import iHand from 'lucide-static/icons/hand.svg?raw';
+import iRoad from 'lucide-static/icons/road.svg?raw';
+import iTrainTrack from 'lucide-static/icons/train-track.svg?raw';
+import iSubway from 'lucide-static/icons/train-front-tunnel.svg?raw';
+import iTrash from 'lucide-static/icons/trash-2.svg?raw';
+import iPlaneTakeoff from 'lucide-static/icons/plane-takeoff.svg?raw';
+import iMountain from 'lucide-static/icons/mountain.svg?raw';
+import iMenu from 'lucide-static/icons/layout-grid.svg?raw';
 import iPlay from 'lucide-static/icons/play.svg?raw';
 import iPause from 'lucide-static/icons/pause.svg?raw';
 import iSkipBack from 'lucide-static/icons/skip-back.svg?raw';
@@ -98,28 +105,28 @@ import iX from 'lucide-static/icons/x.svg?raw';
 export const ICONS: Readonly<Record<string, string>> = {
   '🎵': iMusic,
   '⏭': iSkipForward,
-  '✋': pxHand,
-  '🛣': pxRoad,
+  '✋': iHand,
+  '🛣': iRoad,
   '➡': iArrowRight,
   '⇄': iArrowLeftRight,
   '🚏': iSignpost,
   '🏭': iWarehouse,
   '🌉': iRoute,
-  '🛤': pxRail,
+  '🛤': iTrainTrack,
   '🚉': iTrainFront,
   '📍': iMapPin,
   '🪄': iWandSparkles,
   '🚦': iTrafficCone,
-  '🚇': pxSubway,
+  '🚇': iSubway,
   '🚪': iDoorOpen,
-  '🧹': pxErase,
-  '🛫': pxPlane,
+  '🧹': iTrash,
+  '🛫': iPlaneTakeoff,
   '✈': iPlane,
-  '⛰': pxLand,
+  '⛰': iMountain,
   '⬆': iArrowUp,
   '⬇': iArrowDown,
   '▬': iMinus,
-  '🏟': pxBuilding,
+  '🏟': iBuilding2,
   '🎡': iFerrisWheel,
   '🏬': iStore,
   '🌳': iTrees,
@@ -143,7 +150,7 @@ export const ICONS: Readonly<Record<string, string>> = {
   '🛒': iShoppingCart,
   '🌴': iTreePalm,
   '♨': iBath,
-  '☰': pxMenu,
+  '☰': iMenu,
   '❓': iCircleQuestionMark,
   '📖': iBookOpen,
   '⚙': iSettings,

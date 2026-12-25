@@ -21,20 +21,9 @@ export class Toolbar {
         this.closeAll();
         if (was) return;
         const r = btn.getBoundingClientRect();
-        // On a computer the tool box is a column at the left edge: its menus open beside the button
-        if (dd.closest('.palette') && window.matchMedia('(pointer: fine) and (min-width: 821px)').matches) {
-          menu.style.left = `${r.right + 6}px`;
-          menu.style.bottom = 'auto';
-          menu.style.maxHeight = `${window.innerHeight - 52}px`;
-          menu.classList.add('open');
-          // Level with the button, moved up as far as needed to stay above the task bar
-          menu.style.top = `${Math.max(4, Math.min(r.top, window.innerHeight - 44 - menu.offsetHeight))}px`;
-          return;
-        }
-        menu.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - 190))}px`;
         if (r.top > window.innerHeight / 2) {
           menu.style.top = 'auto';
-          menu.style.bottom = `${window.innerHeight - r.top + 4}px`;
+          menu.style.bottom = `${window.innerHeight - r.top + 8}px`;
         } else {
           menu.style.bottom = 'auto';
           menu.style.top = `${r.bottom + 4}px`;
@@ -42,6 +31,8 @@ export class Toolbar {
         // A long menu scrolls inside the room it has, instead of running off the screen
         menu.style.maxHeight = `${(r.top > window.innerHeight / 2 ? r.top : window.innerHeight - r.bottom) - 12}px`;
         menu.classList.add('open');
+        // Centred on its button, but always inside the screen
+        menu.style.left = `${Math.max(4, Math.min(r.left + (r.width - menu.offsetWidth) / 2, window.innerWidth - menu.offsetWidth - 4))}px`;
       });
       menu.addEventListener('click', () => {
         this.picked = menu;

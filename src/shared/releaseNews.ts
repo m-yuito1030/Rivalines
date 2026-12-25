@@ -475,6 +475,22 @@ export const releases: ReleaseNote[] = [
       th: 'สร้างเส้นทางรถไฟและรถไฟใต้ดินที่ผ่านโค้งมุมฉากไม่ได้อีกต่อไป มุมฉากระหว่างรางแนวเฉียงสองเส้นและโค้งที่หักกว่านั้นก็ผ่านไม่ได้เช่นกัน ใส่รางแนวเฉียงคั่นเพื่อให้โค้งนุ่มนวล',
     },
   },
+  {
+    id: 30,
+    version: null,
+    icon: '🧰',
+    text: {
+      ja: '画面のデザインを一新しました。水色を基調にしたすっきりしたウィンドウと、読みやすい文字になりました。パソコンでは、道具が画面の下の中央に、会社の情報が右上に並びます。',
+      en: 'The screen has a new look: clean light-blue windows and text that is easier to read. On a computer, the tools are now in the middle of the bottom bar and your company’s figures are at the top right.',
+      de: 'Die Oberfläche hat ein neues Design: klare, hellblaue Fenster und besser lesbare Schrift. Am Computer liegen die Werkzeuge jetzt unten in der Mitte und die Firmendaten oben rechts.',
+      fr: 'L’interface fait peau neuve : des fenêtres bleu clair épurées et un texte plus lisible. Sur ordinateur, les outils sont maintenant en bas au centre et les chiffres de votre société en haut à droite.',
+      es: 'La pantalla tiene un nuevo diseño: ventanas limpias en azul claro y un texto más fácil de leer. En el ordenador, las herramientas están ahora abajo en el centro y los datos de tu empresa arriba a la derecha.',
+      pt: 'A tela está de visual novo: janelas limpas em azul-claro e texto mais fácil de ler. No computador, as ferramentas agora ficam embaixo, no centro, e os dados da sua empresa, no canto superior direito.',
+      'zh-TW': '畫面設計煥然一新：採用淺藍色的簡潔視窗與更易閱讀的文字。在電腦上，工具移到畫面下方中央，公司資訊則顯示在右上角。',
+      ko: '화면 디자인을 새롭게 바꿨습니다. 하늘색의 깔끔한 창과 읽기 쉬운 글자를 사용합니다. 컴퓨터에서는 도구가 화면 아래 가운데에, 회사 정보가 오른쪽 위에 표시됩니다.',
+      th: 'ปรับดีไซน์หน้าจอใหม่ ใช้หน้าต่างสีฟ้าอ่อนที่เรียบง่ายและตัวอักษรที่อ่านง่ายขึ้น บนคอมพิวเตอร์ เครื่องมืออยู่ตรงกลางด้านล่าง และข้อมูลบริษัทอยู่มุมขวาบน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

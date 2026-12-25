@@ -1,7 +1,6 @@
 /** The watch page: shows the world as it is being played, without logging in. The server decides where the camera looks (server/watch.ts) */
 import { Application, Container, Graphics, Text } from 'pixi.js';
-import '@fontsource/dotgothic16/400.css';
-import '../ui/xp.css';
+import '../ui/theme.css';
 import './watch.css';
 import { Simulation } from '../../shared/sim/simulation';
 import { makeWorldMap } from '../../shared/world/bigTerrain';
@@ -174,7 +173,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
         continue;
       }
       if (!label) {
-        label = new Text({ text: '', style: { fontSize: 14, fill: 0xffffff, stroke: { color: 0x000000, width: 3 }, fontFamily: 'DotGothic16, sans-serif' } });
+        label = new Text({ text: '', style: { fontSize: 14, fill: 0xffffff, stroke: { color: 0x000000, width: 3 }, fontFamily: 'sans-serif' } });
         label.anchor.set(0.5, 1);
         labels.addChild(label);
         townTexts.set(town.id, label);

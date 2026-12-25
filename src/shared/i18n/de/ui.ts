@@ -8,8 +8,6 @@ export const DE_UI: Catalog = {
   'ui.rating.title': 'Mit der niedrigsten Firmenbewertung kannst du keine Anlagen bauen oder neue Linien eröffnen.',
   'ui.tool.pan.title': 'Verschieben (V)',
   'ui.tool.pan': '✋ Verschieben',
-  'ui.win.tools': 'Werkzeuge',
-  'ui.win.company': 'Firma',
   'ui.dd.road': '🛣 Straße ▾',
   'ui.tool.road.title': 'Straße (R) Zum Bauen ziehen. Eine Steigung kann eine Höhenstufe überbrücken.',
   'ui.tool.road': '🛣 Straße (R)',

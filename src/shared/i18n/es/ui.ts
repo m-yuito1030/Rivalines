@@ -8,8 +8,6 @@ export const ES_UI: Catalog = {
   'ui.rating.title': 'Si tu empresa recibe la calificación más baja, no podrás construir instalaciones ni abrir líneas.',
   'ui.tool.pan.title': 'Desplazar (V)',
   'ui.tool.pan': '✋ Desplazar',
-  'ui.win.tools': 'Herramientas',
-  'ui.win.company': 'Empresa',
   'ui.dd.road': '🛣 Carretera ▾',
   'ui.tool.road.title': 'Carretera (R) Arrastra para trazar una carretera. Las pendientes permiten subir o bajar un nivel.',
   'ui.tool.road': '🛣 Carretera (R)',

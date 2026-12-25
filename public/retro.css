@@ -1,6 +1,6 @@
 /*
- * The look of the public pages (entrance, introduction, terms, privacy, manual): the same early-2000s desktop and pixel font as the game
- * (src/client/ui/xp.css; keep the colours in step). A page uses it with <body class="retro"> and puts its content in <main>, whose <h1> becomes the title bar.
+ * The look of the public pages (entrance, introduction, terms, privacy, manual): an early-2000s desktop and a pixel font.
+ * The game itself has moved on to src/client/ui/theme.css; these pages have not yet. A page uses it with <body class="retro"> and puts its content in <main>, whose <h1> becomes the title bar.
  * The font files are DotGothic16 (SIL Open Font License; see THIRD_PARTY_NOTICES.txt).
  */
 @font-face { font-family: 'RetroDot'; src: url('./fonts/dotgothic16-latin.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }

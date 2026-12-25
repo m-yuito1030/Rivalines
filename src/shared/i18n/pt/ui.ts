@@ -8,8 +8,6 @@ export const PT_UI: Catalog = {
   'ui.rating.title': 'Se a empresa receber a nota mais baixa, você não poderá construir instalações nem abrir linhas.',
   'ui.tool.pan.title': 'Mover (V)',
   'ui.tool.pan': '✋ Mover',
-  'ui.win.tools': 'Ferramentas',
-  'ui.win.company': 'Empresa',
   'ui.dd.road': '🛣 Rua ▾',
   'ui.tool.road.title': 'Estrada (R) Arraste para construir uma estrada. Uma rampa liga dois níveis consecutivos.',
   'ui.tool.road': '🛣 Rua (R)',
