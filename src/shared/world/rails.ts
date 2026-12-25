@@ -23,6 +23,8 @@ export function canConnectRail(map: GameMap, x: number, y: number, d: number, sl
   const a = map.idx(x, y);
   const b = map.idx(nx, ny);
   if (map.span.get(a) || map.span.get(b)) return false;
+  // Below a bridge deck, a track may cross but not run along it (it would be mistaken for the bridge's own track)
+  if (map.over.get(a) & 15 & (CONN(d) | CONN(opposite8(d))) || map.over.get(b) & 15 & (CONN(d) | CONN(opposite8(d)))) return false;
   // No surface rail on the subway side of a portal (see isPortalSubway)
   if (isPortalSubway(map, a) || isPortalSubway(map, b)) return false;
   if (map.surfaceBuildingAt(a) || map.surfaceBuildingAt(b) || map.air.get(a) || map.air.get(b)) return false;

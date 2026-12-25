@@ -36,6 +36,8 @@ export interface BuildIO {
   owner?: number;
   /** The subway tool: the depth at the start and at the end of the line (1-4; the depth changes evenly along it, as a slope) */
   z?: [number, number];
+  /** Whether something on the surface of a tile (a station, a stop, a depot) keeps a bridge from passing over it */
+  blocked?: (i: number) => boolean;
   /** Report tiles where track or road changed (to narrow down which paths need searching again) */
   touched?: (x: number, y: number) => void;
 }
@@ -79,14 +81,16 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
   }
   if (tool === 'roadspan' || tool === 'railspan') {
     const mode = tool === 'roadspan' ? 'road' : 'rail';
-    const pre = planSpan(map, a.x, a.y, b.x, b.y, mode);
+    const pre = planSpan(map, a.x, a.y, b.x, b.y, mode, io.blocked);
     const cost = pre.ok ? (pre.tiles.length - 2) * (pre.kind === 'bridge' ? PRICES.bridge : PRICES.tunnel) * (mode === 'rail' ? 1.3 : 1) : 0;
     if (pre.ok && !io.afford(cost)) return void io.msg(`資金が足りません(${pre.kind === 'bridge' ? '橋' : 'トンネル'} ${yen(cost)})`);
-    const plan = buildSpan(map, a.x, a.y, b.x, b.y, mode);
+    const plan = buildSpan(map, a.x, a.y, b.x, b.y, mode, io.blocked);
     if (plan.ok) {
       io.pay(cost);
       for (const k of plan.tiles) {
-        claim(map, k % map.size, Math.floor(k / map.size), io.owner);
+        // Above someone's track or road only the deck becomes the builder's
+        if (map.over.get(k)) map.overOwner.set(k, io.owner ?? 0);
+        else claim(map, k % map.size, Math.floor(k / map.size), io.owner);
         io.touched?.(k % map.size, Math.floor(k / map.size));
       }
     }

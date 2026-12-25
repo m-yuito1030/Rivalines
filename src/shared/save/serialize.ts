@@ -2,7 +2,9 @@ import type { SimState } from '../sim/simulation';
 import { type GameMap, heightHash } from '../world/gameMap';
 import type { TileLayer } from '../world/tileLayer';
 
-const LAYERS = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner', 'subway', 'subwayOwner'] as const;
+const LAYERS = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner', 'subway', 'subwayOwner', 'over', 'overOwner'] as const;
+/** Layers of v6 (before bridges over tracks) */
+const LAYERS_V6 = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner', 'subway', 'subwayOwner'] as const;
 /** Layers of v5 (before the subway) */
 const LAYERS_V5 = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner'] as const;
 /** Layers of the old versions (v3/v4) */
@@ -25,7 +27,7 @@ export interface CameraState {
 }
 
 export interface SaveHeader {
-  version: 3 | 4 | 5 | 6;
+  version: 3 | 4 | 5 | 6 | 7;
   terrainVersion: number;
   size: number;
   seed: number;
@@ -69,8 +71,11 @@ export function metaOf(map: GameMap, sim: SimState, gameDate: string, savedAt = 
 
 /** Turn the game state into gzip-compressed bytes. Terrain (heights) is regenerated from the seed, so it is not saved */
 export async function encodeSave(map: GameMap, sim: SimState, camera?: CameraState): Promise<Uint8Array<ArrayBuffer>> {
+  // A world with no bridge over a track is still written as v6, so that the previous release can read it
+  let crossings = false;
+  map.over.forEachNonZero(() => (crossings = true));
   const header: SaveHeader = {
-    version: 6,
+    version: crossings ? 7 : 6,
     terrainVersion: TERRAIN_VERSION,
     size: map.size,
     seed: map.seed,
@@ -83,7 +88,7 @@ export async function encodeSave(map: GameMap, sim: SimState, camera?: CameraSta
   const hj = new TextEncoder().encode(JSON.stringify(header));
   // 4: each layer is saved as "only tiles whose value is not 0" (index u32, value u16). The save size is proportional to the amount of editing, even on a huge map
   // Tile indexes go past 2^31 on a huge map, so a plain number[] would box every one as a heap number. Typed arrays avoid that
-  const layers = LAYERS.map((k) => {
+  const layers = (crossings ? LAYERS : LAYERS_V6).map((k) => {
     let idx = new Uint32Array(4096);
     let val = new Uint16Array(4096);
     let n = 0;
@@ -149,8 +154,8 @@ export async function decodeSave(compressed: Uint8Array<ArrayBuffer>): Promise<D
     }
     return { header, layers };
   }
-  if (header.version !== 4 && header.version !== 5 && header.version !== 6) throw new Error(`未対応のセーブバージョン: ${header.version}`);
-  for (const k of header.version === 4 ? LAYERS_OLD : header.version === 5 ? LAYERS_V5 : LAYERS) {
+  if (header.version !== 4 && header.version !== 5 && header.version !== 6 && header.version !== 7) throw new Error(`未対応のセーブバージョン: ${header.version}`);
+  for (const k of header.version === 4 ? LAYERS_OLD : header.version === 5 ? LAYERS_V5 : header.version === 6 ? LAYERS_V6 : LAYERS) {
     const cnt = dv.getUint32(o, true);
     o += 4;
     if (o + cnt * 6 > raw.length) throw new Error('セーブデータが壊れています');

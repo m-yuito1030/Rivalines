@@ -980,19 +980,21 @@ export function drawRamp(ctx: CanvasRenderingContext2D, px: number, py: number, 
 
 /**
  * A middle tile of a bridge. px,py is the vertex at ground (level) height, lift is the height from the ground to the road surface (px).
- * Drawn in the order piers -> girder (thickness) -> road surface (road/rail) -> railings.
+ * Drawn in the order piers -> girder (thickness) -> road surface (road/rail) -> railings. pier = false where the bridge passes over a track.
  */
-export function drawBridgeTile(ctx: CanvasRenderingContext2D, px: number, py: number, lift: number, road: number, rail: number, hv: number): void {
+export function drawBridgeTile(ctx: CanvasRenderingContext2D, px: number, py: number, lift: number, road: number, rail: number, hv: number, pier = true): void {
   const bits = road ? road : rail;
   const alongX = !!(bits & 10); // E/W
   const half = 0.3;
   // Piers (a column at the tile centre)
   const cxp = sx(px, 0.5, 0.5);
   const cyp = sy(py, 0.5, 0.5);
-  ctx.fillStyle = '#8d8a84';
-  ctx.fillRect(cxp - 3, cyp - lift, 6, lift + 2);
-  ctx.fillStyle = '#6f6c67';
-  ctx.fillRect(cxp + 1, cyp - lift, 2, lift + 2);
+  if (pier) {
+    ctx.fillStyle = '#8d8a84';
+    ctx.fillRect(cxp - 3, cyp - lift, 6, lift + 2);
+    ctx.fillStyle = '#6f6c67';
+    ctx.fillRect(cxp + 1, cyp - lift, 2, lift + 2);
+  }
   // Thickness of the girder
   const gird = alongX
     ? [

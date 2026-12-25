@@ -138,6 +138,8 @@ export class Replicator {
       m.construction.get(i),
       m.subway.get(i),
       m.subwayOwner.get(i),
+      m.over.get(i),
+      m.overOwner.get(i),
     ];
   }
 
@@ -159,8 +161,10 @@ export class Replicator {
           g = m.infraOwner.get(i),
           k = m.construction.get(i),
           sw = m.subway.get(i),
-          so = m.subwayOwner.get(i);
-        if (a | b | c | d | e | f | g | sw) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so]);
+          so = m.subwayOwner.get(i),
+          ov = m.over.get(i),
+          oo = m.overOwner.get(i);
+        if (a | b | c | d | e | f | g | sw | ov) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so, ov, oo]);
       }
     }
     const edits: [number, number][] = [];

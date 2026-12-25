@@ -16,7 +16,7 @@ function stopWhy(ctx: CommandContext, x: number, y: number, kind: 'road' | 'rail
   const { map, tr } = ctx;
   if (!map.inBounds(x, y)) return tr('マップの外です');
   const i = map.idx(x, y);
-  if (map.span.get(i)) return tr('橋・トンネルの上には置けません');
+  if (map.hasSpan(i)) return tr('橋・トンネルの上には置けません');
   if (kind === 'road') return tr('バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください');
   if (kind === 'rail') return tr('駅は直線の線路の上に置きます');
   return tr('空港のターミナルの上に置いてください');
