@@ -3,7 +3,7 @@
 # The other proxy reaches it at rivalines-web:80.
 services:
   rivalines-web:
-    networks: [default, proxy]
+    networks: [default, link, proxy]
 networks:
   proxy:
     external: true

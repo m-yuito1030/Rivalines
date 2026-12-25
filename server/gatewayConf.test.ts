@@ -10,7 +10,19 @@ describe('入口(gateway)の設定', () => {
     const trusted = [...conf.matchAll(/set_real_ip_from ([^;]+);/g)].map((m) => m[1]);
     for (const t of trusted) expect(t).toMatch(/^(10\.|172\.16\.|192\.168\.)/);
     // The operator API stays closed
-    expect(conf).toMatch(/location ~ \^\(\/live\|\/next\)\?\/api\/admin \{ return 404; \}/);
+    expect(conf).toMatch(/location ~ \^\(\/live\|\/next\|\/v1\)\?\/api\/admin \{ return 404; \}/);
+  });
+  it('旧バージョン(/v1/)は別のサーバーに渡し、ログイン情報もデータの置き場も v2 と共有しない', () => {
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+    expect(read('deploy/nginx.gateway.conf')).toMatch(/location \/v1\/ \{ rewrite \^\/v1\(\/\.\*\)\$ \$1 break; proxy_pass \$v1_up;/);
+    // Same domain = same browser storage: the login key must be v2's own, and the same in the portal and the game
+    const key = (p: string) => /const SESSION = '([^']+)'/.exec(read(p))![1];
+    expect(key('portal/portal.js')).toBe(key('src/client/connection/net.ts'));
+    expect(key('portal/portal.js')).not.toBe('simulator-multi-session');
+    // v2 must never open v1's data
+    const v2 = read('docker-compose.vps.yml');
+    expect(v2).toContain('- rivalines-v2-data:/data');
+    expect(v2).not.toMatch(/- rivalines-(data|shared|next):/);
   });
   it('メンテナンス中の合図のファイルがあるあいだは、どの入口も案内のページ(503)になる', () => {
     const conf = readFileSync(new URL('../deploy/nginx.gateway.conf', import.meta.url), 'utf8');

@@ -4,7 +4,7 @@ import { net } from '../connection/net';
 import { $, esc } from '../app/dom';
 import { tr } from '../i18n';
 
-const HIDDEN_KEY = 'rivalines-chat-hidden';
+const HIDDEN_KEY = 'rivalines-v2-chat-hidden';
 const KEEP = 100;
 const clock = (at: number) => {
   const d = new Date(at);
