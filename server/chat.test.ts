@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Chat, CHAT_KEEP } from './chat';
+import { Chat, CHAT_DAYS, CHAT_KEEP } from './chat';
 import { Announcements, shownIn } from './announcements';
 
 const a = { id: 1, name: '白見急行' };
@@ -28,7 +28,7 @@ describe('全体チャット', () => {
     expect(c.post(a, '発言0', 40_000)).toMatchObject({ ok: true }); // 30秒たてばよい
   });
 
-  it('履歴は直近100件だけで、ディスクには書かない(メモリの中だけ)。止められた人は発言できず、解除できる', () => {
+  it('画面に出す履歴は直近100件だけ。止められた人は発言できず、解除できる', () => {
     const c = new Chat();
     for (let i = 0; i < CHAT_KEEP + 20; i++) c.post({ id: 100 + i, name: 'n' }, `m${i}`, 1000 + i);
     const log = c.recentLog();
@@ -42,12 +42,81 @@ describe('全体チャット', () => {
     expect(c.post(a, 'また', 7000)).toMatchObject({ ok: true });
   });
 
-  it('退会・BANした人の発言は、履歴から消える', () => {
+  it('退会・BANした人の発言は、画面の履歴から消える', () => {
     const c = new Chat();
     c.post(a, 'one', 1);
     c.post(b, 'two', 2);
-    c.forget(1);
+    c.hide(1);
     expect(c.recentLog().map((m) => m.text)).toEqual(['two']);
+  });
+});
+
+describe('チャットの保存', () => {
+  const file = () => join(mkdtempSync(join(tmpdir(), 'chat-')), 'chat.db');
+  const DAY = 86_400_000;
+  const T = 1_800_000_000_000;
+
+  it('再起動しても残る。番号は続きから付く。画面に出すのは直近100件だけで、運営は古いものも読める', () => {
+    const f = file();
+    const c = new Chat(f, T);
+    for (let i = 0; i < CHAT_KEEP + 5; i++) c.post({ id: i % 2 ? 1 : 2 + i, name: 'n' }, `m${i}`, T + i * 60_000);
+    c.close();
+    const d = new Chat(f, T + DAY);
+    expect(d.recentLog()).toHaveLength(CHAT_KEEP);
+    expect(d.recentLog().at(-1)).toEqual({ id: CHAT_KEEP + 5, from: 2 + CHAT_KEEP + 4, name: 'n', text: `m${CHAT_KEEP + 4}`, at: T + (CHAT_KEEP + 4) * 60_000 });
+    expect(d.search(null, 120, T + DAY)).toHaveLength(CHAT_KEEP + 5);
+    expect(d.search(1, 120, T + DAY).every((m) => m.from === 1)).toBe(true);
+    expect(d.search(1, 120, T + DAY)[0].text).toBe('m1');
+    const r = d.post(b, 'next', T + DAY);
+    expect(r.ok && r.msg.id).toBe(CHAT_KEEP + 6);
+    expect(d.search(null, 1, T + 2 * DAY - 1).map((m) => m.text)).toEqual(['next']);
+    d.close();
+  });
+
+  it(`${CHAT_DAYS}日を過ぎた発言は、画面とファイルの両方から消える`, () => {
+    const f = file();
+    const c = new Chat(f, T);
+    c.post(a, 'too-old-message', T);
+    c.post(b, 'still-here', T + DAY);
+    c.purge(T + CHAT_DAYS * DAY);
+    expect(c.recentLog()).toHaveLength(2);
+    c.purge(T + CHAT_DAYS * DAY + 1);
+    expect(c.recentLog().map((m) => m.text)).toEqual(['still-here']);
+    c.close();
+    expect(readFileSync(f).includes('too-old-message')).toBe(false);
+    expect(readFileSync(f).includes('still-here')).toBe(true);
+    // Also when the server was off when the time came
+    const d = new Chat(f, T + (CHAT_DAYS + 2) * DAY);
+    expect(d.recentLog()).toEqual([]);
+    d.close();
+  });
+
+  it('退会・BANした人の発言は、画面には出ないが、期限までは運営が読める', () => {
+    const f = file();
+    const c = new Chat(f, T);
+    c.post(b, 'two', T);
+    c.post(a, 'one', T);
+    c.hide(1);
+    expect(c.authors()).toEqual([2]);
+    c.close();
+    const d = new Chat(f, T);
+    expect(d.recentLog().map((m) => m.text)).toEqual(['two']);
+    expect(d.search(1, 120, T).map((m) => m.text)).toEqual(['one']);
+    d.purge(T + CHAT_DAYS * DAY + 1);
+    expect(d.search(1, 120, T)).toEqual([]);
+    // The number of a deleted message is not used again
+    const r = d.post(b, 'three', T + 60_000);
+    expect(r.ok && r.msg.id).toBe(3);
+    d.close();
+  });
+
+  it('ファイルが壊れていても、チャットは使える(メモリの中だけ)', () => {
+    const f = file();
+    writeFileSync(f, 'broken '.repeat(200));
+    const c = new Chat(f, T);
+    expect(c.post(a, 'hello', T)).toMatchObject({ ok: true });
+    expect(c.recentLog()).toHaveLength(1);
+    expect(c.search(null, 1, T)).toHaveLength(1);
   });
 });
 

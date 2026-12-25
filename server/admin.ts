@@ -2,7 +2,7 @@
  * Operator commands (run from inside the server container).
  *   docker compose exec server npx tsx server/admin.ts reports
  *   docker compose exec server npx tsx server/admin.ts ban <name|#ID> [reason]
- * Actions: history [name|#ID] [days] (long-term records) / reports / usage (daily totals) / accounts / traffic (traffic volume) / dismiss <report id> / players / chat / mute <name> [minutes] / announce <title> <body> [--target=live|next|both] [--force] [--title-en=..] [--body-en=..] / announcements / unannounce <id> / kick / ban / unban / clear / resetpw / delete
+ * Actions: history [name|#ID] [days] (long-term records) / reports / usage (daily totals) / accounts / traffic (traffic volume) / dismiss <report id> / players / chat [name|#ID] [days] / mute <name> [minutes] / announce <title> <body> [--target=live|next|both] [--force] [--title-en=..] [--body-en=..] / announcements / unannounce <id> / kick / ban / unban / clear / resetpw / delete
  * ADMIN_KEY is the same environment variable the server uses (the public nginx never forwards /api/admin)
  */
 const argv = process.argv.slice(2);
