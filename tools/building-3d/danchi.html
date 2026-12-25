@@ -91,8 +91,8 @@ function danchi(k,n){const K=new THREE.Group();const r=rng(k*7919+n*101+11);
   if(group<2&&!tower&&w>.4){const sw=.1,sdp=.07;const ft=facade(2,floors,{style:'punched',wall:mul(wall,.92),glass:glassC,seed:k+sd,lit:.03,cw:10,ch:16});const fm=fmat(ft,{rough:.6,env:.2});
    mass(K,cx+(k%2?-1:1)*w*.18,.034,cz-d/2-sdp/2,sw,h+.04,sdp,fm,fm,roofM)}
   return y};
- const fMax=n===1?9:n===2?13:17,fMin=n===1?4:5;
- const F=()=>{const g=group===2?1.45:1;return Math.round((fMin+r()*(fMax-fMin))*g)};
+ const fMax=n===1?8:n===2?10:12,fMin=n===1?4:5;
+ const F=()=>{const g=group===2?1.25:1;return Math.round((fMin+r()*(fMax-fMin))*g)};
  const L1=n*.78,D1=.27+r()*.07;
  const lay=(k*7+n)%(n===1?4:6);
  const along=(k+n)%2===0;
