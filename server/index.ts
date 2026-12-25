@@ -144,12 +144,12 @@ syncOnline();
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
 /** The human check at sign-up and login (null = off) */
 const captcha = captchaConfig();
-/** Accounts by mail: sign-up codes, "forgot", changing the address (off unless MAIL_API_KEY, MAIL_FROM, PUBLIC_URL and EMAIL_KEY are all set) */
+/** Accounts by mail: sign-up codes, "forgot", changing the address (off unless MAIL_SMTP or MAIL_API_KEY, and MAIL_FROM, PUBLIC_URL and EMAIL_KEY are all set) */
 const recovery = new Recovery(accounts, vault ? mailConfig() : null);
 /** An address is needed to sign up whenever mail works. With EMAIL_REQUIRED=1 (the public site) sign-up stays closed while mail is not set up, instead of letting people in without one */
 const EMAIL_REQUIRED = process.env.EMAIL_REQUIRED === '1';
 if (EMAIL_REQUIRED && !recovery.mailEnabled && !accounts.readOnly)
-  console.error('[mail] メールの設定が足りないため、新規登録を止めています(MAIL_API_KEY・MAIL_FROM・PUBLIC_URL・EMAIL_KEY)');
+  console.error('[mail] メールの設定が足りないため、新規登録を止めています(MAIL_SMTP か MAIL_API_KEY・MAIL_FROM・PUBLIC_URL・EMAIL_KEY)');
 
 const json = (res: import('node:http').ServerResponse, code: number, body: unknown) => {
   // Used from the same origin as the page, so CORS is not allowed (other sites cannot call it)

@@ -133,18 +133,27 @@
 - メモリ: 本稼働 server 2.8GB・次期 server 0.4GB(実際は 160MB ほど)・web 256MB・caddy 128MB。OS に約 500MB 残る。
 
 ## アカウントのメール(新規登録に必須)
-新規登録の確認コード、パスワードの再設定、アドレスの変更の知らせを、メールで送る。HTTP で送るサービス(Resend 互換の API)を使うので、サーバーにメールのソフトは要らない。お知らせは Discord に出し、メールでは送らない。
+新規登録の確認コード、パスワードの再設定、アドレスの変更の知らせを、メールで送る。**送信は自前**(`mail` コンテナ。`deploy/mail`)で、外部のサービスの契約は要らない。お知らせは Discord に出し、メールでは送らない。届くメールが迷惑メールフォルダに入ることは許容する(確認コードの画面で、フォルダを見るよう案内している)。
+
+`.env` に書くもの:
 ```
-MAIL_API_KEY=サービスのキー(秘密。.env 以外に書かない)
-MAIL_FROM=Rivalines <no-reply@送信元のドメイン>
+DOMAIN=rivalines.com          送信元は no-reply@このドメイン になる
 PUBLIC_URL=https://rivalines.com/
 EMAIL_KEY=アドレスを暗号化する鍵(openssl rand -hex 32 で作る。32文字以上)
 ```
-- **4つすべて設定したときだけ有効。** VPS の構成は `EMAIL_REQUIRED=1` なので、1つでも欠けると新規登録を受け付けない(登録済みの人のログインはできる)。手元や自宅のように `EMAIL_REQUIRED` がない環境では、メールなしの登録(復旧コードを表示)になる。
+- VPS の構成は `EMAIL_REQUIRED=1` なので、`PUBLIC_URL` と `EMAIL_KEY` がそろうまで新規登録を受け付けない(登録済みの人のログインはできる)。自宅や手元ではメールを使わず、復旧コードを表示する登録になる。
 - **`EMAIL_KEY` は途中で変えない。** 変えたりなくしたりすると、保存したアドレスを読めなくなる。`/data` のバックアップとは別の場所に控える(一緒に置くと、暗号化の意味がない)。
-- 用意: Resend に登録 → ドメインを追加 → 表示された DNS の設定(SPF・DKIM)を追加 → 認証が済んだら API キーを作り、VPS の `.env` に書く。
-- `PUBLIC_URL` は、再設定のリンク(`?reset=`)が開く入口。
-- サービスを変えるときは `MAIL_API_URL`(既定は `https://api.resend.com/emails`)を足す。
+
+**DNS と逆引き(必ず設定する)。** 設定しないと、迷惑メールに入るのではなく、Gmail などに受け取りを断られることがある([Google の送信者のガイドライン](https://support.google.com/mail/answer/81126?hl=ja))。
+1. コンテナを起動したあと、入れる値を表示する: `docker compose -f docker-compose.vps.yml exec mail show-dns`
+2. ドメインの DNS に、表示された TXT を3つ入れる(DKIM・SPF・DMARC)。**SPF は1つのドメインに1つだけ。** rivalines.com には、メール転送用の `v=spf1 include:spf.improvmx.com ~all` がすでにあるので、足さずに `v=spf1 ip4:VPSのIP include:spf.improvmx.com ~all` に書き換える。MX は変えない。
+3. さくらの VPS のコントロールパネルで、逆引きを `rivalines.com` にする([説明](https://manual.sakura.ad.jp/vps/controlpanel/reverse-hostname.html))。
+4. DNS の画面に長い値を入れられないときは、`.env` に `DKIM_BITS=1024` を書き、鍵のボリューム(`rivalines-v2-mail-key`)を消してから作り直す。
+
+- 25番ポートの外向きの通信が要る。さくらの VPS は、本登録から72時間ほどで開く([お知らせ](https://vps.sakura.ad.jp/news/op25b/))。外からの受信用のポートは開けない(コンテナは外に公開していない)。
+- 確かめ方: 自分のアドレスで新規登録し、記録を見る: `docker logs rivalines-mail --tail 30`。`status=sent` は相手が受け取った(迷惑メールに入ることはある)。`status=bounced` は断られた、`status=deferred` は再送待ちで、理由が後ろに出る。記録のアドレスは、@ の前を伏せてある。
+- 届かない相手があっても、登録の画面には出ない(送信待ちに入れた時点で「送りました」と表示する)。1時間たっても届けられないメールは捨てる。
+- 断られることが多いときは、外部の送信サービスに切り替えられる: `.env` に `MAIL_API_KEY`(Resend 互換。別のサービスは `MAIL_API_URL` も)を書く。その場合は、プライバシーポリシーの7を直す。別のメールサーバーを経由するなら `MAIL_RELAYHOST=[ホスト]:ポート`(ログインの要らないものだけ)。
 - 有効かどうかは `/api/status` の `mail` で分かる。同じアドレスに送るのは1時間に3通まで。確認コードは30分有効で、5回間違えると使えなくなる。
 
 ## 人かどうかの確認(Cloudflare Turnstile)
