@@ -7,8 +7,6 @@ export const KO_UI: Catalog = {
   'ui.rating.title': '회사 평가가 최하 등급이면 시설을 짓거나 노선을 신설할 수 없습니다.',
   'ui.tool.pan.title': '이동 (V)',
   'ui.tool.pan': '✋ 이동',
-  'ui.win.tools': '도구',
-  'ui.win.company': '회사',
   'ui.dd.road': '🛣 도로 ▾',
   'ui.tool.road.title': '드래그해 도로를 놓으세요. 한 단계 높이 차이는 경사로로 연결됩니다. (R)',
   'ui.tool.road': '🛣 도로 (R)',

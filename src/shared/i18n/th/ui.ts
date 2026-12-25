@@ -7,8 +7,6 @@ export const TH_UI: Catalog = {
   'ui.rating.title': 'เมื่อบริษัทได้คะแนนต่ำสุด จะสร้างสิ่งปลูกสร้างหรือเปิดเส้นทางใหม่ไม่ได้',
   'ui.tool.pan.title': 'เลื่อนแผนที่ (V)',
   'ui.tool.pan': '✋ เลื่อนแผนที่',
-  'ui.win.tools': 'เครื่องมือ',
-  'ui.win.company': 'บริษัท',
   'ui.dd.road': '🛣 ถนน ▾',
   'ui.tool.road.title': 'ลากเพื่อสร้างถนน ทางลาดเชื่อมพื้นที่ต่างระดับกันได้ 1 ขั้น (R)',
   'ui.tool.road': '🛣 ถนน (R)',

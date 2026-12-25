@@ -233,7 +233,7 @@ export class FinancePanel extends ModalPanel {
     const lo = Math.min(...hist);
     const hi = Math.max(...hist);
     const pts = hist.map((v, i) => `${((i / (hist.length - 1)) * w).toFixed(1)},${(h - 4 - ((v - lo) / Math.max(1, hi - lo)) * (h - 8)).toFixed(1)}`).join(' ');
-    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:#0b1420;border-radius:6px"><polyline fill="none" stroke="#4bb0ff" stroke-width="2" points="${pts}"/></svg><div class="muted">${tr('高値 {hi} / 安値 {lo}', { hi: yen(hi), lo: yen(lo) })}</div>`;
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:var(--card);border:1px solid var(--line);border-radius:8px;box-sizing:border-box"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts}"/></svg><div class="muted">${tr('高値 {hi} / 安値 {lo}', { hi: yen(hi), lo: yen(lo) })}</div>`;
   }
 
   private parts: string[] = [];

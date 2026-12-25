@@ -13,7 +13,7 @@ export class Toast {
   /** error: a failed action. It stays a little longer and looks like a warning window, so it is not mistaken for a success */
   show(msg: string, error = false): void {
     this.el.textContent = msg;
-    this.el.dataset.title = error ? tr('警告') : tr('お知らせ'); // shown as the window's title bar (xp.css)
+    this.el.dataset.title = error ? tr('警告') : tr('お知らせ'); // shown as the window's title bar (theme.css)
     this.el.classList.add('show');
     this.el.classList.toggle('error', error);
     clearTimeout(this.timer);

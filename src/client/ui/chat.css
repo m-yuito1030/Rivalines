@@ -27,8 +27,8 @@
 .unread::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; }
 
 /* The always-visible chat button and its unread-count badge. On a phone/tablet this is the only empty
-   corner of the header, above the company-info chips. The desktop task-bar position is set in xp.css,
-   next to the other fixed task-bar elements it must not overlap (#help, #clock). */
+   corner of the header, above the company-info chips. The desktop task-bar position is set in theme.css,
+   next to the other fixed task-bar elements it must not overlap (#toolbar, #clock). */
 #chatBtn { position: absolute; z-index: 5; top: calc(4px + env(safe-area-inset-top)); left: calc(4px + env(safe-area-inset-left)); width: 28px; height: 28px; padding: 0; display: grid; place-items: center; font-size: 15px; pointer-events: auto; }
 #chatBtn .badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #ff4d4d; color: #fff; font-size: 10px; line-height: 16px; text-align: center; box-sizing: border-box; }
 /* Announcements inside the menu */

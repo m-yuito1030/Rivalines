@@ -7,8 +7,6 @@ export const ZHTW_UI: Catalog = {
   'ui.rating.title': '公司評等降至最低時，就無法興建設施或開闢新路線。',
   'ui.tool.pan.title': '移動 (V)',
   'ui.tool.pan': '✋ 移動',
-  'ui.win.tools': '工具',
-  'ui.win.company': '公司',
   'ui.dd.road': '🛣 道路 ▾',
   'ui.tool.road.title': '拖曳鋪設道路，可用斜坡連接相差一格高度的地面。 (R)',
   'ui.tool.road': '🛣 道路 (R)',

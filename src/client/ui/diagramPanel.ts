@@ -68,7 +68,7 @@ export class DiagramPanel extends ModalPanel {
         <button data-d="shiftcopy" title="${tr('時刻表を複製し、各時刻を指定した分数だけずらします。')}">${tr('⏱ ずらして複製')}</button>
       </div>
       </details>
-      <canvas data-d="cv" style="width:100%;height:340px;background:#0b1420;border-radius:8px;touch-action:none"></canvas>
+      <canvas data-d="cv" style="width:100%;height:340px;background:#12263f;border-radius:8px;touch-action:none"></canvas>
       <div class="muted" data-d="info"></div>
       <h3>${tr('待避の提案')}</h3>
       <div data-d="sug"></div>`;
@@ -200,7 +200,7 @@ export class DiagramPanel extends ModalPanel {
     // Grid and scale
     g.font = '11px sans-serif';
     g.textBaseline = 'middle';
-    g.strokeStyle = '#243b57';
+    g.strokeStyle = '#34506f';
     g.fillStyle = '#9ab';
     const stepMin = span <= DAY / 8 ? 10 : span <= DAY / 4 ? 30 : 60;
     for (let t = Math.ceil(x0 / (stepMin * MIN)) * stepMin * MIN; t <= x0 + span; t += stepMin * MIN) {
@@ -215,7 +215,7 @@ export class DiagramPanel extends ModalPanel {
     g.textAlign = 'right';
     rows.forEach((sid, i) => {
       const y = Y(i);
-      g.strokeStyle = '#1b2f48';
+      g.strokeStyle = '#2a4360';
       g.beginPath();
       g.moveTo(left, y);
       g.lineTo(left + w, y);

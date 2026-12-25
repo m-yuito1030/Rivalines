@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#245edb" />
+    <meta name="theme-color" content="#d9e8f9" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -31,7 +31,6 @@
     <meta name="twitter:title" content="Rivalines — Build transit. Grow cities. Outplay your rivals." />
     <meta name="twitter:description" content="A free multiplayer browser game. Build roads, rails and routes, grow towns, and compete with other companies." />
     <meta name="twitter:image" content="https://rivalines.com/og.png" />
-    <link rel="stylesheet" href="./fonts/locale.css" />
     <link rel="stylesheet" href="/src/client/style.css" />
   </head>
   <body>
@@ -43,7 +42,6 @@
       <div id="clock"></div>
       <button id="chatBtn" type="button" title="チャット" data-i18n-title="ui.chatBtn.title">💬<span id="chatBadge" class="badge" hidden>0</span></button>
       <div id="status">
-        <div class="wintitle" data-i18n="ui.win.company">会社の情報</div>
         <div id="rank" title="時価総額で見た自社の順位です。クリックするとランキングが開きます。" data-i18n-title="ui.rank.title"></div>
         <div id="cash" title="手元の現金です。クリックすると経営画面で売上や費用を確認したり、融資や買収の手続きをしたりできます。" data-i18n-title="ui.cash.title"></div>
         <div id="gov" hidden></div>
@@ -51,7 +49,6 @@
       </div>
       <div id="toolbar">
         <div class="group palette">
-          <div class="wintitle" data-i18n="ui.win.tools">道具</div>
           <button data-tool="pan" class="on" title="移動 (V)" data-i18n="ui.tool.pan" data-i18n-title="ui.tool.pan.title">✋ 移動</button>
           <div class="dd">
             <button class="ddbtn" type="button" data-def="🛣 道路" data-i18n="ui.dd.road">🛣 道路 ▾</button>
@@ -162,6 +159,7 @@
                 <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
                 <button id="musicBtn" type="button" data-i18n="ui.musicBtn">🎵 音楽</button>
                 <button id="menuBtn" title="表示・言語・会社情報・アカウントの設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定</button>
+                <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
               </div>
             </div>
           </div>
@@ -240,7 +238,6 @@
         <div class="ch-foot" id="chatFoot"></div>
       </div>
       <div id="taskbar"></div>
-      <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
     </div>
 
     <div id="music" hidden></div>

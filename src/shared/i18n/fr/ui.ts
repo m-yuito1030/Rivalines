@@ -8,8 +8,6 @@ export const FR_UI: Catalog = {
   'ui.rating.title': 'Si votre entreprise tombe au dernier échelon, vous ne pouvez plus construire de bâtiments ni ouvrir de lignes.',
   'ui.tool.pan.title': 'Déplacer (V)',
   'ui.tool.pan': '✋ Déplacer',
-  'ui.win.tools': 'Outils',
-  'ui.win.company': 'Société',
   'ui.dd.road': '🛣 Route ▾',
   'ui.tool.road.title': 'Route (R) Faites glisser pour tracer une route. Une pente permet de monter ou descendre d’un niveau.',
   'ui.tool.road': '🛣 Route (R)',
