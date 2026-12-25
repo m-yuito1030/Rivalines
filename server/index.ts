@@ -18,7 +18,7 @@ import { Watchdog } from './watchdog';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
-import { Chat } from './chat';
+import { Chat, CHAT_DAYS } from './chat';
 import { AiPlanner } from './ai';
 import { editions } from '../src/shared/releaseNews';
 import { Announcements, shownIn, type NoticeOptions, type NoticeTarget } from './announcements';
@@ -80,7 +80,7 @@ const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : n
 const vault = process.env.EMAIL_KEY && !ACCOUNTS_FROM ? new EmailVault(process.env.EMAIL_KEY) : undefined;
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR, vault });
 const reports = new Reports(`${DATA}/reports.json`);
-const chat = new Chat();
+const chat = new Chat(`${DATA}/chat.db`);
 /** Announcements. The next-version world shows the live world's announcements (read-only) */
 const news = new Announcements(`${ACCOUNTS_FROM ?? DATA}/announcements.json`, !!ACCOUNTS_FROM, SHARED_EXPORT_DIR ? `${SHARED_EXPORT_DIR}/announcements.json` : undefined);
 /** Operator key (without it the admin API is disabled). The public nginx never forwards /api/admin */
@@ -409,7 +409,7 @@ function removeAccount(id: number): void {
   sim.removePlayer(id);
   accounts.remove(id);
   reports.dismiss({ target: id });
-  chat.forget(id);
+  chat.hide(id);
   syncOnline();
 }
 /** Whether a company has any stop or station */
@@ -449,6 +449,18 @@ function pushNotices(): void {
 }
 setInterval(pushNotices, 3000).unref();
 
+/** Every hour: delete chat that is past its time, and hide the messages of accounts that are gone or banned (the test world is not told when that happens on the live side) */
+function sweepChat(): void {
+  chat.purge();
+  if (!accounts.count) return; // the account list could not be read: do not take everyone for gone
+  for (const id of chat.authors()) {
+    const a = accounts.byId(id);
+    if (!a || a.banned) chat.hide(id);
+  }
+}
+sweepChat();
+setInterval(sweepChat, 3_600_000).unref();
+
 async function adminLogged(from: AdminSource, action: string, who: string, text: string, opts: NoticeOptions = {}) {
   const r = await admin(action, who, text, opts);
   recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
@@ -465,7 +477,14 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     return { ok: true, msg: `お知らせ #${r.item.id} を出しました(出す先: ${r.item.target}${r.item.force ? '・強制表示' : ''})` };
   }
   if (action === 'unannounce') return news.remove(Number(who)) ? { ok: true, msg: `お知らせ #${who} を消しました` } : { ok: false, msg: 'そのお知らせはありません' };
-  if (action === 'chat') return { ok: true, msg: `${chat.recentLog().length}件`, data: chat.recentLog() };
+  if (action === 'chat') {
+    if (!who && !text) return { ok: true, msg: `${chat.recentLog().length}件`, data: chat.recentLog() };
+    // An account that was deleted has no name any more, but its number still finds its messages
+    const id = who ? (accounts.find(who)?.id ?? (/^#\d+$/.test(who) ? Number(who.slice(1)) : undefined)) : null;
+    if (id === undefined) return { ok: false, msg: `アカウントが見つかりません: ${who}` };
+    const list = chat.search(id, Math.min(CHAT_DAYS, Math.max(1, Math.floor(Number(text)) || CHAT_DAYS)));
+    return { ok: true, msg: `${list.length}件`, data: list };
+  }
   if (action === 'dismiss') return { ok: true, msg: `${reports.dismiss({ id: Number(who) })}件を対応済みにしました` };
   if (action === 'traffic') {
     const total = trafficTotal.snapshot();
@@ -545,7 +564,7 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
       return { ok: true, msg: kick(a.id, 4001) ? `${label} を切断しました` : `${label} は接続していません` };
     case 'ban':
       accounts.setBan(a.id, text || '規約違反');
-      chat.forget(a.id);
+      chat.hide(a.id);
       kick(a.id, 4005);
       reports.dismiss({ target: a.id });
       return { ok: true, msg: `${label} を利用停止にしました` };

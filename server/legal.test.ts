@@ -109,15 +109,17 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(read('src/client/i18n.ts')).toContain('.en.html');
   });
 
-  it('チャットの扱い(メモリ上だけ・直近100件)が、実装と食い違わずに書かれている', () => {
+  it('チャットの扱い(120日で消える・画面に出るのは直近100件)が、実装と食い違わずに書かれている', () => {
     expect(privacy).toContain('直近の100件');
-    expect(privacy).toContain('ファイルには保存しません');
+    expect(privacy).toContain('120日間保存します');
     const chat = read('server/chat.ts');
+    expect(chat).toContain('export const CHAT_DAYS = 120');
     expect(chat).toContain('export const CHAT_KEEP = 100');
-    expect(chat).not.toMatch(/writeFileSync|appendFile/); // ディスクに書かない
     expect(terms).toContain('チャットの発言');
     expect(privacyEn).toContain('most recent 100 messages');
-    expect(privacyEn).toContain('not saved to files');
+    expect(privacyEn).toContain('kept for 120 days');
+    // Backups are thrown away after two weeks, as the policy says
+    expect(read('scripts/backup.sh')).toContain('-mtime +14 -delete');
     expect(termsEn).toContain('chat messages');
   });
 });

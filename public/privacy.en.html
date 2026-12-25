@@ -25,7 +25,7 @@
   <li><b>Recovery code</b>: only when you issue one in the game's settings. It is shown on screen once, and the server keeps only a one-way matching value.</li>
   <li><b>Game data</b>: routes, facilities, funds, and the results of your actions — whatever is produced by playing.</li>
   <li><b>The last place you viewed</b>: saved so you can continue from there the next time you log in.</li>
-  <li><b>Chat messages</b>: the public chat keeps only the most recent 100 messages in the server's memory. <b>They are not saved to files.</b> They disappear when the server restarts, or when an account is deleted or suspended. Only when a message is reported do we store its text, as part of the report.</li>
+  <li><b>Chat messages</b>: messages in the public chat are <b>kept for 120 days</b>, together with the account that sent them, the name (company name) at that time, and the time. After 120 days they are deleted automatically. When an account is deleted or suspended, its messages disappear from other Players' screens, but they are <b>still kept until the 120 days have passed</b>. Other players see only the most recent 100 messages. Only the Operator can look at older ones, to check reports and misconduct. When a message is reported, its text is also stored as part of the report.</li>
   <li><b>Play record</b> (per account): the last time the account was connected, the total time played, and when it first built a stop or station. The Operator looks at it to learn how the Game is played. It is deleted together with the account.</li>
   <li><b>Usage totals</b> (per day, Japan time): how many times the page was opened (also by hour), how many times the register screen was opened, how many people signed up, how many built a first station, how many created a first route, how many came back on a later day than they signed up, the number of accounts that played and the total time played, and the largest number of people playing (or watching) at the same time. <b>They do not say who.</b> A page open is counted once per browser tab session, and nothing is left in your browser for it. Each page open is also counted by "where it came from": only the tag on the link (for example <code>?src=x</code>) or the kind of site that linked to it (X, Twitch, search and so on). The full address of the linking page and your IP address are not collected.</li>
   <li><b>Report contents</b>: only when you file a report, we store the reporting account, the reported account, and the text of the reason.</li>
@@ -65,9 +65,9 @@
 
 <h2>8. Retention and deletion</h2>
 <ul>
-  <li>Information is kept until you delete your account.</li>
+  <li>Information is kept until you delete your account (chat messages: 120 days). Backup copies, kept in case the server fails, still hold deleted information for about two weeks.</li>
   <li>You can change your email address in the game's settings; the previous address is then erased. When you issue a new recovery code, the old one stops working. Both are deleted together with the account.</li>
-  <li><b>With "Delete account" in the game, Players can delete their account and their company's in-game data at any time.</b> Company names and profiles can be changed or removed in the game at any time.</li>
+  <li><b>With "Delete account" in the game, Players can delete their account and their company's in-game data at any time.</b> Only chat messages remain, until 120 days after they were sent (see 1). Company names and profiles can be changed or removed in the game at any time.</li>
   <li>Records of suspended accounts and of reports may be kept to deal with misconduct.</li>
   <li>The Operator does not automatically delete inactive accounts.</li>
 </ul>
