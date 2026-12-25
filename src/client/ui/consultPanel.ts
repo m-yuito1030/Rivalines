@@ -20,7 +20,7 @@ function words(t: Tip): string {
     case 'cash':
       return tr('現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。', { cash: yen(Number(p.cash)) });
     case 'staff':
-      return tr('従業員が足りません(必要 {need}人・いま {have}人)。動きが {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。', {
+      return tr('従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。', {
         need: p.need,
         have: p.have,
         pct: p.pct,
@@ -94,7 +94,9 @@ export class ConsultPanel extends ModalPanel {
       const b = t.closest<HTMLElement>('[data-cmd]');
       if (!b) return;
       const op = b.dataset.cmd as 'consult-on' | 'consult-off' | 'acquire' | 'rival-buy';
-      void net.cmd({ t: 'fin', op, id: b.dataset.id ? Number(b.dataset.id) : undefined }).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('失敗しました'))));
+      void net
+        .cmd({ t: 'fin', op, id: b.dataset.id ? Number(b.dataset.id) : undefined })
+        .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
     });
   }
 

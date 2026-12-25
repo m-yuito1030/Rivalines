@@ -2,7 +2,7 @@ import type { Catalog } from '../locale';
 
 /** Portuguese (Brazil) for the various panels (routes, info, finance, list, ranking, etc.). Keys are `ja:` + the Japanese sentence */
 export const PT_PANELS: Catalog = {
-  'ja:先に「人かどうかの確認」を完了してください': 'Complete primeiro a "verificação de humano".',
+  'ja:先に画面に表示されている認証を完了してください': 'Complete primeiro a "verificação de humano".',
   'ja:完了しました': 'Concluído.',
   // The watch page (no login)
   'ja:いまのプレイ画面': 'Transmissão em tempo real',
@@ -170,7 +170,7 @@ export const PT_PANELS: Catalog = {
   'ja:従業員 / 必要数': 'Funcionários / necessários',
   'ja:熟練度': 'Habilidade',
   'ja:充足率(熟練度込み)': 'Nível de equipe (com habilidade)',
-  'ja:今の動き(速度・乗客・施設売上)': 'Desempenho atual (velocidade, passageiros, vendas das instalações)',
+  'ja:現在の業務効率(速度・乗客・施設売上)': 'Desempenho atual (velocidade, passageiros, vendas das instalações)',
   'ja:給料(毎日)': 'Salários (diário)',
   'ja:採用の見込み(1日)': 'Contratação esperada (por dia)',
   'ja:応募 {a}人 / 採用 {h}人': '{a} candidatos / {h} contratados',
@@ -202,7 +202,7 @@ export const PT_PANELS: Catalog = {
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'O caixa está baixo ({cash}). Tome um empréstimo (tela de Finanças) ou revise as linhas com prejuízo.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Linha sem veículo: {name}. Compre um veículo, ou exclua se não estiver em uso.',
-  'ja:従業員が足りません(必要 {need}人・いま {have}人)。動きが {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
+  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Faltam funcionários (necessário {need}, atual {have}). O desempenho caiu para {pct}%. Aumente os orçamentos de contratação e publicidade na tela de Finanças.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Parada congestionada: {name} ({pct}% esperando). Adicione veículos ou outra linha.',
   'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':

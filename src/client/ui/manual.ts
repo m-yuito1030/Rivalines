@@ -72,7 +72,7 @@ export function initManual(closeSettings: () => void) {
       const retry = document.createElement('button');
       retry.textContent = tr('再読み込み');
       retry.onclick = () => void load(url);
-      content.replaceChildren(tr('失敗しました') + ' ', retry);
+      content.replaceChildren(tr('ページを読み込めませんでした。') + ' ', retry);
     }
   }
   function open() {

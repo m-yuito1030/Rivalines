@@ -30,7 +30,7 @@ export class PlayersWindow {
       const rep = (e.target as HTMLElement).closest<HTMLElement>('[data-report]');
       if (rep) {
         const why = window.prompt(tr('通報する理由(200文字まで)。運営だけが見ます'), '');
-        if (why) void net.report(Number(rep.dataset.report), why).then((r) => d.notify(r.msg ?? (r.ok ? tr('通報しました') : tr('失敗しました'))));
+        if (why) void net.report(Number(rep.dataset.report), why).then((r) => d.notify(r.msg ?? (r.ok ? tr('通報しました') : tr('処理に失敗しました。もう一度お試しください'))));
         return;
       }
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-gift]');
@@ -39,7 +39,7 @@ export class PlayersWindow {
       if (v)
         void net
           .cmd({ t: 'gift', to: Number(b.dataset.gift), amount: Number(v.replace(/[,，]/g, '')) })
-          .then((r) => d.notify(r.msg ?? (r.ok ? tr('送金しました') : tr('失敗しました'))));
+          .then((r) => d.notify(r.msg ?? (r.ok ? tr('送金しました') : tr('処理に失敗しました。もう一度お試しください'))));
     });
   }
 

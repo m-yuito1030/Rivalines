@@ -4,7 +4,7 @@ import { net } from '../connection/net';
 import { $, esc } from '../app/dom';
 import { tr } from '../i18n';
 
-const HIDDEN_KEY = 'rivalines-chat-hidden';
+const HIDDEN_KEY = 'rivalines-v2-chat-hidden';
 const KEEP = 100;
 const clock = (at: number) => {
   const d = new Date(at);
@@ -52,7 +52,7 @@ export class ChatPanel {
       void net.chat(text).then((r) => {
         if (!r.ok) {
           this.input.value = text; // put the text that could not be sent back in the input box
-          this.notify(r.msg ?? tr('失敗しました'));
+          this.notify(r.msg ?? tr('処理に失敗しました。もう一度お試しください'));
         }
       });
     });
@@ -62,7 +62,9 @@ export class ChatPanel {
       const m = this.list.find((x) => x.id === Number(b.dataset.id));
       if (!m) return;
       if (b.dataset.ca === 'report') {
-        void net.report(m.from, tr('チャット: 「{text}」', { text: m.text })).then((r) => this.notify(r.msg ?? (r.ok ? tr('通報しました') : tr('失敗しました'))));
+        void net
+          .report(m.from, tr('チャット: 「{text}」', { text: m.text }))
+          .then((r) => this.notify(r.msg ?? (r.ok ? tr('通報しました') : tr('処理に失敗しました。もう一度お試しください'))));
       } else {
         this.hidden.add(m.from);
         this.saveHidden();

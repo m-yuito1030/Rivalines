@@ -44,9 +44,12 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(server).not.toMatch(/writeFileSync\([^)]*(ip|addr)/i);
     // 画面が外部のサービスに接続しない(CSP の default-src が自分自身だけ)
     expect(read('security-headers.conf')).toContain("default-src 'self'");
-    // アカウントの保存項目に、メールアドレスや IP そのものがない(復旧用は、鍵つきの照合用の値 eh だけ)
-    const accounts = read('server/accounts.ts');
-    expect(accounts).not.toMatch(/\b(email|mail|ip)\??:/i);
+    // The address is stored only encrypted (`sealed`) and as a keyed matching value (`eh`); the policy says so. IP addresses are never stored
+    const saved = /export interface Account \{[\s\S]*?\n\}/.exec(read('server/accounts.ts'))![0];
+    expect(saved).toMatch(/\bsealed\?:/);
+    expect(saved).not.toMatch(/\b(email|mail|ip)\??:/i);
+    expect(privacy).toContain('暗号化して保存');
+    expect(privacyEn).toContain('stored encrypted');
   });
 
   it('連絡先は公開の場所(GitHub Issues)で、個人情報を書かないよう注意している', () => {

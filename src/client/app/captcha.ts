@@ -71,4 +71,4 @@ export async function mountCaptcha(el: HTMLElement): Promise<CaptchaHandle | nul
 }
 
 /** What to show when the check is required but not done yet */
-export const captchaWaitMessage = (): string => tr('先に「人かどうかの確認」を完了してください');
+export const captchaWaitMessage = (): string => tr('先に画面に表示されている認証を完了してください');

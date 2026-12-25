@@ -36,6 +36,7 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - ./deploy/maintenance-state:/var/maintenance:ro # the file "on" in it switches the maintenance page on
+    networks: [default, link]
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8092}:80"
     # The production world (owner of the accounts). The service name `server` is referenced by the entrance config, so do not change it
@@ -62,10 +63,12 @@ services:
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
-      # Account recovery mail (a confirmed e-mail address, "forgot" mail). Off unless all three are set. The key is only written in .env
+      # Account mail (sign-up code, "forgot" mail). Off unless all four are set. The key is only written in .env
       MAIL_API_KEY: "${MAIL_API_KEY:-}"
       MAIL_FROM: "${MAIL_FROM:-}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
+      EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
+      EMAIL_REQUIRED: "1" # no sign-up without a confirmed address: closed until all four values above are set
       # The public part of the accounts (no password hashes, no signing key) and the announcements are written here for the next world to read
       SHARED_EXPORT_DIR: /shared
       # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)
@@ -74,8 +77,8 @@ services:
     ports:
       - "${ADMIN_UI_BIND:-127.0.0.1}:${ADMIN_UI_HOST_PORT:-8093}:8095"
     volumes:
-      - rivalines-data:/data
-      - rivalines-shared:/shared
+      - rivalines-v2-data:/data
+      - rivalines-v2-shared:/shared
     # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only (only the public export)
   server-next:
     build: { context: ., target: server }
@@ -99,11 +102,16 @@ services:
       APP_VERSION: "${NEXT_VERSION:-dev}"
       ACCOUNTS_FROM: /shared
     volumes:
-      - rivalines-next:/data
-      - rivalines-shared:/shared:ro # only the public export from the live side; never the live data directory
+      - rivalines-v2-next:/data
+      - rivalines-v2-shared:/shared:ro # only the public export from the live side; never the live data directory
+networks:
+  link: # to the old version of the site (docker-compose.v1.yml). Made once by hand: docs/DEPLOY_VPS.md
+    external: true
+    name: rivalines-link
+# v2 starts with its own data. The volumes without "v2" in the name belong to the old version: never use them here (v2 would convert v1's accounts)
 volumes:
-  rivalines-data:
-  rivalines-shared: # written by the live server, read-only for the next server
-  rivalines-next: # the next version's world (may be wiped)
+  rivalines-v2-data:
+  rivalines-v2-shared: # written by the live server, read-only for the next server
+  rivalines-v2-next: # the next version's world (may be wiped)
   caddy-data:
   caddy-config:

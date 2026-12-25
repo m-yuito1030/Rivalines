@@ -22,7 +22,8 @@ export const ES_CLIENT: Catalog = {
   'ja:ワルツ': 'Vals',
   'ja:サーバーに接続中…': 'Conectando con el servidor…',
   'ja:ワールドを受信中…': 'Recibiendo el mundo…',
-  'ja:失敗しました': 'Error.',
+  'ja:処理に失敗しました。もう一度お試しください': 'La acción ha fallado. Inténtalo de nuevo.',
+  'ja:ページを読み込めませんでした。': 'No se pudo cargar la página.',
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Servidor en línea: {size}² / {accounts} registrados / {online}/{max} conectados',
   'ja:サーバーに接続できません': 'No se puede conectar con el servidor.',
   'ja:サーバーに再接続しています…': 'Reconectando con el servidor…',
@@ -95,6 +96,14 @@ export const ES_CLIENT: Catalog = {
   'ja:コピー': 'Copiar',
   'ja:復旧コードを保存しました': 'He guardado el código de recuperación',
   'ja:メールで': 'Por correo electrónico',
+  'ja:入力したメールアドレスに、確認コードを送ります。アドレスは本人の確認・ログイン・パスワードの再設定だけに使い、ほかのプレイヤーには見せません。':
+    'Enviaremos un código de confirmación a esta dirección. Solo se usa para verificar tu identidad, iniciar sesión y restablecer la contraseña. Los demás jugadores nunca la ven.',
+  'ja:確認コードを入力': 'Introduce el código',
+  'ja:{address} にメールを送りました。届いた6桁の確認コードを、30分以内に入力してください。届かない場合は、迷惑メールフォルダも確認してください。':
+    'Hemos enviado un correo a {address}. Introduce el código de 6 dígitos en un plazo de 30 minutos. Si no llega, revisa la carpeta de spam.',
+  'ja:確認コード(6桁)': 'Código de confirmación (6 dígitos)',
+  'ja:新しいメールアドレス': 'Nuevo correo electrónico',
+  'ja:確認コードを送信する': 'Enviar código',
   'ja:登録したメールアドレスに、名前とパスワード再設定用のリンクを送ります。':
     'Enviaremos tu nombre de usuario y un enlace para restablecer tu contraseña al correo asociado a tu cuenta.',
   'ja:メールアドレス': 'Correo electrónico',
@@ -112,29 +121,18 @@ export const ES_CLIENT: Catalog = {
   'ja:名前と復旧コードを入力してください': 'Introduce tu nombre y el código de recuperación.',
   'ja:復旧コードを更新しました。古いコードは使えません。': 'Guarda el nuevo código de recuperación. El anterior ya no es válido.',
   'ja:決める': 'Establecer',
-  'ja:復旧用メールアドレス（任意）': 'Correo de recuperación (opcional)',
-  'ja:好きな名前とパスワードで登録できます。本名を使う必要はありません。': 'Elige un nombre de usuario y una contraseña. No hace falta que uses tu nombre real.',
+  'ja:登録に本名は必要ありません。': 'No necesitas dar tu nombre real.',
   'ja:登録後に表示される復旧コードを保存してください。パスワードを忘れたときに使います。':
     'Guarda el código de recuperación que aparecerá al registrarte. Te servirá para restablecer tu contraseña.',
-  'ja:メールアドレスはアカウントの復旧にだけ使います。サーバーに保存するのは照合用の値だけで、アドレス自体は保存しません。登録しなくても遊べます。':
-    'El correo es opcional y solo se usa para recuperar tu cuenta. El servidor guarda un valor de verificación, no la dirección en sí.',
-  'ja:確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。':
-    'Hemos enviado un correo de confirmación. Abre el enlace que contiene para registrar la dirección.',
-  'ja:メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。':
-    'No se pudo registrar el correo electrónico ({reason}). Puedes registrarlo más tarde en los ajustes del juego.',
   'ja:メールアドレスを登録しました。': 'El correo electrónico se ha registrado.',
   'ja:アカウントの復旧設定': 'Recuperación de la cuenta',
   'ja:設定を確認・変更するには、先に「現在のパスワード」を入力してください。': 'Introduce tu contraseña actual para consultar o cambiar estos ajustes.',
-  'ja:確認のメールを送る': 'Enviar correo de confirmación',
-  'ja:メールアドレスを消す': 'Quitar el correo electrónico',
   'ja:復旧コードを再発行': 'Obtener un código nuevo',
-  'ja:いまの状態を見る': 'Ver el estado actual',
+  'ja:登録状況を確認': 'Ver el estado actual',
   'ja:メールアドレス: {mail} / 復旧コード: {code}': 'Correo electrónico: {mail} / Código de recuperación: {code}',
   'ja:登録済み': 'registrado',
   'ja:未登録': 'sin registrar',
   'ja:発行済み': 'emitido',
   'ja:未発行': 'sin emitir',
   'ja:これまでの復旧コードは使えなくなります。新しく出しますか？': 'Tu código de recuperación actual dejará de funcionar. ¿Emitir uno nuevo?',
-  'ja:確認のメールを送りました。メールのリンクを開くと、登録されます。': 'Hemos enviado un correo de confirmación. Abre el enlace que contiene para completar el registro.',
-  'ja:メールアドレスを消しました': 'Se ha quitado el correo electrónico.',
 };

@@ -68,7 +68,7 @@ export class Pacts {
       this.proposals.splice(j, 1);
       return null;
     }
-    return '見つかりません';
+    return '提携または申し込みが見つかりません';
   }
 
   toJSON(): PactState {

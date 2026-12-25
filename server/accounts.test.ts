@@ -68,9 +68,10 @@ describe('登録', () => {
     const name = '白見-鉄道';
     const { id } = registered.account;
     // Simulate an account saved before the registration rules changed.
-    writeFileSync(file, JSON.stringify([{ ...registered.account, name }]));
+    const old = join(mkdtempSync(join(tmpdir(), 'acc-')), 'a.json');
+    writeFileSync(old, JSON.stringify([{ ...registered.account, name }]));
 
-    const accounts = new Accounts(file);
+    const accounts = new Accounts(old);
     expect(await accounts.verify(name, password)).toMatchObject({ id, name });
     expect(accounts.fromToken(accounts.issueToken(id))).toMatchObject({ id, name });
     const code = accounts.issueRecoveryCode(id)!;
@@ -146,12 +147,11 @@ describe('追随モード(次期バージョンが本稼働側のアカウント
     expect(text).not.toContain('"salt"');
     expect(text).not.toContain(secret);
     // 本稼働の署名の元になる値(ハッシュの先頭)も入っていない
-    const hash = (JSON.parse(readFileSync(join(owner, 'accounts.json'), 'utf8')) as { hash: string }[])[0].hash;
+    const hash = live.byId(1)!.hash;
     expect(text).not.toContain(hash.slice(0, 16));
     expect(await next.verify('taro', 'secret12')).toBeNull();
     expect(next.issueToken(1)).toBe('');
     expect(next.issueNextToken(1)).toBe('');
-    void live;
   });
   it('次期側が持っている鍵では、本稼働のトークンは作れない(次期用のトークンの形を、本稼働用に作り直しても通らない)', async () => {
     const { shared, live, next } = await setup();

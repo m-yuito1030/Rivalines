@@ -57,6 +57,41 @@
 - 更新: `git pull` のあと `docker compose -f docker-compose.vps.yml up -d --build`。次期バージョンの世界だけ作り直す(データを消す)なら、`docker compose -f docker-compose.vps.yml stop server-next && docker volume rm rivalines_rivalines-next && docker compose -f docker-compose.vps.yml up -d server-next`(volume 名は `docker volume ls` で確認)。
 - 本稼働と次期バージョンで版を分けたいとき: `scripts/live-checkout.sh v0.2.0` で本稼働のコードを `../rivalines-live` に取り出し、`.env` に `LIVE_SRC=../rivalines-live` と書く。書かなければ、両方とも今のコード(`git pull` した版)になる。詳しくは docs/ENVIRONMENTS.md。
 
+## 5c. 旧バージョン(v1)を `/v1/` に移し、v2 をメインにする
+2026-12-25 の決定: v1 はもう更新しない。ドメインは同じまま、`/` を v2、`/v1/` を v1 にする。v2 のログイン画面の「旧バージョンで遊ぶ」から v1 に入れる。
+
+- v1 は `docker-compose.v1.yml` で、v2 とは別に動かす。コードは最後の v1 のリリースのまま変えない。アカウント・世界・管理画面(8094)も別。
+- v2 は新しいデータ(`rivalines-v2-…` のボリューム)で始まる。v1 のアカウントは v2 では使えない。
+- v2 の入口が `/v1/` を v1 に渡す。v1 が止まっていても v2 は動く。
+
+**切り替え(1回だけ。ユーザーの許可を取ってから)。v2 のタグを付ける前に、必ず 1 を行う。**
+
+1. 自動メンテナンスを止める: `sudo systemctl disable --now rivalines-maintenance.timer`。止めないと、夜中に v1 のデータのまま v2 に更新される。v1 と v2 を分けた形には、まだ対応していない。
+2. バックアップを取る: `bash scripts/backup.sh`
+3. 今の版とデータの名前を控える: `git -C ../rivalines-live describe --tags`(このフォルダがなければ `git describe --tags`)と、
+   `docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' rivalines-server`
+4. v1 のコードを取り出す: `git worktree add --detach ../rivalines-v1 <3 の版>`
+5. つなぐためのネットワークを作る: `docker network create rivalines-link`
+6. `.env` に書く:
+
+       V1_SRC=../rivalines-v1
+       V1_DATA_VOLUME=<3 のデータの名前>
+       V1_ADMIN_KEY=<今までの ADMIN_KEY>
+       V1_PUBLIC_URL=https://rivalines.com/v1/
+
+   `LIVE_SRC` の行があれば消す(残すと、v2 のメインワールドが古いコードで動く)。
+7. 今のサイトを止める: `docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml down`。**`-v` は付けない(データが消える)。** 2つのサーバーで同じデータを開かないよう、必ず止めてから次へ進む。
+8. v1 を起動する: `docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d --build`
+9. v2 のコードに更新し、いつもの起動コマンドで v2 を起動する(5 を参照)。
+10. 確かめる: `/` で v2 に登録して遊べる。`/v1/` で今までのアカウントに入れて、会社が残っている。
+
+元に戻すとき: 両方を `down`(`-v` なし)してから、6 で消した `LIVE_SRC` を戻し、前の版のコードで、いつもの起動コマンドを実行する。
+
+- メモリ: 4GB の VPS で、大きな世界が2つ動く。切り替えの前に `docker stats --no-stream` で今の使用量を見る。上限は v1 が `V1_MEM_LIMIT`(既定 1500m)。
+- バックアップは2つ要る。v1 は `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`。
+- v1 の新規登録を止めるときは、`.env` に `V1_REGISTER_PER_HOUR=0`。
+- 前のアドレス `/live/` は v2 のメインワールドになる。
+
 ## 6. バックアップ(毎日)
 
     crontab -e
@@ -85,7 +120,7 @@
 - 表示だけ出す・消す: `bash scripts/maintenance.sh on` / `off`
 - 再起動している数分は、サーバーそのものが止まるので、メンテナンスのページも出ない(接続エラーになる)
 - 失敗の通知は送らない。2時30分を過ぎても開かないときは、記録(`journalctl`)を見る。30分の枠は、中断の期限ではなく公開の時刻なので、作業が長引くと、その分だけ遅れて開く
-- データベースは使っていないので、インデックスの作り直しはない
+- 会社・路線・ランキングの長期の記録は SQLite の1つのファイル(`/data/history.db`)。バックアップには `/data` ごと入るので、別の作業は要らない。インデックスの作り直しも不要
 
 ## 7. 運営の操作(通報の確認・停止など)
 運営用の API は外には出していない。サーバーの中から:
@@ -97,19 +132,20 @@
 - アクセスログは残さない設定。IP アドレスは保存しない。
 - メモリ: 本稼働 server 2.8GB・次期 server 0.4GB(実際は 160MB ほど)・web 256MB・caddy 128MB。OS に約 500MB 残る。
 
-## 忘れたときのメール(任意)
-名前やパスワードを忘れたときに、登録したメールアドレスへメールを送れる。**3つ設定したときだけ有効**(どれかが空なら、メールの欄は画面に出ず、復旧コードだけになる)。メールは、HTTP で送るサービス(Resend 互換の API)を使う。サーバーにメールのソフトは要らない。
+## アカウントのメール(新規登録に必須)
+新規登録の確認コード、パスワードの再設定、アドレスの変更の知らせを、メールで送る。HTTP で送るサービス(Resend 互換の API)を使うので、サーバーにメールのソフトは要らない。お知らせは Discord に出し、メールでは送らない。
 ```
 MAIL_API_KEY=サービスのキー(秘密。.env 以外に書かない)
 MAIL_FROM=Rivalines <no-reply@送信元のドメイン>
 PUBLIC_URL=https://rivalines.com/
+EMAIL_KEY=アドレスを暗号化する鍵(openssl rand -hex 32 で作る。32文字以上)
 ```
-- `MAIL_FROM` のドメインは、サービス側で認証(SPF・DKIM)しておく。
-- `PUBLIC_URL` は、メールのリンク(`?reset=` と `?confirm=`)が開く、メインワールドの入口。
+- **4つすべて設定したときだけ有効。** VPS の構成は `EMAIL_REQUIRED=1` なので、1つでも欠けると新規登録を受け付けない(登録済みの人のログインはできる)。手元や自宅のように `EMAIL_REQUIRED` がない環境では、メールなしの登録(復旧コードを表示)になる。
+- **`EMAIL_KEY` は途中で変えない。** 変えたりなくしたりすると、保存したアドレスを読めなくなる。`/data` のバックアップとは別の場所に控える(一緒に置くと、暗号化の意味がない)。
+- 用意: Resend に登録 → ドメインを追加 → 表示された DNS の設定(SPF・DKIM)を追加 → 認証が済んだら API キーを作り、VPS の `.env` に書く。
+- `PUBLIC_URL` は、再設定のリンク(`?reset=`)が開く入口。
 - サービスを変えるときは `MAIL_API_URL`(既定は `https://api.resend.com/emails`)を足す。
-- アドレスは保存しない(鍵つきの照合用の値だけ)。復旧コードは、メールの設定に関係なく、登録のときに全員に出る。
-- 有効かどうかは `/api/status` の `mail` で分かる。同じアドレスに送るのは、1時間に3通まで。
-- プライバシーポリシーの「メール送信サービス」の文に、実際に契約したサービスの名前を書くかどうかは、運営者が決める。
+- 有効かどうかは `/api/status` の `mail` で分かる。同じアドレスに送るのは1時間に3通まで。確認コードは30分有効で、5回間違えると使えなくなる。
 
 ## 人かどうかの確認(Cloudflare Turnstile)
 新規登録とログインに、Cloudflare Turnstile の確認を付けられる。**鍵を2つ設定したときだけ有効**(どちらかが空なら確認しない)。

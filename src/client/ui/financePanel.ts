@@ -70,14 +70,14 @@ export class FinancePanel extends ModalPanel {
   private pact(b: HTMLElement): void {
     const op = b.dataset.pact as 'propose' | 'accept' | 'reject' | 'cancel';
     const cmd = op === 'propose' ? { t: 'pact' as const, op, to: this.pactTo, discount: this.pactDisc } : { t: 'pact' as const, op, id: Number(b.dataset.id) };
-    void net.cmd(cmd).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('失敗しました'))));
+    void net.cmd(cmd).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
   }
 
   private act(b: HTMLElement): void {
     const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'rival-buy' | 'rival-sell' | 'acquire' | 'sell' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu';
     void net
       .cmd({ t: 'fin', op: a, amount: Number(b.dataset.amount), id: Number(b.dataset.id) })
-      .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('失敗しました'))));
+      .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
   }
 
   protected render(): void {
@@ -159,7 +159,7 @@ export class FinancePanel extends ModalPanel {
       const row = (op: 'hire' | 'ad' | 'edu', label: string, note: string) =>
         `<div class="frow">${label} ${STAFF.budgets.map((m) => `<button data-fa="budget-${op}" data-amount="${m}" class="${c.staffBudget[op] === m ? 'on' : ''}">${m === 0 ? tr('なし') : yen(m)}</button>`).join('')}<span class="muted"> ${note}</span></div>`;
       h += `<h3>${tr('従業員(採用・広告・教育)')}</h3><div class="muted">${tr('車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。')}</div>`;
-      h += `<div class="fgrid"><div>${tr('従業員 / 必要数')}</div><div class="n ${ratio < 1 ? 'neg' : ''}"><b>${Math.floor(c.staff)}</b> / ${c.staffReq}</div><div>${tr('熟練度')}</div><div class="n">${Math.round(c.skill)} / 100</div><div>${tr('充足率(熟練度込み)')}</div><div class="n ${ratio < 1 ? 'neg' : ''}">${Math.round(ratio * 100)}%</div><div>${tr('今の動き(速度・乗客・施設売上)')}</div><div class="n">${Math.round(c.staffMul * 100)}%</div><div>${tr('給料(毎日)')}</div><div class="n">${yen(Math.round(c.staff * STAFF.wage))}</div><div>${tr('採用の見込み(1日)')}</div><div class="n">${tr('応募 {a}人 / 採用 {h}人', { a: Math.floor(applicants), h: Math.floor(hires) })}</div></div>`;
+      h += `<div class="fgrid"><div>${tr('従業員 / 必要数')}</div><div class="n ${ratio < 1 ? 'neg' : ''}"><b>${Math.floor(c.staff)}</b> / ${c.staffReq}</div><div>${tr('熟練度')}</div><div class="n">${Math.round(c.skill)} / 100</div><div>${tr('充足率(熟練度込み)')}</div><div class="n ${ratio < 1 ? 'neg' : ''}">${Math.round(ratio * 100)}%</div><div>${tr('現在の業務効率(速度・乗客・施設売上)')}</div><div class="n">${Math.round(c.staffMul * 100)}%</div><div>${tr('給料(毎日)')}</div><div class="n">${yen(Math.round(c.staff * STAFF.wage))}</div><div>${tr('採用の見込み(1日)')}</div><div class="n">${tr('応募 {a}人 / 採用 {h}人', { a: Math.floor(applicants), h: Math.floor(hires) })}</div></div>`;
       h += row('hire', tr('採用費(1日の上限):'), tr('1人採用するごとに {fee} かかります', { fee: yen(STAFF.hireFee) }));
       h += row('ad', tr('広告費(1日):'), tr('多いほど応募が増えます。必要数に届くと採用は止まります'));
       h += row('edu', tr('教育費(1日):'), tr('熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります'));

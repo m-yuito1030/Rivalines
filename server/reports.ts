@@ -30,13 +30,13 @@ export class Reports {
 
   /** File a report. On failure, returns the reason */
   add(from: { id: number; name: string }, target: { id: number; name: string }, reason: unknown, now = Date.now()): string | null {
-    if (from.id === target.id) return '自分は通報できません';
+    if (from.id === target.id) return '自分自身を通報することはできません';
     if (typeof reason !== 'string') return '理由を書いてください';
     const text = reason.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
     if (!text) return '理由を書いてください';
     if ([...text].length > 200) return '理由は200文字までです';
     if (this.list.filter((r) => r.from === from.id && now - r.at < DAY).length >= PER_DAY) return `通報は1日${PER_DAY}件までです`;
-    if (this.list.some((r) => r.from === from.id && r.target === target.id && now - r.at < DAY)) return 'この人は、すでに通報しました';
+    if (this.list.some((r) => r.from === from.id && r.target === target.id && now - r.at < DAY)) return 'このプレイヤーはすでに通報済みです';
     this.list.push({ id: this.nextId++, from: from.id, fromName: from.name, target: target.id, targetName: target.name, reason: text, at: now });
     if (this.list.length > MAX_STORED) this.list.splice(0, this.list.length - MAX_STORED); // drop the oldest
     this.save();

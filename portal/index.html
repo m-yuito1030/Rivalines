@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="./pages.css" />
     <link rel="stylesheet" href="./portal.css" />
     <title>Rivalines – Free Multiplayer Railway &amp; City Builder Game</title>
-    <meta name="description" content="Build roads, rails and bus routes, grow towns and compete with rival companies in a free multiplayer browser game. No download, no email needed." />
+    <meta name="description" content="Build roads, rails and bus routes, grow towns and compete with rival companies in a free multiplayer browser game. No download needed." />
     <link rel="canonical" href="https://rivalines.com/" />
     <!-- Search engines: this page (English) and /ja.html (Japanese) are the pages to index. /live/ and /next/ are the game itself (noindex) -->
     <link rel="alternate" hreflang="en" href="https://rivalines.com/" />
@@ -21,7 +21,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Rivalines" />
     <meta property="og:title" content="Rivalines — Build transit. Grow cities. Outplay your rivals." />
-    <meta property="og:description" content="A free multiplayer browser game. Build roads, rails and routes, grow towns, and compete with other companies. No download, no email needed." />
+    <meta property="og:description" content="A free multiplayer browser game. Build roads, rails and routes, grow towns, and compete with other companies. No download needed." />
     <meta property="og:url" content="https://rivalines.com/" />
     <meta property="og:image" content="https://rivalines.com/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -69,7 +69,7 @@
         </div>
         <p id="liveNote" class="livenote" data-i18n="liveNote" hidden></p>
         <form id="authForm">
-          <label><span data-i18n="name">Name</span> <input id="uname" autocomplete="username" maxlength="16" required /></label>
+          <label><span data-i18n="name">Name or email</span> <input id="uname" autocomplete="username" maxlength="254" required /></label>
           <label><span data-i18n="password">Password</span> <input id="upw" type="password" autocomplete="current-password" maxlength="72" required /></label>
           <div id="cfAuth" class="cf"></div>
           <div class="row">
@@ -80,24 +80,40 @@
           <p class="muted"><a id="forgot" href="/live/?forgot=1" data-i18n="forgot">Forgot your username or password?</a></p>
           <p class="muted"><a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></p>
         </form>
+        <div class="old">
+          <a class="oldbtn" href="/v1/" data-i18n="oldBtn">Play the old version</a>
+          <p class="muted" data-i18n="oldNote">The old version (v1) no longer gets updates. Its accounts and companies are separate from this version.</p>
+        </div>
       </section>
 
       <div id="regModal" class="modal" hidden>
         <form id="regForm" class="box" role="dialog" aria-modal="true" aria-labelledby="regTitle" autocomplete="off">
           <h2 id="regTitle" data-i18n="regTitle">Sign up</h2>
-          <p data-i18n="regLead">You only need a name and a password. No email address or real name is needed.</p>
+          <p data-i18n="regLead">You don’t need to give your real name.</p>
           <label><span data-i18n="regName">Name (2–16 characters: A–Z, a–z, 0–9, _)</span> <input id="regNameIn" maxlength="16" autocomplete="username" /></label>
+          <label id="regMailRow" hidden><span data-i18n="regMail">Email address</span> <input id="regMailIn" type="email" maxlength="254" autocomplete="email" /></label>
           <label><span data-i18n="regPw">Password (at least 6 characters)</span> <input id="regPwIn" type="password" maxlength="72" autocomplete="new-password" /></label>
           <label><span data-i18n="regPw2">Password (again)</span> <input id="regPw2In" type="password" maxlength="72" autocomplete="new-password" /></label>
           <ul class="notes">
             <li data-i18n="regNote1">Your name is visible to other players. Please do not use your real name.</li>
-            <li data-i18n="regNote2">Save the recovery code you’ll see after signing up. You can use it to reset your password.</li>
+            <li id="regNoteMail" data-i18n="regNoteMail" hidden></li>
+            <li id="regNoteCode" data-i18n="regNote2">Save the recovery code you’ll see after signing up. You can use it to reset your password.</li>
             <li data-i18n="regNote3">One account per person.</li>
           </ul>
           <label class="agree"><input id="regAgree" type="checkbox" /> <span><span data-i18n="regAgree">I agree to the</span> <a href="./terms.en.html" data-legal="terms" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a> ・ <a href="./privacy.en.html" data-legal="privacy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></span></label>
           <div id="cfReg" class="cf"></div>
           <p id="regErr" class="err" role="alert"></p>
           <div class="row"><button type="button" id="regCancel" data-i18n="cancel">Cancel</button><button type="submit" id="regGo" class="primary" disabled data-i18n="regGo">Create account</button></div>
+        </form>
+      </div>
+
+      <div id="mcModal" class="modal" hidden>
+        <form id="mcForm" class="box" role="dialog" aria-modal="true" aria-labelledby="mcTitle" autocomplete="off">
+          <h2 id="mcTitle" data-i18n="mcTitle">Enter the code</h2>
+          <p id="mcLead"></p>
+          <label><span data-i18n="mcLabel">Confirmation code (6 digits)</span> <input id="mcCode" inputmode="numeric" maxlength="12" autocomplete="one-time-code" style="font-family:monospace;font-size:20px;text-align:center" /></label>
+          <p id="mcErr" class="err" role="alert"></p>
+          <div class="row"><button type="button" id="mcCancel" data-i18n="cancel">Cancel</button><button type="submit" id="mcGo" class="primary" data-i18n="regGo">Create account</button></div>
         </form>
       </div>
 
@@ -148,7 +164,7 @@
           <li data-i18n="feat2"><b>Grow towns:</b> better connections attract passengers and encourage new development around your stations.</li>
           <li data-i18n="feat3"><b>Run a company:</b> earn fares, build hotels, malls and stadiums, take loans, buy rivals and watch your share price.</li>
           <li data-i18n="feat4"><b>Compete live:</b> one shared world with rankings, auctions, partnerships and chat.</li>
-          <li data-i18n="feat5"><b>No install, no email:</b> play on a PC or phone — sign up with just a name and password.</li>
+          <li data-i18n="feat5"><b>No install:</b> play in your browser on a PC or phone.</li>
         </ul>
         <p class="muted" data-i18n="aboutP2">Available in nine languages. All names in the game are fictional.</p>
       </section>

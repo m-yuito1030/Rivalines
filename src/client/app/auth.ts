@@ -7,7 +7,7 @@ import { Mirror } from '../connection/mirror';
 import { $, sleep } from './dom';
 import { tr } from '../i18n';
 import { openRegisterModal } from './registerModal';
-import { mailAvailable, openForgotModal, openResetModal, showRecoveryCode } from './recoveryModal';
+import { askMailCode, mailAvailable, openForgotModal, openResetModal, showRecoveryCode } from './recoveryModal';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
 import './resuming.css';
 
@@ -109,7 +109,7 @@ export function initAuth(startGame: StartGame): void {
       loginCaptcha?.reset();
       const r = await net.auth(kind, $<HTMLInputElement>('uname').value, $<HTMLInputElement>('upw').value, tok);
       if (!r.ok) {
-        errEl.textContent = r.reason ? trReason(r.reason) : tr('失敗しました');
+        errEl.textContent = r.reason ? trReason(r.reason) : tr('処理に失敗しました。もう一度お試しください');
         return authBusy(false);
       }
       await enterWorld(r.token!, kind === 'register');
@@ -124,6 +124,8 @@ export function initAuth(startGame: StartGame): void {
     e.preventDefault();
     void doAuth('login');
   });
+  /** The login field also takes an address: do not carry that over as a name */
+  const nameOnly = (v: string) => (v.includes('@') ? '' : v);
   // Sign-up has its own window (its own fields, notes, and agreement), separate from the login form
   net.hit('visit');
   $('register').addEventListener('click', () => {
@@ -131,19 +133,20 @@ export function initAuth(startGame: StartGame): void {
     net.hit('register');
     void mailAvailable().then((mailOn) =>
       openRegisterModal(
-        $<HTMLInputElement>('uname').value,
+        nameOnly($<HTMLInputElement>('uname').value),
         async (name, password, captcha, email) => {
           const r = await net.auth('register', name, password, captcha, email);
           if (!r.ok) return { ok: false, reason: r.reason };
-          // The code is shown once: wait until the player has saved it, then go in
-          const mailNote = !email
-            ? ''
-            : r.mailSent
-              ? tr('確認のメールを送りました。メールのリンクを開くと、メールアドレスが登録されます。')
-              : tr('メールアドレスは登録できませんでした({reason})。ゲームの設定から、あとで登録できます。', { reason: r.mailError ? trReason(r.mailError) : tr('失敗しました') });
-          if (r.recoveryCode) await showRecoveryCode(r.recoveryCode, mailNote);
+          let token = r.token;
+          if (r.pending) {
+            const done = await askMailCode(email, (code) => net.confirmSignup(r.pending!, code));
+            if (!done) return { ok: false, reason: '' }; // closed: back to the form, to correct the address or try again
+            token = done.token;
+          }
+          // Without mail the recovery code is shown, once: wait until the player has saved it, then go in
+          if (r.recoveryCode) await showRecoveryCode(r.recoveryCode);
           authBusy(true);
-          void enterWorld(r.token!, true).catch((e: Error) => {
+          void enterWorld(token!, true).catch((e: Error) => {
             errEl.textContent = e.message;
             authBusy(false);
           });
@@ -169,13 +172,12 @@ export function initAuth(startGame: StartGame): void {
     errEl.textContent = '';
     void mailAvailable().then((mailOn) => openForgotModal(mailOn, loginWith));
   });
-  // Links in recovery mail: ?reset=… (choose a new password) and ?confirm=… (the address is confirmed)
+  // The link in the recovery mail: ?reset=… (choose a new password)
   {
     const q = new URLSearchParams(location.search);
     const reset = q.get('reset');
-    const confirm = q.get('confirm');
     const wantsForgot = q.get('forgot') === '1';
-    if (reset || confirm || wantsForgot) history.replaceState(null, '', location.pathname);
+    if (reset || wantsForgot) history.replaceState(null, '', location.pathname);
     // The entrance page's "forgot" link: show the login screen with the recovery window open
     if (wantsForgot && !reset) {
       net.logout();
@@ -186,8 +188,6 @@ export function initAuth(startGame: StartGame): void {
       net.logout();
       showForm();
       openResetModal(reset, loginWith);
-    } else if (confirm && /^e[0-9.a-f]+$/.test(confirm)) {
-      void net.recovery('recover/confirm', { token: confirm }).then((r) => alert(r.ok ? tr('メールアドレスを登録しました。') : r.reason ? trReason(r.reason) : tr('失敗しました')));
     }
   }
   void fetch(`${BASE}api/status`)

@@ -54,7 +54,7 @@ export class AuctionPanel extends ModalPanel {
         const id = Number(b.dataset.bid);
         const typed = Number(this.inputs.get(id));
         const amount = Number.isFinite(typed) && typed > 0 ? Math.ceil(typed * bidUnit() - 1e-9) : Number(b.dataset.min);
-        void net.cmd({ t: 'bid', lotId: id, amount }).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('入札しました') : tr('失敗しました'))));
+        void net.cmd({ t: 'bid', lotId: id, amount }).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('入札しました') : tr('処理に失敗しました。もう一度お試しください'))));
       }
     });
   }

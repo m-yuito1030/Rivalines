@@ -28,7 +28,7 @@ export const DE_CENTER: Catalog = {
   'ja:{n}番線': 'Gleis {n}:',
   'ja:止まっている電車 {used}/{all}(1本は{cars}両まで)': 'Abgestellte Züge {used}/{all} (je bis {cars} Wagen)',
   'ja:出入口が線路につながっていません。本線まで線路を引いてください。': 'Die Einfahrt ist nicht angeschlossen. Verlege ein Gleis bis zur Strecke.',
-  'ja:出す路線': 'Auf Linie',
+  'ja:出庫先の路線': 'Auf Linie',
   'ja:電車を走らせるには、まず鉄道の路線を作成してください。': 'Lege zuerst eine Bahnlinie an, um einen Zug einzusetzen.',
   'ja:番線を増やす {cost}': 'Gleis hinzufügen {cost}',
   'ja:番線を減らす': 'Gleis entfernen',

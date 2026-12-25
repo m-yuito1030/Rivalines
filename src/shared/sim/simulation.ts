@@ -13,6 +13,7 @@ import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
 import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
 import { hash01 } from './world/events';
+import type { Route } from './network/types';
 import { FACILITY_SPECS } from '../world/facilities';
 import { createRivals, stepRivals, type Rival } from './economy/rivals';
 import { processListings } from './facility/listings';
@@ -71,6 +72,14 @@ export const RATING_EVERY = 600;
 export const MIGRATE_EVERY = 300;
 /** Interval (ticks) at which towns consider building private facilities (department stores, etc.) */
 export const CITY_EVERY = 1800;
+
+/** One route's figures for the day just closed (yen) */
+export interface DayRouteFigures {
+  route: Route;
+  revenue: number;
+  running: number;
+  toll: number;
+}
 
 export class Simulation {
   /** Amounts earned by vehicles and facilities since the last send (so the screen can show which one earned; cleared at every send) */
@@ -465,15 +474,18 @@ export class Simulation {
         }
       }
       // Income and profit per day for each route (fare income - vehicle running cost)
+      const figures: DayRouteFigures[] = [];
       for (const r of this.transit.routes.values()) {
         const run = this.transit.vehicles.filter((v) => v.routeId === r.id).reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
         r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
         r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
         // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
         r.profit = r.income - run - r.toll;
+        if (this.onDayClosed) figures.push({ route: r, revenue: r.dayRevenue ?? 0, running: run, toll: r.dayToll ?? 0 });
         r.dayRevenue = 0;
         r.dayToll = 0;
       }
+      this.onDayClosed?.(ended, figures);
     }
   }
 
@@ -528,6 +540,8 @@ export class Simulation {
     this.auctions.open(t.id, type, Math.round((FACILITY_SPECS[type].cost * 0.5) / 100_000) * 100_000);
   }
 
+  /** Called when a day has been closed, with that day's figures per route (the server keeps them as long-term records) */
+  onDayClosed?: (day: number, routes: DayRouteFigures[]) => void;
   /** Called when a fiscal close (year end) happens */
   onFiscalClose?: (report: FiscalReport) => void;
 
