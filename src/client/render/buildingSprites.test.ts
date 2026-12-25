@@ -3,13 +3,31 @@ import { SPRITE_H, SPRITE_W, facilityGeom } from './buildingSprites';
 import sheetInfo from '../../shared/data/facilitySprites.json';
 import { SIZED_TYPES, facilityDims } from '../../shared/world/facilities';
 import facilityDesigns from '../../shared/data/facilityDesigns.json';
+import civicDesigns from '../../shared/data/civicDesigns.json';
 
 type Band = { w: number; h: number; y0: number; cx: number; cy: number };
 const bands = sheetInfo as unknown as Record<string, { sizes: Record<string, Band> }>;
 
 const FAC_3D_TYPES = ['hotel', 'hospital', 'stadium', 'amusement'];
+const CIVIC_TYPES = ['school', 'cityhall', 'department', 'mall'] as const;
 
 describe('facilityGeom: 施設スプライトの切り出しと描画位置', () => {
+  it('立体モデルから作った学校・市役所・百貨店・モール: 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
+    for (const t of CIVIC_TYPES) {
+      const table = (civicDesigns as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
+      for (const size of ['S', 'M', 'L'] as const) {
+        const n = size === 'L' ? 2 : 1;
+        expect(table[size].length).toBeGreaterThan(0);
+        table[size].forEach((fr, d) => {
+          expect(fr).not.toBeNull();
+          const g = facilityGeom({ type: t, design: d, size, w: n })!;
+          expect(g).toMatchObject({ atlas: 'civic', sx: fr![0], sy: fr![1], sc: civicDesigns.sc });
+          expect(g.dy).toBeCloseTo((n === 2 ? 0 : 16) - fr![5] * civicDesigns.sc);
+        });
+      }
+    }
+  });
+
   it('立体モデルから作った施設(ホテル・病院・スタジアム・遊園地): 敷地の中心に足元を合わせ、半分の大きさで描く', () => {
     for (const t of FAC_3D_TYPES as ('hotel' | 'hospital' | 'stadium' | 'amusement')[]) {
       const table = (facilityDesigns as unknown as Record<string, Record<string, (number[] | null)[]>>)[t];
@@ -35,10 +53,10 @@ describe('facilityGeom: 施設スプライトの切り出しと描画位置', ()
     expect(facilityGeom(s)!.dy).toBe(16 - bands.cinema.sizes.S.cy);
   });
 
-  it('学校・市役所・百貨店・モール: 15列のアトラス(種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)。S/Mは1タイル、Lは2x2', () => {
-    const d = { type: 'department' as const, design: 7, size: 'L' as const, w: 2 };
+  it('名所: 15列のアトラス(種類 i は 行=⌊i/5⌋、列=(i%5)*3+S/M/L)。S/Mは1タイル、Lは2x2', () => {
+    const d = { type: 'sight' as const, design: 7, size: 'L' as const, w: 2 };
     expect(facilityGeom(d)).toEqual({
-      atlas: 'department',
+      atlas: 'sight',
       sx: ((7 % 5) * 3 + 2) * SPRITE_W,
       sy: Math.floor(7 / 5) * SPRITE_H,
       w: SPRITE_W,
@@ -47,7 +65,7 @@ describe('facilityGeom: 施設スプライトの切り出しと描画位置', ()
       dy: 0 - 150,
       sc: 1,
     });
-    const m = { type: 'mall' as const, design: 1, size: 'S' as const, w: 1 };
+    const m = { type: 'sight' as const, design: 1, size: 'S' as const, w: 1 };
     expect(facilityGeom(m)).toMatchObject({ sx: (1 * 3 + 0) * SPRITE_W, dy: 16 - 150 });
   });
 
