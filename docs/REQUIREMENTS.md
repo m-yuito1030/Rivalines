@@ -1,5 +1,7 @@
 # Rivalines 要件定義 (ドラフト v0.3)
 
+> 開発を始めたころの要件の記録です。バックエンド不要・サンドボックスのみなど、今の仕様と違う内容を含みます。今の構成は [ARCHITECTURE.md](ARCHITECTURE.md) と [MULTIPLAYER.md](MULTIPLAYER.md) を見てください。
+
 ゲーム名: **Rivalines**(rival + lines。路線を引いて街を育て、ライバル会社と競う)
 
 Webブラウザで動く交通・街づくりシミュレーション(サンドボックス)。
