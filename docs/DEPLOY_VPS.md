@@ -54,7 +54,7 @@
 
 - 次期バージョンは世界の大きさを 4096×4096 に固定していて、データは消えてよい。同時接続は30人まで。メモリは 160MB ほど。最初の起動(全区画の街を作る)は20秒ほどかかる。以前の大きさの保存が残っているときは、大きさが違うので、新しい世界が作られる。
 - アカウントは本稼働のものをそのまま使う(次期バージョンでの登録・BAN・パスワード変更は、本稼働側に効く)。
-- 更新: `git pull` のあと `docker compose -f docker-compose.vps.yml up -d --build`。次期バージョンの世界だけ作り直す(データを消す)なら、`docker compose -f docker-compose.vps.yml stop server-next && docker volume rm rivalines_rivalines-next && docker compose -f docker-compose.vps.yml up -d server-next`(volume 名は `docker volume ls` で確認)。
+- 更新: `git pull` のあと `docker compose -f docker-compose.vps.yml up -d --build`。次期バージョンの世界だけ作り直す(データを消す)なら、`docker compose -f docker-compose.vps.yml stop server-next && docker volume rm rivalines_rivalines-v2-next && docker compose -f docker-compose.vps.yml up -d server-next`(volume 名は `docker volume ls` で確認)。
 - 本稼働と次期バージョンで版を分けたいとき: `scripts/live-checkout.sh v0.2.0` で本稼働のコードを `../rivalines-live` に取り出し、`.env` に `LIVE_SRC=../rivalines-live` と書く。書かなければ、両方とも今のコード(`git pull` した版)になる。詳しくは docs/ENVIRONMENTS.md。
 
 ## 5c. 旧バージョン(v1)を `/v1/` に移し、v2 をメインにする
@@ -87,6 +87,7 @@
 
 元に戻すとき: 両方を `down`(`-v` なし)してから、6 で消した `LIVE_SRC` を戻し、前の版のコードで、いつもの起動コマンドを実行する。
 
+- 切り替えて2週間たったら、`/var/lib/rivalines-maintenance/backups` に残っている控えを消す(自動メンテナンスを止めると、古い控えが自動では消えない)。
 - メモリ: 4GB の VPS で、大きな世界が2つ動く。切り替えの前に `docker stats --no-stream` で今の使用量を見る。上限は v1 が `V1_MEM_LIMIT`(既定 1500m)。
 - バックアップは2つ要る。v1 は `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`。
 - v1 の新規登録を止めるときは、`.env` に `V1_REGISTER_PER_HOUR=0`。
@@ -98,6 +99,19 @@
     # 次の 1 行を足す(毎日 4 時)
     0 4 * * * cd ~/rivalines && bash scripts/backup.sh >> ~/backups.log 2>&1
 
+サーバーを動かしたまま実行してよい。DB は SQLite の機能で写し、壊れていないかを確かめてから1つのファイルにまとめる。**`/data` のファイルを `cp` や `tar` で直接写さない**(書き込みの途中を写すと、壊れた控えになる)。
+控えにはパスワードのハッシュとログインの署名の鍵が入っている。本人だけが読める権限で保存されるので、変えない。14日で消える(いちばん新しい1つは残る)。
+
+**戻し方**(今のデータは消える。先に今のデータの控えを取る):
+
+    C=rivalines-server
+    V=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' $C)
+    docker stop -t 30 $C
+    docker run --rm -i -v "$V":/data alpine sh -c 'find /data -mindepth 1 -delete && tar xzf - -C /data' < ~/backups/rivalines-<日時>.tar.gz
+    docker start $C && docker logs --tail 20 $C
+
+`EMAIL_KEY` は控えに入っていない。控えを取ったときと同じ鍵が `.env` にないと、起動しない。
+
 ## 6b. 自動メンテナンス(毎日)
 毎日夜中の2時(日本時間)から30分、次を自動で行う。そのあいだ、利用者には「メンテナンス中」のページが出る。
 
@@ -105,6 +119,8 @@
 2. コードを更新する。テストワールドは `develop` の最新、メインワールドは最新のリリースのタグ(今の版を含まないタグには変えない)
 3. OS を更新し、OS が求めるときだけ再起動する
 4. 起動を確かめて、2時30分に公開する(早く終わっても、2時30分まで「メンテナンス中」のまま待つ)。新しい版が動かないときは前の版に戻す。それでも動かなければ、メンテナンス表示のままにする
+
+v2 に切り替えたあとは使えない(`develop` は v1 なので、v2 のコードがあると何もせずに終わる)。新しい版が動いても、アカウントの数が減っていたら、前の版に戻す。
 
 設定(一度だけ。サイトが動いている状態で):
 
@@ -155,7 +171,7 @@ EMAIL_KEY=アドレスを暗号化する鍵(openssl rand -hex 32 で作る。32�
 - 確かめ方: 自分のアドレスで新規登録し、記録を見る: `docker logs rivalines-mail --tail 30`。`status=sent` は相手が受け取った(迷惑メールに入ることはある)。`status=bounced` は断られた、`status=deferred` は再送待ちで、理由が後ろに出る。記録のアドレスは、@ の前を伏せてある。
 - 届かない相手があっても、登録の画面には出ない(送信待ちに入れた時点で「送りました」と表示する)。1時間たっても届けられないメールは捨てる。
 - 断られることが多いときは、外部の送信サービスに切り替えられる: `.env` に `MAIL_API_KEY`(Resend 互換。別のサービスは `MAIL_API_URL` も)を書く。その場合は、プライバシーポリシーの7を直す。別のメールサーバーを経由するなら `MAIL_RELAYHOST=[ホスト]:ポート`(ログインの要らないものだけ)。
-- 有効かどうかは `/api/status` の `mail` で分かる。同じアドレスに送るのは1時間に3通まで。確認コードは30分有効で、5回間違えると使えなくなる。
+- 有効かどうかは `/api/status` の `mail` で分かる。同じアドレスに送るのは、用件(登録・変更・再設定)ごとに1時間に3通まで。全体では、用件ごとに1時間に200通まで(サーバーの環境変数 `MAIL_PER_HOUR`)。確認コードは30分有効で、5回間違えると使えなくなる。
 
 ## 人かどうかの確認(Cloudflare Turnstile)
 新規登録とログインに、Cloudflare Turnstile の確認を付けられる。**鍵を2つ設定したときだけ有効**(どちらかが空なら確認しない)。

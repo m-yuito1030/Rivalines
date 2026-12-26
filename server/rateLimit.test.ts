@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KeyedWindow, rateKey } from './limits';
+import { KeyedWindow, PasswordGuard, rateKey } from './limits';
 import { Accounts } from './accounts';
 
 describe('rateKey', () => {
@@ -61,5 +61,26 @@ describe('Accounts.registerProblem', () => {
     expect(acc.count).toBe(0);
     await acc.register('okname', 'secret1');
     expect(acc.registerProblem('OkName', 'secret1')).not.toBeNull();
+  });
+});
+
+describe('PasswordGuard', () => {
+  it('1つの接続元からは1分に3回まで。その接続元だけでは、ほかの人のログインを止められない', () => {
+    let now = 0;
+    const g = new PasswordGuard(3, 50, () => now);
+    for (let min = 0; min < 15; min++) {
+      now = min * 60_000;
+      while (!g.locked('bad', 'taro')) g.wrong('bad', 'taro');
+      expect(g.locked('home', 'Taro ')).toBe(false);
+    }
+  });
+  it('たくさんの接続元から試しても、1つの名前には15分に50回まで。正しく入れたら数え直す', () => {
+    const g = new PasswordGuard(3, 50, () => 0);
+    let tries = 0;
+    for (let i = 0; i < 100; i++) if (!g.locked(`s${i}`, 'taro')) (tries++, g.wrong(`s${i}`, 'taro'));
+    expect(tries).toBe(50);
+    expect(g.locked('home', 'jiro')).toBe(false);
+    g.right('home', 'taro');
+    expect(g.locked('home', 'taro')).toBe(false);
   });
 });

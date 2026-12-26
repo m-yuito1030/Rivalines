@@ -31,4 +31,15 @@ describe('入口(gateway)の設定', () => {
     const compose = readFileSync(new URL('../docker-compose.vps.yml', import.meta.url), 'utf8');
     expect(compose).toContain('./deploy/maintenance-state:/var/maintenance:ro');
   });
+  it('接続元の IP をログに残さない。秘密のファイルとプレイヤーのデータをイメージに入れない。メールの送信に届くのはメインのサーバーだけ', () => {
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+    for (const f of ['deploy/nginx.gateway.conf', 'nginx.conf']) {
+      expect(read(f)).toContain('access_log off;');
+      expect(read(f)).toContain('error_log /dev/stderr crit;');
+    }
+    const ignored = read('.dockerignore').split('\n');
+    for (const p of ['.env', '.env.*', 'data', 'backups']) expect(ignored).toContain(p);
+    const vps = read('docker-compose.vps.yml');
+    expect(vps.match(/networks: \[[^\]]*\bmail\b[^\]]*\]/g)).toEqual(['networks: [default, mail]', 'networks: [mail]']);
+  });
 });

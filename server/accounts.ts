@@ -41,11 +41,14 @@ const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scry
 
 export const validPassword = (p: string) => p.length >= 6 && p.length <= 72;
 
-/** Lower-cased and trimmed address, or null when it does not look like one (kept loose on purpose: the confirmation mail is the real check) */
+/**
+ * Lower-cased and trimmed address, or null. Only plain addresses at a real domain name: a mail server reads forms such as a%b.com@[127.0.0.1],
+ * b.com!a@… or a@b.com. as another address, which would get around the limits per address
+ */
 export const normalizeEmail = (e: unknown): string | null => {
   if (typeof e !== 'string') return null;
   const v = e.trim().toLowerCase();
-  return v.length <= 254 && /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[^\s@<>"',;:\\]{2,}$/.test(v) ? v : null;
+  return v.length <= 254 && /^(?!-)[a-z0-9._+'-]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(v) ? v : null;
 };
 
 const RECOVERY_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // no 0/O/1/I
@@ -63,6 +66,8 @@ export interface AccountsOptions {
   exportTo?: string;
   /** Encrypts the addresses. Without it no address can be registered */
   vault?: EmailVault;
+  /** Live side: wait this long (ms) before writing the public part, so that many saves in a row write it once. 0 = at once */
+  exportDelayMs?: number;
   /** In follower mode, how often (ms) to check whether the live side's files changed */
   refreshMs?: number;
 }
@@ -91,6 +96,10 @@ export class Accounts {
   private readonly exportDir?: string;
   private readonly vault?: EmailVault;
   private overlay: Record<number, Partial<Overlay>> = {};
+  /** Accounts changed since the last successful save: only these are written (a failed save is tried again with the next one) */
+  private dirty = new Set<number>();
+  private exportTimer: NodeJS.Timeout | null = null;
+  private readonly exportDelayMs: number;
   private sharedMtime = 0;
   private checkedAt = 0;
 
@@ -107,6 +116,7 @@ export class Accounts {
     this.exportDir = opts.exportTo;
     this.vault = opts.vault;
     this.refreshMs = opts.refreshMs ?? 1000;
+    this.exportDelayMs = opts.exportDelayMs ?? 0;
     if (this.followDir) {
       // The follower has no signing key at all (it can check next-world tokens only, with the per-account keys from the public export)
       this.secret = Buffer.alloc(0);
@@ -128,7 +138,44 @@ export class Accounts {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(sf, this.secret.toString('hex'), { mode: 0o600 });
     }
+    this.checkEmails();
     this.exportPublic();
+  }
+
+  /**
+   * The hash that finds an account by its address is made with EMAIL_KEY. Make it again from the stored address when it does not match (the key of the
+   * hash used to be token.secret). An address that does not open means a wrong EMAIL_KEY: stop, or new addresses would be stored with a second key
+   */
+  private checkEmails(): void {
+    if (!this.vault) return;
+    for (const a of this.list) {
+      if (!a.sealed) continue;
+      const address = this.vault.open(a.id, a.sealed);
+      if (address === null) throw new Error('EMAIL_KEY が、保存済みのメールアドレスの鍵と違います。元の EMAIL_KEY に戻してください');
+      const eh = this.emailHash(address);
+      if (a.eh === eh) continue;
+      if (a.eh) this.byEmailMap.delete(a.eh);
+      a.eh = eh;
+      this.byEmailMap.set(eh, a);
+      this.dirty.add(a.id);
+    }
+    if (this.dirty.size) this.save();
+  }
+
+  /** Never hand out an ID up to this one (the world may know IDs that an older copy of the accounts does not) */
+  reserveIds(upTo: number): void {
+    if (!this.followDir && upTo < AI_ID_BASE) this.nextId = Math.max(this.nextId, upTo + 1);
+  }
+
+  /** Whether this ID belonged to an account that was deleted (and is not just unknown, as when the accounts come from an older copy than the world) */
+  wasDeleted(id: number): boolean {
+    if (this.byId(id) || !this.list.length) return false;
+    return this.followDir ? id < this.list.reduce((n, a) => Math.max(n, a.id), 0) : id < this.nextId;
+  }
+
+  /** How many more accounts can be made */
+  get idsLeft(): number {
+    return AI_ID_BASE - this.nextId;
   }
 
   /** Live side: the part of the accounts the next world may see (no password hashes, no signing key), with each account's next-world token key */
@@ -196,9 +243,9 @@ export class Accounts {
     if (a.eh) this.byEmailMap.set(a.eh, a);
   }
 
-  /** Keyed hash of a normalized address (the key is the server's signing key, so a leaked accounts file alone cannot be matched against address lists) */
+  /** Keyed hash of a normalized address (the key comes from EMAIL_KEY, so a leaked data folder cannot be matched against address lists) */
   emailHash(address: string): string {
-    return createHmac('sha256', this.secret).update(`email|${address}`).digest('hex');
+    return this.vault ? this.vault.lookup(address) : createHmac('sha256', this.secret).update(`email|${address}`).digest('hex');
   }
 
   /** The account whose confirmed address is this one */
@@ -211,12 +258,12 @@ export class Accounts {
   private mailToken(a: Account): string {
     const body = `r${a.id}.${Date.now() + MAIL_TOKEN_MS}`;
     return `${body}.${createHmac('sha256', this.secret)
-      .update(`mail|${body}|${a.hash.slice(0, 16)}`)
+      .update(`mail|${body}|${a.hash.slice(0, 16)}|${a.eh ?? ''}`)
       .digest('hex')
       .slice(0, 32)}`;
   }
 
-  /** Check a reset token. It stops working once the password changes (so it is used once) */
+  /** Check a reset token. It stops working once the password changes (so it is used once) or the address changes */
   private readMailToken(t: unknown): Account | null {
     if (typeof t !== 'string' || t.length > 200 || this.followDir) return null;
     const m = /^r(\d{1,9})\.(\d{10,15})\.([0-9a-f]{32})$/.exec(t);
@@ -225,7 +272,7 @@ export class Accounts {
     if (!a || a.banned) return null;
     const body = t.slice(0, t.lastIndexOf('.'));
     const sig = createHmac('sha256', this.secret)
-      .update(`mail|${body}|${a.hash.slice(0, 16)}`)
+      .update(`mail|${body}|${a.hash.slice(0, 16)}|${a.eh ?? ''}`)
       .digest('hex')
       .slice(0, 32);
     return timingSafeEqual(Buffer.from(sig), Buffer.from(m[3])) ? a : null;
@@ -249,7 +296,7 @@ export class Accounts {
     const owner = this.byEmail(address);
     if (owner && owner.id !== id) return false;
     this.attachEmail(a, address);
-    this.save();
+    this.save(id);
     return true;
   }
 
@@ -286,7 +333,7 @@ export class Accounts {
     const chars = [...bytes].map((b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
     const code = [0, 5, 10, 15].map((i) => chars.slice(i, i + 5).join('')).join('-');
     a.rc = this.recoveryHash(code);
-    this.save();
+    this.save(id);
     return code;
   }
 
@@ -318,14 +365,47 @@ export class Accounts {
       .slice(0, 32);
   }
 
-  private save(): void {
+  /** Write the accounts that changed. `id`: the one that has just changed */
+  private save(id?: number): void {
+    if (id !== undefined) this.dirty.add(id);
     if (this.followDir) {
       writeFileSync(this.overlayFile() + '.tmp', JSON.stringify(this.overlay));
       renameSync(this.overlayFile() + '.tmp', this.overlayFile());
       return;
     }
-    this.store!.save(this.list, this.nextId);
-    this.exportPublic();
+    if (!this.dirty.size) return;
+    this.store!.save(
+      [...this.dirty].map((i) => [i, this.byIdMap.get(i)] as const),
+      this.nextId,
+    );
+    this.dirty.clear();
+    if (!this.exportDelayMs) return this.tryExport();
+    this.exportTimer ??= setTimeout(() => this.exportNow(), this.exportDelayMs).unref();
+  }
+
+  /** Write the public part if it is waiting to be written (also at shutdown) */
+  exportNow(): void {
+    if (!this.exportTimer) return;
+    clearTimeout(this.exportTimer);
+    this.exportTimer = null;
+    this.tryExport();
+  }
+
+  /** The accounts themselves are stored already: a failure here is not a failure of the change */
+  private tryExport(): void {
+    try {
+      this.exportPublic();
+    } catch (e) {
+      console.error('[accounts] テストワールド用の書き出しに失敗しました:', (e as Error).message);
+    }
+  }
+
+  /** Follower mode: forget what this world keeps about accounts that no longer exist */
+  dropGoneProfiles(): void {
+    if (!this.followDir || !this.count) return;
+    const gone = Object.keys(this.overlay).filter((id) => !this.byIdMap.has(Number(id)));
+    for (const id of gone) delete this.overlay[Number(id)];
+    if (gone.length) this.save();
   }
 
   /** Set company name, profile, and color. On invalid input, returns the reason */
@@ -347,7 +427,7 @@ export class Accounts {
     a.bio = bio || undefined;
     a.color = p.color as number;
     if (this.followDir) this.recordOverlay(a);
-    this.save();
+    this.save(id);
     return null;
   }
 
@@ -363,13 +443,14 @@ export class Accounts {
     if (!a || (a.releaseSeen ?? 0) >= latest) return;
     a.releaseSeen = latest;
     if (this.followDir) this.recordOverlay(a);
-    this.save();
+    this.save(id);
   }
 
   setLast(id: number, x: number, y: number): void {
     const a = this.byId(id);
     if (!a) return;
     a.last = { x, y };
+    this.dirty.add(id);
     if (this.followDir) this.recordOverlay(a);
   }
 
@@ -429,7 +510,14 @@ export class Accounts {
     this.nextId++;
     this.list.push(account);
     this.index(account);
-    this.save();
+    try {
+      this.save(account.id);
+    } catch (e) {
+      // Not stored: the player is told it failed, so the name and the address must be free again. The ID stays used
+      this.forget(account);
+      this.dirty.delete(account.id);
+      throw e;
+    }
     return { ok: true, account };
   }
 
@@ -512,7 +600,7 @@ export class Accounts {
     const a = this.byId(id);
     if (!a) return false;
     a.banned = reason === null ? undefined : { reason: reason.slice(0, 100), at: Date.now() };
-    this.save();
+    this.save(id);
     return true;
   }
 
@@ -523,7 +611,7 @@ export class Accounts {
     if (!a) return false;
     a.company = undefined;
     a.bio = undefined;
-    this.save();
+    this.save(id);
     return true;
   }
 
@@ -537,7 +625,9 @@ export class Accounts {
     const hash = await kdf(password, salt);
     a.salt = salt.toString('hex');
     a.hash = hash.toString('hex');
-    this.save();
+    // Someone who knew the old password may have made a recovery code. Without an address the code is the owner's only way back in, so it stays then
+    if (a.eh) a.rc = undefined;
+    this.save(id);
     return null;
   }
 
@@ -546,11 +636,15 @@ export class Accounts {
     if (this.followDir) return false;
     const a = this.byId(id);
     if (!a) return false;
-    this.list = this.list.filter((x) => x.id !== id);
-    this.byIdMap.delete(id);
+    this.forget(a);
+    this.save(id);
+    return true;
+  }
+
+  private forget(a: Account): void {
+    this.list = this.list.filter((x) => x.id !== a.id);
+    this.byIdMap.delete(a.id);
     this.byNameMap.delete(a.name.toLowerCase());
     if (a.eh) this.byEmailMap.delete(a.eh);
-    this.save();
-    return true;
   }
 }

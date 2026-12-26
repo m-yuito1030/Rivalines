@@ -3,11 +3,12 @@
  * only the accounts that changed are written, all in one transaction.
  *
  * Moving from the JSON file happens once, at the first start: the accounts are copied in one transaction, read back and compared, and the JSON file is
- * renamed to accounts.json.before-db (never deleted). To go back to a version that reads JSON, run server/accountsExport.ts.
+ * renamed to accounts.json.before-db, which is deleted after KEEP_OLD_DAYS (it holds people who have left since). A short note stays in its place as
+ * accounts.json: a version from before the database cannot read it and stops, instead of starting with no accounts. To go back to a version that reads JSON, run server/accountsExport.ts.
  * Unlike the long-term records, a problem here stops the server: starting with no accounts would let anyone take the names of existing players.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Account } from './accounts';
 import { openDatabase, transaction } from './sqlite';
@@ -21,6 +22,13 @@ const MIGRATIONS = [
   `ALTER TABLE accounts ADD COLUMN email_sealed TEXT;`,
 ];
 
+const KEEP_OLD_DAYS = 14;
+/** What stands in accounts.json once the accounts are in the database. Not JSON on purpose */
+const NOTE = 'The accounts are in accounts.db (see docs/OPERATIONS.md)\n';
+
+/** Text SQLite can store as it is: half of a surrogate pair cannot be, and becomes U+FFFD */
+const text = (s: string | undefined): string | null => (typeof s === 'string' ? Buffer.from(s, 'utf8').toString('utf8') : null);
+
 type Row = Record<string, string | number | null>;
 
 const toRow = (a: Account): Row => ({
@@ -31,11 +39,11 @@ const toRow = (a: Account): Row => ({
   hash: a.hash,
   created_at: a.createdAt,
   color: a.color,
-  company: a.company ?? null,
-  bio: a.bio ?? null,
-  last_x: a.last?.x ?? null,
-  last_y: a.last?.y ?? null,
-  banned_reason: a.banned?.reason ?? null,
+  company: text(a.company),
+  bio: text(a.bio),
+  last_x: Number.isFinite(a.last?.x) && Number.isFinite(a.last?.y) ? a.last!.x : null,
+  last_y: Number.isFinite(a.last?.x) && Number.isFinite(a.last?.y) ? a.last!.y : null,
+  banned_reason: text(a.banned?.reason),
   banned_at: a.banned?.at ?? null,
   release_seen: a.releaseSeen ?? null,
   email_hash: a.eh ?? null,
@@ -64,9 +72,6 @@ const UPSERT = `INSERT INTO accounts (${COLUMNS.join(', ')}) VALUES (${COLUMNS.m
 
 export class AccountStore {
   private db?: DatabaseSync;
-  /** What the database holds now, per account (to write only what changed) */
-  private written = new Map<number, string>();
-  private writtenNextId = 0;
   private readonly dbFile: string;
   private readonly idFile: string;
   private readonly keptFile: string;
@@ -80,9 +85,10 @@ export class AccountStore {
 
   load(): { list: Account[]; nextId: number } {
     const hasDb = existsSync(this.dbFile);
-    const hasJson = existsSync(this.jsonFile);
+    const noted = this.hasNote();
+    const hasJson = existsSync(this.jsonFile) && !noted;
     if (!hasDb && !hasJson) {
-      if (existsSync(this.keptFile)) throw new Error(`アカウントのDB(${this.dbFile})がありません。バックアップから戻してください`);
+      if (noted || existsSync(this.keptFile)) throw new Error(`アカウントのDB(${this.dbFile})がありません。バックアップから戻してください`);
       return { list: [], nextId: 1 }; // a new server. The file is made at the first save
     }
     const db = this.open();
@@ -92,12 +98,32 @@ export class AccountStore {
       if (imported === undefined && this.readAll().length === 0) this.import(db, mtime);
       // Copied already, but stopped before the rename: finish it. Any other JSON file is not ours to guess about
       else if (imported !== mtime) throw new Error(`アカウントのDBと ${this.jsonFile} の両方があります。どちらを使うか決めて、使わない方を別の場所へ移してください`);
-      renameSync(this.jsonFile, existsSync(this.keptFile) ? `${this.keptFile}.${Date.now()}` : this.keptFile);
+      const kept = existsSync(this.keptFile) ? `${this.keptFile}.${Date.now()}` : this.keptFile;
+      renameSync(this.jsonFile, kept);
+      chmodSync(kept, 0o600);
+      utimesSync(kept, new Date(), new Date()); // its time now says when it was put aside
     }
+    this.note();
+    this.dropOld();
     const list = this.readAll();
-    for (const a of list) this.written.set(a.id, JSON.stringify(toRow(a)));
-    this.writtenNextId = Number(this.meta('next_id') ?? 1);
-    return { list, nextId: this.writtenNextId };
+    return { list, nextId: Number(this.meta('next_id') ?? 1) };
+  }
+
+  private hasNote(): boolean {
+    return existsSync(this.jsonFile) && statSync(this.jsonFile).size === NOTE.length && readFileSync(this.jsonFile, 'utf8') === NOTE;
+  }
+
+  private note(): void {
+    if (!existsSync(this.jsonFile)) writeFileSync(this.jsonFile, NOTE);
+  }
+
+  /** Delete the files put aside by a move to or from the database once they are old */
+  private dropOld(now = Date.now()): void {
+    const dir = dirname(this.jsonFile);
+    for (const f of readdirSync(dir)) {
+      if (!f.startsWith(basename(this.keptFile)) && !f.startsWith(`${basename(this.dbFile)}.exported-`)) continue;
+      if (now - statSync(`${dir}/${f}`).mtimeMs > KEEP_OLD_DAYS * 86_400_000) rmSync(`${dir}/${f}`);
+    }
   }
 
   private open(): DatabaseSync {
@@ -134,35 +160,24 @@ export class AccountStore {
     console.log(`[accounts] ${list.length}件のアカウントをDBへ移しました`);
   }
 
-  save(list: readonly Account[], nextId: number): void {
-    const changed: [number, string, Row][] = [];
-    const ids = new Set<number>();
-    for (const a of list) {
-      ids.add(a.id);
-      const row = toRow(a);
-      const text = JSON.stringify(row);
-      if (this.written.get(a.id) !== text) changed.push([a.id, text, row]);
-    }
-    const gone = [...this.written.keys()].filter((id) => !ids.has(id));
-    if (!changed.length && !gone.length && nextId === this.writtenNextId) return;
+  /** Write these accounts (undefined = it was deleted), all or none */
+  save(changed: readonly (readonly [id: number, account: Account | undefined])[], nextId: number): void {
     const db = this.open();
     transaction(db, () => {
       // Deletions first: a name can be taken again right after its owner left
       const del = db.prepare('DELETE FROM accounts WHERE id = ?');
-      for (const id of gone) del.run(id);
+      for (const [id, a] of changed) if (!a) del.run(id);
       const put = db.prepare(UPSERT);
-      for (const [, , row] of changed) put.run(...Object.values(row));
+      for (const [, a] of changed) if (a) put.run(...Object.values(toRow(a)));
       this.setMeta('next_id', String(nextId));
     });
-    for (const id of gone) this.written.delete(id);
-    for (const [id, text] of changed) this.written.set(id, text);
-    this.writtenNextId = nextId;
+    this.note();
   }
 
   /** Go back to the JSON file (for a version from before the database). The database is moved aside. Run it only while the server is stopped */
   exportJson(): number {
     if (!existsSync(this.dbFile)) throw new Error(`アカウントのDB(${this.dbFile})がありません`);
-    if (existsSync(this.jsonFile)) throw new Error(`${this.jsonFile} がすでにあります`);
+    if (existsSync(this.jsonFile) && !this.hasNote()) throw new Error(`${this.jsonFile} がすでにあります`);
     const { list, nextId } = this.load();
     writeFileSync(this.idFile, String(nextId));
     writeFileSync(`${this.jsonFile}.tmp`, JSON.stringify(list), { mode: 0o600 });

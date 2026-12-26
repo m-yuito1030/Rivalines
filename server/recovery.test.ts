@@ -1,6 +1,8 @@
+import { createHmac } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { LOCALES } from '../src/shared/i18n';
 import { Accounts, normalizeEmail } from './accounts';
@@ -46,6 +48,9 @@ describe('メールアドレスの扱い', () => {
   it('形の確認と正規化', () => {
     expect(normalizeEmail('  Taro@Example.COM ')).toBe('taro@example.com');
     for (const bad of ['', 'taro', 'taro@', '@example.com', 'a b@example.com', 'a@b', 'a@b,c.com', 42, null]) expect(normalizeEmail(bad)).toBeNull();
+    // A mail server would read these as another address, so each spelling would get its own allowance
+    for (const bad of ['v%example.com@[127.0.0.1]', 'v%example.com@a.com', 'example.com!v@a.com', 'v@example.com.', 'v@1.2.3.4', 'v@-a.com', '-v@a.com', 'v@ex\u3002com'])
+      expect(normalizeEmail(bad)).toBeNull();
   });
 
   it('新規登録は、メールのコードを入れて初めてアカウントができる。コードは1回だけ使える', async () => {
@@ -115,10 +120,8 @@ describe('メールアドレスの扱い', () => {
     const again = new Accounts(file, { vault, exportTo: join(dir, 'shared') });
     expect(again.emailOf(taro.id)).toBe('taro@example.com');
     expect(readFileSync(join(dir, 'shared', 'accounts.public.json'), 'utf8')).not.toMatch(/example|sealed|"eh"/);
-    // Another key opens nothing, but finding the account by the typed address still works
-    const other = new Accounts(file, { vault: new EmailVault('z'.repeat(32)) });
-    expect(other.recoveryState(taro.id)).toMatchObject({ hasEmail: true, email: null });
-    expect(other.byEmail('taro@example.com')?.name).toBe('taro');
+    // With another key the server does not start: it would store new addresses with a second key
+    expect(() => new Accounts(file, { vault: new EmailVault('z'.repeat(32)) })).toThrow(/EMAIL_KEY/);
   });
 
   it('暗号化した値は、別のアカウントに移したり書き換えたりすると開けない。短い鍵は受け付けない', () => {
@@ -188,7 +191,7 @@ describe('忘れたとき(メール)', () => {
     const { rec, m } = env;
     await giveEmail(env);
     for (let i = 0; i < 6; i++) await rec.forgot('a@example.com', L);
-    expect(m.sent).toHaveLength(3);
+    expect(m.sent).toHaveLength(1 + 3); // the code for the address, and three reset mails
   });
 
   it('メールの設定がなければ使えない(送らない)', async () => {
@@ -239,5 +242,65 @@ describe('復旧コード', () => {
     expect(readFileSync(file.replace(/json$/, 'db'), 'latin1')).not.toContain(code.replace(/-/g, '').slice(0, 8));
     const again = new Accounts(file);
     expect((await again.recoverWithCode('taro', code, 'newsecret1')).ok).toBe(true);
+  });
+});
+
+describe('DB移行後の監査で見つかった問題', () => {
+  it('アドレスを探すための値は EMAIL_KEY で作る(データの中の token.secret だけでは照合できない)。前の版の値は、起動のときに作り直す', async () => {
+    const env = await setup();
+    await giveEmail(env);
+    const secret = Buffer.from(readFileSync(join(env.dir, 'token.secret'), 'utf8').trim(), 'hex');
+    const old = createHmac('sha256', secret).update('email|a@example.com').digest('hex');
+    expect(env.taro.eh).not.toBe(old);
+    const db = new DatabaseSync(env.file.replace(/json$/, 'db'));
+    db.prepare('UPDATE accounts SET email_hash = ?').run(old);
+    db.close();
+    expect(new Accounts(env.file, { vault }).byEmail('a@example.com')?.name).toBe('taro');
+    expect(new Accounts(env.file, { vault }).byEmail('a@example.com')?.eh).toBe(env.taro.eh);
+  });
+
+  it('他人が登録や「+」付きの書き方でメールを使い切っても、持ち主の再設定メールは届く', async () => {
+    const env = await setup();
+    const { rec, m } = env;
+    await giveEmail(env);
+    const before = m.sent.length;
+    const st: number[] = [];
+    for (const e of ['a@example.com', 'a+1@example.com', 'a+2@example.com', 'a+3@example.com']) st.push((await rec.startSignup('hanako', 'secret12', e, L)).status);
+    expect(st).toEqual([200, 200, 200, 429]);
+    expect(m.sent.length - before).toBe(3);
+    await rec.forgot('a@example.com', L);
+    expect(m.sent.at(-1)!.text).toContain('reset=');
+  });
+
+  it('サーバー全体で送る数にも、種類ごとの上限がある。1つのアカウントが変更で送れるのは1日5通まで', async () => {
+    const { accounts, m, taro } = await setup();
+    const few = new Recovery(accounts, cfg, m.fetcher, 3, 2);
+    const st: number[] = [];
+    for (let i = 0; i < 3; i++) st.push((await few.startSignup('hanako', 'secret12', `x${i}@example.com`, L)).status);
+    expect(st).toEqual([200, 200, 503]);
+    const rec = new Recovery(accounts, cfg, m.fetcher);
+    st.length = 0;
+    for (let i = 0; i < 6; i++) st.push((await rec.startChange(taro, `y${i}@example.com`, L)).status);
+    expect(st).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  it('再設定の答えは、メールの送信を待たない(かかる時間で登録の有無が分からない)', async () => {
+    const env = await setup();
+    await giveEmail(env);
+    const slow = new Recovery(env.accounts, cfg, (() => new Promise(() => {})) as unknown as typeof fetch);
+    expect((await slow.forgot('a@example.com', L)).status).toBe(200);
+  });
+
+  it('アドレスを変えると、前のアドレスに送ったリンクは使えない。パスワードを変えると、前の復旧コードは使えない', async () => {
+    const env = await setup();
+    const { accounts, rec, m, taro } = env;
+    await giveEmail(env);
+    await rec.forgot('a@example.com', L);
+    const link = linkOf(m.sent.at(-1)!.text, 'reset');
+    const code = accounts.issueRecoveryCode(taro.id)!;
+    await giveEmail(env, 'b@example.com');
+    expect((await rec.reset(link, 'stolen123', L)).status).toBe(400);
+    await accounts.setPassword(taro.id, 'changed123');
+    expect((await rec.byCode('taro', code, 'stolen123', L)).status).toBe(400);
   });
 });

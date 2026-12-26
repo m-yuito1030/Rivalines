@@ -175,6 +175,7 @@ export class HistoryDb {
     this.timer ??= setInterval(() => {
       try {
         if (this.step()) return;
+        this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); // empty the -wal file too, so that what was deleted is really gone
       } catch (e) {
         console.error('[history] 古い履歴を消せませんでした(あとで続けます):', (e as Error).message);
       }

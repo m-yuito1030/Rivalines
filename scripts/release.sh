@@ -20,10 +20,8 @@ git tag -a "$TAG" -m "Rivalines $TAG"
 git push origin "$TAG"
 
 echo "== 2/4 本稼働のデータをバックアップ"
-mkdir -p "$REPO/backups"
 STAMP=$(date +%Y%m%d-%H%M%S)
-docker run --rm -v "${PROJECT}_multi-data:/d:ro" -v "$REPO/backups:/b" alpine tar czf "/b/live-before-$TAG-$STAMP.tgz" -C /d .
-echo "   backups/live-before-$TAG-$STAMP.tgz"
+CONTAINER="$PROJECT-server" BACKUP_DIR="$REPO/backups" BACKUP_NAME="live-before-$TAG-$STAMP" bash "$HERE/backup.sh"
 
 echo "== 3/4 本稼働を $TAG に切り替える"
 "$HERE/live-checkout.sh" "$TAG"
