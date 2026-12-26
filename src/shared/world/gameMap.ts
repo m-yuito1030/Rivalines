@@ -287,8 +287,6 @@ export class GameMap {
     if (!this.inBounds(x, y)) return this.levelAt(x, y);
     const i = this.idx(x, y);
     const base = this.surfaceLevel(x, y);
-    const vs = this.viaductSlope(x, y);
-    if (vs) return vs.a + (vs.b - vs.a) * (vs.alongX ? fx : fy);
     if (this.span.get(i)) return base;
     const conn = this.road.get(i) | this.rail.get(i);
     if (!(conn & 15)) return base;
@@ -304,39 +302,6 @@ export class GameMap {
       if (this.levelAt(nx, ny) === base + 1) up = Math.max(up, Math.min(1, t[d]));
     }
     return base + up;
-  }
-
-  /**
-   * The slope of a viaduct deck along its track, so the deck climbs smoothly instead of in steps. For a viaduct tile, and for the straight
-   * ground tile at its end, returns the deck height (levels) at the two ends along the track: a at the north/west end (t = 0), b at the south/east end (t = 1).
-   * The height at the border between two tiles is the average of the two tiles' deck heights. Otherwise null.
-   */
-  viaductSlope(x: number, y: number): { alongX: boolean; a: number; b: number } | null {
-    if (!this.inBounds(x, y)) return null;
-    const i = this.idx(x, y);
-    const sp = this.span.get(i);
-    const rail = this.rail.get(i);
-    const deckOf = (nx: number, ny: number): number => {
-      if (!this.inBounds(nx, ny)) return this.levelAt(x, y);
-      const s2 = this.span.get(this.idx(nx, ny));
-      return s2 & 64 ? s2 & 15 : this.levelAt(nx, ny);
-    };
-    const base = this.levelAt(x, y);
-    if (sp & 64) {
-      const alongX = (rail & 10) !== 0;
-      const dA = alongX ? deckOf(x - 1, y) : deckOf(x, y - 1);
-      const dB = alongX ? deckOf(x + 1, y) : deckOf(x, y + 1);
-      return { alongX, a: ((sp & 15) + dA) / 2, b: ((sp & 15) + dB) / 2 };
-    }
-    if (sp || this.road.get(i) || ((rail & 15) !== 5 && (rail & 15) !== 10)) return null;
-    const alongX = (rail & 10) !== 0;
-    const isV = (nx: number, ny: number): boolean => this.inBounds(nx, ny) && (this.span.get(this.idx(nx, ny)) & 64) !== 0;
-    const nA = alongX ? isV(x - 1, y) : isV(x, y - 1);
-    const nB = alongX ? isV(x + 1, y) : isV(x, y + 1);
-    if (!nA && !nB) return null;
-    const hA = nA ? (deckOf(alongX ? x - 1 : x, alongX ? y : y - 1) - base) / 2 : 0;
-    const hB = nB ? (deckOf(alongX ? x + 1 : x, alongX ? y : y + 1) - base) / 2 : 0;
-    return { alongX, a: base + hA, b: base + hB };
   }
 
   touch(x: number, y: number): void {

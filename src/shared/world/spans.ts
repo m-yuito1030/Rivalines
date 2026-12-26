@@ -10,9 +10,9 @@ export const MAX_SPAN = 12;
 
 /** Flag of a viaduct (an elevated rail-only deck over flat ground). It also carries SPAN_BRIDGE, so everything that treats a bridge (drawing, protection, removal) works on it */
 export const SPAN_VIADUCT = 64;
-/** How many levels a viaduct rises above the ground (it climbs one level per tile from each end) */
+/** How many levels a viaduct stands above the ground, on its whole length: maglevs never use ground track, so it has no ramps */
 export const VIADUCT_LIFT = 3;
-/** Max length of a viaduct (number of middle tiles) */
+/** Max length of one drag (tiles between the two ends). A longer line is made by going on from the end of a viaduct */
 export const MAX_VIADUCT = 40;
 
 export type SpanMode = 'road' | 'rail';
@@ -154,9 +154,10 @@ export function buildSpan(map: GameMap, x0: number, y0: number, x1: number, y1: 
 /** The connections of the bridge or tunnel on a tile: of the deck where it passes over something, else of the road or rail itself */
 const spanConn = (map: GameMap, i: number): number => (map.over.get(i) || map.road.get(i) | map.rail.get(i)) & 15;
 
-/** If (x,y) is a middle tile of a bridge/tunnel, remove the whole thing; if an end point, remove the adjacent bridge/tunnel */
+/** If (x,y) is a middle tile of a bridge/tunnel, remove the whole thing; if an end point, remove the adjacent bridge/tunnel. Of a viaduct, only the tile itself goes (like ground track) */
 export function removeSpansAround(map: GameMap, x: number, y: number): boolean {
   const i = map.idx(x, y);
+  if (map.span.get(i) & SPAN_VIADUCT) return removeViaductTile(map, x, y);
   if (map.hasSpan(i)) return removeSpanChain(map, i);
   let any = false;
   for (let d = 0; d < 4; d++) {
@@ -167,6 +168,20 @@ export function removeSpansAround(map: GameMap, x: number, y: number): boolean {
     if (map.hasSpan(k) && (map.road.get(i) | map.rail.get(i)) & CONN(d) && spanConn(map, k) & CONN(opposite(d))) any = removeSpanChain(map, k) || any;
   }
   return any;
+}
+
+function removeViaductTile(map: GameMap, x: number, y: number): boolean {
+  const i = map.idx(x, y);
+  for (let d = 0; d < 4; d++) {
+    if (!(map.rail.get(i) & CONN(d)) || !map.inBounds(x + DX[d], y + DY[d])) continue;
+    const k = map.idx(x + DX[d], y + DY[d]);
+    map.rail.set(k, map.rail.get(k) & ~CONN(opposite(d)));
+    map.touch(x + DX[d], y + DY[d]);
+  }
+  map.rail.set(i, 0);
+  map.span.set(i, 0);
+  map.touch(x, y);
+  return true;
 }
 
 function removeSpanChain(map: GameMap, start: number): boolean {
@@ -210,49 +225,94 @@ function removeSpanChain(map: GameMap, start: number): boolean {
   return true;
 }
 
+/** Whether (x,y) is a viaduct tile whose track runs only along direction d */
+const viaductAlong = (map: GameMap, k: number, d: number): boolean => (map.span.get(k) & SPAN_VIADUCT) !== 0 && (map.rail.get(k) & ~(CONN(d) | CONN(opposite(d)))) === 0;
+
 /**
  * Consider a viaduct exactly between (x0,y0) and (x1,y1): a rail-only elevated deck over flat land of one height.
  * Nothing may be under it: no house, road, rail, facility, airport or other bridge (it cannot be built over them).
+ * Tiles that are already a viaduct in the same direction are kept, so a line can go on from an existing one.
  */
-export function planViaduct(map: GameMap, x0: number, y0: number, x1: number, y1: number): SpanPlan {
+export function planViaduct(map: GameMap, x0: number, y0: number, x1: number, y1: number): SpanPlan & { fresh: number } {
   const line = lineTiles(x0, y0, x1, y1);
   const d = line[0] ? line[0].d : 0;
   const n = line.length - 1;
-  if (n < 2) return fail('2タイル以上離してください', d);
-  if (n > MAX_VIADUCT + 1) return fail(`長すぎます(最大${MAX_VIADUCT}タイル)`, d);
-  if (line.some((t) => !map.inBounds(t.x, t.y))) return fail('範囲外です', d);
+  let fresh = 0;
+  const no = (reason: string, tiles: number[] = [], level = 0) => ({ ...fail(reason, d, tiles, level), fresh: 0 });
+  if (n < 2) return no('2タイル以上離してください');
+  if (n > MAX_VIADUCT + 1) return no(`長すぎます(最大${MAX_VIADUCT}タイル)`);
+  if (line.some((t) => !map.inBounds(t.x, t.y))) return no('範囲外です');
   const tiles = line.map((t) => map.idx(t.x, t.y));
   const L = map.levelAt(line[0].x, line[0].y);
-  if (L === 0) return fail('両端は陸地にしてください', d, tiles);
-  if (L + VIADUCT_LIFT > 15) return fail('高い場所には架けられません', d, tiles, L);
+  if (L === 0) return no('両端は陸地にしてください', tiles);
+  if (L + VIADUCT_LIFT > 15) return no('高い場所には架けられません', tiles, L);
   for (let i = 0; i <= n; i++) {
     const k = tiles[i];
-    if (map.levelAt(line[i].x, line[i].y) !== L) return fail('高架は平らな土地にだけ架けられます(高さが違う所は、橋やトンネルを使ってください)', d, tiles, L);
-    const end = i === 0 || i === n;
-    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k)) return fail('途中に建物・空港・橋があります(家や道路の上には建てられません)', d, tiles, L);
-    if (!end && (map.road.get(k) || map.rail.get(k))) return fail('途中に道路・線路があります(家や道路の上には建てられません)', d, tiles, L);
+    if (map.levelAt(line[i].x, line[i].y) !== L) return no('高架は平らな土地にだけ架けられます(高さが違う所は、橋やトンネルを使ってください)', tiles, L);
+    if (viaductAlong(map, k, d)) continue;
+    if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k)) return no('途中に建物・空港・橋があります(家や道路の上には建てられません)', tiles, L);
+    if (map.road.get(k) || map.rail.get(k)) return no('途中に道路・線路があります(家や道路の上には建てられません)', tiles, L);
+    fresh++;
   }
-  const od = opposite(d);
-  if (!crossingOk(map.road.get(tiles[0]), map.rail.get(tiles[0]) | CONN(d)) || !crossingOk(map.road.get(tiles[n]), map.rail.get(tiles[n]) | CONN(od)))
-    return fail('端点で道路と線路が交差できません', d, tiles, L);
-  return { ok: true, kind: 'viaduct', d, tiles, level: L };
+  return { ok: true, kind: 'viaduct', d, tiles, level: L, fresh };
 }
 
-/** The deck height (levels) of the i-th tile (1..n-1) of a viaduct with n-1 middle tiles: one level up per tile from each end, up to VIADUCT_LIFT */
-export const viaductLevel = (ground: number, i: number, n: number): number => ground + Math.min(VIADUCT_LIFT, i, n - i);
-
-export function buildViaduct(map: GameMap, x0: number, y0: number, x1: number, y1: number): SpanPlan {
+export function buildViaduct(map: GameMap, x0: number, y0: number, x1: number, y1: number): SpanPlan & { fresh: number } {
   const plan = planViaduct(map, x0, y0, x1, y1);
   if (!plan.ok) return plan;
   const { d, tiles } = plan;
-  const od = opposite(d);
   const n = tiles.length - 1;
-  map.rail.set(tiles[0], map.rail.get(tiles[0]) | CONN(d));
-  for (let i = 1; i < n; i++) {
-    map.rail.set(tiles[i], map.rail.get(tiles[i]) | CONN(d) | CONN(od));
-    map.span.set(tiles[i], SPAN_BRIDGE | SPAN_VIADUCT | viaductLevel(plan.level, i, n));
-  }
-  map.rail.set(tiles[n], map.rail.get(tiles[n]) | CONN(od));
-  for (const k of tiles) map.touch(k % map.size, Math.floor(k / map.size));
+  tiles.forEach((k, i) => {
+    map.rail.set(k, map.rail.get(k) | (i < n ? CONN(d) : 0) | (i > 0 ? CONN(opposite(d)) : 0));
+    map.span.set(k, SPAN_BRIDGE | SPAN_VIADUCT | (plan.level + VIADUCT_LIFT));
+    map.touch(k % map.size, Math.floor(k / map.size));
+  });
   return plan;
+}
+
+/**
+ * Viaducts from older saves came down to the ground at both ends. Raise them to one height. The ground tile at an end becomes part of the deck when it
+ * has no track or road of its own; otherwise the viaduct is cut from it (maglevs could not go on there anyway).
+ */
+export function liftOldViaducts(map: GameMap): void {
+  const s = map.size;
+  const decks: number[] = [];
+  map.span.forEachNonZero((k, v) => {
+    if (v & SPAN_VIADUCT) decks.push(k);
+  });
+  const isDeck = (k: number): boolean => (map.span.get(k) & SPAN_VIADUCT) !== 0;
+  /** Directions (0-3) in which the tile's track leads to a viaduct */
+  const toDeck = (k: number): number => {
+    let bits = 0;
+    for (let d = 0; d < 4; d++) {
+      const x = (k % s) + DX[d];
+      const y = Math.floor(k / s) + DY[d];
+      if (map.rail.get(k) & CONN(d) && map.inBounds(x, y) && isDeck(map.idx(x, y))) bits |= CONN(d);
+    }
+    return bits;
+  };
+  const deckLevel = (k: number): number => SPAN_BRIDGE | SPAN_VIADUCT | (map.levelAt(k % s, Math.floor(k / s)) + VIADUCT_LIFT);
+  const ends = new Set<number>();
+  for (const k of decks) {
+    map.span.set(k, deckLevel(k));
+    for (let d = 0; d < 4; d++) {
+      const x = (k % s) + DX[d];
+      const y = Math.floor(k / s) + DY[d];
+      if (map.rail.get(k) & CONN(d) && map.inBounds(x, y) && !isDeck(map.idx(x, y))) ends.add(map.idx(x, y));
+    }
+  }
+  // Judged for all of them before any becomes a deck
+  const join = [...ends].filter(
+    (k) => !map.road.get(k) && !map.surfaceBuildingAt(k) && !map.air.get(k) && !map.hasSpan(k) && map.rail.get(k) === toDeck(k) && [1, 2, 4, 5, 8, 10].includes(map.rail.get(k)),
+  );
+  for (const k of ends) {
+    if (join.includes(k)) continue;
+    for (let d = 0; d < 4; d++) {
+      if (!(toDeck(k) & CONN(d))) continue;
+      const o = map.idx((k % s) + DX[d], Math.floor(k / s) + DY[d]);
+      map.rail.set(k, map.rail.get(k) & ~CONN(d));
+      map.rail.set(o, map.rail.get(o) & ~CONN(opposite(d)));
+    }
+  }
+  for (const k of join) map.span.set(k, deckLevel(k));
 }

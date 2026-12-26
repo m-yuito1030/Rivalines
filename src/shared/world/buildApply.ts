@@ -85,7 +85,7 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
   }
   if (tool === 'railviaduct') {
     const pre = planViaduct(map, a.x, a.y, b.x, b.y);
-    const cost = pre.ok ? (pre.tiles.length - 2) * VIADUCT_PRICE : 0;
+    const cost = pre.fresh * VIADUCT_PRICE;
     if (pre.ok && !io.afford(cost)) return void io.msg(`資金が足りません(高架 ${yen(cost)})`);
     const plan = buildViaduct(map, a.x, a.y, b.x, b.y);
     if (plan.ok) {

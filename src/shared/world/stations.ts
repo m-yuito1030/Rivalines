@@ -1,7 +1,7 @@
 import { CONN } from './directions';
 import type { GameMap } from './gameMap';
 import { crossingOk } from './tileRules';
-import { SPAN_VIADUCT, VIADUCT_LIFT } from './spans';
+import { SPAN_VIADUCT } from './spans';
 import { hasSub, isPortalRail, isPortalSubway, makeSub, subConn, subDepth, subBit, subwayCost } from './subway';
 import kit from '../data/stationKit.json';
 
@@ -141,7 +141,7 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
   const fail = (reason: string): StationPlan => ({ ok: false, reason, info, tiles });
   const ab = axisBits(o.axis);
   const lv = map.inBounds(x0, y0) ? map.levelAt(x0, y0) : 0;
-  // A station on a viaduct (for the maglev): every tile is a viaduct tile at the top of the climb, on one straight track
+  // A station on a viaduct (for the maglev): every tile is a viaduct tile, on one straight track
   const onViaduct = tiles.length > 0 && map.inBounds(tiles[0][0], tiles[0][1]) && (map.span.get(map.idx(tiles[0][0], tiles[0][1])) & SPAN_VIADUCT) !== 0;
   for (const [x, y] of tiles) {
     if (!map.inBounds(x, y)) return fail('マップの範囲外です');
@@ -151,7 +151,6 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
     if (onViaduct) {
       if ((sp & SPAN_VIADUCT) === 0) return fail('高架と地上にまたがる駅は造れません');
       if (tracks > 1) return fail('高架の駅は1番線だけです');
-      if ((sp & 15) !== lv + VIADUCT_LIFT) return fail('高架の駅は、高架のいちばん高い平らな所にだけ置けます');
     } else if (map.hasSpan(i)) return fail('建物・道路・空港・橋があります');
     if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i)) return fail('建物・道路・空港・橋があります');
     if (isPortalSubway(map, i)) return fail('出入口の真上には造れません');
