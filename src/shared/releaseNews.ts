@@ -558,6 +558,22 @@ export const releases: ReleaseNote[] = [
   {
     id: 35,
     version: null,
+    icon: '🗺',
+    text: {
+      ja: 'スマホとタブレットでは、ミニマップを最初は表示しないようにしました。表示するには、設定の「ミニマップを表示する」をオンにします。',
+      en: 'On phones and tablets, the minimap is now hidden at first. To show it, turn on “Show the minimap” in Settings.',
+      de: 'Auf Smartphones und Tablets ist die Minikarte jetzt zunächst ausgeblendet. Du kannst sie in den Einstellungen einblenden.',
+      fr: 'Sur téléphone et tablette, la mini-carte est désormais masquée au départ. Vous pouvez l’afficher depuis les paramètres.',
+      es: 'En móviles y tabletas, el minimapa ahora está oculto al principio. Puedes mostrarlo desde los ajustes.',
+      pt: 'Em celulares e tablets, o minimapa agora começa oculto. Você pode exibi-lo nas configurações.',
+      'zh-TW': '在手機和平板上，小地圖現在預設為不顯示。可以在設定中開啟顯示。',
+      ko: '스마트폰과 태블릿에서는 이제 미니맵이 처음에는 표시되지 않습니다. 설정에서 표시할 수 있습니다.',
+      th: 'บนมือถือและแท็บเล็ต แผนที่ย่อจะถูกซ่อนไว้ในตอนแรก สามารถเปิดให้แสดงได้ในการตั้งค่า',
+    },
+  },
+  {
+    id: 36,
+    version: null,
     icon: '🚄',
     text: {
       ja: 'リニアの高架が、道路や線路をまたげるようになりました。直角にまたぐ向きで架けてください。またぐ所には柱が立ちません。できている高架の下に、後から道路や線路を通すこともできます。1段低い土地へも、同じ高さのまま延ばせます。',
