@@ -485,7 +485,7 @@ export const ES_PANELS: Catalog = {
   'ja:待ち': 'Espera',
   'ja:通過: この駅には停まらず通り抜ける(快速・特急)': 'Paso directo: pasa de largo por esta estación sin detenerse (rápido/exprés)',
   'ja:通過': 'Paso directo',
-  'ja:間隔(停車)': 'Intervalo (parada)',
+  'ja:停車時間': 'Tiempo de parada',
   'ja:満載待ち': 'Esperar a llenar',
   'ja:時刻表': 'Horario',
   'ja:1両{cap}人・{maxCars}': '{cap} por vagón, {maxCars}',
@@ -611,6 +611,21 @@ export const ES_PANELS: Catalog = {
     'Coloca una cochera al final de una vía o carretera sin salida para mantener vehículos aparcados en la vía de estacionamiento.',
   'ja:出庫する路線を選んでください': 'Elige una línea para enviar el vehículo.',
   'ja:運行間隔': 'Intervalo de servicio',
+  'ja:現在、この停留所に向かっている車両はありません': 'Ahora mismo ningún vehículo va hacia esta parada',
+  'ja:すべて車両基地で待機中': 'todos en espera en la cochera',
+  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
+    '{n} no pueden avanzar. Si hay trenes frente a frente en una vía única, usa un intervalo más largo o añade vías de andén y una segunda vía.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
+    'Esta línea tiene vía única donde los trenes no pueden cruzarse y podrían quedarse parados. Añade vías de andén y una segunda vía.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
+    'Esta línea tiene vía única donde los trenes no pueden cruzarse y podrían quedarse parados. Pon el intervalo en {n} min, o añade vías de andén y una segunda vía.',
+  'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Contando cada {interval} min desde la primera, la última salida es a las {time}.',
+  'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
+    'Esta línea circula ahora con un horario que fija la salida de cada parada. Estos ajustes no se usan hasta que pulses el botón de abajo.',
+  'ja:このダイヤにしたときの時刻表': 'Horario con estos ajustes',
+  'ja:このまま運行しますか？': '¿Circular así de todos modos?',
+  'ja:最終の車両は、1周したあと車両基地に戻ります。待機中の運行費は半額です。':
+    'Tras la última salida, los vehículos terminan la vuelta y regresan a la cochera, donde su coste de operación es la mitad.',
   'ja:運行図表': 'Diagrama de trenes',
   'ja:運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？':
     '¿Dejar de usar el intervalo y la primera y última salida, y cambiar a un horario con una hora de salida para cada parada?',
@@ -630,7 +645,6 @@ export const ES_PANELS: Catalog = {
   'ja:{n}台必要です': 'Vehículos necesarios: {n}',
   'ja:(現在 {n}台)': '(ahora {n})',
   'ja:1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。': 'Una vuelta completa dura {lap} min. Con una salida cada {interval} min, hay {trips} al día.',
-  'ja:最終の車両は、1周したあと車両基地に戻ります。': 'Tras la última salida, los vehículos terminan la vuelta y regresan a la cochera.',
   'ja:車両基地に置いてある{n}台を使います。': 'Vehículos ya aparcados en la cochera que se usarán: {n}.',
   'ja:追加する{n}台の購入費：{price}': 'Compra de {n} más: {price}',
   'ja:余る{n}台は、車両基地で待機します。': 'Sobran {n}, que esperarán en la cochera.',

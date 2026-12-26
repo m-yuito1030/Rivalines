@@ -37,9 +37,12 @@ export const MARGIN = { estimated: 1.15, measured: 1.05 };
 /** What the timetable depends on in the orders: when it changes, the times have to be worked out again */
 export const orderKey = (orders: Order[]): string => orders.map((o) => `${o.stopId}${o.pass ? 'p' : ''}:${o.dwell}`).join(',');
 
-/** Departures per service day */
+/**
+ * Departures per service day. Around the clock, an interval that does not divide the day leaves a longer gap at the end of it:
+ * a shorter one would take an extra vehicle just for that
+ */
 export function tripCount(s: Pick<Service, 'interval' | 'first' | 'last'>): number {
-  return s.last === null ? Math.ceil(1440 / s.interval) : Math.floor((s.last - s.first) / s.interval) + 1;
+  return s.last === null ? Math.floor(1440 / s.interval) : Math.floor((s.last - s.first) / s.interval) + 1;
 }
 
 /** Departures from the first stop, in minutes after midnight of the service day (they can go past 1440) */
@@ -94,6 +97,58 @@ export function vehiclesNeeded(s: Pick<Service, 'interval' | 'first' | 'last'>, 
     most = Math.max(most, i - j + 1);
   }
   return most;
+}
+
+/** What a rail route's tracks allow: found by the server, used for the preview */
+export interface LineLimits {
+  /** Pairs of legs (counted over the stops, without the ones passed) that run over the same track in opposite directions, whichever platforms are used */
+  opposed: [number, number][];
+  /** Legs that end at a stop with a single platform track */
+  one: number[];
+}
+
+/**
+ * Whether trains of the same route get in each other's way: two of them on a single-track stretch in opposite directions at the same time,
+ * or one that waits at the only platform while the next one has to come in over the track the first has to leave by.
+ */
+export function trainsMeet(
+  s: Pick<Service, 'interval'>,
+  plan: Pick<Service, 'at' | 'lap'>,
+  need: number,
+  orders: Pick<Order, 'dwell'>[],
+  isWay: (i: number) => boolean,
+  line: LineLimits | undefined,
+): boolean {
+  if (!line || need < 2) return false;
+  const real = orders.map((_, i) => i).filter((i) => !isWay(i));
+  const step = s.interval * MIN_TICKS;
+  const legs = real.map((i, k): [number, number] => [plan.at[i], k + 1 < real.length ? plan.at[real[k + 1]] - orders[real[k + 1]].dwell : plan.lap - orders[real[0]].dwell]);
+  const hit = (a: [number, number], b: [number, number]) => {
+    for (let m = 1 - need; m < need; m++) if (m && a[0] < b[1] + m * step && b[0] + m * step < a[1]) return true;
+    return false;
+  };
+  if (line.opposed.some(([i, j]) => hit(legs[i], legs[j]))) return true;
+  return line.one.some((k) => {
+    const next = (k + 1) % real.length;
+    if (!line.opposed.some(([i, j]) => (i === k && j === next) || (i === next && j === k))) return false;
+    // At the first stop a train stays until its next departure
+    return hit([legs[k][1], next ? legs[next][0] : need * step], legs[k]);
+  });
+}
+
+/** The shortest interval from this one up at which trains no longer get in each other's way */
+export function clearInterval(
+  s: Pick<Service, 'interval' | 'first' | 'last'>,
+  plan: Pick<Service, 'at' | 'lap'>,
+  orders: Pick<Order, 'dwell'>[],
+  isWay: (i: number) => boolean,
+  line: LineLimits | undefined,
+): number | null {
+  for (let interval = s.interval + 1; interval <= MAX_INTERVAL; interval++) {
+    const t = { ...s, interval };
+    if (!trainsMeet(t, plan, vehiclesNeeded(t, plan.lap), orders, isWay, line)) return interval;
+  }
+  return null;
 }
 
 /**

@@ -2,6 +2,7 @@
 import type { DragTool } from './world/buildApply';
 import type { StationOptions } from './world/stations';
 import type { Mode } from './data/models';
+import type { LineLimits } from './sim/network/service';
 import type { StopForm } from './sim/network/stopForm';
 import type { NewFacilityType } from './world/facilities';
 import type { PactState } from './sim/economy/pacts';
@@ -61,6 +62,8 @@ export interface ServicePlan {
   /** Vehicles the route has, and the company's parked ones it could use */
   have: number;
   stock: number;
+  /** Rail: where trains of the route cannot pass each other (absent: they always can) */
+  line?: LineLimits;
   /** Price of one more vehicle, and why none can be added (absent: it can) */
   price: number;
   blocked?: string;
@@ -311,7 +314,7 @@ export type ServerMsg =
   | ({ type: 'structd' } & StructDelta)
   | {
       type: 'misc';
-      routeStats: [number, number, number, number, number, number, number][];
+      routeStats: [number, number, number, number, number, number, number, number][];
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;

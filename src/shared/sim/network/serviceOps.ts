@@ -1,10 +1,14 @@
 import { type VehicleModel, clampCars, modelOf } from '../../data/models';
-import { type Service, MARGIN, MIN_TICKS, nextTrip, orderKey, planLap, runsTight, vehiclesNeeded } from './service';
+import { stationTrackCount } from '../../world/stations';
+import { type LineLimits, type Service, MARGIN, MIN_TICKS, nextTrip, orderKey, planLap, runsTight, vehiclesNeeded } from './service';
+import { DAY_TICKS } from './types';
 import type { Depot, RestVehicle, Route, StockVehicle, Stop, Vehicle } from './types';
 import type { Transit } from './transit';
 
 /** A vehicle that would wait longer than this at the first stop goes to the depot instead, so it does not block the stop */
 const REST_AFTER = 60 * MIN_TICKS;
+/** A train that finds no free track for this long, on a route that has more vehicles than it needs, is taken to the depot */
+const STRANDED_AFTER = 5 * MIN_TICKS;
 /** How often resting vehicles are looked at (ticks) */
 export const REST_EVERY = 10;
 
@@ -30,6 +34,32 @@ export class ServiceOps {
       legs.push(margin ? l * (known === undefined ? MARGIN.estimated : MARGIN.measured) : l);
     }
     return planLap(r.orders, legs, (i) => this.t.isWay(r, i));
+  }
+
+  /** Where trains of the route cannot pass each other. undefined if they always can */
+  limits(r: Route): LineLimits | undefined {
+    if (r.mode !== 'rail') return undefined;
+    const real = r.orders.map((_, i) => i).filter((i) => !this.t.isWay(r, i));
+    const n = r.orders.length;
+    // For each leg and each choice of platforms: the steps from tile to tile
+    const steps = real.map((i, k) => {
+      const j = real[(k + 1) % real.length];
+      const vias: number[] = [];
+      for (let g = (i + 1) % n; g !== j; g = (g + 1) % n) vias.push(this.t.nodeOf(this.t.stops.get(r.orders[g].stopId)!));
+      const [a, b] = [this.t.stops.get(r.orders[i].stopId), this.t.stops.get(r.orders[j].stopId)];
+      return a && b ? this.t.planner.railLegChoices(a, vias, b) : [];
+    });
+    const forward = steps.map((c) => c.map((p) => new Set(p.slice(1).map((x, q) => `${p[q]}>${x}`))));
+    const against = (p: number[], other: Set<string>) => p.some((x, q) => q > 0 && other.has(`${x}>${p[q - 1]}`));
+    const opposed: [number, number][] = [];
+    for (let i = 0; i < real.length; i++)
+      for (let j = i + 1; j < real.length; j++) if (steps[i].length && steps[j].length && steps[j].every((p) => forward[i].every((f) => against(p, f)))) opposed.push([i, j]);
+    if (!opposed.length) return undefined;
+    const one = real.flatMap((_, k) => {
+      const s = this.t.stops.get(r.orders[real[(k + 1) % real.length]].stopId);
+      return s?.station && stationTrackCount({ ...s, station: s.station }) > 1 ? [] : [k];
+    });
+    return { opposed, one };
   }
 
   /** The times and the number of vehicles for a setting, given the vehicles the route has */
@@ -118,10 +148,10 @@ export class ServiceOps {
       .find(ok);
   }
 
-  /** Take a vehicle that stands at the first stop off the line. Passengers who want to go on wait at the stop */
-  private rest(v: Vehicle, r: Route): boolean {
+  /** Take a vehicle that stands at a stop (the first one, unless given) off the line. Passengers who want to go on wait at the stop */
+  private rest(v: Vehicle, r: Route, at = r.orders[v.order].stopId): boolean {
     const d = this.depotFor(r);
-    const stop = this.t.stops.get(r.orders[v.order].stopId);
+    const stop = this.t.stops.get(at);
     if (!d || !stop || r.freight) return false;
     const tbl = this.t.router.table(stop.id, this.t.version);
     for (const [to, n] of v.cargo) if (tbl.next.has(to)) this.t.flow.addWaiting(stop, to, n);
@@ -152,7 +182,7 @@ export class ServiceOps {
   /** Why no vehicle can be added to the route from a depot (undefined: it can) */
   cannotAdd(r: Route): string | undefined {
     const d = this.depotFor(r);
-    if (!d) return '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)';
+    if (!d) return '車両基地・車両センターから最初の停留所へ到達できません(出入口と停留所を、線路や道路でつないでください)';
     return this.misfit(r, d, this.newVehicle(r).model);
   }
 
@@ -198,11 +228,27 @@ export class ServiceOps {
   /** Every REST_EVERY ticks: send resting vehicles out for the departures that have nobody yet */
   step(tick: number): void {
     const busy = new Map<number, number>();
+    this.stranded();
     for (const r of this.t.routes.values()) {
       if (!r.rest?.length || (r.owner && this.t.frozen.has(r.owner))) continue;
       for (const x of r.rest) x.rested = (x.rested ?? 0) + REST_EVERY;
       if (!busy.size) for (const v of this.t.vehicles) busy.set(v.routeId, (busy.get(v.routeId) ?? 0) + 1);
       this.wake(r, r.rest[0], tick, busy.get(r.id) ?? 0);
+    }
+  }
+
+  /**
+   * Trains that cannot leave a platform because the track ahead is taken. The delay shows on the route, and spare ones go to the depot:
+   * two trains facing each other on a single track would otherwise stand there for good, even after the interval was made longer.
+   */
+  private stranded(): void {
+    const stuck = this.t.vehicles.filter((v) => v.state === 'noroute' && v.mode === 'rail' && !v.hold && v.stuck >= STRANDED_AFTER);
+    for (const v of stuck) {
+      const r = this.t.routes.get(v.routeId);
+      if (!r?.svc || (r.owner && this.t.frozen.has(r.owner))) continue;
+      r.late = Math.max(r.late, Math.min(v.stuck, DAY_TICKS / 2));
+      const out = this.t.vehicles.reduce((n, x) => n + (x.routeId === r.id ? 1 : 0), 0);
+      if (out > r.svc.need && v.lastStop !== undefined) this.rest(v, r, v.lastStop);
     }
   }
 

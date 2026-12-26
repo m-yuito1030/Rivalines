@@ -195,6 +195,8 @@ export const EN_SERVER: Catalog = {
   'ja:車両基地で待機している車両がありません': 'No vehicles are waiting in the depot.',
   'ja:運行間隔は1〜{max}分で入力してください': 'Enter an interval of 1 to {max} minutes.',
   'ja:始発と最終の時刻を入力してください': 'Enter the times of the first and last departure.',
+  'ja:車両基地・車両センターから最初の停留所へ到達できません(出入口と停留所を、線路や道路でつないでください)':
+    'The first stop cannot be reached from a depot or vehicle center (connect its entrance and the stop with track or road).',
   'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Bought {n} ({price}). Now running every {interval} min.',
   'ja:{interval}分間隔で運行します': 'Now running every {interval} min.',
   'ja:車両基地がありません': 'No depot.',

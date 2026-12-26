@@ -25,7 +25,7 @@ const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const MODE_ICON = { road: '🚏', rail: '🚉', air: '🛫' } as const;
 const hm = (tod: number) => {
-  const m = Math.floor(((((tod % DAY_TICKS) + DAY_TICKS) % DAY_TICKS) / DAY_TICKS) * 24 * 60);
+  const m = Math.round(((((tod % DAY_TICKS) + DAY_TICKS) % DAY_TICKS) / DAY_TICKS) * 24 * 60) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 /** ticks -> in-game minutes (rounded up) */
@@ -350,7 +350,7 @@ export class InfoPanel {
     if (this.industries) h += stopIndustryHtml(s, this.industries(), town);
     if (dests.length) h += `<div class="im">${tr('行き先別:')} ${dests.map(([d, n]) => `${esc(this.transit.stops.get(d)?.name ?? '?')} ${Math.floor(n)}`).join(' / ')}</div>`;
     h += `<div class="ib"><div class="ibt">${tr('発車案内')}</div>`;
-    if (!deps.length) h += `<div class="im">${tr('この停留所に停まる路線・車両はありません')}</div>`;
+    if (!deps.length) h += `<div class="im">${tt.length ? tr('現在、この停留所に向かっている車両はありません') : tr('この停留所に停まる路線・車両はありません')}</div>`;
     for (const d of deps) {
       const r = t.routes.get(d.routeId);
       if (!r) continue;

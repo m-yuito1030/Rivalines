@@ -14,9 +14,11 @@ export function servicePlan(cmd: Extract<Cmd, { t: 'servicePlan' }>, ctx: Comman
   if (!m || !tight) return fail(tr('時刻表を作れません(経路が見つからない区間があります)'));
   const { model, cars } = t.service.newVehicle(r);
   const why = t.service.cannotAdd(r);
+  const line = t.service.limits(r);
   const data: ServicePlan = {
     ...m,
     tight,
+    ...(line ? { line } : {}),
     have: t.service.count(r),
     stock: t.service.usableStock(r).length,
     price: vehiclePrice(model, cars),

@@ -3,12 +3,12 @@ import { net } from '../connection/net';
 import { confirmDialog } from './confirm';
 import type { ServicePlan } from '../../shared/protocol';
 import type { Route, Transit } from '../../shared/sim/network/transit';
-import { MAX_INTERVAL, MAX_SERVICE_VEHICLES, MIN_TICKS, runsTight, tripMinutes, vehiclesNeeded } from '../../shared/sim/network/service';
+import { MAX_INTERVAL, MAX_SERVICE_VEHICLES, MIN_TICKS, clearInterval, runsTight, trainsMeet, tripMinutes, vehiclesNeeded } from '../../shared/sim/network/service';
 import { yen } from '../../shared/sim/economy/economy';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const two = (n: number) => String(n).padStart(2, '0');
-const clock = (min: number) => `${Math.floor(min / 60) % 24}:${two(Math.floor(min) % 60)}`;
+const clock = (min: number) => `${Math.floor(Math.round(min) / 60) % 24}:${two(Math.round(min) % 60)}`;
 const field = (min: number) => `${two(Math.floor(min / 60) % 24)}:${two(min % 60)}`;
 const minutes = (v: string): number | null => {
   const m = /^(\d{1,2}):(\d{2})/.exec(v);
@@ -25,6 +25,8 @@ export class SimpleTimetable {
   /** The order whose timetable is shown */
   private order = -1;
   private busy = false;
+  /** Why the shown setting makes trains block each other ('' if it does not) */
+  private meets = '';
   /** Numbers the requests, so a late answer for another route is dropped */
   private asked = 0;
   private seen = '';
@@ -146,12 +148,28 @@ export class SimpleTimetable {
     const short = Math.max(0, need - p.have);
     const buy = Math.max(0, short - p.stock);
     const trips = tripMinutes(s);
+    const way = (i: number) => !!r.orders[i].pass || !!this.transit.stops.get(r.orders[i].stopId)?.waypoint;
+    this.meets = '';
+    if (trainsMeet(s, lap, need, r.orders, way, p.line)) {
+      const n = clearInterval(s, lap, r.orders, way, p.line);
+      this.meets =
+        n === null
+          ? tr('この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。')
+          : tr('この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。', { n });
+    }
     const lines = [
       `<b>${tr('{n}台必要です', { n: need })}</b> ${tr('(現在 {n}台)', { n: p.have })}`,
-      `<span class="muted">${tr('1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。', { lap: Math.round(lap.lap / MIN_TICKS), interval: s.interval, trips: trips.length })}${
-        s.last === null || r.freight ? '' : ` ${tr('最終の車両は、1周したあと車両基地に戻ります。')}`
+      `<span class="muted">${tr('1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。', { lap: Math.ceil(lap.lap / MIN_TICKS), interval: s.interval, trips: trips.length })}${
+        s.last === null || r.freight ? '' : ` ${tr('最終の車両は、1周したあと車両基地に戻ります。待機中の運行費は半額です。')}`
       }</span>`,
     ];
+    // The last departure falls on the interval, so it can be earlier than the time entered
+    if (s.last !== null && trips[trips.length - 1] !== s.last)
+      lines.push(tr('始発から{interval}分ごとに数えるため、最後の発車は{time}です。', { interval: s.interval, time: clock(trips[trips.length - 1]) }));
+    // The other kind of timetable is in use: what is shown here is not what runs now
+    if (!r.svc && r.orders.some((o) => o.kind === 'timed'))
+      lines.unshift(tr('現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。'));
+    if (this.meets) lines.push(`<span class="neg">${esc(this.meets)}</span>`);
     let bad = '';
     if (need > MAX_SERVICE_VEHICLES) bad = tr('車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください', { need, max: MAX_SERVICE_VEHICLES });
     else if (buy > 0 && p.blocked) bad = p.blocked;
@@ -162,11 +180,11 @@ export class SimpleTimetable {
     sum.innerHTML = lines.join('<br>');
     go.textContent = running && !short ? tr('このダイヤで運行中') : buy > 0 ? tr('{n}台購入して運行する', { n: buy }) : tr('このダイヤで運行する');
     go.disabled = this.busy || !!bad || (running && !short);
-    this.drawTable(r, s, trips, lap.at);
+    this.drawTable(r, s, trips, lap.at, running);
   }
 
   /** The stops with their first and last departure, and the departures of one of them hour by hour */
-  private drawTable(r: Route, s: { last: number | null }, trips: number[], at: number[]): void {
+  private drawTable(r: Route, s: { last: number | null }, trips: number[], at: number[], running: boolean): void {
     const stops = r.orders.map((o, i) => ({ i, stop: this.transit.stops.get(o.stopId), way: !!o.pass })).filter((x) => x.stop && !x.way && !x.stop.waypoint);
     if (!stops.length) return;
     if (!stops.some((x) => x.i === this.order)) this.order = stops[0].i;
@@ -182,7 +200,7 @@ export class SimpleTimetable {
     // Hours in the order they come in the service day; around the clock they start at midnight
     const hours = new Map<number, number[]>();
     for (const t of trips) {
-      const m = Math.floor(t + min(this.order));
+      const m = Math.round(t + min(this.order));
       const h = all ? Math.floor(m / 60) % 24 : Math.floor(m / 60);
       (hours.get(h) ?? hours.set(h, []).get(h)!).push(m % 60);
     }
@@ -198,7 +216,7 @@ export class SimpleTimetable {
       .join('');
     const box = this.get<HTMLElement>('table');
     const top = box.querySelector('.st-hours')?.scrollTop ?? 0;
-    box.innerHTML = `<h3>${tr('停留所の時刻表')}</h3><div class="st-tables">
+    box.innerHTML = `<h3>${running ? tr('停留所の時刻表') : tr('このダイヤにしたときの時刻表')}</h3><div class="st-tables">
       <div class="st-card st-stops"><table><thead><tr><th>${tr('停留所')}</th><th>${tr('始発')}</th><th>${tr('最終')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="st-card st-hours"><table><tbody>${table}</tbody></table></div></div>`;
     box.querySelector('.st-hours')!.scrollTop = top;
@@ -208,7 +226,13 @@ export class SimpleTimetable {
     const r = this.route;
     const s = this.read();
     if (!r || !s || this.busy) return;
-    if (!r.svc && r.orders.some((o) => o.kind === 'timed') && !(await confirmDialog(tr('この路線の今の時刻表は、新しいダイヤに置き換わります。よろしいですか？')))) return;
+    if (
+      !r.svc &&
+      r.orders.some((o) => o.kind === 'timed') &&
+      !(await confirmDialog(tr('この路線の今の時刻表は、新しいダイヤに置き換わります。よろしいですか？'), tr('このダイヤで運行する')))
+    )
+      return;
+    if (this.meets && !this.running(s) && !(await confirmDialog(`${this.meets}\n${tr('このまま運行しますか？')}`, tr('このダイヤで運行する')))) return;
     this.busy = true;
     this.draw();
     const res = await net.cmd({ t: 'routeService', routeId: r.id, ...s });

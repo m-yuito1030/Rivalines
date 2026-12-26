@@ -228,7 +228,7 @@ export const EN_UI: Catalog = {
   'ui.fin-modal.t1': 'Finance',
   'ui.rank-modal.t1': 'Rankings',
   'ui.list-modal.t1': 'List',
-  'ui.dia-modal.t1': 'Timetable (train diagram)',
+  'ui.dia-modal.t1': 'Timetable',
   'ui.analysis-modal.t1': 'Analysis',
   'ui.sale-modal.t1': 'Real estate',
   'ui.auction-modal.t1': 'Bids & monopolies',

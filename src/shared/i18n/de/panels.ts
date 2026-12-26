@@ -486,7 +486,7 @@ export const DE_PANELS: Catalog = {
   'ja:待ち': 'Wartet',
   'ja:通過: この駅には停まらず通り抜ける(快速・特急)': 'Durchfahrt: ohne Halt durch diesen Bahnhof fahren (Schnell-/Express-Zug)',
   'ja:通過': 'Durchfahrt',
-  'ja:間隔(停車)': 'Abstand (Halt)',
+  'ja:停車時間': 'Haltezeit',
   'ja:満載待ち': 'Bis voll warten',
   'ja:時刻表': 'Fahrplan',
   'ja:1両{cap}人・{maxCars}': '{cap} je Wagen, {maxCars}',
@@ -611,6 +611,21 @@ export const DE_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Setze ein Depot an ein Gleis oder eine Straße mit Sackgasse, um Fahrzeuge abzustellen.',
   'ja:出庫する路線を選んでください': 'Wähle eine Linie für die Ausfahrt.',
   'ja:運行間隔': 'Takt',
+  'ja:現在、この停留所に向かっている車両はありません': 'Derzeit ist kein Fahrzeug zu dieser Haltestelle unterwegs',
+  'ja:すべて車両基地で待機中': 'alle im Depot abgestellt',
+  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
+    '{n} kommen nicht weiter. Stehen sich Züge auf einem einzelnen Gleis gegenüber, wähle einen längeren Takt oder baue mehr Bahnsteiggleise und ein zweites Gleis.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
+    'Auf dieser Linie gibt es eingleisige Abschnitte, auf denen Züge einander nicht ausweichen können; sie könnten stecken bleiben. Baue mehr Bahnsteiggleise und ein zweites Gleis.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
+    'Auf dieser Linie gibt es eingleisige Abschnitte, auf denen Züge einander nicht ausweichen können; sie könnten stecken bleiben. Stelle den Takt auf {n} Min. oder baue mehr Bahnsteiggleise und ein zweites Gleis.',
+  'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Alle {interval} Min. ab der ersten gerechnet, ist die letzte Abfahrt um {time}.',
+  'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
+    'Diese Linie fährt derzeit nach einem Fahrplan mit Abfahrtszeiten je Haltestelle. Diese Einstellungen gelten erst, wenn du unten auf die Schaltfläche drückst.',
+  'ja:このダイヤにしたときの時刻表': 'Fahrplan mit diesen Einstellungen',
+  'ja:このまま運行しますか？': 'Trotzdem so fahren?',
+  'ja:最終の車両は、1周したあと車両基地に戻ります。待機中の運行費は半額です。':
+    'Nach der letzten Abfahrt beenden die Fahrzeuge ihren Umlauf und kehren ins Depot zurück; dort fallen nur die halben Betriebskosten an.',
   'ja:運行図表': 'Bildfahrplan',
   'ja:運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？':
     'Takt sowie erste und letzte Abfahrt verwerfen und zu einem Fahrplan mit Abfahrtszeiten je Haltestelle wechseln?',
@@ -630,7 +645,6 @@ export const DE_PANELS: Catalog = {
   'ja:{n}台必要です': '{n} Fahrzeuge nötig',
   'ja:(現在 {n}台)': '(derzeit {n})',
   'ja:1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。': 'Ein Umlauf dauert {lap} Min. Abfahrten alle {interval} Min. ergeben {trips} am Tag.',
-  'ja:最終の車両は、1周したあと車両基地に戻ります。': 'Nach der letzten Abfahrt beenden die Fahrzeuge ihren Umlauf und kehren ins Depot zurück.',
   'ja:車両基地に置いてある{n}台を使います。': 'Verwendet {n} bereits im Depot abgestellte Fahrzeuge.',
   'ja:追加する{n}台の購入費：{price}': 'Kaufpreis für {n} weitere: {price}',
   'ja:余る{n}台は、車両基地で待機します。': '{n} nicht benötigte warten im Depot.',

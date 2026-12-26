@@ -230,7 +230,7 @@ export const FR_UI: Catalog = {
   'ui.fin-modal.t1': 'Finances',
   'ui.rank-modal.t1': 'Classements',
   'ui.list-modal.t1': 'Liste',
-  'ui.dia-modal.t1': 'Horaires (diagramme des trains)',
+  'ui.dia-modal.t1': 'Horaires',
   'ui.analysis-modal.t1': 'Analyse',
   'ui.sale-modal.t1': 'Immobilier',
   'ui.auction-modal.t1': 'Enchères & monopoles',

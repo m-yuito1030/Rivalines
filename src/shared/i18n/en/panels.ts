@@ -480,7 +480,7 @@ export const EN_PANELS: Catalog = {
   'ja:待ち': 'Waiting',
   'ja:通過: この駅には停まらず通り抜ける(快速・特急)': 'Pass: go through this station without stopping (rapid/express)',
   'ja:通過': 'Pass',
-  'ja:間隔(停車)': 'Interval (stop)',
+  'ja:停車時間': 'Stopping time',
   'ja:満載待ち': 'Wait until full',
   'ja:時刻表': 'Timetable',
   'ja:1両{cap}人・{maxCars}': '{cap} per car, {maxCars}',
@@ -604,6 +604,21 @@ export const EN_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Place a depot on a dead-end track or road to keep vehicles parked in a siding.',
   'ja:出庫する路線を選んでください': 'Choose a route to send the vehicle to.',
   'ja:運行間隔': 'Interval',
+  'ja:現在、この停留所に向かっている車両はありません': 'No vehicles are on their way to this stop right now',
+  'ja:すべて車両基地で待機中': 'all waiting in the depot',
+  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
+    '{n} cannot move on. If trains face each other on a single track, use a longer interval, or add platform tracks and a second track.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
+    'This route has single track where trains cannot pass each other, so they may get stuck. Add platform tracks and a second track.',
+  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
+    'This route has single track where trains cannot pass each other, so they may get stuck. Set the interval to {n} min, or add platform tracks and a second track.',
+  'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Counting every {interval} min from the first, the last departure is at {time}.',
+  'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
+    'This route currently runs on a timetable with a departure time for each stop. These settings are not used until you press the button below.',
+  'ja:このダイヤにしたときの時刻表': 'Timetable with these settings',
+  'ja:このまま運行しますか？': 'Run it anyway?',
+  'ja:最終の車両は、1周したあと車両基地に戻ります。待機中の運行費は半額です。':
+    'After the last departure, vehicles finish their round trip and return to the depot, where they cost half as much to run.',
   'ja:運行図表': 'Train diagram',
   'ja:運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？':
     'Stop using the interval, first and last departure, and switch to a timetable with a departure time for each stop?',
@@ -622,7 +637,6 @@ export const EN_PANELS: Catalog = {
   'ja:{n}台必要です': '{n} vehicles needed',
   'ja:(現在 {n}台)': '(now {n})',
   'ja:1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。': 'One round trip takes {lap} min. A departure every {interval} min makes {trips} a day.',
-  'ja:最終の車両は、1周したあと車両基地に戻ります。': 'After the last departure, vehicles finish their round trip and return to the depot.',
   'ja:車両基地に置いてある{n}台を使います。': 'Uses {n} already parked in the depot.',
   'ja:追加する{n}台の購入費：{price}': 'Cost of {n} more: {price}',
   'ja:余る{n}台は、車両基地で待機します。': '{n} not needed will wait in the depot.',

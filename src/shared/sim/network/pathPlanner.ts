@@ -189,6 +189,17 @@ export class PathPlanner {
     return null;
   }
 
+  /** Paths of a rail leg by the platform tracks used (at most two at each end): enough to see whether trains have more than one track to run on */
+  railLegChoices(a: Stop, vias: number[], b: Stop): number[][] {
+    const out: number[][] = [];
+    for (const i of this.t.docks(a).slice(0, 2))
+      for (const j of this.t.docks(b).slice(0, 2)) {
+        const p = this.railVia([i.a, ...vias, j.a]);
+        if (p) out.push(p);
+      }
+    return out;
+  }
+
   /**
    * The places where a rail route with these orders would need a sharp turn, so that no train could run it: two stops in a row joined only
    * through such a turn, or a stop that can be entered and left only by turning at it. Each is a key that names the stops involved.

@@ -4,7 +4,7 @@ import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
 import { SEA_LEVEL } from '../src/shared/world/constants';
 import { DAY_TICKS, todOf } from '../src/shared/sim/network/transit';
-import { MIN_TICKS, nextTrip, tripMinutes, vehiclesNeeded } from '../src/shared/sim/network/service';
+import { MIN_TICKS, clearInterval, nextTrip, trainsMeet, tripMinutes, vehiclesNeeded } from '../src/shared/sim/network/service';
 import { RESIDENT_HOURS } from '../src/shared/sim/network/passengerFlow';
 import { RUNNING_RATE, vehiclePrice } from '../src/shared/sim/economy/economy';
 import { modelOf } from '../src/shared/data/models';
@@ -60,7 +60,7 @@ describe('simple timetable: the plan', () => {
   it('lists the departures of a day, past midnight too', () => {
     expect(tripMinutes({ interval: 30, first: 300, last: 360 })).toEqual([300, 330, 360]);
     expect(tripMinutes({ interval: 60, first: 1380, last: 1470 })).toEqual([1380, 1440]);
-    expect(tripMinutes({ interval: 25, first: 0, last: null })).toHaveLength(58);
+    expect(tripMinutes({ interval: 25, first: 0, last: null })).toHaveLength(57);
   });
   it('finds the next departure across midnight', () => {
     const s = { interval: 30, first: 300, last: 1470 }; // 5:00 to 0:30
@@ -165,6 +165,43 @@ describe('simple timetable: running it', () => {
     execute(sim, 1, { t: 'routeService', routeId: rid, interval: 10, first: 0, last: null });
     expect(sim.playerCompany(1).cash).toBeGreaterThanOrEqual(cash);
     expect(sim.transit.service.count(r)).toBe(all);
+  });
+
+  it('knows when trains cannot pass each other on a single track, and which interval avoids it', () => {
+    const { sim, rid, r } = setup(60, 'rail');
+    const plan = execute(sim, 1, { t: 'servicePlan', routeId: rid }).data as ServicePlan;
+    const way = () => false;
+    const lap = Math.ceil(plan.lap / MIN_TICKS);
+    const s = { interval: Math.ceil(lap / 2), first: 300, last: 1440 };
+    expect(trainsMeet(s, plan, vehiclesNeeded(s, plan.lap), r.orders, way, plan.line)).toBe(true);
+    expect(clearInterval(s, plan, r.orders, way, plan.line)).toBe(lap);
+    // It does happen: both trains end up at a platform, each in the way of the other
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: s.interval, first: 0, last: null });
+    run(sim, rid, 0.5);
+    expect(sim.transit.vehicles.filter((v) => v.routeId === rid && v.state === 'noroute').length).toBeGreaterThan(1);
+    expect(r.late).toBeGreaterThan(60 * MIN_TICKS);
+    // With the longer interval the spare train leaves, and the other one runs again
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: lap, first: 0, last: null });
+    expect(run(sim, rid, 0.5).length).toBeGreaterThan(5);
+    expect(r.rest).toHaveLength(1);
+  });
+
+  it('does not warn on a double track, or on buses', () => {
+    const { sim, rid } = setup(60);
+    expect((execute(sim, 1, { t: 'servicePlan', routeId: rid }).data as ServicePlan).line).toBeUndefined();
+    const o = { axis: 1 as const, len: 3, tracks: 2, design: 0 };
+    const ok = (c: object) => {
+      const x = execute(sim, 1, c as never);
+      expect(x.ok, x.msg).toBe(true);
+      return x.id!;
+    };
+    const a = ok({ t: 'place', tool: 'station', opts: o, x: 70, y: 340 });
+    const b = ok({ t: 'place', tool: 'station', opts: o, x: 110, y: 340 });
+    const [sa, sb] = [sim.transit.stops.get(a)!.station!, sim.transit.stops.get(b)!.station!];
+    for (const dy of [0, 1])
+      for (let x = sa.x0; x < sb.x0 + 2; x += 20) ok({ t: 'build', tool: 'rail', a: { x, y: sa.y0 + dy }, b: { x: Math.min(x + 20, sb.x0 + 2), y: sa.y0 + dy } });
+    const line = ok({ t: 'routeCreate', stops: [a, b] });
+    expect((execute(sim, 1, { t: 'servicePlan', routeId: line }).data as ServicePlan).line).toBeUndefined();
   });
 
   it('changing a stop keeps the timetable and works out the times again', () => {

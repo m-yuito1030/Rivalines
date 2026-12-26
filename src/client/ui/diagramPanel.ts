@@ -108,7 +108,9 @@ export class DiagramPanel extends ModalPanel {
       if (act === 'auto') {
         // This leaves the simple timetable: ask first
         if (this.transit.routes.get(rid)?.svc)
-          void confirmDialog(tr('運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？')).then((ok) => ok && auto());
+          void confirmDialog(tr('運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？'), tr('時刻表を自動作成')).then(
+            (ok) => ok && auto(),
+          );
         else auto();
       } else if (act === 'rev') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: true, shiftMin: 0 }), (id) => this.select(id));
       else if (act === 'rankcopy') say(net.cmd({ t: 'routeRank', routeId: rid, rank: Number(val('rank')), copy: true, shiftMin: 5 }), (id) => this.select(id));

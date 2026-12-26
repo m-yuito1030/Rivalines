@@ -231,7 +231,7 @@ export const PT_UI: Catalog = {
   'ui.fin-modal.t1': 'Finanças',
   'ui.rank-modal.t1': 'Rankings',
   'ui.list-modal.t1': 'Lista',
-  'ui.dia-modal.t1': 'Horário (diagrama de trens)',
+  'ui.dia-modal.t1': 'Horário',
   'ui.analysis-modal.t1': 'Análise',
   'ui.sale-modal.t1': 'Imóveis',
   'ui.auction-modal.t1': 'Lances e monopólios',

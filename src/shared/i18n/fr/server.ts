@@ -200,6 +200,8 @@ export const FR_SERVER: Catalog = {
   'ja:車両基地で待機している車両がありません': 'Aucun véhicule en attente au dépôt.',
   'ja:運行間隔は1〜{max}分で入力してください': 'Saisissez un intervalle de 1 à {max} minutes.',
   'ja:始発と最終の時刻を入力してください': 'Saisissez l’heure des premier et dernier départs.',
+  'ja:車両基地・車両センターから最初の停留所へ到達できません(出入口と停留所を、線路や道路でつないでください)':
+    'Le premier arrêt est inaccessible depuis un dépôt ou un centre de véhicules (reliez son entrée et l’arrêt par une voie ou une route).',
   'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': '{n} achetés ({price}). Un départ toutes les {interval} min.',
   'ja:{interval}分間隔で運行します': 'Un départ toutes les {interval} min.',
   'ja:車両基地がありません': 'Aucun dépôt.',

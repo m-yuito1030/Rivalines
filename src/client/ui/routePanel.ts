@@ -3,6 +3,7 @@ import { confirmDialog } from './confirm';
 import { type Mode, clampCars, modelOf, modelsForRoute } from '../../shared/data/models';
 import type { Order, Route, Transit } from '../../shared/sim/network/transit';
 import { FARE_MUL_MAX, FARE_MUL_MIN, fareDemand, fareMulOf } from '../../shared/sim/network/fares';
+import { MIN_TICKS } from '../../shared/sim/network/service';
 import { DAY_TICKS, type OrderCond, PERIOD_OPTIONS, RANKS, todOf } from '../../shared/sim/network/transit';
 import { yen, type Company } from '../../shared/sim/economy/economy';
 import { TOLL_WARN } from '../../shared/sim/economy/analysis';
@@ -89,6 +90,7 @@ export class RoutePanel {
   }
 
   startBuild(kind: Mode, freight = false): void {
+    this.el.scrollTop = 0; // the instructions are at the top
     this.building = { kind, stops: [], ...(freight ? { freight: true } : {}) };
     this.onStartBuild();
     this.render();
@@ -192,7 +194,7 @@ export class RoutePanel {
       if (!open) continue;
       for (const r of rs) {
         const on = this.openRoute === r.id;
-        html += `<div class="rl" data-mode="${m}"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: t.vehicles.filter((v) => v.routeId === r.id).length })}</em></button></div>`;
+        html += `<div class="rl" data-mode="${m}"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: t.vehicles.filter((v) => v.routeId === r.id).length + (r.restN ?? 0) })}</em></button></div>`;
         if (on) html += this.routeHtml(r);
       }
     }
@@ -241,6 +243,13 @@ export class RoutePanel {
       el.hidden = n < 1;
       if (n > 0) set(el, tr('車両基地で待機中 {n}台', { n }));
     });
+    // Trains that stand still for half an hour or more: say why, and what to do
+    this.el.querySelectorAll<HTMLElement>('[data-stoprow]').forEach((el) => {
+      const r = this.transit.routes.get(Number(el.dataset.stoprow));
+      const n = r?.mode === 'rail' && r.late >= 30 * MIN_TICKS ? this.transit.vehicles.filter((v) => v.routeId === r.id && v.stuck > 20).length : 0;
+      el.hidden = n < 1;
+      if (n > 0) set(el, tr('{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。', { n }));
+    });
     this.el.querySelectorAll('[data-late]').forEach((el) => {
       const r = this.transit.routes.get(Number((el as HTMLElement).dataset.late));
       set(el, r ? tr('{late}分', { late: ticksToMin(r.late) }) : '-');
@@ -248,7 +257,7 @@ export class RoutePanel {
   }
 
   private routeHtml(r: Route): string {
-    const veh = this.transit.vehicles.filter((v) => v.routeId === r.id).length;
+    const veh = this.transit.vehicles.filter((v) => v.routeId === r.id).length + (r.restN ?? 0);
     const hasTimed = r.orders.some((o) => o.kind === 'timed');
     const s = r.svc;
     const clock = (min: number) => `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, '0')}`;
@@ -269,7 +278,7 @@ export class RoutePanel {
           this.more
             ? `
         <select data-f="kind">
-          <option value="dwell" ${o.kind === 'dwell' ? 'selected' : ''}>${tr('間隔(停車)')}</option>
+          <option value="dwell" ${o.kind === 'dwell' ? 'selected' : ''}>${tr('停車時間')}</option>
           <option value="full" ${o.kind === 'full' ? 'selected' : ''}>${tr('満載待ち')}</option>
           ${r.svc ? '' : `<option value="timed" ${o.kind === 'timed' ? 'selected' : ''}>${tr('時刻表')}</option>`}
         </select>${this.orderParams(o)}${this.condHtml(r, o)}`
@@ -304,7 +313,7 @@ export class RoutePanel {
     return `<div class="route" data-mode="${r.mode}" data-r="${r.id}">
       <div class="rh"><i style="background:${hex(r.color)}"></i><b>${MODE_ICON[r.mode]}</b> <input data-f="rname" type="text" maxlength="24" value="${esc(r.name)}" title="${tr('路線名(入力して確定)')}" style="width:9em"> <em class="muted">ID:${r.id}</em> ${tr('車両 {veh}', { veh })}
         <button data-act="addveh" data-r="${r.id}" title="${tr('最寄りの車両基地から、この路線の既定の車種・両数で購入')}">${tr('＋車両')}</button>
-        <button data-act="delveh" data-r="${r.id}" ${veh || r.restN ? '' : 'disabled'}>${tr('－')}</button>
+        <button data-act="delveh" data-r="${r.id}" ${veh ? '' : 'disabled'}>${tr('－')}</button>
         <button data-act="delroute" data-r="${r.id}">${tr('削除')}</button></div>
       <div class="rm muted">${tr('車両の車種: {name}', { name: esc(cur.name) })}</div>
       <div class="rm">
@@ -327,6 +336,7 @@ export class RoutePanel {
           : ''
       }
       ${s ? `<div class="rm">${service} ${tr('/ 遅延')} <b data-late="${r.id}">-</b></div>` : ''}
+      <div class="rm neg" data-stoprow="${r.id}" hidden></div>
       <div class="rm" data-restrow="${r.id}" hidden></div>
       <div class="rm">${tr('積載')} <b data-load="${r.id}">-</b> ${tr('/ 停滞')} <b data-stuck="${r.id}">0</b>${tr('台')}${hasTimed ? ` ${tr('/ 周期')} <select data-f="period">${periods}</select> ${tr('/ 遅延')} <b data-late="${r.id}">-</b>` : ''}</div>
       <div class="rm" data-tollrow="${r.id}" hidden></div>
@@ -335,7 +345,7 @@ export class RoutePanel {
         this.transit.vehicles
           .filter((v) => v.routeId === r.id)
           .map((v) => `#${v.id}${r.mode === 'rail' ? tr('({cars}両)', { cars: v.cars }) : ''}`)
-          .join(' ') || tr('なし')
+          .join(' ') || (r.restN ? tr('すべて車両基地で待機中') : tr('なし'))
       }</div></div>`;
   }
 

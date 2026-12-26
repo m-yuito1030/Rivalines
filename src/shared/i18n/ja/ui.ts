@@ -221,7 +221,7 @@ export const JA_UI: Catalog = {
   'ui.fin-modal.t1': '経営',
   'ui.rank-modal.t1': 'ランキング',
   'ui.list-modal.t1': '一覧',
-  'ui.dia-modal.t1': 'ダイヤ（運行図表）',
+  'ui.dia-modal.t1': 'ダイヤ',
   'ui.analysis-modal.t1': '経営分析',
   'ui.sale-modal.t1': '不動産物件',
   'ui.auction-modal.t1': '入札・独占権',

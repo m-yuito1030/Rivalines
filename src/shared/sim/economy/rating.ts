@@ -205,6 +205,8 @@ export function rotateUsage(r: RatingState, t: Transit, tick: number): void {
 export function stepRating(r: RatingState, map: GameMap, t: Transit, creditPenalty = 0, scope: RatingScope = {}, tick = 0): void {
   rotateUsage(r, t, tick);
   const m = measureRating(map, t, { ...scope, since: r.snaps?.a });
+  // Every vehicle is in the depot for the night: nothing to judge until the first departure
+  if (!m && activeStopIds(t, scope).size) return;
   // Negative funds hurt credit (up to 20 points)
   const target = Math.max(0, (m ? m.target : 60) - creditPenalty);
   if (m) r.parts = m.parts;
