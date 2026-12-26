@@ -1,5 +1,6 @@
 import type { Cmd, CmdResult, ServicePlan } from '../../src/shared/protocol';
-import { MAX_INTERVAL, MAX_SERVICE_VEHICLES } from '../../src/shared/sim/network/service';
+import { type Band, type Setting, MAX_BANDS, MAX_INTERVAL, MAX_SERVICE_VEHICLES, settingOf, tripsOk } from '../../src/shared/sim/network/service';
+import type { Route } from '../../src/shared/sim/network/types';
 import { vehiclePrice, yen } from '../economyApi';
 import type { CommandContext } from './context';
 import { fail } from './util';
@@ -29,14 +30,37 @@ export function servicePlan(cmd: Extract<Cmd, { t: 'servicePlan' }>, ctx: Comman
 
 /** routeService: put a route on the simple timetable, with the vehicles it takes */
 export function routeService(cmd: Extract<Cmd, { t: 'routeService' }>, ctx: CommandContext): CmdResult {
-  const { t, tr, co, sim, mine } = ctx;
+  const { t, tr, mine } = ctx;
   const r = t.routes.get(cmd.routeId);
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   const { interval, first, last } = cmd;
   if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL) return fail(tr('運行間隔は1〜{max}分で入力してください', { max: MAX_INTERVAL }));
   if (!Number.isInteger(first) || first < 0 || first >= 1440 || (last !== null && (!Number.isInteger(last) || last < first || last >= first + 1440)))
     return fail(tr('始発と最終の時刻を入力してください'));
-  const s = { interval, first, last };
+  return start(r, { interval, first, last }, ctx);
+}
+
+/** routeTrips: put a route on a detailed timetable, with the vehicles it takes */
+export function routeTrips(cmd: Extract<Cmd, { t: 'routeTrips' }>, ctx: CommandContext): CmdResult {
+  const { t, tr, mine } = ctx;
+  const r = t.routes.get(cmd.routeId);
+  if (!mine(r)) return fail(tr('自社の路線ではありません'));
+  if (!Array.isArray(cmd.trips) || !cmd.trips.every((x) => x && typeof x === 'object') || !tripsOk(cmd.trips, r.orders.length))
+    return fail(tr('ダイヤの内容が正しくありません。画面を開き直してください'));
+  // Only the known fields are kept: this goes into the save and to every client
+  const trips = cmd.trips.map((x) => ({
+    dep: x.dep,
+    ...(x.hold && Object.keys(x.hold).length ? { hold: Object.fromEntries(Object.entries(x.hold).map(([k, m]) => [Number(k), m])) } : {}),
+  }));
+  const ok = (b: Band) => Array.isArray(b) && b.length === 3 && b.every((n) => Number.isInteger(n) && n >= 0 && n <= 2880) && b[0] < b[1];
+  const bands = Array.isArray(cmd.bands) && cmd.bands.length <= MAX_BANDS && cmd.bands.every(ok) ? cmd.bands : undefined;
+  return start(r, { ...settingOf(trips), bands }, ctx);
+}
+
+/** Check a timetable, buy what it takes, and start it */
+function start(r: Route, s: Setting & { bands?: Band[] }, ctx: CommandContext): CmdResult {
+  const { t, tr, co, sim } = ctx;
+  const { interval } = s;
   const m = t.service.planFor(r, s);
   if (!m) return fail(tr('時刻表を作れません(経路が見つからない区間があります)'));
   const need = m.need;
@@ -56,8 +80,12 @@ export function routeService(cmd: Extract<Cmd, { t: 'routeService' }>, ctx: Comm
   t.service.takeStock(r, short - buy);
   for (let i = 0; i < buy; i++) t.service.addNew(r);
   if (cost > 0) co.spend('vehicle', cost);
-  return {
-    ok: true,
-    msg: buy > 0 ? tr('{n}台を購入しました({price})。{interval}分間隔で運行します', { n: buy, price: yen(cost), interval }) : tr('{interval}分間隔で運行します', { interval }),
-  };
+  const bought = buy > 0 ? { n: buy, price: yen(cost) } : null;
+  const n = s.trips?.length ?? 0;
+  if (n)
+    return {
+      ok: true,
+      msg: bought ? tr('{n}台を購入しました({price})。1日{trips}本のダイヤで運行します', { ...bought, trips: n }) : tr('1日{trips}本のダイヤで運行します', { trips: n }),
+    };
+  return { ok: true, msg: bought ? tr('{n}台を購入しました({price})。{interval}分間隔で運行します', { ...bought, interval }) : tr('{interval}分間隔で運行します', { interval }) };
 }

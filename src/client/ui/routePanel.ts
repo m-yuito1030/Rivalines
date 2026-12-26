@@ -271,9 +271,11 @@ export class RoutePanel {
     const clock = (min: number) => `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, '0')}`;
     const service = !s
       ? ''
-      : s.last === null
-        ? tr('{interval}分間隔・24時間運行', { interval: s.interval })
-        : tr('{interval}分間隔・始発 {first}・最終 {last}', { interval: s.interval, first: clock(s.first), last: clock(s.last) });
+      : s.trips
+        ? tr('1日{n}本・始発 {first}・最終 {last}', { n: s.trips.length, first: clock(s.first), last: clock(s.last!) })
+        : s.last === null
+          ? tr('{interval}分間隔・24時間運行', { interval: s.interval })
+          : tr('{interval}分間隔・始発 {first}・最終 {last}', { interval: s.interval, first: clock(s.first), last: clock(s.last) });
     const rows = r.orders
       .map((o, i) =>
         this.transit.stops.get(o.stopId)?.waypoint

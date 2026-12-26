@@ -619,6 +619,22 @@ export const releases: ReleaseNote[] = [
       th: 'แก้ไขปัญหาบนมือถือ 2 อย่าง คือ กล่องคำแนะนำบังข้อความวิธีเริ่มเล่น และขอบของปุ่มอื่นโผล่ที่ด้านขวาสุดของเมนูด้านล่าง',
     },
   },
+  {
+    id: 39,
+    version: null,
+    icon: '🕒',
+    text: {
+      ja: 'ダイヤの画面に「詳細」を追加しました。1本ごとの発車時刻、停留所ごとの発車時刻、時間帯ごとの運行間隔を設定できます。',
+      en: 'Added "Detailed" to the Timetable window. You can set every departure, the time at each stop, and an interval for each part of the day.',
+      de: 'Im Fahrplanfenster gibt es jetzt „Detailliert“. Du kannst jede Abfahrt, die Zeiten an jeder Haltestelle und einen Takt je Tageszeit festlegen.',
+      fr: 'La fenêtre des horaires propose maintenant « Détaillé ». Réglez chaque départ, l’heure à chaque arrêt et un intervalle selon l’heure de la journée.',
+      es: 'La ventana de horarios ahora incluye "Detallado". Puedes definir cada salida, la hora en cada parada y un intervalo por franja horaria.',
+      pt: 'A janela de horários agora tem "Detalhado". Você pode definir cada partida, a hora em cada parada e um intervalo por faixa de horário.',
+      'zh-TW': '時刻表畫面新增「詳細」。可設定每一班的發車時刻、各站的發車時刻，以及各時段的班距。',
+      ko: '시간표 창에 ‘상세’를 추가했습니다. 편별 출발 시각, 정류장별 출발 시각, 시간대별 배차 간격을 설정할 수 있습니다.',
+      th: 'เพิ่ม “ละเอียด” ในหน้าต่างตารางเดินรถ ตั้งเวลาออกของแต่ละเที่ยว เวลาที่แต่ละจุดจอด และระยะห่างตามช่วงเวลาได้',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

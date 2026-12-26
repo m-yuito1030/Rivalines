@@ -1,5 +1,5 @@
 import { type VehicleModel, clampCars, modelOf } from '../../data/models';
-import { type LineLimits, type Service, MARGIN, MIN_TICKS, nextTrip, orderKey, planLap, runsTight, vehiclesNeeded } from './service';
+import { type Band, type LineLimits, type Setting, MARGIN, MIN_TICKS, holdUntil, moveHolds, nextTrip, orderKey, planLap, runsTight, tripAt, vehiclesNeeded } from './service';
 import { DAY_TICKS } from './types';
 import type { Depot, RestVehicle, Route, StockVehicle, Stop, Vehicle } from './types';
 import type { Transit } from './transit';
@@ -82,7 +82,7 @@ export class ServiceOps {
   }
 
   /** The times and the number of vehicles for a setting, given the vehicles the route has */
-  planFor(r: Route, s: Pick<Service, 'interval' | 'first' | 'last'>, have = this.count(r)): { at: number[]; lap: number; need: number } | null {
+  planFor(r: Route, s: Setting, have = this.count(r)): { at: number[]; lap: number; need: number } | null {
     const m = this.measure(r);
     const tight = m && this.measure(r, false);
     if (!tight) return null;
@@ -91,11 +91,20 @@ export class ServiceOps {
   }
 
   /** Put a route on a simple timetable. The vehicles in service go on running and take the next departures */
-  set(r: Route, s: Pick<Service, 'interval' | 'first' | 'last'>, tick: number): boolean {
+  set(r: Route, s: Setting & { bands?: Band[] }, tick: number): boolean {
     const m = this.planFor(r, s);
     if (!m) return false;
     for (const o of r.orders) if (o.kind === 'timed') o.kind = 'dwell';
-    r.svc = { interval: s.interval, first: s.first, last: s.last, ...m, key: orderKey(r.orders), claimed: tick, woken: tick };
+    r.svc = {
+      interval: s.interval,
+      first: s.first,
+      last: s.last,
+      ...(s.trips ? { trips: s.trips, bands: s.bands } : {}),
+      ...m,
+      key: orderKey(r.orders),
+      claimed: tick,
+      woken: tick,
+    };
     r.late = 0;
     for (const v of this.t.vehicles) {
       if (v.routeId !== r.id) continue;
@@ -110,6 +119,12 @@ export class ServiceOps {
   refresh(r: Route): void {
     const s = r.svc;
     if (!s) return;
+    if (s.trips && s.key && s.key !== orderKey(r.orders))
+      s.trips = moveHolds(
+        s.trips,
+        s.key.split(',').map((x) => parseInt(x)),
+        r.orders.map((o) => o.stopId),
+      );
     const m = this.planFor(r, s);
     s.key = orderKey(r.orders);
     if (!m) {
@@ -130,7 +145,8 @@ export class ServiceOps {
     const ready = tick + order.dwell;
     if (v.order === this.firstOrder(r)) {
       // Take the next departure nobody has. One that is long past is given up, so a delay does not carry over to the next lap
-      const trip = nextTrip(s, Math.max(s.claimed, ready - (s.interval * MIN_TICKS) / 2));
+      let trip = nextTrip(s, Math.max(s.claimed, ready - DAY_TICKS / 2));
+      for (let next = nextTrip(s, trip); trip <= ready - (next - trip) / 2; next = nextTrip(s, trip)) trip = next;
       const spare = this.t.vehicles.reduce((n, x) => n + (x.routeId === r.id ? 1 : 0), 0) > s.need;
       if ((spare || trip - tick > REST_AFTER) && this.rest(v, r)) return true;
       s.claimed = trip;
@@ -143,7 +159,7 @@ export class ServiceOps {
     if (skipped) v.trip = undefined;
     v.until = ready;
     if (v.trip !== undefined) {
-      const planned = v.trip + (s.at[v.order] ?? 0);
+      const planned = v.trip + (s.at[v.order] ?? 0) + holdUntil(tripAt(s, v.trip), v.order);
       v.until = Math.max(ready, planned);
       this.noteLate(r, ready - planned);
     }
