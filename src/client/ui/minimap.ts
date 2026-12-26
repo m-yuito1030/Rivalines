@@ -7,6 +7,19 @@ const SIZE = 200;
 /** The area (tiles) the minimap of a huge map shows. When the camera nears the edge, the centre is re-taken */
 const BIG_SPAN = 4096;
 
+/**
+ * Where the window of the minimap (`span` tiles wide, now at ox,oy) should be for a camera at cx,cy: it is re-taken around the camera when that nears the window's edge.
+ * null = it stays where it is. That includes a window that cannot move any further (at the edge of the world, or as wide as the world):
+ * drawing the same picture again takes tens of milliseconds, and it would happen at every draw
+ */
+export function minimapWindow(cx: number, cy: number, ox: number, oy: number, span: number, size: number): { ox: number; oy: number } | null {
+  const q = span / 4;
+  if (cx > ox + q && cx < ox + 3 * q && cy > oy + q && cy < oy + 3 * q) return null;
+  const at = (c: number) => Math.max(0, Math.min(size - span, Math.floor(c - span / 2)));
+  const next = { ox: at(cx), oy: at(cy) };
+  return next.ox === ox && next.oy === oy ? null : next;
+}
+
 /** A flat minimap. Click to move the camera */
 export class Minimap {
   private base: HTMLCanvasElement;
@@ -51,11 +64,10 @@ export class Minimap {
   private follow(view: View): void {
     if (!this.map.chunked) return;
     const c = Camera.worldToTile((view.left + view.right) / 2, (view.top + view.bottom) / 2);
-    const q = this.span / 4;
-    if (c.x > this.ox + q && c.x < this.ox + 3 * q && c.y > this.oy + q && c.y < this.oy + 3 * q) return;
-    const max = this.map.size - this.span;
-    this.ox = Math.max(0, Math.min(max, Math.floor(c.x - this.span / 2)));
-    this.oy = Math.max(0, Math.min(max, Math.floor(c.y - this.span / 2)));
+    const next = minimapWindow(c.x, c.y, this.ox, this.oy, this.span, this.map.size);
+    if (!next) return;
+    this.ox = next.ox;
+    this.oy = next.oy;
     this.rebuild();
   }
 

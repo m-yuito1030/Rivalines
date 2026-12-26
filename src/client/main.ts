@@ -778,8 +778,14 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   let fpsN = 0;
   let fps = 0;
   const longFrames = new LongFrames();
+  // The time in another tab is not a stall: the first frame after coming back is not counted
+  let wasHidden = document.hidden;
+  document.addEventListener('visibilitychange', () => (wasHidden ||= document.hidden));
   app.ticker.add((t) => {
-    longFrames.add(performance.now(), t.deltaMS);
+    // elapsedMS is the real time since the last frame (deltaMS is cut off at 100 ms, which would hide every freeze)
+    const frameMs = wasHidden ? 0 : t.elapsedMS;
+    if (!wasHidden) longFrames.add(performance.now(), frameMs);
+    wasHidden = document.hidden;
     const dt = Math.min(0.1, t.deltaMS / 1000);
     const tA = performance.now();
     const tB = performance.now();
@@ -934,8 +940,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     industryLabels?.update(camera, w, h);
     perfLabels = perfLabels * 0.9 + (performance.now() - tLabels) * 0.1;
 
-    fpsAcc += t.deltaMS;
-    if (++fpsN >= 20) {
+    fpsAcc += frameMs;
+    if (frameMs > 0 && ++fpsN >= 20) {
       fps = Math.round((fpsN * 1000) / fpsAcc);
       fpsAcc = fpsN = 0;
     }
