@@ -5,8 +5,14 @@
 export const FRAME_BUDGET = {
   /** One frame at 60 fps. The whole frame (drawing, updates and the browser's own work) should stay under this on a typical phone */
   frameMs: 16.7,
-  /** New map chunks built in one frame (nearest first; the rest wait for the next frame) */
+  /** Drawing map chunks in one frame, new and changed ones together (nearest first; a chunk that is not finished goes on in the next frame) */
   chunkBuildMs: 8,
+  /** The same while most of the screen is still blank (start, jump to a far place): filling it comes before smoothness */
+  chunkBuildBlankMs: 24,
+  /** The most a frame may use for map chunks when frames are slow anyway (see chunkBudget) */
+  chunkBuildSlowMs: 50,
+  /** The same while more than a quarter of the view is blank */
+  chunkBuildSlowBlankMs: 80,
   /** One step of the front/back computation for stations, depots and facilities (it continues in the next frame) */
   frontStepMs: 4,
   /** A frame longer than this is "long": the player sees a stall (30 fps) */
@@ -14,6 +20,17 @@ export const FRAME_BUDGET = {
   /** A frame longer than this is "very long": the player sees a freeze */
   veryLongFrameMs: 100,
 } as const;
+
+/**
+ * How long this frame may draw map chunks. frameMs = the time between the last frames, blank = the share of the view with no picture yet (0..1).
+ * On a slow device a fixed 8 ms per frame would be a tiny share of the time and new ground would stay blank for long. There it gets half of the
+ * frame (the same share as 8 ms at 60 fps), and a little more while a good part of the view is blank.
+ */
+export function chunkBudget(frameMs: number, blank: number): number {
+  const least = blank > 0.5 ? FRAME_BUDGET.chunkBuildBlankMs : FRAME_BUDGET.chunkBuildMs;
+  const slow = blank > 0.25 ? Math.min(FRAME_BUDGET.chunkBuildSlowBlankMs, frameMs * 0.6) : Math.min(FRAME_BUDGET.chunkBuildSlowMs, frameMs * 0.5);
+  return Math.max(least, slow);
+}
 
 /** Counts long frames over a sliding window, so a change can be judged by "how many stalls per 10 seconds" and not only by an average */
 export class LongFrames {

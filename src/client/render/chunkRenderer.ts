@@ -4,7 +4,7 @@ import type { GameMap } from '../../shared/world/gameMap';
 import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from '../../shared/world/facilities';
 import { drawFacilitySprite } from './buildingSprites';
 import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
-import { FRAME_BUDGET } from './frameBudget';
+import { chunkBudget } from './frameBudget';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
 /** One chunk = CELLS x CELLS cells. As the LOD rises, one cell becomes step x step tiles */
@@ -15,8 +15,9 @@ const CANVAS_W = CELLS * TILE_W + 128; // left/right margin for 2x2 buildings (1
 const CANVAS_H = CELLS * TILE_H + MARGIN_TOP + MAX_LEVEL * LEVEL_PX; // the bottom allows for cliff walls
 /** Phones: memory the chunk textures in view may use (bytes) */
 const PHONE_VIEW_BUDGET = 190 * 1024 * 1024;
-const BUILD_BUDGET_MS = FRAME_BUDGET.chunkBuildMs;
 const DIRTY_GAP_MS = 100;
+/** The same while part of the view is still blank: an old picture is better than none, so the blank chunks go first */
+const DIRTY_GAP_BLANK_MS = 500;
 
 /**
  * Texture resolution of the chunks. Desktop: close (2x) is high detail, middle (1x), far (0.5x) by zoom.
@@ -45,6 +46,21 @@ interface Entry {
   dirty: boolean;
 }
 
+/** The one chunk being drawn. Drawing it takes longer than a frame may, so it goes on cell by cell over several frames */
+interface Job {
+  key: string;
+  lod: number;
+  cx: number;
+  cy: number;
+  res: number;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  /** The next cell to draw (0 .. CELLS * CELLS) */
+  cell: number;
+  /** A tile of the chunk changed after drawing began: the finished chunk is drawn once more */
+  changed: boolean;
+}
+
 export interface View {
   /** The rectangle visible in world coordinates */
   left: number;
@@ -68,6 +84,14 @@ export class ChunkRenderer {
   private bytes = 0;
   private frame = 0;
   private dirtyAt = 0;
+  private lastAt = 0;
+  private lastGap = 0;
+  private markedBlock = -1;
+  private markedFrame = -1;
+  private job: Job | null = null;
+  /** LOD and resolution of the last frame, and whether the chunks of the previous ones still cover the screen */
+  private scale = '';
+  private covered = false;
   chunksVisible = 0;
   pendingCount = 0;
 
@@ -153,24 +177,23 @@ export class ChunkRenderer {
     this.chunksVisible = visible.size;
     this.pendingCount = this.pending.length;
 
-    // Build nearest first, within the time budget
+    if (this.scale !== `${lod}:${res}`) {
+      this.covered = this.scale !== '';
+      this.scale = `${lod}:${res}`;
+    }
+    // Build nearest first, within the time budget. Mostly blank screen (start, jump to a far place): there is no motion to keep smooth yet, so fill it faster
     this.pending.sort((a, b) => a.dist - b.dist);
-    const t0 = performance.now();
-    // A changed chunk is redrawn as a whole (10 to 30 ms): in a growing world some chunk in view changes all the time, so at most one is redrawn every DIRTY_GAP_MS
-    for (const e of dirty) {
-      if (t0 - this.dirtyAt < DIRTY_GAP_MS) break;
-      this.rebuild(e);
-      this.dirtyAt = performance.now();
-      break;
-    }
-    for (const p of this.pending) {
-      this.build(p.key, p.lod, p.cx, p.cy, p.res);
-      if (performance.now() - t0 > BUILD_BUDGET_MS) break;
-    }
+    const blank = this.covered || !visible.size ? 0 : this.pending.length / visible.size;
+    const now = performance.now();
+    const gap = now - this.lastAt;
+    this.lastAt = now;
+    this.work(visible, dirty, chunkBudget(Math.min(gap, this.lastGap), blank)); // the shorter of two gaps: a single stall does not count as a slow device
+    this.lastGap = gap;
 
     // Keep the old sprites until the new LOD is complete, then remove the invisible ones
     const allReady = this.pending.every((p) => this.cache.has(p.key));
     if (allReady) {
+      this.covered = false;
       for (const e of this.cache.values()) {
         if (!visible.has(e.key) && e.sprite.parent) this.container.removeChild(e.sprite);
       }
@@ -178,28 +201,65 @@ export class ChunkRenderer {
     this.evict(visible);
   }
 
-  private makeTexture(lod: number, cx: number, cy: number, res: number): { texture: Texture; bytes: number } {
+  /** Draw for up to budgetMs: go on with the chunk begun in an earlier frame, then take the next ones */
+  private work(visible: Set<string>, dirty: Entry[], budgetMs: number): void {
+    const t0 = performance.now();
+    if (this.job && !visible.has(this.job.key)) this.dropJob(); // it left the screen, or the zoom changed the resolution
+    let next = 0;
+    do {
+      if (!this.job) {
+        // In a growing world some chunk in view changes all the time, so at most one is redrawn every DIRTY_GAP_MS
+        while (next < this.pending.length && this.cache.has(this.pending[next].key)) next++;
+        const redraw = t0 - this.dirtyAt >= (this.pending[next] ? DIRTY_GAP_BLANK_MS : DIRTY_GAP_MS) ? dirty.find((e) => e.dirty) : undefined;
+        const target = redraw ?? this.pending[next];
+        if (!target) return;
+        this.job = this.startJob(target);
+      }
+      const job = this.job;
+      this.drawCell(job.ctx, job.cx, job.cy, job.cell % CELLS, Math.floor(job.cell / CELLS), LOD_STEPS[job.lod], job.res >= 1);
+      if (++job.cell === CELLS * CELLS) {
+        this.job = null;
+        this.finishJob(job);
+      }
+    } while (performance.now() - t0 < budgetMs);
+  }
+
+  private startJob({ key, lod, cx, cy, res }: { key: string; lod: number; cx: number; cy: number; res: number }): Job {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(CANVAS_W * res);
     canvas.height = Math.ceil(CANVAS_H * res);
     const ctx = canvas.getContext('2d')!;
     ctx.scale(res, res);
-    this.drawChunk(ctx, cx, cy, LOD_STEPS[lod], res >= 1);
-    const bytes = canvas.width * canvas.height * 4;
-    const gl = this.renderer?.type === RendererType.WEBGL ? (this.renderer as WebGLRenderer) : null;
-    // Once the canvas is freed the texture cannot be uploaded again, so Pixi must not unload it when it is idle (evict() does the tidying)
-    const source = new CanvasSource({ resource: canvas, scaleMode: 'linear', autoGarbageCollect: false });
-    if (gl) {
-      // Free the canvas now. Left to the garbage collector, the canvases of a fast pan pile up to gigabytes and iOS Safari kills the page
-      gl.texture.initSource(source);
-      canvas.width = canvas.height = 0;
-    }
-    return { texture: new Texture({ source }), bytes };
+    const job: Job = { key, lod, cx, cy, res, canvas, ctx, cell: 0, changed: false };
+    // The browser may take the canvas memory back between two frames (phone in the background): what was drawn is gone, so begin again
+    canvas.addEventListener('contextlost', () => {
+      if (this.job === job) this.dropJob();
+    });
+    return job;
   }
 
-  private build(key: string, lod: number, cx: number, cy: number, res: number): void {
+  private dropJob(): void {
+    if (this.job) this.job.canvas.width = this.job.canvas.height = 0; // free the memory now (see toTexture)
+    this.job = null;
+  }
+
+  /** The whole chunk is drawn: show it (a redrawn chunk keeps its old picture until here) */
+  private finishJob(job: Job): void {
+    const { key, lod, cx, cy, res } = job;
+    const bytes = job.canvas.width * job.canvas.height * 4;
+    const texture = this.toTexture(job.canvas);
+    const e = this.cache.get(key);
+    if (e) {
+      const old = e.sprite.texture;
+      e.sprite.texture = texture;
+      old.destroy(true);
+      this.bytes += bytes - e.bytes;
+      e.bytes = bytes;
+      e.dirty = job.changed;
+      this.dirtyAt = performance.now();
+      return;
+    }
     const step = LOD_STEPS[lod];
-    const { texture, bytes } = this.makeTexture(lod, cx, cy, res);
     const sprite = new Sprite(texture);
     const span = CELLS * step;
     sprite.x = (cx * span - cy * span) * 32 - (CANVAS_W / 2) * step;
@@ -208,22 +268,28 @@ export class ChunkRenderer {
     sprite.zIndex = (2 - lod) * 100000 + cx + cy;
     this.container.addChild(sprite);
     this.bytes += bytes;
-    this.cache.set(key, { key, sprite, bytes, lastUsed: this.frame, lod, cx, cy, res, dirty: false });
+    this.cache.set(key, { key, sprite, bytes, lastUsed: this.frame, lod, cx, cy, res, dirty: job.changed });
   }
 
-  /** Rebuild the textures of chunks whose content changed */
-  private rebuild(e: Entry): void {
-    const { texture, bytes } = this.makeTexture(e.lod, e.cx, e.cy, e.res);
-    const old = e.sprite.texture;
-    e.sprite.texture = texture;
-    old.destroy(true);
-    this.bytes += bytes - e.bytes;
-    e.bytes = bytes;
-    e.dirty = false;
+  private toTexture(canvas: HTMLCanvasElement): Texture {
+    const gl = this.renderer?.type === RendererType.WEBGL ? (this.renderer as WebGLRenderer) : null;
+    // Once the canvas is freed the texture cannot be uploaded again, so Pixi must not unload it when it is idle (evict() does the tidying)
+    const source = new CanvasSource({ resource: canvas, scaleMode: 'linear', autoGarbageCollect: false });
+    if (gl) {
+      // Free the canvas now. Left to the garbage collector, the canvases of a fast pan pile up to gigabytes and iOS Safari kills the page
+      gl.texture.initSource(source);
+      canvas.width = canvas.height = 0;
+    }
+    return new Texture({ source });
   }
 
   /** Tile (x,y) changed: mark the cached chunks of every LOD that contain it for regeneration */
   markDirty(x: number, y: number): void {
+    // Terrain arrives as thousands of tiles in a row: one mark per chunk and frame is enough (marks are only cleared in update)
+    const block = Math.floor(y / CELLS) * 65536 + Math.floor(x / CELLS);
+    if (block === this.markedBlock && this.frame === this.markedFrame) return;
+    this.markedBlock = block;
+    this.markedFrame = this.frame;
     for (let lod = 0; lod < LOD_STEPS.length; lod++) {
       const span = CELLS * LOD_STEPS[lod];
       const cx = Math.floor(x / span);
@@ -232,85 +298,81 @@ export class ChunkRenderer {
         const e = this.cache.get(`${lod}:${res}:${cx}:${cy}`);
         if (e) e.dirty = true;
       }
+      if (this.job?.lod === lod && this.job.cx === cx && this.job.cy === cy) this.job.changed = true;
     }
   }
 
-  private drawChunk(ctx: CanvasRenderingContext2D, cx: number, cy: number, step: number, detail: boolean): void {
+  /** Draw one cell (i, j) of a chunk. The cells are drawn row by row, back to front */
+  private drawCell(ctx: CanvasRenderingContext2D, cx: number, cy: number, i: number, j: number, step: number, detail: boolean): void {
     const map = this.map;
     const half = step >> 1;
-    const tx0 = cx * CELLS * step;
-    const ty0 = cy * CELLS * step;
     const hw = TILE_W / 2;
     const hh = TILE_H / 2;
     const seed = map.seed;
 
-    for (let j = 0; j < CELLS; j++) {
-      for (let i = 0; i < CELLS; i++) {
-        const tx = tx0 + i * step;
-        const ty = ty0 + j * step;
-        if (tx >= map.size || ty >= map.size) continue;
-        const sx = tx + half;
-        const sy = ty + half;
-        const h = map.heightAt(sx, sy);
-        const lvl = map.levelAt(sx, sy);
-        const px = (i - j) * hw + CANVAS_W / 2;
-        const py = (i + j) * hh - lvl * LEVEL_PX + MARGIN_TOP;
-        const nb = { n: map.levelAt(sx, sy - step), e: map.levelAt(sx + step, sy), s: map.levelAt(sx, sy + step), w: map.levelAt(sx - step, sy) };
+    const tx = (cx * CELLS + i) * step;
+    const ty = (cy * CELLS + j) * step;
+    if (tx >= map.size || ty >= map.size) return;
+    const sx = tx + half;
+    const sy = ty + half;
+    const h = map.heightAt(sx, sy);
+    const lvl = map.levelAt(sx, sy);
+    const px = (i - j) * hw + CANVAS_W / 2;
+    const py = (i + j) * hh - lvl * LEVEL_PX + MARGIN_TOP;
+    const nb = { n: map.levelAt(sx, sy - step), e: map.levelAt(sx + step, sy), s: map.levelAt(sx, sy + step), w: map.levelAt(sx - step, sy) };
 
-        if (step === 1) {
-          const k = map.idx(tx, ty);
-          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
-          const sp = map.span.get(k);
-          drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
-          if (sp & 16) {
-            // Bridge: draw the road surface lifted above the ground
-            drawBridgeTile(ctx, px, py, ((sp & 15) - lvl) * LEVEL_PX, map.road.get(k), map.rail.get(k), hash2(tx, ty, seed + 13));
-          } else if (sp & 32) {
-            // Tunnel: the road surface is not visible. The portal is drawn on the side where the neighbour is a normal tile
-            for (let d = 0; d < 4; d++) {
-              const nx2 = tx + [0, 1, 0, -1][d];
-              const ny2 = ty + [-1, 0, 1, 0][d];
-              if ((map.road.get(k) | map.rail.get(k)) & (1 << d) && map.inBounds(nx2, ny2) && !(map.span.get(map.idx(nx2, ny2)) & 32))
-                drawTunnelPortal(ctx, px, py, d, (lvl - (sp & 15)) * LEVEL_PX);
-            }
-          } else {
-            if (map.air.get(k)) {
-              const at = (x: number, y: number) => (map.inBounds(x, y) ? map.air.get(map.idx(x, y)) : 0);
-              drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
-            }
-            if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail, tx, ty);
-            if (map.rail.get(k)) drawRail(ctx, px, py, map.rail.get(k));
-            // A road/rail connecting to a neighbour one level higher is drawn as a slope
-            for (let d = 0; d < 4; d++) {
-              const nx2 = tx + [0, 1, 0, -1][d];
-              const ny2 = ty + [-1, 0, 1, 0][d];
-              if (!map.inBounds(nx2, ny2) || map.span.get(map.idx(nx2, ny2)) || map.levelAt(nx2, ny2) !== lvl + 1) continue;
-              if (map.road.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'road');
-              if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
-            }
-          }
-          // A bridge deck passing over the track or road just drawn
-          const ov = map.over.get(k);
-          if (ov) drawBridgeTile(ctx, px, py, ((ov >> 8) - lvl) * LEVEL_PX, 0, ov & 15, 0, false);
-          if (map.subwayVer !== 0 && !sp) {
-            // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
-            if (map.subway.get(k) & 0x80)
-              for (let d = 0; d < 4; d++) {
-                const next = map.railNext(map.node(k, true), d);
-                if (next >= 0 && !map.isUnderNode(next)) drawTunnelPortal(ctx, px, py, d, LEVEL_PX);
-              }
-          }
-          if (map.building.get(k) === FACILITY_TILE) {
-            // Schools, town halls, department stores, and malls are sprites (drawn at the front tile of the site). Stadiums and the like are drawn on another layer
-            const f = facilityTileMap(map).get(k);
-            if (f && isSpriteFacility(f) && facilityAnchor(map, f) === k) drawFacilitySprite(ctx, px, py, f);
-          } else if (map.building.get(k) && map.construction.get(k)) drawConstruction(ctx, px, py, map.building.get(k) & 3, hash2(tx, ty, seed + 19));
-          else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
-        } else {
-          const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
-          drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, true, color);
+    if (step === 1) {
+      const k = map.idx(tx, ty);
+      const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
+      const sp = map.span.get(k);
+      drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
+      if (sp & 16) {
+        // Bridge: draw the road surface lifted above the ground
+        drawBridgeTile(ctx, px, py, ((sp & 15) - lvl) * LEVEL_PX, map.road.get(k), map.rail.get(k), hash2(tx, ty, seed + 13));
+      } else if (sp & 32) {
+        // Tunnel: the road surface is not visible. The portal is drawn on the side where the neighbour is a normal tile
+        for (let d = 0; d < 4; d++) {
+          const nx2 = tx + [0, 1, 0, -1][d];
+          const ny2 = ty + [-1, 0, 1, 0][d];
+          if ((map.road.get(k) | map.rail.get(k)) & (1 << d) && map.inBounds(nx2, ny2) && !(map.span.get(map.idx(nx2, ny2)) & 32))
+            drawTunnelPortal(ctx, px, py, d, (lvl - (sp & 15)) * LEVEL_PX);
+        }
+      } else {
+        if (map.air.get(k)) {
+          const at = (x: number, y: number) => (map.inBounds(x, y) ? map.air.get(map.idx(x, y)) : 0);
+          drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
+        }
+        if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail, tx, ty);
+        if (map.rail.get(k)) drawRail(ctx, px, py, map.rail.get(k));
+        // A road/rail connecting to a neighbour one level higher is drawn as a slope
+        for (let d = 0; d < 4; d++) {
+          const nx2 = tx + [0, 1, 0, -1][d];
+          const ny2 = ty + [-1, 0, 1, 0][d];
+          if (!map.inBounds(nx2, ny2) || map.span.get(map.idx(nx2, ny2)) || map.levelAt(nx2, ny2) !== lvl + 1) continue;
+          if (map.road.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'road');
+          if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
         }
       }
+      // A bridge deck passing over the track or road just drawn
+      const ov = map.over.get(k);
+      if (ov) drawBridgeTile(ctx, px, py, ((ov >> 8) - lvl) * LEVEL_PX, 0, ov & 15, 0, false);
+      if (map.subwayVer !== 0 && !sp) {
+        // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
+        if (map.subway.get(k) & 0x80)
+          for (let d = 0; d < 4; d++) {
+            const next = map.railNext(map.node(k, true), d);
+            if (next >= 0 && !map.isUnderNode(next)) drawTunnelPortal(ctx, px, py, d, LEVEL_PX);
+          }
+      }
+      if (map.building.get(k) === FACILITY_TILE) {
+        // Schools, town halls, department stores, and malls are sprites (drawn at the front tile of the site). Stadiums and the like are drawn on another layer
+        const f = facilityTileMap(map).get(k);
+        if (f && isSpriteFacility(f) && facilityAnchor(map, f) === k) drawFacilitySprite(ctx, px, py, f);
+      } else if (map.building.get(k) && map.construction.get(k)) drawConstruction(ctx, px, py, map.building.get(k) & 3, hash2(tx, ty, seed + 19));
+      else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
+    } else {
+      const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
+      drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, true, color);
     }
   }
 
@@ -330,6 +392,7 @@ export class ChunkRenderer {
 
   /** Throw every chunk away (the visible ones are built again from the next frame) */
   private clear(): void {
+    this.dropJob();
     for (const e of this.cache.values()) e.sprite.destroy({ texture: true, textureSource: true });
     this.cache.clear();
     this.bytes = 0;
