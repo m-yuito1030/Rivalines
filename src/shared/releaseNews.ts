@@ -619,6 +619,22 @@ export const releases: ReleaseNote[] = [
       th: 'แก้ไขปัญหาบนมือถือ 2 อย่าง คือ กล่องคำแนะนำบังข้อความวิธีเริ่มเล่น และขอบของปุ่มอื่นโผล่ที่ด้านขวาสุดของเมนูด้านล่าง',
     },
   },
+  {
+    id: 39,
+    version: null,
+    icon: '🏚',
+    text: {
+      ja: '車両基地の建物の描き方を見直しました。電車の車両基地は線路の行き止まりに、行き止まりの道路に置いたバスの車両基地は道路の端に建ち、線路や道路が建物の中まで続きます。道路の途中に置いたバスの車両基地は、入口を道路に向けて、道路と直角に建ちます。',
+      en: 'Depot buildings are drawn in a new way. A train depot stands at the dead end of its track, and a bus depot on a dead-end road stands at the end of that road, with the track or road running inside. A bus depot placed along a road stands at a right angle to it, with its door facing the road.',
+      de: 'Depotgebäude werden neu dargestellt. Ein Zugdepot steht am Ende des Stumpfgleises, ein Busdepot in einer Sackgasse am Ende der Straße – Gleis oder Straße führen ins Gebäude hinein. Ein Busdepot entlang einer Straße steht im rechten Winkel dazu, mit dem Tor zur Straße.',
+      fr: 'Les bâtiments des dépôts sont dessinés autrement. Un dépôt de trains se trouve au bout de la voie en impasse, et un dépôt de bus dans une impasse au bout de la route : la voie ou la route entre dans le bâtiment. Le long d’une route, le dépôt de bus est perpendiculaire à celle-ci, porte côté route.',
+      es: 'Los edificios de las cocheras se dibujan de otra forma. La cochera de trenes está al final de la vía muerta y la de autobuses, en una calle sin salida, al final de la calle: la vía o la calle entra en el edificio. Junto a una calle de paso, la cochera de autobuses queda perpendicular a ella, con la puerta hacia la calle.',
+      pt: 'Os prédios das garagens são desenhados de outra forma. A garagem de trens fica no fim da via sem saída, e a de ônibus, em uma rua sem saída, no fim da rua: a via ou a rua entra no prédio. Ao longo de uma rua, a garagem de ônibus fica perpendicular a ela, com a porta voltada para a rua.',
+      'zh-TW': '重新繪製了車庫建築。列車車庫位於軌道的盡頭，死路上的公車車庫位於道路的盡頭，軌道或道路會延伸進建築內。設在道路途中的公車車庫則與道路垂直，入口朝向道路。',
+      ko: '차고 건물을 새로 그렸습니다. 열차 차고는 선로의 막다른 끝에, 막다른 도로에 놓은 버스 차고는 도로 끝에 서며, 선로나 도로가 건물 안까지 이어집니다. 도로 중간에 놓은 버스 차고는 입구가 도로를 향하도록 도로와 직각으로 섭니다.',
+      th: 'ปรับวิธีวาดอาคารอู่ใหม่ อู่รถไฟจะอยู่ที่ปลายรางตัน ส่วนอู่รถเมล์บนถนนตันจะอยู่ที่ปลายถนน โดยรางหรือถนนจะเข้าไปถึงในอาคาร อู่รถเมล์ที่วางไว้ระหว่างทางจะตั้งฉากกับถนนและหันประตูเข้าหาถนน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
