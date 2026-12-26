@@ -77,14 +77,14 @@ export const maxTierFor = (size: number): number => (size < 512 ? 1 : size < 204
 function roomFor(map: GameMap, x: number, y: number, tier: number): boolean {
   if (tier === 0) return true;
   const rr = Math.min(36, Math.floor(TIERS[tier].radius * 0.6));
-  const lv = map.levelAt(x, y);
+  const lv = map.peekLevel(x, y);
   let ok = 0;
   let n = 0;
   for (let dy = -rr; dy <= rr; dy += 3) {
     for (let dx = -rr; dx <= rr; dx += 3) {
       if (dx * dx + dy * dy > rr * rr) continue;
       n++;
-      const l = map.levelAt(x + dx, y + dy);
+      const l = map.peekLevel(x + dx, y + dy);
       if (l > 0 && Math.abs(l - lv) <= (dx * dx + dy * dy < (rr * rr) / 4 ? 0 : 1)) ok++; // near the centre, the same height (roads and houses can only be placed at the same height)
     }
   }
@@ -412,6 +412,15 @@ export const TOWN_REGION = 1024;
 
 /** Place the towns of region (rx,ry). The same seed always gives the same towns (independent of the order regions are discovered) */
 export function placeTownsRegion(map: GameMap, rx: number, ry: number, hook?: FoundHook): number {
+  const steps = townsRegionSteps(map, rx, ry, hook);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The work of placeTownsRegion in pieces: it stops after each town, so a server can answer players in between. The towns are the same however it is paced */
+export function* townsRegionSteps(map: GameMap, rx: number, ry: number, hook?: FoundHook): Generator<void, number> {
   const x0 = rx * TOWN_REGION;
   const y0 = ry * TOWN_REGION;
   const w = Math.min(TOWN_REGION, map.size - x0);
@@ -430,18 +439,19 @@ export function placeTownsRegion(map: GameMap, rx: number, ry: number, hook?: Fo
     for (let attempt = 0; attempt < 400; attempt++) {
       const x = x0 + edge + ((rng() * (w - 2 * edge)) | 0);
       const y = y0 + edge + ((rng() * (h - 2 * edge)) | 0);
-      const hh = map.heightAt(x, y);
+      const hh = map.peekHeight(x, y);
       if (hh <= SEA_LEVEL + 2 || hh > SEA_LEVEL + 40) continue;
       if (mine.some((t) => Math.hypot(t.x - x, t.y - y) < Math.max(minDist, (TIERS[townTier(t)].radius + TIERS[tier].radius) * 0.8))) continue;
-      const lv = map.levelAt(x, y);
+      const lv = map.peekLevel(x, y);
       let flat = true;
-      for (let dy = -3; dy <= 3 && flat; dy++) for (let dx = -3; dx <= 3; dx++) if (map.levelAt(x + dx, y + dy) !== lv) flat = false;
+      for (let dy = -3; dy <= 3 && flat; dy++) for (let dx = -3; dx <= 3; dx++) if (map.peekLevel(x + dx, y + dy) !== lv) flat = false;
       if (!flat || !roomFor(map, x, y, tier)) continue;
       const town = foundTown(map, x, y, used, rng, tier, hook);
       scheduleNext(town, 0, rng);
       mine.push(town);
       break;
     }
+    yield;
   }
   return mine.length;
 }

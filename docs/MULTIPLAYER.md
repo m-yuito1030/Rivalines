@@ -22,6 +22,7 @@
 `docker exec simulator-multi-server sh -c "PORT=8099 DATA_DIR=/tmp/lt AUTH_RATE=100000 npx tsx server/index.ts &"` のあと
 `BOTS=100 BASE=http://localhost:8099 npx tsx server/loadtest.ts`。
 100接続・90車両で 1ループ(100ms周期)あたり約18ms(配信が大半)。車両が数万台になるとシミュレーション側が支配的になる(未検証)。
+応答時間の計測は `scripts/bench/run.sh explore`(未探索の場所への移動で、他の人の操作が待たされる時間)と `scripts/bench/run.sh steady`(ふだんの操作の応答時間と通信量)。一時サーバーを立てて測るので、動いているワールドには触らない。変更の前後を、空いているマシンで交互に測って比べる。
 
 ## 未実装・今後
 - 巨大マップの川、街の区画外の成長制御、車両数が非常に多いときのシミュレーションの分割(区画ごとのワーカー)。
