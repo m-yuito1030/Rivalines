@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type LineLimits, type Trip, moveHolds, settingOf, tripsOk, vehiclesNeeded } from './service';
-import { type LineRoute, problems, settle, tripLine, tripsFromBands } from './tripPlan';
+import { type LineRoute, catches, problems, settle, tripLine, tripsFromBands } from './tripPlan';
 
 const M = 12.5;
 /** Out and back over `stops` stations, 5 minutes between them and 1 minute at each */
@@ -74,6 +74,13 @@ describe('detailed timetable: trains in each other’s way', () => {
     const ok = settle(slow, [{ dep: 300 }], undefined, other, tracks);
     expect(ok[0].hold?.[1]).toBeGreaterThan(0);
     expect(problems(slow, ok, undefined, other, tracks)).toEqual([]);
+    // Still so when the other train turns out to run a little earlier or a few minutes later
+    for (const dep of [303, 305, 306, 307]) expect(problems(slow, ok, undefined, [tripLine(fast, { dep }, 0)], tracks)).toEqual([]);
+    // Held up for a moment until the next station: no warning where it can pass there, a warning where it cannot
+    const late = [tripLine(fast, { dep: 309 }, 0)];
+    const at3 = catches(tripLine(slow, { dep: 300 }, 0), late[0], () => 2);
+    expect(at3 ? [at3.kind, problems(slow, [{ dep: 300 }], undefined, late, () => 2)] : null).toEqual(['catch', []]);
+    expect(problems(slow, [{ dep: 300 }], undefined, late, (id) => (id === 2 ? 2 : 1))).toHaveLength(1);
     // Nowhere to wait: no way out is offered
     expect(problems(slow, [{ dep: 300 }], undefined, other, () => 1)[0].fix).toBeUndefined();
   });

@@ -93,8 +93,11 @@ export function meets(a: TripLine, b: TripLine, line: LineLimits | undefined): P
   return null;
 }
 
-/** Where b, whose stops are all stops of a in the same order, gets past a */
-export function catches(a: TripLine, b: TripLine, tracks: (stopId: number) => number): Problem | null {
+/** A train held up for less than this (minutes) until the next stop, where it can pass, is not worth a warning */
+const TRIFLE = 3;
+
+/** Where b, whose stops are all stops of a in the same order, gets past a. trifle: being held up for less than that until a stop where it can pass does not count */
+export function catches(a: TripLine, b: TripLine, tracks: (stopId: number) => number, trifle = 0): Problem | null {
   const n = a.points.length;
   const pos: number[] = [];
   for (const p of b.points) {
@@ -129,6 +132,7 @@ export function catches(a: TripLine, b: TripLine, tracks: (stopId: number) => nu
     if (!u || !v) continue;
     if (k > 0 && u.arr > p.arr && u.dep < p.dep && tracks(p.stopId) < 2) return { kind: 'catch', a, b, k, at: true, time: u.arr };
     if (u.dep > p.dep && v.arr < q.arr) {
+      if (q.arr - v.arr < trifle && tracks(q.stopId) >= 2) continue;
       const fix = wait(k);
       return { kind: 'catch', a, b, k, time: (u.dep + v.arr) / 2, ...(fix && fix.minutes > 0 ? { fix } : {}) };
     }
@@ -152,12 +156,12 @@ export function problems(r: LineRoute, trips: Trip[], line: LineLimits | undefin
     for (let j = i + 1; j < more.length; j++) {
       const b = more[j];
       if (b.points[0].dep >= span(a)[1]) break; // in order of departure
-      const p = meets(b, a, line) ?? catches(a, b, tracks);
+      const p = meets(b, a, line) ?? catches(a, b, tracks, TRIFLE);
       if (p) out.push(p);
     }
     for (const b of others) {
       if (!near(a, b)) continue;
-      const p = catches(a, b, tracks) ?? catches(b, a, tracks);
+      const p = catches(a, b, tracks, TRIFLE) ?? catches(b, a, tracks, TRIFLE);
       if (p) out.push(p);
     }
   });
@@ -183,6 +187,9 @@ export const tripsFromSetting = (s: Setting): Trip[] => (s.trips ? s.trips.map((
 
 /** The latest a departure is moved to keep trains apart (minutes) */
 const MOST_SHIFT = 20;
+/** Travel times are measured once trains run, and come out a little different: trains of other routes are given this much room (minutes) */
+const ROOM = 3;
+const moved = (l: TripLine, by: number): TripLine => (by ? { ...l, points: l.points.map((p) => ({ ...p, arr: p.arr + by, dep: p.dep + by })) } : l);
 
 /**
  * Move departures a little later, and let trains wait where a faster one can pass, so that trains do not get in each other's way.
@@ -191,6 +198,8 @@ const MOST_SHIFT = 20;
 export function settle(r: LineRoute, trips: Trip[], line: LineLimits | undefined, others: TripLine[], tracks: (stopId: number) => number): Trip[] {
   const out: Trip[] = [];
   const placed: TripLine[] = [];
+  // As planned first, then with room
+  const passing = [0, ...Array.from({ length: ROOM }, (_, i) => [-i - 1, i + 1]).flat()].flatMap((by) => others.map((o) => moved(o, by)));
   trips.forEach((t, i) => {
     const least = out.length ? out[out.length - 1].dep + 1 : t.dep;
     const next = trips[i + 1]?.dep ?? Infinity;
@@ -203,9 +212,9 @@ export function settle(r: LineRoute, trips: Trip[], line: LineLimits | undefined
       break;
     }
     // A faster train of another route behind it: wait where that one can pass
-    for (let turn = 0; turn < 8; turn++) {
+    for (let turn = 0; turn < 12; turn++) {
       const l = tripLine(r, best, i);
-      const p = others.map((o) => (near(l, o) ? catches(l, o, tracks) : null)).find((x) => x?.fix);
+      const p = passing.map((o) => (near(l, o) ? catches(l, o, tracks) : null)).find((x) => x?.fix);
       if (!p?.fix) break;
       const cand: Trip = { ...best, hold: { ...best.hold, [p.fix.order]: (best.hold?.[p.fix.order] ?? 0) + p.fix.minutes } };
       const c = tripLine(r, cand, i);
