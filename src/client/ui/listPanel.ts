@@ -89,15 +89,6 @@ export class ListPanel extends ModalPanel {
     this.render();
   }
 
-  /** The earlier name (for window management) */
-  show(): void {
-    this.open();
-  }
-
-  openWin(): void {
-    this.open();
-  }
-
   private match(s: string): boolean {
     return !this.q || s.toLowerCase().includes(this.q.toLowerCase());
   }

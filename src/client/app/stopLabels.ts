@@ -34,10 +34,6 @@ export class StopLabels {
     box.addEventListener('change', () => this.toggle());
   }
 
-  get visible(): boolean {
-    return this.on;
-  }
-
   toggle(): void {
     this.on = !this.on;
     localStorage.setItem(KEY, this.on ? '1' : '0');

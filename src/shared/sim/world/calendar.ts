@@ -32,5 +32,3 @@ export function fiscalRange(period: number): { from: string; to: string } {
   const y = START.year + period - 1;
   return { from: `${y}/${FISCAL_START_MONTH}/1`, to: `${y + 1}/${FISCAL_START_MONTH - 1}/${new Date(Date.UTC(y + 1, FISCAL_START_MONTH - 1, 0)).getUTCDate()}` };
 }
-
-export const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];

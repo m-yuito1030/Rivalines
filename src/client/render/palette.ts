@@ -25,7 +25,6 @@ export const topColors: string[][] = [];
 export const wallColors: string[] = [];
 /** By sea depth (0 = shallow .. 15 = deep) */
 export const waterColors: string[] = [];
-export const waterWall: string = rgb(30, 90, 150);
 
 for (let l = 0; l <= MAX_LEVEL; l++) {
   const base = LAND[Math.max(0, l - 1)];
@@ -36,12 +35,6 @@ for (let l = 0; l <= MAX_LEVEL; l++) {
 for (let d = 0; d < 16; d++) {
   const c = mix([70, 150, 215], [14, 50, 110], d / 15);
   waterColors.push(rgb(c[0], c[1], c[2]));
-}
-
-/** Water color (height 0..SEA_LEVEL in 16 steps) */
-export function waterColor(h: number): string {
-  const d = Math.min(15, Math.max(0, Math.floor(((SEA_LEVEL - h) / SEA_LEVEL) * 16)));
-  return waterColors[d];
 }
 
 /** Flat color for the minimap [r,g,b] */

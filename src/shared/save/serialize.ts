@@ -1,5 +1,5 @@
 import type { SimState } from '../sim/simulation';
-import { type GameMap, heightHash } from '../world/gameMap';
+import type { GameMap } from '../world/gameMap';
 import type { TileLayer } from '../world/tileLayer';
 
 const LAYERS = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner', 'subway', 'subwayOwner', 'over', 'overOwner'] as const;
@@ -20,12 +20,6 @@ export interface Sparse {
 export const TERRAIN_VERSION = 2;
 const MAGIC = 'SIMSAVE2';
 
-export interface CameraState {
-  x: number;
-  y: number;
-  zoom: number;
-}
-
 export interface SaveHeader {
   version: 3 | 4 | 5 | 6 | 7;
   terrainVersion: number;
@@ -37,40 +31,15 @@ export interface SaveHeader {
   edits: [number, number][];
   savedAt: number;
   sim: SimState;
-  camera?: CameraState;
 }
-
-export interface SaveMeta {
-  savedAt: number;
-  size: number;
-  seed: number;
-  gameDate: string;
-  towns: number;
-  pop: number;
-  vehicles: number;
-}
-
-export { heightHash };
 
 async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
   const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
   return new Uint8Array(await out.arrayBuffer());
 }
 
-export function metaOf(map: GameMap, sim: SimState, gameDate: string, savedAt = Date.now()): SaveMeta {
-  return {
-    savedAt,
-    size: map.size,
-    seed: map.seed,
-    gameDate,
-    towns: map.towns.length,
-    pop: map.towns.reduce((s, t) => s + t.pop, 0),
-    vehicles: sim.transit.vehicles.length,
-  };
-}
-
 /** Turn the game state into gzip-compressed bytes. Terrain (heights) is regenerated from the seed, so it is not saved */
-export async function encodeSave(map: GameMap, sim: SimState, camera?: CameraState): Promise<Uint8Array<ArrayBuffer>> {
+export async function encodeSave(map: GameMap, sim: SimState): Promise<Uint8Array<ArrayBuffer>> {
   // A world with no bridge over a track is still written as v6, so that the previous release can read it
   let crossings = false;
   map.over.forEachNonZero(() => (crossings = true));
@@ -83,7 +52,6 @@ export async function encodeSave(map: GameMap, sim: SimState, camera?: CameraSta
     edits: [...map.edits],
     savedAt: Date.now(),
     sim,
-    camera,
   };
   const hj = new TextEncoder().encode(JSON.stringify(header));
   // 4: each layer is saved as "only tiles whose value is not 0" (index u32, value u16). The save size is proportional to the amount of editing, even on a huge map
