@@ -82,6 +82,19 @@ export class TileLayer<A extends Arr = Uint8Array> {
     this.chunks.delete((y0 >> CHUNK_SHIFT) * this.cw + (x0 >> CHUNK_SHIFT));
   }
 
+  /** The values of one chunk (64x64, row by row), or null when they are all 0 on a big map. Only for reading: on a big map it is the layer's own array */
+  readChunk(cx: number, cy: number): A | null {
+    if (!this.dense) return this.chunks.get(cy * this.cw + cx) ?? null;
+    const out = this.make(CHUNK * CHUNK);
+    const x0 = cx << CHUNK_SHIFT;
+    const w = Math.min(CHUNK, this.size - x0);
+    for (let ly = 0; ly < CHUNK; ly++) {
+      const from = ((cy << CHUNK_SHIFT) + ly) * this.size + x0;
+      out.set(this.dense.subarray(from, from + w), ly * CHUNK);
+    }
+    return out;
+  }
+
   /** Total number of tiles */
   get length(): number {
     return this.size * this.size;
