@@ -125,6 +125,7 @@ export class TransitLayer {
     this.g.addChild(
       this.stations.ground,
       this.infra,
+      this.infraRail,
       this.infraFac,
       this.infraDep,
       this.shad,

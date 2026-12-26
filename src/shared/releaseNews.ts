@@ -523,6 +523,22 @@ export const releases: ReleaseNote[] = [
       th: 'ทางยกระดับของแมกเลฟมีความสูงเท่ากันตลอดทั้งเส้นแล้ว และไม่ลดระดับลงสู่พื้นอีก ทางยกระดับที่สร้างไว้แล้วจะถูกยกขึ้นโดยอัตโนมัติ ลากต่อจากปลายทางยกระดับเพื่อต่อให้ยาวเป็นเส้นตรงได้ การรื้อถอนจะทำทีละช่อง',
     },
   },
+  {
+    id: 33,
+    version: null,
+    icon: '🚉',
+    text: {
+      ja: '駅のホームと、ホームで待つ人が表示されない不具合を修正しました。リニアの高架に置いた車両基地が、すぐに消える不具合も修正しました。',
+      en: 'Fixed station platforms and the people waiting on them not being shown. Also fixed depots on maglev viaducts disappearing soon after being placed.',
+      de: 'Behoben: Bahnsteige und die dort wartenden Leute wurden nicht angezeigt. Ebenfalls behoben: Depots auf Viadukten der Magnetbahn verschwanden kurz nach dem Bau.',
+      fr: 'Correction : les quais des gares et les personnes qui y attendent ne s’affichaient pas. Les dépôts placés sur les viaducs du maglev ne disparaissent plus peu après leur construction.',
+      es: 'Corregido: no se mostraban los andenes de las estaciones ni las personas que esperan en ellos. También se ha corregido que las cocheras de los viaductos del maglev desaparecieran poco después de colocarlas.',
+      pt: 'Corrigido: as plataformas das estações e as pessoas esperando nelas não apareciam. Também foi corrigido o sumiço das garagens nos viadutos do maglev logo após a construção.',
+      'zh-TW': '修正車站月台與在月台候車的人沒有顯示的問題。另外也修正了設置在磁浮高架上的車輛基地很快就消失的問題。',
+      ko: '역 승강장과 승강장에서 기다리는 사람이 표시되지 않던 문제를 수정했습니다. 자기부상열차용 고가에 설치한 차량기지가 곧 사라지던 문제도 수정했습니다.',
+      th: 'แก้ไขปัญหาที่ชานชาลาสถานีและผู้คนที่รออยู่บนชานชาลาไม่แสดง และแก้ไขปัญหาที่ศูนย์ซ่อมบำรุงบนทางยกระดับของแมกเลฟหายไปหลังจากวางได้ไม่นาน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

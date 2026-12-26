@@ -68,7 +68,7 @@ export class StopLabels {
         if (label) label.visible = false;
         continue;
       }
-      const lvl = this.map.levelAt(s.x, s.y);
+      const lvl = under ? this.map.levelAt(s.x, s.y) : this.map.surfaceLevel(s.x, s.y); // on a viaduct, the name goes up with the deck
       const wpy = (s.x + s.y + 1) * 16;
       // A subway station right under a surface one: its name goes a line higher, so that both can be read
       const stacked = under && !this.underground() && this.transit.stopAtTile(s.x, s.y, 'rail', false) ? 15 : 0;
