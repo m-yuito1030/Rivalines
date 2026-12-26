@@ -28,4 +28,10 @@
   #dia-modal .detail :is(button, input), #dia-modal .seg button { min-height: 42px; }
   #dia-modal .detail input { font-size: 16px; }
   #dia-modal .dt-list { max-height: none; }
+  #dia-modal .dt-warns { max-height: 260px; }
+}
+@media (max-width: 820px) {
+  #dia-modal [data-pane='bands'] :is(td, th) { padding-inline: 2px; }
+  #dia-modal [data-pane='bands'] input { padding-inline: 4px; }
+  #dia-modal [data-pane='bands'] input[type='number'] { width: 52px; }
 }
