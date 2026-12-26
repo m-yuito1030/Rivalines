@@ -7,13 +7,15 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const P=new URLSearchParams(location.search);
 const KH=P.get('kh')?+P.get('kh'):25,KO=P.get('ko')?+P.get('ko'):125;
-const CW=320,CH=560,OX=160,OY=440;
+const CW=320,CH=760,OX=160,OY=640;
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
 const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
 const mul=(c,k)=>c.map(v=>Math.max(0,Math.min(255,v*k)));
 const col=(c,s=.9)=>{const l=.3*c[0]+.59*c[1]+.11*c[2];const d=c.map(v=>Math.max(0,Math.min(255,l+(v-l)*s)));return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255,THREE.SRGBColorSpace)};
 const css=(c)=>`rgb(${c.map(v=>Math.round(Math.max(0,Math.min(255,v)))).join(',')})`;
+// Independent per-design hash: attributes picked as k%N repeat with a short period, so designs far apart in the table looked alike
+function HK(k,s){let x=(k*2654435761+s*40503+12345)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;x=Math.imul(x,3266489917)>>>0;x^=x>>>16;return x>>>0}
 function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:col(c),roughness:.7,metalness:.05,envMap:ENV,envMapIntensity:.35,...o});
 const WALL=[[168,86,62],[232,220,190],[236,234,228],[226,200,120],[150,162,176],[150,108,70],[160,176,140],[214,150,130]];
@@ -92,8 +94,8 @@ function lot(K,w,d,c,edge){add(K,new THREE.BoxGeometry(w,.03,d),flat(edge,{rough
 function door(K,x,y,z,facing){const m=add(K,new THREE.BoxGeometry(facing==='x'?.01:.07,.12,facing==='x'?.07:.01),flat([96,64,44]),x,y+.06,z,false)}
 // ---- houses
 function house(k,level){const K=new THREE.Group();const r=rng(k*131+level*17+3);
- const wall=WALL[(k*3+level)%8],roofC=ROOF[(k*5+level*2)%7],roofM=shingle(roofC),rt=(k+level)%4,st=(k%2)?'brick':'punched';const alongX=(k+level)%2===0;
- const glass=[74,100,132];const chim=k%3===0,porch=k%4<2,garage=k%5===0&&level>1;
+ const wall=WALL[(HK(k,7)+level)%8],roofC=ROOF[(HK(k,8)+level*2)%7],roofM=shingle(roofC),rt=(HK(k,9)+level)%4,st=(HK(k,10)%2)?'brick':'punched';const alongX=(k+level)%2===0;
+ const glass=[74,100,132];const chim=HK(k,11)%3===0,porch=HK(k,12)%4<2,garage=HK(k,13)%5===0&&level>1;
  const grass=[78,132,72],edge=[160,160,150];
  const house1=(cx,cz,w,d,fl,seedo,rtype)=>{const hh=fl*.14;const fx=facade(colsFor(d,.13),fl,{style:st,wall,glass,seed:k*3+seedo,lit:.05,cw:16,ch:20}),fz=facade(colsFor(w,.13),fl,{style:st,wall,glass,seed:k*3+seedo+1,lit:.05,cw:16,ch:20});
   const top=flat(mul(wall,.9));mass(K,cx,.034,cz,w,hh,d,fmat(fx,{rough:.8,env:.15}),fmat(fz,{rough:.8,env:.15}),top);const y=.034+hh;
@@ -102,7 +104,7 @@ function house(k,level){const K=new THREE.Group();const r=rng(k*131+level*17+3);
   // gable-end walls are drawn by the roof extrusion's side faces: tint them like the wall
   return {y,hh,ph}};
  const bigger=level===1?0:level===2?1:2;
- if(level===1){lot(K,.9,.9,grass,edge);const w=.5+((k%3)*.04),d=.38+((k%2)*.04);const {y,hh,ph}=house1(0,-.02,w,d,1+(k%7===0?1:0),1,rt);
+ if(level===1){lot(K,.9,.9,grass,edge);const w=.5+((HK(k,14)%3)*.04),d=.38+((HK(k,15)%2)*.04);const {y,hh,ph}=house1(0,-.02,w,d,1+(k%7===0?1:0),1,rt);
   if(chim)add(K,new THREE.BoxGeometry(.05,.14,.05),flat([140,90,72]),w*.22,y+ph*.7,-.04);
   if(porch){add(K,new THREE.BoxGeometry(.18,.02,.1),flat([150,150,146]),-w*.2,.044,d/2+.04);add(K,new THREE.BoxGeometry(.2,.02,.12),flat(mul(roofC,.9)),-w*.2,.2,d/2+.05)}
   if(garage)add(K,new THREE.BoxGeometry(.2,.12,.22),flat(mul(wall,.95)),w/2+.1,.1,-.02);
@@ -129,15 +131,15 @@ function house(k,level){const K=new THREE.Group();const r=rng(k*131+level*17+3);
  return K}
 // ---- offices
 function office(k,level){const K=new THREE.Group();const r=rng(k*977+level*31+5);
- const kind=k%7;const sty=['glass','glass','punched','lattice','strip','brick','glass'][(k*3+1)%7];const stone=STONE[(k*2+1)%7],glassC=GLASS[(k*5+level)%7];
+ const kind=HK(k,1)%7;const sty=['glass','glass','punched','lattice','strip','brick','glass'][HK(k,2)%7];const stone=STONE[HK(k,3)%7],glassC=GLASS[(HK(k,4)+level)%7];
  const palette=sty==='brick'?STONE[1]:(sty==='punched'||sty==='strip')?stone:mul(glassC,.45);
- const crown=(k*3+level)%8;const big=level===3;
+ const crown=(HK(k,5)+level)%8;const big=level===3;
  const H=[[1.2,1.7],[1.9,2.7],[3.0,4.6]][level-1];const h0=H[0]+(H[1]-H[0])*r();
  const fw=level===3?1.15+r()*.3:.62+r()*.12,fd=level===3?1.0+r()*.3:.58+r()*.12;
  const lite=.03+r()*.05;
  lot(K,level===3?1.97:.97,level===3?1.97:.97,[118,122,128],[150,154,160]);
  const roofM=flat([104,108,116],{roughness:.85}),edgeM=flat([176,178,184]);
- const per=.1+((k%4)*.01);
+ const per=.1+((HK(k,6)%4)*.01);
  const fl=(h)=>Math.max(3,Math.round(h/.12));
  const tx=(w,d,h,sd)=>[fmat(facade(colsFor(d,per),fl(h),{style:sty,wall:palette,glass:glassC,seed:k*5+sd,lit:lite,cw:13,ch:16}),{rough:.35,metal:.35,env:.8}),fmat(facade(colsFor(w,per),fl(h),{style:sty,wall:palette,glass:glassC,seed:k*5+sd+1,lit:lite,cw:13,ch:16}),{rough:.35,metal:.35,env:.8})];
  const stack=(cx,cz,w,d,y0,h,sd)=>{const [fx,fz]=tx(w,d,h,sd);mass(K,cx,y0,cz,w,h,d,fx,fz,roofM);add(K,new THREE.BoxGeometry(w+.02,.025,d+.02),edgeM,cx,y0+h+.01,cz);return y0+h+.02};

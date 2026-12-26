@@ -180,6 +180,9 @@ function convention(k,n){const K=new THREE.Group();const r=rng(k*67+n*3+8);plaza
  else if(sty===1){for(let i=0;i<4+n;i++){const x=-W*.4+i*(W*.8/(3+n));add(K,new THREE.BoxGeometry(W*.8/(3+n)*.95,.06,D),paint(i%2?[220,224,230]:[200,204,212]),x,y+.03,-n*.15).rotation.z=.12}}
  else if(sty===2){const t=add(K,new THREE.CylinderGeometry(D*.55,D*.55,.2,22),flat(mul(wall,.95)),-W*.3,.034+.34,-n*.15);Dome(K,-W*.3,.034+.44,-n*.15,D*.55,[190,200,215])}
  else{block(K,W*.3,-n*.1,W*.25,D*.8,5+n,'glass',mul(wall,.6),glassC,k+2,.12)}
+ {const sub=k%4;if(sub===1)block(K,-W*.44,-n*.15,W*.12,D*.9,7+n*2,'glass',mul(wall,.6),glassC,k+4,.12);
+  else if(sub===2){const ay=block(K,-W*.3,-n*.15+D*.85,W*.3,D*.7,2,'strip',wall,glassC,k+5,.14);add(K,new THREE.BoxGeometry(W*.3,.02,D*.7+.06),paint([200,204,212],{metalness:.5}),-W*.3,ay+.01,-n*.15+D*.85)}
+  else if(sub===3){Dome(K,sty===2?W*.3:0,y+.0,sty===2?-n*.15:-n*.15,D*.32,[170,210,230]);for(let i=0;i<3;i++)add(K,new THREE.TorusGeometry(D*.3,.006,4,20,PI),paint([220,224,230]),W*.28,.034,-n*.15+(i-1)*.0).rotation.set(0,PI/2*i,0)}}
  add(K,new THREE.BoxGeometry(W*.7,.02,.12),flat([60,64,72]),0,.12,D/2-n*.15+.06,false);for(let i=0;i<6*n;i++)flag(K,-W*.45+i*(W*.9/(6*n)),n*.12,.2,ACC[(i+k)%6]);
  add(K,new THREE.BoxGeometry(W*.9,.008,.26*n),flat([74,76,82]),0,.039,n*.34,false);cars(K,0,n*.34,W*.8,Math.round(8*n),k);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.25),n*.46*(r()>.5?1:-1)*.9,.8,[70,126,70]);return K}
 function Dome(K,x,y,z,rd,c){return add(K,new THREE.SphereGeometry(rd,20,10,0,PI*2,0,PI/2),paint(c,{metalness:.4}),x,y,z)}
