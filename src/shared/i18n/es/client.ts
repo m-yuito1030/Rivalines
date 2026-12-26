@@ -24,7 +24,6 @@ export const ES_CLIENT: Catalog = {
   'ja:ワールドを受信中…': 'Recibiendo el mundo…',
   'ja:処理に失敗しました。もう一度お試しください': 'La acción ha fallado. Inténtalo de nuevo.',
   'ja:ページを読み込めませんでした。': 'No se pudo cargar la página.',
-  'ja:失敗しました': 'No se ha podido completar la operación.',
   'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Servidor en línea: {size}² / {accounts} registrados / {online}/{max} conectados',
   'ja:サーバーに接続できません': 'No se puede conectar con el servidor.',
   'ja:サーバーに再接続しています…': 'Reconectando con el servidor…',
