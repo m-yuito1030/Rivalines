@@ -149,35 +149,17 @@ export class Replicator {
 
   private chunkMsg(cx: number, cy: number): ServerMsg {
     const m = this.sim.map;
+    const layers = [m.road, m.rail, m.span, m.air, m.building, m.owner, m.infraOwner, m.construction, m.subway, m.subwayOwner, m.over, m.overOwner].map((l) => l.readChunk(cx, cy));
+    const [road, rail, span, air, building, owner, infraOwner, , subway, , over] = layers;
+    // The layers that make a tile worth sending. Most chunks are open country and have none of them
+    const shown = [road, rail, span, air, building, owner, infraOwner, subway, over].filter((l) => l !== null);
     const tiles: number[][] = [];
-    for (let ly = 0; ly < CHUNK; ly++) {
-      for (let lx = 0; lx < CHUNK; lx++) {
-        const x = (cx << CHUNK_SHIFT) + lx;
-        const y = (cy << CHUNK_SHIFT) + ly;
-        if (x >= m.size || y >= m.size) continue;
-        const i = m.idx(x, y);
-        const a = m.road.get(i),
-          b = m.rail.get(i),
-          c = m.span.get(i),
-          d = m.air.get(i),
-          e = m.building.get(i),
-          f = m.owner.get(i),
-          g = m.infraOwner.get(i),
-          k = m.construction.get(i),
-          sw = m.subway.get(i),
-          so = m.subwayOwner.get(i),
-          ov = m.over.get(i),
-          oo = m.overOwner.get(i);
-        if (a | b | c | d | e | f | g | sw | ov) tiles.push([ly * CHUNK + lx, a, b, c, d, e, f, g, k, sw, so, ov, oo]);
+    if (shown.length) {
+      for (let l = 0; l < CHUNK * CHUNK; l++) {
+        if (shown.some((s) => s[l] !== 0)) tiles.push([l, ...layers.map((s) => (s ? s[l] : 0))]);
       }
     }
-    const edits: [number, number][] = [];
-    for (const [i, h] of m.edits) {
-      const x = i % m.size;
-      const y = (i - x) / m.size;
-      if (x >> CHUNK_SHIFT === cx && y >> CHUNK_SHIFT === cy) edits.push([i, h]);
-    }
-    return { type: 'chunk', cx, cy, tiles, edits };
+    return { type: 'chunk', cx, cy, tiles, edits: m.editsIn(cx, cy) };
   }
 
   /** The aircraft's path: the whole path the first time (and when it changes), then only how far it has gone */

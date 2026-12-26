@@ -166,6 +166,8 @@ export class GameMap {
   onTouch: ((x: number, y: number) => void) | null = null;
   /** Tiles edited by terraforming (index -> height). Terrain is regenerated from the seed, so only the differences are saved */
   readonly edits = new Map<number, number>();
+  /** Which tiles of each chunk are edited (so one chunk can be looked up without going through every edit in the world) */
+  private readonly editChunks = new Map<number, Set<number>>();
   editVersion = 0;
   /** Terrain hash right after seed generation (before edits) */
   readonly baseHash: number;
@@ -221,10 +223,10 @@ export class GameMap {
     let c = this.hchunks.get(key);
     if (!c) {
       c = this.gen!(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT).slice();
-      for (const [i, h] of this.edits) {
+      for (const [i, h] of this.editsIn(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT)) {
         const ex = i % this.size;
         const ey = (i - ex) / this.size;
-        if ((ey >> CHUNK_SHIFT) * this.cw + (ex >> CHUNK_SHIFT) === key) c[((ey & (CHUNK - 1)) << CHUNK_SHIFT) | (ex & (CHUNK - 1))] = h;
+        c[((ey & (CHUNK - 1)) << CHUNK_SHIFT) | (ex & (CHUNK - 1))] = h;
       }
       this.hchunks.set(key, c);
     }
@@ -308,6 +310,19 @@ export class GameMap {
     this.onTouch?.(x, y);
   }
 
+  private noteEdit(x: number, y: number, i: number, h: number): void {
+    this.edits.set(i, h);
+    const key = (y >> CHUNK_SHIFT) * this.cw + (x >> CHUNK_SHIFT);
+    const set = this.editChunks.get(key);
+    if (set) set.add(i);
+    else this.editChunks.set(key, new Set([i]));
+  }
+
+  /** The edited tiles of one chunk, with their heights */
+  editsIn(cx: number, cy: number): [i: number, h: number][] {
+    return [...(this.editChunks.get(cy * this.cw + cx) ?? [])].map((i) => [i, this.edits.get(i)!]);
+  }
+
   /** Restore terraforming differences from a save (no drawing notification) */
   restoreEdit(i: number, h: number): void {
     const x = i % this.size;
@@ -317,7 +332,7 @@ export class GameMap {
       this.heightIdx(x, y);
       this.hchunks.get((y >> CHUNK_SHIFT) * this.cw + (x >> CHUNK_SHIFT))![((y & (CHUNK - 1)) << CHUNK_SHIFT) | (x & (CHUNK - 1))] = h;
     }
-    this.edits.set(i, h);
+    this.noteEdit(x, y, i, h);
   }
 
   /** Terraform: change the height and also mark neighbouring tiles that affect wall drawing for redrawing */
@@ -328,7 +343,7 @@ export class GameMap {
       this.heightIdx(x, y); // allocate the chunk
       this.hchunks.get((y >> CHUNK_SHIFT) * this.cw + (x >> CHUNK_SHIFT))![((y & (CHUNK - 1)) << CHUNK_SHIFT) | (x & (CHUNK - 1))] = h;
     }
-    this.edits.set(i, h);
+    this.noteEdit(x, y, i, h);
     this.editVersion++;
     this.touch(x, y);
     this.touch(x - 1, y);
