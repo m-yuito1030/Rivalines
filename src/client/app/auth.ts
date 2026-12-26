@@ -1,6 +1,7 @@
 import { promptReload } from '../ui/releaseNews';
 import { Simulation, type SimState } from '../../shared/sim/simulation';
 import { makeWorldMap } from '../../shared/world/bigTerrain';
+import { CLIENT_HEIGHT_CHUNKS } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { BASE, net, toLoginScreen } from '../connection/net';
 import { Mirror } from '../connection/mirror';
@@ -66,6 +67,7 @@ export function initAuth(startGame: StartGame): void {
     // When the server's version differs from the version of the page now open (a stale page left open after an update), prompt a reload
     if (init.version && init.version !== __APP_VERSION__) promptReload(init.version);
     const map = makeWorldMap(init.world.size, init.world.seed);
+    map.maxHeightChunks = CLIENT_HEIGHT_CHUNKS;
     const sim = new Simulation(map, emptyState(), { multi: true });
     const mirror = new Mirror(map, sim);
     mirror.industryOn = !!init.industry;

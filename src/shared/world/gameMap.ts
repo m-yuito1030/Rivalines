@@ -175,6 +175,11 @@ export class GameMap {
   /** Heights: a whole array for small and medium maps; chunks generated lazily for huge maps */
   private dense: Uint8Array | null = null;
   private hchunks = new Map<number, Uint8Array>();
+  /**
+   * How many height chunks (4 KB each) to keep. Past it the oldest are dropped, and made again from the seed and the edits when needed.
+   * No limit by default (the server); the game screen sets one, since it would otherwise keep every place the player has looked at
+   */
+  maxHeightChunks = Infinity;
   private readonly cw: number;
   /** A single-point height lookup for huge maps (for the minimap) */
   readonly heightPoint: HeightPoint | null;
@@ -228,9 +233,19 @@ export class GameMap {
         const ey = (i - ex) / this.size;
         c[((ey & (CHUNK - 1)) << CHUNK_SHIFT) | (ex & (CHUNK - 1))] = h;
       }
+      if (this.hchunks.size >= this.maxHeightChunks) this.dropOldHeights();
       this.hchunks.set(key, c);
     }
     return c[((y & (CHUNK - 1)) << CHUNK_SHIFT) | (x & (CHUNK - 1))];
+  }
+
+  /** Drop the oldest quarter (many at once, so it is not done for every new chunk) */
+  private dropOldHeights(): void {
+    let n = Math.ceil(this.maxHeightChunks / 4);
+    for (const key of this.hchunks.keys()) {
+      if (n-- <= 0) break;
+      this.hchunks.delete(key);
+    }
   }
 
   /** The whole height array (small and medium maps only; for saving and caching) */

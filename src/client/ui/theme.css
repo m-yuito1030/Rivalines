@@ -217,7 +217,8 @@ body .ddmenu #help { position: static; margin: 4px 6px 2px; padding: 8px 0 0; ba
   body #toolbar .palette :is(button, .ddbtn) { padding: 4px 10px; background: none; border: 0; border-radius: 8px; color: var(--ink); }
   body #toolbar .palette button.on { background: #bcd5f1; box-shadow: inset 0 -3px var(--accent); }
   body #toolbar .palette x-ic { box-sizing: border-box; width: 26px; height: 26px; margin-right: 5px; padding: 4px; vertical-align: middle; border-radius: 7px; background: var(--accent); color: #fff; }
-  body #toolbar .group.startgroup { position: sticky; right: 0; z-index: 1; background: none; }
+  /* It reaches over the toolbar's own right padding: otherwise the buttons scrolled behind it show through there */
+  body #toolbar .group.startgroup { position: sticky; right: -6px; z-index: 1; margin-right: -6px; padding-right: 6px; background: var(--task); }
   body #toolbar .startgroup button { background: var(--accent); border: 0; border-radius: 8px; color: #fff; box-shadow: -8px 0 10px #d9e8f9; }
   body #clock, body #status > div { background: var(--face); border: 1px solid var(--frame); border-radius: 6px; }
   body #status > #rating.bad, body #status > #cash.neg { background: #ffd9d3; }
