@@ -271,7 +271,7 @@
   <li><b>Depart:</b> sends a waiting train off.</li>
 </ul>
 <h3>Setting a timetable</h3>
-<p>Open a route and press "Set timetable", or open "Timetable" from the menu. There are only three things to decide.</p>
+<p>Open a route and press "Set timetable", or open "Timetable" from the menu. Under "Simple" there are only three things to decide.</p>
 <ul>
   <li><b>Interval:</b> how many minutes between departures from the first stop.</li>
   <li><b>First and last departure:</b> when the first and last vehicle leave the first stop. The last departure can be after midnight.</li>
@@ -280,8 +280,17 @@
 <p>The number of vehicles needed, the price of any that are missing and the timetable of each stop are worked out as you type. Departures are counted from the first one, so the last is the latest that does not pass the time you entered. Check them, then press "Run this timetable". Vehicles already parked in a depot are used before any are bought.</p>
 <p>After the last departure, vehicles finish their round trip, return to the depot and come out again in time for the first departure. <b>Running costs are halved while a vehicle waits in the depot.</b> Few passengers travel late at night, so stopping for the night saves money. Vehicles on freight routes do not return to the depot.</p>
 <p>Trains cannot pass each other where there is only one track. If they might block each other, the window says so and suggests another interval. To run two or more trains at a shorter interval, give the stations two platform tracks, lay two tracks between them, and link the two with a diagonal track on the way. Trains cannot take right-angle turns.</p>
+<h3>Setting a timetable in detail</h3>
+<p>Choose "Detailed" in the Timetable window to decide every departure. You start from the timetable the route has now.</p>
+<ul>
+  <li><b>Interval by time of day:</b> set an interval for each part of the day, for example a shorter one in the morning and evening, and make all the departures at once. Train departures are moved so that trains do not face each other where they cannot pass.</li>
+  <li><b>Train diagram:</b> stops from top to bottom, time from left to right. Drag a line left or right to change its departure time. Your other routes through the same stations are shown as dashed lines.</li>
+  <li><b>Times at each stop:</b> choose a line, or a time in the list, to change when it leaves each stop. It waits at that stop for as long as you make it later.</li>
+</ul>
+<p>A "!" marks places where trains cannot pass each other or a faster train catches up. To let the faster one go first, make the other wait at a station with two or more platform tracks; if there is one, a button is shown. Changes are not used until you press "Run this timetable".</p>
+<p>For trains that skip some stations, make a separate route with "Create service-type route" under "More settings".</p>
 <h3>Train diagram</h3>
-<p>Open "Train diagram" in the Timetable window to see timetables as a diagram. Timetables set by interval and first and last departure are for viewing only. Those made with "Auto-create timetable" can be edited by dragging: <b>Move trains</b> (shifts that train's departure times) or <b>Move station times</b> (changes that station's departure time). <b>Passing-loop suggestions</b> finds places where overtaking happens and lets you put that wait into the timetable with "Apply".</p>
+<p>Under "Simple", open "Train diagram" in the Timetable window to see timetables as a diagram. Timetables set by interval and first and last departure are for viewing only. Those made with "Auto-create timetable" can be edited by dragging: <b>Move trains</b> (shifts that train's departure times) or <b>Move station times</b> (changes that station's departure time). <b>Passing-loop suggestions</b> finds places where overtaking happens and lets you put that wait into the timetable with "Apply".</p>
 <h3>Vehicle info and following</h3>
 <p>Click a vehicle to see its route, state (running / stopped / waiting), load and next stops. Press "Follow" and the camera follows it. If it is waiting at a red signal, that is shown.</p>
 <h3>Letting others use your stops</h3>

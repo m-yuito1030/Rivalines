@@ -4,16 +4,7 @@ import { confirmDialog } from './confirm';
 import type { ServicePlan } from '../../shared/protocol';
 import type { Route, Transit } from '../../shared/sim/network/transit';
 import { type Service, MAX_INTERVAL, MAX_SERVICE_VEHICLES, MIN_TICKS, clearInterval, runsTight, trainsMeet, tripMinutes, vehiclesNeeded } from '../../shared/sim/network/service';
-import { yen } from '../../shared/sim/economy/economy';
-
-const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
-const two = (n: number) => String(n).padStart(2, '0');
-const clock = (min: number) => `${Math.floor(Math.round(min) / 60) % 24}:${two(Math.round(min) % 60)}`;
-const field = (min: number) => `${two(Math.floor(min / 60) % 24)}:${two(min % 60)}`;
-const minutes = (v: string): number | null => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(v);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-};
+import { clock, esc, field, fleetFor, minutes, two } from './timetableText';
 
 /**
  * The simple timetable: interval, first and last departure. It shows what a setting takes (vehicles, price) and the timetable it gives before it is applied.
@@ -93,7 +84,7 @@ export class SimpleTimetable {
     const r = this.route;
     if (!r) return;
     if (r.svc) this.used.set(r.id, r.svc);
-    const now = JSON.stringify([r.orders.map((o) => [o.stopId, o.pass, o.dwell]), r.modelId, r.cars, r.svc?.need, r.svc?.interval, r.svc?.first, r.svc?.last]);
+    const now = JSON.stringify([r.orders.map((o) => [o.stopId, o.pass, o.dwell]), r.modelId, r.cars, r.svc?.need, r.svc?.interval, r.svc?.first, r.svc?.last, !!r.svc?.trips]);
     if (now === this.seen) return;
     const again = this.seen !== '';
     this.seen = now;
@@ -126,7 +117,7 @@ export class SimpleTimetable {
 
   private running(s: { interval: number; first: number; last: number | null }): boolean {
     const now = this.route?.svc;
-    return !!now && now.interval === s.interval && now.first === s.first && now.last === s.last;
+    return !!now && !now.trips && now.interval === s.interval && now.first === s.first && now.last === s.last;
   }
 
   private draw(): void {
@@ -149,8 +140,8 @@ export class SimpleTimetable {
     const running = this.running(s);
     const lap = running ? { lap: r.svc!.lap, at: r.svc!.at } : runsTight(s, p.lap, p.tight.lap, p.have) ? p.tight : p;
     const need = running ? r.svc!.need : vehiclesNeeded(s, lap.lap);
-    const short = Math.max(0, need - p.have);
-    const buy = Math.max(0, short - p.stock);
+    const f = fleetFor(p, need);
+    const { short, buy } = f;
     const trips = tripMinutes(s);
     const way = (i: number) => !!r.orders[i].pass || !!this.transit.stops.get(r.orders[i].stopId)?.waypoint;
     this.meets = '';
@@ -183,14 +174,10 @@ export class SimpleTimetable {
     // The other kind of timetable is in use: what is shown here is not what runs now
     if (!r.svc && r.orders.some((o) => o.kind === 'timed'))
       lines.unshift(tr('現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。'));
+    if (r.svc?.trips) lines.unshift(tr('現在は、「詳細」で設定したダイヤで運行しています。下のボタンを押すまで、この設定は使われません。'));
     if (this.meets) lines.push(`<span class="neg">${esc(this.meets).replace(/\n/g, '<br>')}</span>`);
-    let bad = '';
-    if (need > MAX_SERVICE_VEHICLES) bad = tr('車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください', { need, max: MAX_SERVICE_VEHICLES });
-    else if (buy > 0 && p.blocked) bad = p.blocked;
-    else if (short > buy) lines.push(tr('車両基地に置いてある{n}台を使います。', { n: short - buy }));
-    if (!bad && buy > 0) lines.push(tr('追加する{n}台の購入費：{price}', { n: buy, price: yen(buy * p.price) }));
-    if (need < p.have) lines.push(tr('余る{n}台は、車両基地で待機します。', { n: p.have - need }));
-    if (bad) lines.push(`<span class="neg">${esc(bad)}</span>`);
+    const bad = need > MAX_SERVICE_VEHICLES ? tr('車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください', { need, max: MAX_SERVICE_VEHICLES }) : f.bad;
+    lines.push(...(bad ? [`<span class="neg">${esc(bad)}</span>`] : f.lines));
     sum.innerHTML = lines.join('<br>');
     go.textContent = running && !short ? tr('このダイヤで運行中') : buy > 0 ? tr('{n}台購入して運行する', { n: buy }) : tr('このダイヤで運行する');
     go.disabled = this.busy || !!bad || (running && !short);
@@ -241,8 +228,7 @@ export class SimpleTimetable {
     const s = this.read();
     if (!r || !s || this.busy) return;
     if (
-      !r.svc &&
-      r.orders.some((o) => o.kind === 'timed') &&
+      (r.svc ? r.svc.trips : r.orders.some((o) => o.kind === 'timed')) &&
       !(await confirmDialog(tr('この路線の今の時刻表は、新しいダイヤに置き換わります。よろしいですか？'), tr('このダイヤで運行する')))
     )
       return;

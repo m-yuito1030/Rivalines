@@ -199,6 +199,9 @@ export const EN_SERVER: Catalog = {
     'The first stop cannot be reached from a depot or vehicle center (connect its entrance and the stop with track or road).',
   'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Bought {n} ({price}). Now running every {interval} min.',
   'ja:{interval}分間隔で運行します': 'Now running every {interval} min.',
+  'ja:ダイヤの内容が正しくありません。画面を開き直してください': 'The timetable is not valid. Close the window and open it again.',
+  'ja:{n}台を購入しました({price})。1日{trips}本のダイヤで運行します': 'Bought {n} ({price}). Now running {trips} departures a day.',
+  'ja:1日{trips}本のダイヤで運行します': 'Now running {trips} departures a day.',
   'ja:車両基地がありません': 'No depot.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Not enough funds. Replaced {changed} cars ({paid}).',
   'ja:{changed}両を「{name}」に置き換えました(差額 {paid}。旧車両は評価額の50%で下取り)':

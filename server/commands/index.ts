@@ -10,7 +10,7 @@ import { fail, saneNumbers } from './util';
 import { bulldoze, build, signalLine } from './build';
 import { ensureStop, place } from './place';
 import { orderSet, orderShift, routeClone, routeCreate, routeRank, routeReplace, routeSet, tx } from './route';
-import { routeService, servicePlan } from './service';
+import { routeService, routeTrips, servicePlan } from './service';
 import { assignStock, buildCenter, buyStock, buyVehicle, centerTracks, toDepot, rename, vehOffset, vehPlan } from './fleet';
 import { companyAllow, stopAllow } from './access';
 import { ad, bid, develop, facPrice, facRedesign, facRenovate, facUpgrade, pact } from './business';
@@ -32,6 +32,7 @@ const handlers: Handlers = {
   routeRank,
   orderShift,
   routeService,
+  routeTrips,
   servicePlan,
   routeReplace,
   rename,

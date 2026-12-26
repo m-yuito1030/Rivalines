@@ -343,3 +343,68 @@ describe('simple timetable: running it', () => {
     expect(deps).toHaveLength(tripMinutes(back.svc!).length);
   });
 });
+
+describe('detailed timetable: running it', () => {
+  it('runs every departure of the list at its time, and stays longer where it is told to', () => {
+    const { sim, rid, r } = setup(60);
+    const trips = [{ dep: 300 }, { dep: 420, hold: { 1: 12 } }, { dep: 430 }, { dep: 445 }, { dep: 1000 }];
+    const res = execute(sim, 1, { t: 'routeTrips', routeId: rid, trips, bands: [[300, 1001, 60]] });
+    expect(res.ok, res.msg).toBe(true);
+    expect(r.svc).toMatchObject({ first: 300, last: 1000, trips, bands: [[300, 1001, 60]] });
+    run(sim, rid, 1);
+    const stays: number[] = [];
+    const t = sim.transit;
+    const was = new Map<number, number>();
+    const from = sim.tick;
+    const deps: number[] = [];
+    for (let k = 1; k <= DAY_TICKS; k++) {
+      sim.tick = from + k;
+      t.step(sim.tick);
+      for (const v of t.vehicles) {
+        const here = v.state === 'load' ? v.order : -1;
+        const since = was.get(v.id);
+        if (here === 1 && since === undefined) was.set(v.id, k);
+        if (here !== 1 && since !== undefined) {
+          stays.push((k - since) / MIN_TICKS);
+          was.delete(v.id);
+        }
+        if (v.trip !== undefined && !deps.includes(v.trip)) deps.push(v.trip);
+      }
+    }
+    expect(deps.map((d) => Math.round(todOf(d) / MIN_TICKS)).sort((a, b) => a - b)).toEqual([300, 420, 430, 445, 1000]);
+    // Two of the stops are the far end of the lap: only one departure stays 12 minutes longer
+    const usual = Math.min(...stays);
+    expect(stays).toHaveLength(5);
+    expect(stays.filter((x) => x > usual + 10)).toHaveLength(1);
+    expect(r.late).toBeLessThan(2 * MIN_TICKS);
+  });
+
+  it('shows the later time of a longer stay on the departure board', () => {
+    const { sim, rid, r } = setup(60);
+    execute(sim, 1, { t: 'routeTrips', routeId: rid, trips: [{ dep: 600, hold: { 1: 15 } }, { dep: 605 }] });
+    const at = Math.round((600 * MIN_TICKS - DAY_TICKS / 4 + DAY_TICKS) % DAY_TICKS);
+    const etas = sim.transit.schedule.timetable(r.orders[1].stopId, at, 2)[0].etas;
+    expect(etas[0]).toBeCloseTo(5 * MIN_TICKS + r.svc!.at[1], -1);
+    expect(etas[1]).toBeCloseTo(15 * MIN_TICKS + r.svc!.at[1], -1);
+  });
+
+  it('refuses broken lists, keeps only known fields, and goes back to the simple timetable', () => {
+    const { sim, rid, r } = setup(60);
+    for (const trips of [[], [{ dep: -1 }], [{ dep: 5 }, { dep: 5 }], [{ dep: 5, hold: { 9: 1 } }], [null], 'x', [{ dep: 1, hold: null }]])
+      expect(execute(sim, 1, { t: 'routeTrips', routeId: rid, trips: trips as never }).ok).toBe(false);
+    expect(r.svc).toBeUndefined();
+    expect(execute(sim, 1, { t: 'routeTrips', routeId: rid, trips: [{ dep: 300, junk: 'x' } as never], bands: 'x' as never }).ok).toBe(true);
+    expect(r.svc!.trips).toEqual([{ dep: 300 }]);
+    expect(r.svc!.bands).toBeUndefined();
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 30, first: 0, last: null });
+    expect(r.svc!.trips).toBeUndefined();
+  });
+
+  it('a copy shifted in time leaves later, and a reversed one drops the longer stays', () => {
+    const { sim, rid } = setup(60);
+    execute(sim, 1, { t: 'routeTrips', routeId: rid, trips: [{ dep: 300, hold: { 1: 5 } }, { dep: 400 }] });
+    const a = sim.transit.cloneRoute(rid, false, 30 * MIN_TICKS)!;
+    expect(a.svc).toMatchObject({ first: 330, last: 430, trips: [{ dep: 330, hold: { 1: 5 } }, { dep: 430 }] });
+    expect(sim.transit.cloneRoute(rid, true, 0)!.svc!.trips).toEqual([{ dep: 300 }, { dep: 400 }]);
+  });
+});
