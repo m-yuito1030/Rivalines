@@ -1,10 +1,6 @@
 import type { GameMap } from './gameMap';
 import { AIR, type AirportAxis, type AirportSize, airportFootprint, buildLayout, isTaxiable, sizeByStands } from './airportLayout';
 
-/** The footprint of the old airport (a single 3x3 size), which still exists in old saves */
-export const LEGACY_AIRPORT_W = 3;
-export const LEGACY_AIRPORT_H = 3;
-
 /** Whether an airport can be placed with (x,y) at the top left: the whole footprint must be flat, dry and empty */
 export function canPlaceAirport(map: GameMap, x: number, y: number, size: AirportSize = 'S', axis: AirportAxis = 'x', design = 0): boolean {
   const { w, h } = airportFootprint(size, axis, design);

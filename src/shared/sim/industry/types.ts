@@ -1,4 +1,4 @@
-import type { CargoKey, IndustryKind } from './config';
+import type { IndustryKind } from './config';
 
 /** One industry. Its position is the top-left tile of a square whose size depends on the industry kind */
 export interface Industry {
@@ -49,9 +49,6 @@ export interface IndustrySave {
   /** The month index the monthly update last ran for */
   month: number;
 }
-
-/** A lot of cargo aboard a vehicle: cargo type, units, and the stop it was loaded at (for the distance fare) */
-export type FreightLot = [CargoKey, number, number];
 
 /** What the screen gets for one industry */
 export interface IndustryView {

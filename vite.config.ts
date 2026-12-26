@@ -15,6 +15,5 @@ export default defineConfig({
     rolldownOptions: { input: { main: 'index.html', watch: 'watch.html' } },
   },
   server: { proxy: { '/api': 'http://localhost:8191', '/ws': { target: 'ws://localhost:8191', ws: true } } },
-  worker: { format: 'es' },
   test: { testTimeout: 30000 },
 });

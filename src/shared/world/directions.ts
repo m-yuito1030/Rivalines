@@ -20,5 +20,3 @@ export const sharpTurn = (din: number, dout: number): boolean => din >= 0 && dou
 
 export const opposite8 = (d: number) => (d < 4 ? (d + 2) & 3 : 4 + ((d - 2) & 3));
 export const isDiag = (d: number) => d >= 4;
-/** The diagonal bits of rail (high 4 bits) */
-export const RAIL_DIAG = 0xf0;

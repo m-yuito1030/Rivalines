@@ -58,10 +58,6 @@ export const FR_CLIENT: Catalog = {
   'ja:自社の全停留所をこの会社の路線が使えるようにします': "Permet aux lignes de cette entreprise d'utiliser tous vos arrêts.",
   'ja:全駅を許可': 'Autoriser tous les arrêts',
   // Affichage
-  'ja:🗺 マップを隠す (M)': '🗺 Masquer la carte (M)',
-  'ja:🗺 マップを表示 (M)': '🗺 Afficher la carte (M)',
-  'ja:🚏 駅名を隠す': "🚏 Masquer les noms d'arrêts",
-  'ja:🚏 駅名を表示': "🚏 Afficher les noms d'arrêts",
   'ja:売出 {price} あと{days}日': 'À vendre {price} · {days} j restants',
   'ja:第{period}期決算({from}〜{to}): 当期純利益 {net}、法人税 {tax}、配当 {dividend}。経営画面(F)で決算書を確認できます':
     "Résultats de l'exercice {period} ({from} – {to}) : résultat net {net}, impôt sur les sociétés {tax}, dividende {dividend}. Consultez les états dans les Finances (F).",

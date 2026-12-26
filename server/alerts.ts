@@ -54,10 +54,6 @@ export class Alerts {
     return this.send !== null;
   }
 
-  isRaised(key: string): boolean {
-    return this.active.has(key);
-  }
-
   /** A problem exists. Announced the first time, and again after the cooldown if it is still there */
   raise(key: string, text: string, now = Date.now()): void {
     const last = this.active.get(key);

@@ -1,6 +1,6 @@
 import { type Airport, type Runway, airportAt } from '../../world/airports';
 import { AIR, isTaxiable } from '../../world/airportLayout';
-import { type FlightPoint, buildFlight, endHeading, straightFlight } from './flightPath';
+import { type FlightPoint, buildFlight, endHeading } from './flightPath';
 import type { Flight, Route, Stop, Vehicle } from './types';
 import type { Transit } from './transit';
 
@@ -506,6 +506,3 @@ export class AirTraffic {
     for (const [k, o] of this.standOwner) if (o === id) this.standOwner.delete(k);
   }
 }
-
-/** For the old save format: a straight flight from (x0,y0) to (x1,y1) */
-export { straightFlight };

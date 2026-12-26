@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateMapAsync } from './generate';
+import { bigHeight, makeWorldMap } from './bigTerrain';
 import { Simulation } from '../sim/simulation';
 import { findPath } from '../sim/network/pathfinding';
 import { connect } from './roads';
@@ -7,11 +7,10 @@ import { applyLayers, decodeSave, encodeSave } from '../save/serialize';
 
 describe('巨大マップ(65535²)', () => {
   it('地形は遅延生成・同一シードで同一、街は区画ごとに生まれる', async () => {
-    // generateMapAsync は IndexedDB/Worker を使うので巨大マップ経路だけ直接使う
-    const map = await generateMapAsync(65535, 7, () => {});
+    const map = makeWorldMap(65535, 7);
     expect(map.chunked).toBe(true);
     const h = map.heightAt(40000, 50000);
-    const map2 = await generateMapAsync(65535, 7, () => {});
+    const map2 = makeWorldMap(65535, 7);
     expect(map2.heightAt(40000, 50000)).toBe(h);
     const sim = new Simulation(map);
     expect(map.towns.length).toBeGreaterThanOrEqual(2);
@@ -25,7 +24,7 @@ describe('巨大マップ(65535²)', () => {
   }, 60000);
 
   it('最遠端(index > 2^31)でも道路・経路探索・セーブが壊れない', async () => {
-    const map = await generateMapAsync(65535, 3, () => {});
+    const map = makeWorldMap(65535, 3);
     const S = 65535;
     const x = S - 40;
     const y = S - 20;
@@ -37,14 +36,13 @@ describe('巨大マップ(65535²)', () => {
     expect(p && p[p.length - 1]).toBe(map.idx(x + n, y));
     const sim = new Simulation(map);
     const d = await decodeSave((await encodeSave(map, sim.state())) as Uint8Array<ArrayBuffer>);
-    const m2 = await generateMapAsync(65535, 3, () => {});
+    const m2 = makeWorldMap(65535, 3);
     applyLayers(m2, d);
     expect(m2.road.get(map.idx(x, y))).toBe(map.road.get(map.idx(x, y)));
     expect(m2.road.get(map.idx(x, y))).not.toBe(0);
   }, 60000);
 });
 
-import { bigHeight } from './bigTerrain';
 import { SEA_LEVEL } from './constants';
 describe('巨大マップの地形(海の量と川)', () => {
   it('陸が6〜8割で、川(海ではない低地に掘られた水路)がある。同じシードで同一', () => {

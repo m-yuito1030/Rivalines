@@ -49,13 +49,8 @@ export class FrontOverlay {
    * Stations, depots, large facilities, and vehicles are drawn on a layer separate from town buildings, so as-is they always cover even the buildings in front of them.
    * Only the buildings in front of them (the side with larger x+y) are redrawn on top so the front/back order is right.
    * Here we work out the part for stations, depots, and facilities (the vehicle part is added every frame in renderFront).
+   * It runs in steps (it pauses after each station, depot, or facility) so that it can be spread over several frames; the result is published only when it ends.
    */
-  computeStatic(view: View): void {
-    const steps = this.computeStaticSteps(view);
-    while (!steps.next().done);
-  }
-
-  /** The same computation as computeStatic, in steps (it pauses after each station, depot, or facility) so that it can be spread over several frames; the result is published only when it ends */
   *computeStaticSteps(view: View): Generator<void, void, void> {
     const m = this.map;
     const inView = (wx: number, wy: number) => wx > view.left - 160 && wx < view.right + 160 && wy > view.top - 320 && wy < view.bottom + 160;
