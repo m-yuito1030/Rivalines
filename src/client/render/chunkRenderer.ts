@@ -1,4 +1,4 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { CanvasSource, Container, RendererType, Sprite, Texture, type Renderer, type WebGLRenderer } from 'pixi.js';
 import { LEVEL_PX, MAX_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from '../../shared/world/facilities';
@@ -74,16 +74,23 @@ export class ChunkRenderer {
   private maxCacheBytes: number;
   private hiResZoom: number;
   private lowMem: boolean;
+  private renderer?: Renderer;
 
-  /** lowMem: for phones. Lowers the cache cap and narrows the zoom range that uses 1x textures (below it, 0.5x) */
+  /**
+   * lowMem: for phones. Lowers the cache cap and narrows the zoom range that uses 1x textures (below it, 0.5x).
+   * renderer: with WebGL, each chunk is sent to the GPU as soon as it is drawn and its canvas is freed (see makeTexture)
+   */
   constructor(
     private map: GameMap,
-    opts: { lowMem?: boolean } = {},
+    opts: { lowMem?: boolean; renderer?: Renderer } = {},
   ) {
     this.container.sortableChildren = true;
     this.maxCacheBytes = (opts.lowMem ? 260 : 320) * 1024 * 1024;
     this.hiResZoom = opts.lowMem ? 0.4 : 0.5;
     this.lowMem = !!opts.lowMem;
+    this.renderer = opts.renderer;
+    // The GPU held the only copy of the chunks, so after a lost context they are drawn again
+    this.renderer?.canvas.addEventListener?.('webglcontextrestored', () => this.clear());
   }
 
   private resFor(view: View): number {
@@ -178,9 +185,16 @@ export class ChunkRenderer {
     const ctx = canvas.getContext('2d')!;
     ctx.scale(res, res);
     this.drawChunk(ctx, cx, cy, LOD_STEPS[lod], res >= 1);
-    const texture = Texture.from(canvas);
-    texture.source.scaleMode = 'linear';
-    return { texture, bytes: canvas.width * canvas.height * 4 };
+    const bytes = canvas.width * canvas.height * 4;
+    const gl = this.renderer?.type === RendererType.WEBGL ? (this.renderer as WebGLRenderer) : null;
+    // Once the canvas is freed the texture cannot be uploaded again, so Pixi must not unload it when it is idle (evict() does the tidying)
+    const source = new CanvasSource({ resource: canvas, scaleMode: 'linear', autoGarbageCollect: false });
+    if (gl) {
+      // Free the canvas now. Left to the garbage collector, the canvases of a fast pan pile up to gigabytes and iOS Safari kills the page
+      gl.texture.initSource(source);
+      canvas.width = canvas.height = 0;
+    }
+    return { texture: new Texture({ source }), bytes };
   }
 
   private build(key: string, lod: number, cx: number, cy: number, res: number): void {
@@ -312,6 +326,13 @@ export class ChunkRenderer {
       }
     }
     return false;
+  }
+
+  /** Throw every chunk away (the visible ones are built again from the next frame) */
+  private clear(): void {
+    for (const e of this.cache.values()) e.sprite.destroy({ texture: true, textureSource: true });
+    this.cache.clear();
+    this.bytes = 0;
   }
 
   private evict(visible: Set<string>): void {
