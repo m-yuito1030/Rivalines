@@ -11,15 +11,31 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { basename, dirname } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Account } from './accounts';
-import { openDatabase, transaction } from './sqlite';
+import { AUDIT, SYSTEM, openDatabase, transaction, upsert } from './sqlite';
 
-const MIGRATIONS = [
+/** Schema steps, applied in order. Never edit one that was released: add another */
+export const MIGRATIONS = [
   `CREATE TABLE accounts (
      id INTEGER PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL,
      created_at INTEGER NOT NULL, color INTEGER NOT NULL, company TEXT, bio TEXT, last_x REAL, last_y REAL,
      banned_reason TEXT, banned_at INTEGER, release_seen INTEGER, email_hash TEXT, recovery_hash TEXT);
    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;`,
   `ALTER TABLE accounts ADD COLUMN email_sealed TEXT;`,
+  // UPPER_SNAKE names and the audit columns. An account that left keeps its row (DELETE_FLAG = 1) with nothing personal in it, so only live names are unique.
+  // Accounts made themselves; when they last changed was not recorded, so it starts from when they were made
+  `CREATE TABLE ACCOUNT (
+     ACCOUNT_ID INTEGER PRIMARY KEY, ACCOUNT_NAME TEXT NOT NULL, NAME_KEY TEXT NOT NULL, PASSWORD_SALT TEXT NOT NULL, PASSWORD_HASH TEXT NOT NULL,
+     COMPANY_COLOR INTEGER NOT NULL, COMPANY_NAME TEXT, PROFILE_TEXT TEXT, LAST_VIEW_X REAL, LAST_VIEW_Y REAL,
+     BAN_REASON TEXT, BANNED_AT INTEGER, SEEN_RELEASE_ID INTEGER, EMAIL_HASH TEXT, EMAIL_ENCRYPTED TEXT, RECOVERY_CODE_HASH TEXT,
+     ${AUDIT});
+   INSERT INTO ACCOUNT SELECT id, name, name_key, salt, hash, color, company, bio, last_x, last_y, banned_reason, banned_at, release_seen, email_hash, email_sealed, recovery_hash,
+     id, created_at, id, created_at, 0, 0 FROM accounts;
+   DROP TABLE accounts;
+   CREATE UNIQUE INDEX UX_ACCOUNT_NAME_KEY ON ACCOUNT (NAME_KEY) WHERE DELETE_FLAG = 0;
+   ALTER TABLE meta RENAME TO META_OLD;
+   CREATE TABLE META (META_KEY TEXT PRIMARY KEY, META_VALUE TEXT NOT NULL, ${AUDIT}) WITHOUT ROWID;
+   INSERT INTO META SELECT key, value, 0, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 0, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 0, 0 FROM META_OLD;
+   DROP TABLE META_OLD;`,
 ];
 
 const KEEP_OLD_DAYS = 14;
@@ -31,44 +47,57 @@ const text = (s: string | undefined): string | null => (typeof s === 'string' ? 
 
 type Row = Record<string, string | number | null>;
 
-const toRow = (a: Account): Row => ({
-  id: a.id,
-  name: a.name,
-  name_key: a.name.toLowerCase(),
-  salt: a.salt,
-  hash: a.hash,
-  created_at: a.createdAt,
-  color: a.color,
-  company: text(a.company),
-  bio: text(a.bio),
-  last_x: Number.isFinite(a.last?.x) && Number.isFinite(a.last?.y) ? a.last!.x : null,
-  last_y: Number.isFinite(a.last?.x) && Number.isFinite(a.last?.y) ? a.last!.y : null,
-  banned_reason: text(a.banned?.reason),
-  banned_at: a.banned?.at ?? null,
-  release_seen: a.releaseSeen ?? null,
-  email_hash: a.eh ?? null,
-  email_sealed: a.sealed ?? null,
-  recovery_hash: a.rc ?? null,
-});
+/** Everything but ACCOUNT_ID and the audit columns (CREATED_AT is the account's createdAt) */
+const toRow = (a: Account): Row => {
+  const last = a.last && Number.isFinite(a.last.x) && Number.isFinite(a.last.y) ? a.last : null;
+  return {
+    ACCOUNT_NAME: a.name,
+    NAME_KEY: a.name.toLowerCase(),
+    PASSWORD_SALT: a.salt,
+    PASSWORD_HASH: a.hash,
+    COMPANY_COLOR: a.color,
+    COMPANY_NAME: text(a.company),
+    PROFILE_TEXT: text(a.bio),
+    LAST_VIEW_X: last?.x ?? null,
+    LAST_VIEW_Y: last?.y ?? null,
+    BAN_REASON: text(a.banned?.reason),
+    BANNED_AT: a.banned?.at ?? null,
+    SEEN_RELEASE_ID: a.releaseSeen ?? null,
+    EMAIL_HASH: a.eh ?? null,
+    EMAIL_ENCRYPTED: a.sealed ?? null,
+    RECOVERY_CODE_HASH: a.rc ?? null,
+  };
+};
 
 const fromRow = (r: Row): Account => {
-  const a: Account = { id: r.id as number, name: r.name as string, salt: r.salt as string, hash: r.hash as string, createdAt: r.created_at as number, color: r.color as number };
-  if (r.company !== null) a.company = r.company as string;
-  if (r.bio !== null) a.bio = r.bio as string;
-  if (r.last_x !== null && r.last_y !== null) a.last = { x: r.last_x as number, y: r.last_y as number };
-  if (r.banned_reason !== null) a.banned = { reason: r.banned_reason as string, at: (r.banned_at as number) ?? 0 };
-  if (r.release_seen !== null) a.releaseSeen = r.release_seen as number;
-  if (r.email_hash !== null) a.eh = r.email_hash as string;
-  if (r.email_sealed !== null) a.sealed = r.email_sealed as string;
-  if (r.recovery_hash !== null) a.rc = r.recovery_hash as string;
+  const a: Account = {
+    id: r.ACCOUNT_ID as number,
+    name: r.ACCOUNT_NAME as string,
+    salt: r.PASSWORD_SALT as string,
+    hash: r.PASSWORD_HASH as string,
+    createdAt: r.CREATED_AT as number,
+    color: r.COMPANY_COLOR as number,
+  };
+  if (r.COMPANY_NAME !== null) a.company = r.COMPANY_NAME as string;
+  if (r.PROFILE_TEXT !== null) a.bio = r.PROFILE_TEXT as string;
+  if (r.LAST_VIEW_X !== null && r.LAST_VIEW_Y !== null) a.last = { x: r.LAST_VIEW_X as number, y: r.LAST_VIEW_Y as number };
+  if (r.BAN_REASON !== null) a.banned = { reason: r.BAN_REASON as string, at: (r.BANNED_AT as number) ?? 0 };
+  if (r.SEEN_RELEASE_ID !== null) a.releaseSeen = r.SEEN_RELEASE_ID as number;
+  if (r.EMAIL_HASH !== null) a.eh = r.EMAIL_HASH as string;
+  if (r.EMAIL_ENCRYPTED !== null) a.sealed = r.EMAIL_ENCRYPTED as string;
+  if (r.RECOVERY_CODE_HASH !== null) a.rc = r.RECOVERY_CODE_HASH as string;
   return a;
 };
 
-const COLUMNS = Object.keys(toRow({ id: 0, name: '', salt: '', hash: '', createdAt: 0, color: 0 }));
-const UPSERT = `INSERT INTO accounts (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})
-  ON CONFLICT (id) DO UPDATE SET ${COLUMNS.slice(1)
-    .map((c) => `${c} = excluded.${c}`)
-    .join(', ')}`;
+/** What stays of an account that left: its number and the audit columns */
+const WIPED = toRow({ id: 0, name: '', salt: '', hash: '', createdAt: 0, color: 0 });
+const COLUMNS = Object.keys(WIPED);
+const INSERT = `INSERT INTO ACCOUNT (ACCOUNT_ID, ${COLUMNS.join(', ')}, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (${'?, '.repeat(COLUMNS.length + 4)}?)`;
+const UPDATE = `UPDATE ACCOUNT SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')}, DELETE_FLAG = ?, UPDATED_BY = ?, UPDATED_AT = ?, UPDATE_COUNT = UPDATE_COUNT + 1
+  WHERE ACCOUNT_ID = ? AND DELETE_FLAG = 0`;
+
+/** An account to write (undefined = it was deleted), and who changed it: an account ID, SYSTEM or OPERATOR */
+export type AccountChange = readonly [id: number, account: Account | undefined, by: number];
 
 export class AccountStore {
   private db?: DatabaseSync;
@@ -135,40 +164,45 @@ export class AccountStore {
   }
 
   private readAll(): Account[] {
-    return (this.open().prepare('SELECT * FROM accounts ORDER BY id').all() as Row[]).map(fromRow);
+    return (this.open().prepare('SELECT * FROM ACCOUNT WHERE DELETE_FLAG = 0 ORDER BY ACCOUNT_ID').all() as Row[]).map(fromRow);
   }
 
   private meta(key: string): string | undefined {
-    return (this.open().prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+    return (this.open().prepare('SELECT META_VALUE AS value FROM META WHERE META_KEY = ? AND DELETE_FLAG = 0').get(key) as { value: string } | undefined)?.value;
   }
 
   private setMeta(key: string, value: string): void {
-    this.open().prepare('INSERT OR REPLACE INTO meta VALUES (?, ?)').run(key, value);
+    if (this.meta(key) !== value) upsert(this.open(), 'META', ['META_KEY'], ['META_VALUE'])([key, value], SYSTEM, Date.now());
   }
 
   private import(db: DatabaseSync, mtime: string): void {
     const list = JSON.parse(readFileSync(this.jsonFile, 'utf8')) as Account[];
     const saved = existsSync(this.idFile) ? Number(readFileSync(this.idFile, 'utf8').trim()) : 0;
     transaction(db, () => {
-      const put = db.prepare(UPSERT);
-      for (const a of list) put.run(...Object.values(toRow(a)));
+      const put = db.prepare(INSERT);
+      for (const a of list) put.run(a.id, ...Object.values(toRow(a)), a.id, a.createdAt, a.id, a.createdAt);
       this.setMeta('next_id', String(list.reduce((n, a) => Math.max(n, a.id + 1), saved || 1)));
       this.setMeta('imported_mtime', mtime);
-      const rows = (l: Account[]) => JSON.stringify([...l].sort((a, b) => a.id - b.id).map(toRow));
+      const rows = (l: Account[]) => JSON.stringify([...l].sort((a, b) => a.id - b.id).map((a) => [a.id, a.createdAt, toRow(a)]));
       if (rows(this.readAll()) !== rows(list)) throw new Error('アカウントをDBへ移せませんでした(移した内容が元と一致しません)');
     });
     console.log(`[accounts] ${list.length}件のアカウントをDBへ移しました`);
   }
 
-  /** Write these accounts (undefined = it was deleted), all or none */
-  save(changed: readonly (readonly [id: number, account: Account | undefined])[], nextId: number): void {
+  /** Write these accounts, all or none */
+  save(changed: readonly AccountChange[], nextId: number): void {
     const db = this.open();
+    const now = Date.now();
     transaction(db, () => {
-      // Deletions first: a name can be taken again right after its owner left
-      const del = db.prepare('DELETE FROM accounts WHERE id = ?');
-      for (const [id, a] of changed) if (!a) del.run(id);
-      const put = db.prepare(UPSERT);
-      for (const [, a] of changed) if (a) put.run(...Object.values(toRow(a)));
+      const update = db.prepare(UPDATE);
+      // Deletions first: a name can be taken again right after its owner left. Everything about the person is wiped, only the number and the times stay
+      for (const [id, a, by] of changed) if (!a) update.run(...Object.values(WIPED), 1, by, now, id);
+      const insert = db.prepare(INSERT);
+      for (const [id, a, by] of changed) {
+        if (!a) continue;
+        const row = Object.values(toRow(a));
+        if (!update.run(...row, 0, by, now, id).changes) insert.run(id, ...row, by, a.createdAt, by, a.createdAt);
+      }
       this.setMeta('next_id', String(nextId));
     });
     this.note();

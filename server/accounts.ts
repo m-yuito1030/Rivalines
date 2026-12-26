@@ -6,6 +6,7 @@ import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { AccountStore } from './accountStore';
 import type { EmailVault } from './emailVault';
 import { isReservedName } from './reservedNames';
+import { OPERATOR, SYSTEM } from './sqlite';
 
 export interface Account {
   id: number;
@@ -96,8 +97,8 @@ export class Accounts {
   private readonly exportDir?: string;
   private readonly vault?: EmailVault;
   private overlay: Record<number, Partial<Overlay>> = {};
-  /** Accounts changed since the last successful save: only these are written (a failed save is tried again with the next one) */
-  private dirty = new Set<number>();
+  /** Accounts changed since the last successful save, and who changed each: only these are written (a failed save is tried again with the next one) */
+  private dirty = new Map<number, number>();
   private exportTimer: NodeJS.Timeout | null = null;
   private readonly exportDelayMs: number;
   private sharedMtime = 0;
@@ -157,7 +158,7 @@ export class Accounts {
       if (a.eh) this.byEmailMap.delete(a.eh);
       a.eh = eh;
       this.byEmailMap.set(eh, a);
-      this.dirty.add(a.id);
+      this.dirty.set(a.id, SYSTEM);
     }
     if (this.dirty.size) this.save();
   }
@@ -371,9 +372,9 @@ export class Accounts {
       .slice(0, 32);
   }
 
-  /** Write the accounts that changed. `id`: the one that has just changed */
-  private save(id?: number): void {
-    if (id !== undefined) this.dirty.add(id);
+  /** Write the accounts that changed. `id`: the one that has just changed, `by` whom (its owner, unless told) */
+  private save(id?: number, by = id): void {
+    if (id !== undefined) this.dirty.set(id, by!);
     if (this.followDir) {
       writeFileSync(this.overlayFile() + '.tmp', JSON.stringify(this.overlay));
       renameSync(this.overlayFile() + '.tmp', this.overlayFile());
@@ -381,7 +382,7 @@ export class Accounts {
     }
     if (!this.dirty.size) return;
     this.store!.save(
-      [...this.dirty].map((i) => [i, this.byIdMap.get(i)] as const),
+      [...this.dirty].map(([i, who]) => [i, this.byIdMap.get(i), who] as const),
       this.nextId,
     );
     this.dirty.clear();
@@ -443,7 +444,7 @@ export class Accounts {
     if (a.releaseSeen === undefined && !a.last && !hasCompany) {
       // Written with the next save (at the latest when they leave), not now: losing it only means the release notes are shown once
       a.releaseSeen = latest;
-      this.dirty.add(id);
+      this.dirty.set(id, id);
       if (this.followDir) this.recordOverlay(a);
     }
     return a.releaseSeen ?? 0;
@@ -461,7 +462,7 @@ export class Accounts {
     const a = this.byId(id);
     if (!a) return;
     a.last = { x, y };
-    this.dirty.add(id);
+    this.dirty.set(id, id);
     if (this.followDir) this.recordOverlay(a);
   }
 
@@ -616,7 +617,7 @@ export class Accounts {
     const a = this.byId(id);
     if (!a) return false;
     a.banned = reason === null ? undefined : { reason: reason.slice(0, 100), at: Date.now() };
-    this.save(id);
+    this.save(id, OPERATOR);
     return true;
   }
 
@@ -627,12 +628,12 @@ export class Accounts {
     if (!a) return false;
     a.company = undefined;
     a.bio = undefined;
-    this.save(id);
+    this.save(id, OPERATOR);
     return true;
   }
 
   /** Change the password (the owner confirms with the current one; an operator needs no confirmation). Changing it invalidates every issued token */
-  async setPassword(id: number, password: string): Promise<string | null> {
+  async setPassword(id: number, password: string, by = id): Promise<string | null> {
     if (this.followDir) return 'パスワードの変更はメインワールドで行ってください';
     const a = this.byId(id);
     if (!a) return 'アカウントがありません';
@@ -643,17 +644,17 @@ export class Accounts {
     a.hash = hash.toString('hex');
     // Someone who knew the old password may have made a recovery code. Without an address the code is the owner's only way back in, so it stays then
     if (a.eh) a.rc = undefined;
-    this.save(id);
+    this.save(id, by);
     return null;
   }
 
   /** Delete the account (the caller cleans up the world's company data) */
-  remove(id: number): boolean {
+  remove(id: number, by = id): boolean {
     if (this.followDir) return false;
     const a = this.byId(id);
     if (!a) return false;
     this.forget(a);
-    this.save(id);
+    this.save(id, by);
     return true;
   }
 

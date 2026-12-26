@@ -10,7 +10,7 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts, normalizeEmail, type Account } from './accounts';
 import { HistoryDb } from './history';
-import { lockFolder } from './sqlite';
+import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
@@ -414,18 +414,18 @@ function afterLeave(): void {
   if (clients.size === 0) void saveWorld(); // when the last player leaves, save and idle
 }
 /** Delete an account and its company (facilities, routes, vehicles, pacts, ...) */
-function removeAccount(id: number): void {
-  accounts.remove(id); // first: if the server stops halfway, cleanGone() finishes the rest at the next start
+function removeAccount(id: number, by = id): void {
+  accounts.remove(id, by); // first: if the server stops halfway, cleanGone() finishes the rest at the next start
   kick(id, 4005);
-  forgetCompany(id);
+  forgetCompany(id, by);
   reports.dismiss({ target: id });
 }
 /** Delete what this world keeps about an account that is gone */
-function forgetCompany(id: number): void {
+function forgetCompany(id: number, by = SYSTEM): void {
   usage.forget(id);
-  history?.forget(id);
+  history?.forget(id, by);
   sim.removePlayer(id);
-  chat.hide(id);
+  chat.hide(id, by);
   syncOnline();
 }
 /** Companies whose account was deleted while this world could not follow it: the server stopped halfway, or (the test world) it happened on the live side */
@@ -592,7 +592,7 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
       return { ok: true, msg: kick(a.id, 4001) ? `${label} を切断しました` : `${label} は接続していません` };
     case 'ban':
       accounts.setBan(a.id, text || '規約違反');
-      chat.hide(a.id);
+      chat.hide(a.id, OPERATOR);
       kick(a.id, 4005);
       reports.dismiss({ target: a.id });
       return { ok: true, msg: `${label} を利用停止にしました` };
@@ -605,12 +605,12 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     case 'resetpw': {
       // Issue a temporary password (existing logins become invalid). Pass it to the player through another channel
       const pw = randomBytes(9).toString('base64url');
-      await accounts.setPassword(a.id, pw);
+      await accounts.setPassword(a.id, pw, OPERATOR);
       kick(a.id, 4001);
       return { ok: true, msg: `${label} の一時パスワード: ${pw}(ログイン後に変更してもらってください)` };
     }
     case 'delete':
-      removeAccount(a.id);
+      removeAccount(a.id, OPERATOR);
       return { ok: true, msg: `${label} を削除しました` };
     default:
       return { ok: false, msg: `不明な操作: ${action}` };
