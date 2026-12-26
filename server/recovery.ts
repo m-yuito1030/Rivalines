@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Accounts, Account, Credentials } from './accounts';
 import { normalizeEmail } from './accounts';
+import { KeyedWindow, WindowLimiter } from './limits';
 import { sendMail, type MailConfig } from './mail';
 import type { Locale } from '../src/shared/i18n';
 
@@ -16,6 +17,9 @@ const fail = (status: number, reason: string, L: Locale): Reply => ({ status, bo
 const CODE_MS = 30 * 60_000;
 const CODE_TRIES = 5;
 const MAX_WAITING = 2000;
+
+/** What a mail is for. Each kind has its own allowance, so that a stranger who keeps signing up with someone's address cannot stop that person's reset mail */
+type MailKind = 'signup' | 'change' | 'reset';
 
 /** Something waiting for the code that was mailed to `address`. In memory only: a restart means asking for a new code */
 interface Waiting {
@@ -39,36 +43,44 @@ const codeHash = (id: string, code: string): Buffer => createHash('sha256').upda
  * account, so the screens cannot be used to find out who has registered.
  */
 export class Recovery {
-  /** Mails sent per address hash in the last hour (an address cannot be flooded with mail from this server) */
-  private sent = new Map<string, number[]>();
+  /** Mails per kind and address in the last hour (an address cannot be flooded with mail from this server) */
+  private perAddress: KeyedWindow;
+  /** Mails per kind to everyone in the last hour */
+  private perKind: Record<MailKind, WindowLimiter>;
+  /** Codes one account asked for to change its address, in a day */
+  private changes = new KeyedWindow(5, 86_400_000);
   private waiting = new Map<string, Waiting>();
 
   constructor(
     private accounts: Accounts,
     private mail: MailConfig | null,
     private fetcher: typeof fetch = fetch,
-    private perAddressPerHour = 3,
-  ) {}
+    perAddressPerHour = 3,
+    perKindPerHour = Number(process.env.MAIL_PER_HOUR ?? 200),
+  ) {
+    this.perAddress = new KeyedWindow(perAddressPerHour, 3_600_000);
+    const all = () => new WindowLimiter(perKindPerHour);
+    this.perKind = { signup: all(), change: all(), reset: all() };
+  }
 
   get mailEnabled(): boolean {
     return !!this.mail;
   }
 
-  private allowMail(email: string): boolean {
-    const h = this.accounts.emailHash(email);
-    const now = Date.now();
-    const l = (this.sent.get(h) ?? []).filter((t) => now - t < 3600_000);
-    if (l.length >= this.perAddressPerHour) return false;
-    l.push(now);
-    this.sent.set(h, l);
-    if (this.sent.size > 5000) for (const [k, v] of this.sent) if (!v.some((t) => now - t < 3600_000)) this.sent.delete(k);
-    return true;
+  /** Count one mail. The same mailbox often takes name+anything@, so what follows the "+" does not make it another address */
+  private allowMail(kind: MailKind, email: string): 'ok' | 'address' | 'all' {
+    if (this.perKind[kind].full()) return 'all';
+    if (!this.perAddress.take(`${kind}|${this.accounts.emailHash(email.replace(/\+[^@]*@/, '@'))}`)) return 'address';
+    this.perKind[kind].tryTake();
+    return 'ok';
   }
 
   /** Mail a code to an address and wait for it. The answer has the ID to send back with the code */
   private async askCode(address: string, forWhat: Pick<Waiting, 'signup' | 'account'>, L: Locale): Promise<Reply> {
     if (!this.mail) return fail(503, '現在、メールを送信できません', L);
-    if (!this.allowMail(address)) return fail(429, 'このメールアドレスには、しばらくメールを送れません。時間をおいてください', L);
+    const allowed = this.allowMail(forWhat.signup ? 'signup' : 'change', address);
+    if (allowed === 'all') return fail(503, '現在、メールを送信できません', L);
+    if (allowed === 'address') return fail(429, 'このメールアドレスには、しばらくメールを送れません。時間をおいてください', L);
     const id = randomBytes(16).toString('hex');
     const code = String(randomInt(1_000_000)).padStart(6, '0');
     const owner = this.accounts.byEmail(address);
@@ -132,6 +144,7 @@ export class Recovery {
   async startChange(a: Account, email: unknown, L: Locale): Promise<Reply> {
     const address = normalizeEmail(email);
     if (!address) return fail(400, 'メールアドレスが正しくありません', L);
+    if (!this.changes.take(String(a.id))) return fail(429, '操作が多すぎます。少し待ってください', L);
     return this.askCode(address, { account: a.id }, L);
   }
 
@@ -154,15 +167,16 @@ export class Recovery {
     return { status: 200, body: { ok: true } };
   }
 
-  /** "Forgot": mail the account name and a reset link to the address typed. Always the same answer */
+  /** "Forgot": mail the account name and a reset link to the address typed. The answer is always the same, and takes the same time: the allowance is
+   * counted before looking for the account, and nothing waits for the mail to go */
   async forgot(email: unknown, L: Locale): Promise<Reply> {
     if (!this.mail) return fail(503, '現在、メールを送信できません', L);
     const n = normalizeEmail(email);
     if (!n) return fail(400, 'メールアドレスが正しくありません', L);
     const a = this.accounts.byEmail(n);
-    if (a && !a.banned && this.allowMail(n)) {
+    if (this.allowMail('reset', n) === 'ok' && a && !a.banned) {
       const link = `${this.mail.baseUrl}?reset=${this.accounts.resetToken(a)}`;
-      await sendMail(
+      void sendMail(
         this.mail,
         n,
         L.tr('Rivalines: 名前とパスワードの再設定'),

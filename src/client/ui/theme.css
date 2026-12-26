@@ -105,7 +105,7 @@ body #info .ib :is(button, input, select) { color: var(--ink); }
 body #chatLog { background: var(--card); border: solid var(--line); border-width: 1px 0; }
 body #chatLog .cm .ca button { background: none; border: 0; color: var(--link); }
 body #routes .rk { background: var(--accent); color: #fff; border-radius: 4px; }
-body #routes .build, body .slot, body #newsBox .nitem, body #townNewsBox .nitem, body #forced-notice .nitem, body #govInfo .gp { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+body #routes .build, body #newsBox .nitem, body #townNewsBox .nitem, body #forced-notice .nitem, body #govInfo .gp { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 body #guide li .t { color: var(--muted); }
 body #guide li.now .t { color: var(--ink); }
 body #guide li .mark { border-color: var(--field-line); }

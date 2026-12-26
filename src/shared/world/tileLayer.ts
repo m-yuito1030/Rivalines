@@ -92,11 +92,6 @@ export class TileLayer<A extends Arr = Uint8Array> {
     this.forEachNonZero((i) => this.set(i, 0));
     o.forEachNonZero((i, v) => this.set(i, v));
   }
-
-  /** Allocated memory (bytes) */
-  get bytes(): number {
-    return this.dense ? this.dense.byteLength : this.chunks.size * CHUNK * CHUNK * this.make(0).BYTES_PER_ELEMENT;
-  }
 }
 
 const mk8 = (n: number) => new Uint8Array(n);

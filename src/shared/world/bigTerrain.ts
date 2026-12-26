@@ -2,9 +2,6 @@ import { CHUNK } from './tileLayer';
 import { SEA_LEVEL } from './constants';
 import { GameMap } from './gameMap';
 
-/** A map larger than this side length does not build everything; its terrain is generated chunk by chunk */
-export const BIG_MAP_MIN = 8192;
-
 function hash(x: number, y: number, seed: number): number {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);

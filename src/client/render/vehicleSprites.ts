@@ -81,10 +81,6 @@ export function trainFrame(design: number, head: boolean, dir: number): { tex: T
   return e;
 }
 
-export const trainSpritesReady = (): boolean => trainBase !== null;
-
-export const vehicleSpritesReady = (kind: VehicleKind): boolean => !!base[kind];
-
 /** All vehicle sprites are smooth 2x art: always scaled linearly (the argument is kept for callers) */
 export function setVehicleSmoothing(_zoom: number): void {
   for (const t of [base.bus, base.air]) if (t && t.source.scaleMode !== 'linear') t.source.scaleMode = 'linear';

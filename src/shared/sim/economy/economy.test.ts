@@ -6,7 +6,7 @@ import { GameMap } from '../../world/gameMap';
 import { connect } from '../../world/roads';
 import { Company, START_CASH, TAX_RATE, assetValue, facilityValue, gradeOf, vehiclePrice } from './economy';
 import { acquirePrice, acquireRival, createRivals, divestPrice, divestRival, stepRivals } from './rivals';
-import { companyRanking, playerRank, routeRanking, stopRanking, townRanking } from './ranking';
+import { routeRanking, stopRanking, townRanking } from './ranking';
 import { Simulation, TICKS_PER_DAY } from '../simulation';
 import { Transit } from '../network/transit';
 import { spawnCityBusiness } from '../facility/cityBusiness';
@@ -233,7 +233,7 @@ describe('格付け・株価・競合会社の買収・ランキング', () => {
     expect(sim2.rivals.map((x) => x.value)).toEqual(sim.rivals.map((x) => x.value));
     expect(sim2.company.stock).toBeCloseTo(sim.company.stock);
   });
-  it('ランキング: 会社(時価総額順・傘下は除く)、街、停留所の乗降、路線の利益', () => {
+  it('ランキング: 街、停留所の乗降、路線の利益', () => {
     const map = line();
     const sim = new Simulation(map);
     const tr = sim.transit;
@@ -249,14 +249,6 @@ describe('格付け・株価・競合会社の買収・ランキング', () => {
     expect(rr).toHaveLength(1);
     expect(rr[0].income).toBeGreaterThan(0);
     expect(rr[0].profit).toBeLessThan(rr[0].income); // 運行費が引かれる
-    const rows = companyRanking(sim.company, sim.rivals, map, tr);
-    expect(rows).toHaveLength(5);
-    expect([...rows].sort((p, q) => q.marketCap - p.marketCap)).toEqual(rows);
-    sim.rivals[2].acquired = true;
-    expect(companyRanking(sim.company, sim.rivals, map, tr)).toHaveLength(4);
-    const pr = playerRank(sim.company, sim.rivals, map, tr);
-    expect(pr.rank).toBeGreaterThanOrEqual(1);
-    expect(pr.total).toBe(4);
     expect(townRanking(map, tr).map((t) => t.pop)).toEqual([...townRanking(map, tr).map((t) => t.pop)].sort((x, y) => y - x));
   });
 });

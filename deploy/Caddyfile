@@ -1,3 +1,9 @@
+# No client address goes to the log (the error lines of a request would have it)
+{
+	log default {
+		exclude http.log.error
+	}
+}
 # Caddy automatically obtains and renews the HTTPS certificates (DNS must point to the VPS and 80/443 must be open)
 {$DOMAIN} {
 	encode gzip

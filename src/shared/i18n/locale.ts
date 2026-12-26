@@ -33,11 +33,6 @@ export abstract class Locale {
     return undefined;
   }
 
-  /** この言語(と継承元)に、そのキーの文があるか */
-  has(key: string): boolean {
-    return this.lookup(key) !== undefined;
-  }
-
   /** キーの文を取り出し、{名前} を params で置き換える。どこにもなければ、キーをそのまま返す */
   t(key: string, params?: Params): string {
     const raw = this.lookup(key);
@@ -50,17 +45,6 @@ export abstract class Locale {
    */
   tr(ja: string, params?: Params): string {
     return format(this.lookup(`ja:${ja}`) ?? ja, params);
-  }
-
-  /** 個数で文が変わる言葉(英語の 1 item / 2 items など)。`キー.one` と `キー.other` を使い、なければ `キー` */
-  tn(key: string, n: number, params?: Params): string {
-    const k = n === 1 && this.has(`${key}.one`) ? `${key}.one` : this.has(`${key}.other`) ? `${key}.other` : key;
-    return this.t(k, { n, ...params });
-  }
-
-  /** 数の書き方(3桁区切り) */
-  number(n: number): string {
-    return new Intl.NumberFormat(this.tag).format(Math.round(n));
   }
 
   /** 金額の書き方 */

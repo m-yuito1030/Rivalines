@@ -1,13 +1,4 @@
-import {
-  AIRPORT_DESIGNS,
-  AIRPORT_MAX_CLASS,
-  AIRPORT_NAMES,
-  AIRPORT_SIZES,
-  type AirportAxis,
-  type AirportSize,
-  airportFootprint,
-  buildLayout,
-} from '../../shared/world/airportLayout';
+import { AIRPORT_DESIGNS, AIRPORT_MAX_CLASS, AIRPORT_NAMES, type AirportAxis, type AirportSize, airportFootprint, buildLayout } from '../../shared/world/airportLayout';
 import { AIRPORT_PRICES, yen } from '../../shared/sim/economy/economy';
 import { $ } from './dom';
 import { drawAirPlan } from '../render/airColors';
@@ -79,6 +70,3 @@ export class AirportPicker {
     $('airportName').textContent = tr('🛫 空港({size})を建てる', { size: tr(AIRPORT_NAMES[size].ja) });
   }
 }
-
-/** Sizes in the order of the buttons */
-export const AIRPORT_BUTTON_ORDER = AIRPORT_SIZES;

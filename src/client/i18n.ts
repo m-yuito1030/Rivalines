@@ -55,13 +55,8 @@ const listeners = new Set<(l: Locale) => void>();
 export const locale = (): Locale => current;
 export const lang = (): LangCode => current.code;
 
-/** Get the sentence for a key in the current language */
-export const t = (key: string, params?: Params): string => current.t(key, params);
 /** Translate a Japanese sentence into the current language (stays Japanese if there is no translation) */
 export const tr = (ja: string, params?: Params): string => current.tr(ja, params);
-export const tn = (key: string, n: number, params?: Params): string => current.tn(key, n, params);
-export const money = (n: number): string => current.money(n);
-export const num = (n: number): string => current.number(n);
 
 /** Register a function to call when the language changes (to rebuild dynamically created sentences) */
 export function onLangChange(fn: (l: Locale) => void): void {
@@ -122,8 +117,6 @@ function syncLangSelects(): void {
 const CURRENCY_SAVED = 'rivalines-currency';
 const currencyListeners = new Set<(code: CurrencyCode) => void>();
 
-/** The currency amounts are shown in */
-export const currency = (): CurrencyCode => getCurrency();
 /** Rewrite the yen amounts in a message from the server ("¥1,234") into the chosen currency */
 export const localizeMoney = (text: string): string => convertMoneyText(text);
 /** Register a function to call when the currency changes (to redraw amounts that were built once) */

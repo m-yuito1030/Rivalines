@@ -3,3 +3,17 @@ dist
 .git
 *.log
 data
+# Secrets and players' data must never get into an image (the server's and the build stages copy the whole folder)
+.env
+.env.*
+!.env.example
+**/.env
+backups
+handover
+*.db
+*.db-*
+*.sav
+*.tgz
+*.tar.gz
+token.secret
+accounts*.json*

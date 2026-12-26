@@ -76,8 +76,6 @@ export async function loadBuildingSprites(): Promise<void> {
   sheets.forEach((k, i) => (sheetAtlas[k] = sheetImgs[i]));
 }
 
-export const spritesReady = () => atlas !== null;
-
 /**
  * Draw a building sprite. (px,py) is the top vertex of the building's anchor tile (the frontmost tile of a 2x2 L).
  * @returns true if drawn

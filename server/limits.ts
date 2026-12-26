@@ -55,12 +55,17 @@ export class WindowLimiter {
     private now: () => number = Date.now,
   ) {}
 
-  /** If one more is allowed, count it and return true. False once the limit is reached */
-  tryTake(): boolean {
+  /** Whether the limit is reached (counts nothing) */
+  full(): boolean {
     const t = this.now();
     while (this.times.length && t - this.times[0] >= this.windowMs) this.times.shift();
-    if (this.times.length >= this.max) return false;
-    this.times.push(t);
+    return this.times.length >= this.max;
+  }
+
+  /** If one more is allowed, count it and return true. False once the limit is reached */
+  tryTake(): boolean {
+    if (this.full()) return false;
+    this.times.push(this.now());
     return true;
   }
 }
@@ -107,6 +112,46 @@ export function rateKey(ip: string): string {
 }
 
 /**
+ * Wrong passwords per name typed at login. One source can only try a few a minute, and too few to lock the name for everybody else; from all sources
+ * together a name takes `perName` in 15 minutes. The text typed is what counts, not the account it belongs to: otherwise a locked address would tell
+ * which name it belongs to. The source is kept for one minute (the privacy policy says so)
+ */
+export class PasswordGuard {
+  private bySource: KeyedWindow;
+  private byName: KeyedWindow;
+
+  constructor(perSource = 3, perName = 50, now: () => number = Date.now) {
+    this.bySource = new KeyedWindow(perSource, 60_000, now);
+    this.byName = new KeyedWindow(perName, 15 * 60_000, now);
+    this.limits = [perSource, perName];
+  }
+  private readonly limits: [number, number];
+
+  private static keys(source: string, who: string): [string, string] {
+    const name = who.trim().toLowerCase().slice(0, 254);
+    return [`${source}|${name}`, name];
+  }
+
+  locked(source: string, who: string): boolean {
+    const [s, n] = PasswordGuard.keys(source, who);
+    return this.bySource.count(s) >= this.limits[0] || this.byName.count(n) >= this.limits[1];
+  }
+
+  wrong(source: string, who: string): void {
+    const [s, n] = PasswordGuard.keys(source, who);
+    this.bySource.add(s);
+    this.byName.add(n);
+  }
+
+  /** The owner is in: forget the wrong tries */
+  right(source: string, who: string): void {
+    const [s, n] = PasswordGuard.keys(source, who);
+    this.bySource.clear(s);
+    this.byName.clear(n);
+  }
+}
+
+/**
  * Events per key within a time window (a sliding window). Old keys are dropped as new ones arrive, so a flood of made-up keys
  * (one per address) cannot make the memory grow without limit
  */
@@ -130,10 +175,10 @@ export class KeyedWindow {
     return this.recent(key).length;
   }
 
-  /** Record one event (whether or not it is allowed) */
+  /** Record one event (whether or not it is allowed). Past the limit nothing more is kept, so a flood does not make each check slower */
   add(key: string): void {
     const l = this.recent(key);
-    l.push(this.now());
+    if (l.length <= this.max) l.push(this.now());
     this.times.set(key, l);
     if (this.times.size > this.maxKeys) this.sweep();
   }

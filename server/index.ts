@@ -8,8 +8,10 @@ import { Simulation } from '../src/shared/sim/simulation';
 import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
-import { Accounts } from './accounts';
+import { Accounts, normalizeEmail, type Account } from './accounts';
 import { HistoryDb } from './history';
+import { lockFolder } from './sqlite';
+import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
 import { Alerts } from './alerts';
@@ -30,7 +32,7 @@ import { captchaConfig, verifyCaptcha } from './captcha';
 import { EmailVault } from './emailVault';
 import { mailConfig } from './mail';
 import { Recovery } from './recovery';
-import { Governor, KeyedWindow, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
+import { Governor, KeyedWindow, PasswordGuard, WindowLimiter, isHeavy, messageLimit, originAllowed, rateKey } from './limits';
 
 const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
@@ -68,6 +70,8 @@ const ACCOUNTS_FROM = process.env.ACCOUNTS_FROM || undefined;
 const SHARED_EXPORT_DIR = process.env.SHARED_EXPORT_DIR || undefined;
 
 mkdirSync(DATA, { recursive: true });
+/** Held for as long as this process lives: a second server on the same data stops here */
+const folderLock = lockFolder(DATA);
 /** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
 /** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
@@ -78,7 +82,7 @@ startUsagePulse(usage, process.env.USAGE_WEBHOOK_URL, () => ({ online: clients.s
 const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
 /** Encrypts the players' addresses. The key is kept out of the data folder (see emailVault.ts) */
 const vault = process.env.EMAIL_KEY && !ACCOUNTS_FROM ? new EmailVault(process.env.EMAIL_KEY) : undefined;
-const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR, vault });
+const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR, exportDelayMs: 1000, vault });
 const reports = new Reports(`${DATA}/reports.json`);
 const chat = new Chat(`${DATA}/chat.db`);
 /** Announcements. The next-version world shows the live world's announcements (read-only) */
@@ -90,16 +94,19 @@ const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
 async function loadWorld(): Promise<Simulation> {
   const map = makeWorldMap(SIZE, SEED);
   if (existsSync(SAVE_FILE)) {
+    let d: Awaited<ReturnType<typeof decodeSave>>;
     try {
-      const d = await decodeSave(new Uint8Array(readFileSync(SAVE_FILE)) as Uint8Array<ArrayBuffer>);
-      if (d.header.size === SIZE && d.header.seed === SEED) {
-        applyLayers(map, d);
-        console.log(`[world] セーブから再開 tick=${d.header.sim.tick}`);
-        return new Simulation(map, d.header.sim, { multi: true, industry: INDUSTRY });
-      }
+      d = await decodeSave(new Uint8Array(readFileSync(SAVE_FILE)) as Uint8Array<ArrayBuffer>);
     } catch (e) {
-      console.warn('[world] セーブを読めないので新規で開始:', (e as Error).message);
+      // Starting a new world here would overwrite the file at the next save, and every company with it
+      throw new Error(`世界のデータ(${SAVE_FILE})を読めません。バックアップから戻すか、新しい世界で始めるならこのファイルを別の場所へ移してください: ${(e as Error).message}`);
     }
+    if (d.header.size === SIZE && d.header.seed === SEED) {
+      applyLayers(map, d);
+      console.log(`[world] セーブから再開 tick=${d.header.sim.tick}`);
+      return new Simulation(map, d.header.sim, { multi: true, industry: INDUSTRY });
+    }
+    renameSync(SAVE_FILE, `${SAVE_FILE}.before`); // another size or seed was asked for. The last such world is kept
   }
   console.log(`[world] 新規ワールド ${SIZE}² seed ${SEED}`);
   return new Simulation(map, undefined, { multi: true, industry: INDUSTRY });
@@ -121,7 +128,7 @@ sim.speed = Number(process.env.SPEED ?? 0.5);
 
 async function saveWorld(): Promise<void> {
   const bytes = await encodeSave(sim.map, sim.state());
-  writeFileSync(SAVE_FILE + '.tmp', bytes);
+  writeFileSync(SAVE_FILE + '.tmp', bytes, { flush: true }); // on the disk before it takes the place of the good one
   renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
   console.log(`[world] 保存 tick=${sim.tick} ${(bytes.length / 1024).toFixed(0)}KB`);
 }
@@ -177,9 +184,10 @@ const readBody = (req: IncomingMessage) =>
 const AUTH_RATE = Number(process.env.AUTH_RATE ?? 10);
 /** Attempts per source. An IPv6 source is counted by its /64 prefix (see rateKey), so changing the address does not reset the count */
 const attempts = new KeyedWindow(AUTH_RATE);
-/** Wrong passwords per account name, from any address (a password guessed across many addresses still hits this). Reset by a correct login */
-const NAME_FAILS = Number(process.env.NAME_FAILS ?? 10);
-const nameFails = new KeyedWindow(NAME_FAILS, 15 * 60_000);
+/** Wrong passwords, per name (NAME_FAILS = from all sources together in 15 minutes) */
+const guard = new PasswordGuard(undefined, Number(process.env.NAME_FAILS ?? 50));
+/** Changes of the company's name, profile and color, per account and minute (each one is a write to the disk) */
+const profileTimes = new KeyedWindow(10);
 /** New accounts per source per minute. The window is one minute like the others: the privacy policy says an address is held in memory for about a minute */
 const registerPerSource = new KeyedWindow(Number(process.env.REGISTER_PER_IP_MINUTE ?? 3), 60_000);
 /** The client's IP. Behind nginx (the proxy) every connection comes from the proxy, so use the X-Real-IP the proxy sets (the server is never exposed directly) */
@@ -193,10 +201,19 @@ const throttled = (ip: string) => {
   attempts.add(key);
   return attempts.count(key) > AUTH_RATE;
 };
-/** Whether the name has had too many wrong passwords lately */
-const nameLocked = (name: string) => nameFails.count(lockKey(name)) >= NAME_FAILS;
-/** The account's name and its address count as the same target */
-const lockKey = (who: string) => (accounts.forLogin(who)?.name ?? who).toLowerCase();
+/** Every request that carries a name and a password goes through here: the owner's account, or the refusal to send back */
+async function owner(ip: string, b: Record<string, unknown>, L: (typeof LOCALES)['ja']): Promise<{ account: Account } | { status: number; body: unknown }> {
+  const who = String(b.name ?? '');
+  const from = rateKey(ip);
+  if (guard.locked(from, who)) return { status: 429, body: { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') } };
+  guard.wrong(from, who); // counted before the slow check, or many requests at the same moment would all get past the limit
+  const account = await accounts.verify(who, String(b.password ?? ''));
+  if (!account) return { status: 401, body: { ok: false, reason: L.tr('名前またはパスワードが違います') } };
+  guard.right(from, who);
+  // Also for leaving: deleting the account would clear the ban
+  if (account.banned) return { status: 403, body: { ok: false, reason: L.tr('このアカウントは利用停止中です(理由: {reason})', { reason: account.banned.reason }) } };
+  return { account };
+}
 
 /** Counting a page open is limited to a few per minute for one address, so a script cannot fill the totals */
 const hitTimes = new KeyedWindow(6);
@@ -239,9 +256,12 @@ const server = createServer(async (req, res) => {
         const bad = accounts.registerProblem(name, password);
         if (bad) return json(res, 400, { ok: false, reason: L.tr(bad) });
         if (EMAIL_REQUIRED && !recovery.mailEnabled) return json(res, 503, { ok: false, reason: L.tr('現在、新規登録を受け付けていません。時間をおいてもう一度お試しください') });
+        if (recovery.mailEnabled && !normalizeEmail(b.email)) return json(res, 400, { ok: false, reason: L.tr('メールアドレスが正しくありません') });
         if (!registerPerSource.take(rateKey(clientIp(req))))
           return json(res, 429, { ok: false, reason: L.tr('このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください') });
-        if (!registrations.tryTake()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
+        // With mail, only confirmed sign-ups count (below): asking for codes must not close sign-up for everyone
+        if (recovery.mailEnabled ? registrations.full() : !registrations.tryTake())
+          return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
         if (recovery.mailEnabled) {
           // The account is made only when the mailed code comes back (/api/register/confirm)
           const r = await recovery.startSignup(name, password, b.email, L);
@@ -260,22 +280,19 @@ const server = createServer(async (req, res) => {
           recoveryCode,
         });
       }
-      if (nameLocked(name)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const a = await accounts.verify(name, password);
-      if (!a) {
-        nameFails.add(lockKey(name));
-        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
-      }
-      nameFails.clear(lockKey(name));
-      if (a.banned) return json(res, 403, { ok: false, reason: L.tr('このアカウントは利用停止中です(理由: {reason})', { reason: a.banned.reason }) });
+      const o = await owner(clientIp(req), b, L);
+      if (!('account' in o)) return json(res, o.status, o.body);
+      const a = o.account;
       return json(res, 200, { ok: true, token: accounts.issueToken(a.id), nextToken: accounts.issueNextToken(a.id), name: a.name });
     }
     if (req.method === 'POST' && url === '/api/register/confirm') {
       const b = await readBody(req);
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
+      if (registrations.full()) return json(res, 429, { ok: false, reason: L.tr('新規登録が混み合っています。しばらくしてからもう一度お試しください') });
       const r = recovery.finishSignup(b.pending, b.code, L);
       if (!r.account) return json(res, r.status, r.body);
+      registrations.tryTake();
       usage.signup(r.account.id);
       return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
     }
@@ -284,14 +301,9 @@ const server = createServer(async (req, res) => {
       const b = await readBody(req);
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const who = String(b.name ?? '');
-      if (nameLocked(who)) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const a = await accounts.verify(who, String(b.password ?? ''));
-      if (!a) {
-        nameFails.add(lockKey(who));
-        return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
-      }
-      nameFails.clear(lockKey(who));
+      const o = await owner(clientIp(req), b, L);
+      if (!('account' in o)) return json(res, o.status, o.body);
+      const a = o.account;
       if (url === '/api/leave') {
         removeAccount(a.id);
         return json(res, 200, { ok: true });
@@ -332,8 +344,9 @@ const server = createServer(async (req, res) => {
       const b = await readBody(req);
       const L = LOCALES[isLangCode(b.lang) ? b.lang : 'ja'];
       if (throttled(clientIp(req))) return json(res, 429, { ok: false, reason: L.tr('試行回数が多すぎます。少し待ってください') });
-      const a = await accounts.verify(String(b.name ?? ''), String(b.password ?? ''));
-      if (!a) return json(res, 401, { ok: false, reason: L.tr('名前またはパスワードが違います') });
+      const o = await owner(clientIp(req), b, L);
+      if (!('account' in o)) return json(res, o.status, o.body);
+      const a = o.account;
       const state = () => ({ ...accounts.recoveryState(a.id), mail: recovery.mailEnabled });
       if (url === '/api/recovery/state') return json(res, 200, { ok: true, ...state() });
       if (url === '/api/recovery/code') {
@@ -404,15 +417,31 @@ function afterLeave(): void {
 }
 /** Delete an account and its company (facilities, routes, vehicles, pacts, ...) */
 function removeAccount(id: number): void {
+  accounts.remove(id); // first: if the server stops halfway, cleanGone() finishes the rest at the next start
   kick(id, 4005);
+  forgetCompany(id);
+  reports.dismiss({ target: id });
+}
+/** Delete what this world keeps about an account that is gone */
+function forgetCompany(id: number): void {
   usage.forget(id);
   history?.forget(id);
   sim.removePlayer(id);
-  accounts.remove(id);
-  reports.dismiss({ target: id });
   chat.hide(id);
   syncOnline();
 }
+/** Companies whose account was deleted while this world could not follow it: the server stopped halfway, or (the test world) it happened on the live side */
+function cleanGone(): void {
+  for (const id of [...sim.players.keys()]) if (id < AI_ID_BASE && accounts.wasDeleted(id)) forgetCompany(id);
+  accounts.dropGoneProfiles();
+}
+cleanGone();
+// The accounts may come from an older copy than the world: never give a new player the number of a company that is still there
+accounts.reserveIds(Math.max(0, ...[...sim.players.keys()].filter((id) => id < AI_ID_BASE)));
+if (accounts.readOnly) setInterval(cleanGone, 3_600_000).unref();
+if (!chat.stored) alerts.notice('チャットのDBを開けません。発言は、再起動すると消えます');
+if (!history) alerts.notice('長期の記録のDBを開けません。会社と路線の記録が残りません');
+if (!accounts.readOnly && accounts.idsLeft < 5000) alerts.notice(`登録できる人数の残りが${accounts.idsLeft}人です`);
 /** Whether a company has any stop or station */
 const ownsStop = (id: number): boolean => {
   for (const s of sim.transit.stops.values()) if (s.owner === id) return true;
@@ -752,6 +781,8 @@ server.on('upgrade', (req, socket, head) => {
       } else if (m.type === 'profile') {
         if (tokens <= 0) return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: { ok: false, msg: LOCALES[lang].tr('操作が多すぎます。少し待ってください') } }));
         tokens -= 5; // saving writes to disk, so it counts for more
+        if (!profileTimes.take(String(c.id)))
+          return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: { ok: false, msg: LOCALES[lang].tr('操作が多すぎます。少し待ってください') } }));
         const why = accounts.setProfile(c.id, m);
         ws.send(
           JSON.stringify({ type: 'res', req: m.req, res: why ? { ok: false, msg: LOCALES[lang].tr(why) } : { ok: true, msg: LOCALES[lang].tr('会社の情報を保存しました') } }),
@@ -924,11 +955,13 @@ setInterval(() => {
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, () => {
     usage.flush();
+    accounts.exportNow();
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
       .finally(() => {
         chat.close();
         history?.close();
+        folderLock.close();
         process.exit(0);
       });
   });

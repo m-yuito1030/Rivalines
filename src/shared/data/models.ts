@@ -253,9 +253,7 @@ function generate(): VehicleModel[] {
 }
 
 export const ALL_MODELS: VehicleModel[] = generate();
-export const BUS_MODELS = ALL_MODELS.filter((m) => m.mode === 'road');
 export const TRAIN_MODELS = ALL_MODELS.filter((m) => m.mode === 'rail');
-export const AIRCRAFT_MODELS = ALL_MODELS.filter((m) => m.mode === 'air');
 
 /**
  * Freight buses (industry). Kept out of ALL_MODELS and modelsFor(), so worlds without industry show and save exactly what they did before.
@@ -305,7 +303,6 @@ export const FREIGHT_MODELS: VehicleModel[] = [
     freight: true,
   },
 ];
-export const isFreightModel = (id: string): boolean => FREIGHT_MODELS.some((m) => m.id === id);
 
 const byId = new Map([...ALL_MODELS, ...FREIGHT_MODELS].map((m) => [m.id, m]));
 

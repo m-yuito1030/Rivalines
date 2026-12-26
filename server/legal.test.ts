@@ -122,7 +122,7 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(privacy).toContain('記録は180日間');
     expect(privacyEn).toContain('records: 180 days');
     // Backups are thrown away after two weeks, as the policy says
-    expect(read('scripts/backup.sh')).toContain('-mtime +14 -delete');
+    expect(read('scripts/backup.sh')).toMatch(/-mtime \+14 .*-delete/);
     expect(termsEn).toContain('chat messages');
   });
 });
