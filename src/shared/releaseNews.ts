@@ -542,6 +542,22 @@ export const releases: ReleaseNote[] = [
   {
     id: 34,
     version: null,
+    icon: '🗺',
+    text: {
+      ja: 'スマホで地図をすばやく動かし続けると、ページが強制終了することがある不具合を修正しました。',
+      en: 'Fixed the page sometimes crashing on phones when you kept moving the map quickly.',
+      de: 'Behoben: Auf dem Smartphone konnte die Seite abstürzen, wenn die Karte längere Zeit schnell bewegt wurde.',
+      fr: 'Correction : sur téléphone, la page pouvait planter lorsque l’on déplaçait la carte rapidement et sans arrêt.',
+      es: 'Corregido: en el móvil, la página podía cerrarse al mover el mapa rápidamente sin parar.',
+      pt: 'Corrigido: no celular, a página podia travar e fechar ao mover o mapa rapidamente sem parar.',
+      'zh-TW': '修正在手機上持續快速移動地圖時，頁面有時會異常關閉的問題。',
+      ko: '스마트폰에서 지도를 계속 빠르게 움직이면 페이지가 강제 종료될 수 있던 문제를 수정했습니다.',
+      th: 'แก้ไขปัญหาที่หน้าเว็บอาจปิดตัวลงเองบนมือถือเมื่อเลื่อนแผนที่อย่างรวดเร็วต่อเนื่อง',
+    },
+  },
+  {
+    id: 35,
+    version: null,
     icon: '🚄',
     text: {
       ja: 'リニアの高架が、道路や線路をまたげるようになりました。直角にまたぐ向きで架けてください。またぐ所には柱が立ちません。できている高架の下に、後から道路や線路を通すこともできます。1段低い土地へも、同じ高さのまま延ばせます。',

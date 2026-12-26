@@ -21,29 +21,54 @@ const ROOF=[[172,74,52],[74,78,88],[112,78,58],[72,112,86],[84,98,130],[198,112,
 const GLASS=[[58,104,152],[48,120,130],[70,110,86],[120,130,142],[34,40,52],[150,120,70],[90,120,190]];
 const STONE=[[214,206,186],[152,82,66],[124,126,134],[232,232,234],[202,178,132],[100,76,60],[186,190,196]];
 // ---- facade textures (colour + emissive map for the lit windows)
-function facade(cols,floors,o){const cw=o.cw||14,ch=o.ch||16;const W=Math.max(8,cols*cw),H=Math.max(8,floors*ch);
+function facade(cols,floors,o){const S=3,cw=(o.cw||14)*S,ch=(o.ch||16)*S;const W=Math.max(24,cols*cw),H=Math.max(24,floors*ch);
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const eg=e.getContext('2d');eg.fillStyle='#000';eg.fillRect(0,0,W,H);
- const r=rng(o.seed||1);const wall=o.wall,glassC=o.glass,fr=o.frame||mul(wall,.8);
+ const r=rng(o.seed||1);const wall=o.wall,glassC=o.glass,fr=o.frame||mul(wall,.62);
  g.fillStyle=css(wall);g.fillRect(0,0,W,H);
- if(o.style==='brick'){g.fillStyle=css(mul(wall,.84));for(let y=0;y<H;y+=3){g.fillRect(0,y,W,1);for(let x=((y/3)%2)*3;x<W;x+=6)g.fillRect(x,y,1,3)}}
- else{for(let i=0;i<W*H/40;i++){g.fillStyle=css(mul(wall,.94+r()*.1));g.fillRect(r()*W,r()*H,2,2)}}
- const lit=o.lit??.1;
- for(let f=0;f<floors;f++)for(let k=0;k<cols;k++){const x=k*cw,y=H-(f+1)*ch;let wx,wy,ww,wh;
-  if(o.style==='glass'||o.style==='lattice'){wx=x;wy=y+ch*.3;ww=cw;wh=ch*.7;g.fillStyle=css(mul(wall,.55));g.fillRect(x,y,cw,ch*.3)}
-  else if(o.style==='strip'){wx=x;wy=y+ch*.22;ww=cw;wh=ch*.5}
-  else{wx=x+cw*.2;wy=y+ch*.2;ww=cw*.6;wh=ch*.6}
-  const gr=g.createLinearGradient(0,wy,0,wy+wh);gr.addColorStop(0,css(mul(glassC,1.35)));gr.addColorStop(1,css(mul(glassC,.8)));g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);
-  const isLit=r()<lit;if(isLit){eg.fillStyle=`rgb(${230+r()*25|0},${190+r()*30|0},${110+r()*40|0})`;eg.fillRect(wx+1,wy+1,ww-2,wh-2)}
-  g.strokeStyle=css(fr);g.lineWidth=o.style==='punched'||o.style==='brick'?1.6:1;g.strokeRect(wx+.5,wy+.5,ww-1,wh-1);
-  if(o.style==='punched'||o.style==='brick'){g.fillStyle=css(mul(wall,1.15));g.fillRect(wx-1,wy+wh,ww+2,2)}}
- if(o.style==='lattice'){g.strokeStyle=css(mul(wall,.6));g.lineWidth=1.2;for(let d=-H;d<W+H;d+=cw*2){g.beginPath();g.moveTo(d,H);g.lineTo(d+H,0);g.stroke();g.beginPath();g.moveTo(d,0);g.lineTo(d+H,H);g.stroke()}}
- const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4;x.generateMipmaps=true;x.minFilter=THREE.LinearMipmapLinearFilter}
+ // surface grain and soft vertical weathering
+ for(let i=0;i<W*H/60;i++){g.fillStyle=css(mul(wall,.9+r()*.2));g.fillRect(r()*W,r()*H,2+r()*3,2+r()*3)}
+ for(let i=0;i<cols*2;i++){const x=r()*W,w=6+r()*18;const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.10)');g.fillStyle=gr;g.fillRect(x,0,w,H)}
+ if(o.style==='brick'){g.fillStyle=css(mul(wall,.8));for(let y=0;y<H;y+=7){g.fillRect(0,y,W,1.5);for(let x=((y/7)%2)*8;x<W;x+=16)g.fillRect(x,y,1.5,7)}}
+ const lit=o.lit??.1;const shopSeed=r();const awn=[[200,60,50],[50,100,190],[40,130,90],[220,150,40],[120,60,140]][(o.seed||0)%5];
+ for(let f=0;f<floors;f++){
+  // floor slab: a light edge over a dark shadow line
+  const sy=H-(f+1)*ch;g.fillStyle=css(mul(wall,1.18));g.fillRect(0,sy,W,3);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,sy+3,W,4);
+  for(let k=0;k<cols;k++){const x=k*cw,y=sy;let wx,wy,ww,wh;
+   if(f===0&&o.style!=='glass'&&o.style!=='lattice'&&floors>3&&shopSeed<.7){ // ground-floor shop front with an awning and a sign band
+    g.fillStyle=css(mul(wall,.7));g.fillRect(x,y,cw,ch);const gx=x+4,gy=y+ch*.34,gw=cw-8,gh=ch*.6;const gr=g.createLinearGradient(0,gy,0,gy+gh);gr.addColorStop(0,css(mul(glassC,1.5)));gr.addColorStop(1,css(mul(glassC,.7)));g.fillStyle=gr;g.fillRect(gx,gy,gw,gh);
+    g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(gx+gw*.15,gy+gh);g.lineTo(gx+gw*.45,gy);g.lineTo(gx+gw*.6,gy);g.lineTo(gx+gw*.3,gy+gh);g.fill();
+    g.fillStyle=css(awn);for(let i=0;i<8;i++){g.fillStyle=css(i%2?awn:[240,240,236]);g.fillRect(x+3+i*(cw-6)/8,y+ch*.2,(cw-6)/8,ch*.16)}
+    g.fillStyle=css(mul(wall,.5));g.fillRect(x+cw*.42,gy+gh*.1,cw*.16,gh*.9);
+    if(r()<.5){eg.fillStyle='rgb(255,220,150)';eg.fillRect(gx,gy,gw,gh*.9)}continue}
+   if(o.style==='glass'||o.style==='lattice'){wx=x+2;wy=y+ch*.3;ww=cw-4;wh=ch*.66;g.fillStyle=css(mul(wall,.5));g.fillRect(x,y,cw,ch*.3)}
+   else if(o.style==='strip'){wx=x;wy=y+ch*.2;ww=cw;wh=ch*.52}
+   else{wx=x+cw*.16;wy=y+ch*.16;ww=cw*.68;wh=ch*.66}
+   // reveal (dark inset), glass with sky gradient, diagonal reflection streak, mullions, frame and sill
+   g.fillStyle='rgba(0,0,0,.35)';g.fillRect(wx-2,wy-2,ww+4,wh+4);
+   const gr=g.createLinearGradient(wx,wy,wx+ww*.6,wy+wh);gr.addColorStop(0,css(mul(glassC,1.7)));gr.addColorStop(.5,css(mul(glassC,1.05)));gr.addColorStop(1,css(mul(glassC,.6)));g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);
+   g.fillStyle='rgba(255,255,255,'+(.12+r()*.1)+')';g.beginPath();g.moveTo(wx+ww*.1,wy+wh);g.lineTo(wx+ww*.5,wy);g.lineTo(wx+ww*.78,wy);g.lineTo(wx+ww*.38,wy+wh);g.fill();
+   const t=r();if(t<.22){g.fillStyle='rgba(235,235,230,.85)';const bh=wh*(.25+r()*.5);for(let y2=wy;y2<wy+bh;y2+=4)g.fillRect(wx,y2,ww,2.2)}else if(t<.34){g.fillStyle='rgba('+(150+r()*60|0)+','+(120+r()*50|0)+','+(100+r()*40|0)+',.55)';g.fillRect(wx,wy,ww*.35,wh);g.fillRect(wx+ww*.65,wy,ww*.35,wh)}
+   g.strokeStyle=css(fr);g.lineWidth=3;g.strokeRect(wx+1.5,wy+1.5,ww-3,wh-3);if(ww>cw*.5){g.lineWidth=2;g.beginPath();g.moveTo(wx+ww/2,wy);g.lineTo(wx+ww/2,wy+wh);g.stroke()}
+   g.fillStyle=css(mul(wall,1.25));g.fillRect(wx-3,wy+wh,ww+6,4);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(wx-3,wy+wh+4,ww+6,2);
+   if(f>0&&o.style==='punched'&&r()<.25){g.fillStyle=css(mul(wall,.55));g.fillRect(wx-3,wy+wh+4,ww+6,5);g.fillStyle='rgba(0,0,0,.4)';for(let b=0;b<6;b++)g.fillRect(wx-2+b*(ww+4)/5.5,wy+wh+4,1.5,5)}
+   if(r()<lit){eg.fillStyle=`rgb(${230+r()*25|0},${190+r()*30|0},${110+r()*40|0})`;eg.fillRect(wx+2,wy+2,ww-4,wh-4)}}}
+ // ambient occlusion at the foot
+ const ao=g.createLinearGradient(0,H-ch*.5,0,H);ao.addColorStop(0,'rgba(0,0,0,0)');ao.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=ao;g.fillRect(0,H-ch*.5,W,ch*.5);
+ if(o.style==='lattice'){g.strokeStyle=css(mul(wall,.6));g.lineWidth=2.4;for(let d=-H;d<W+H;d+=cw*2){g.beginPath();g.moveTo(d,H);g.lineTo(d+H,0);g.stroke();g.beginPath();g.moveTo(d,0);g.lineTo(d+H,H);g.stroke()}}
+ const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;x.generateMipmaps=true;x.minFilter=THREE.LinearMipmapLinearFilter}
  return {map:t,emi:te}}
 const fmat=(tx,o={})=>new THREE.MeshStandardMaterial({map:tx.map,emissive:0xffffff,emissiveMap:tx.emi,emissiveIntensity:.9,roughness:o.rough??.5,metalness:o.metal??.15,envMap:ENV,envMapIntensity:o.env??.5});
 const flat=(c,o={})=>std(c,o);
 function add(K,geo,mat,x,y,z,sh=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;K.add(m);return m}
 // box with facade textures on its sides: tx for the x faces (depth d wide), tz for the z faces
-function mass(K,cx,y0,cz,w,h,d,fx,fz,roofM){const mats=[fx,fx,roofM,roofM,fz,fz];return add(K,new THREE.BoxGeometry(w,h,d),mats,cx,y0+h/2,cz)}
+function mass(K,cx,y0,cz,w,h,d,fx,fz,roofM){const mats=[fx,fx,roofM,roofM,fz,fz];const m=add(K,new THREE.BoxGeometry(w,h,d),mats,cx,y0+h/2,cz);if(w>.18&&d>.18&&!new URLSearchParams(location.search).get('noclutter'))roofClutter(K,cx,y0+h,cz,w,d,Math.floor(cx*977+cz*313+w*1000+h*100));return m}
+function roofClutter(K,cx,y,cz,w,d,seed){const r=rng(seed);const metal=(c)=>flat(c,{metalness:.5,roughness:.45});add(K,new THREE.BoxGeometry(w+.012,.014,d+.012),flat([150,152,158]),cx,y+.007,cz,false);
+ const spot=()=>[cx+(r()-.5)*(w-.1),cz+(r()-.5)*(d-.1)];const n=1+Math.floor(r()*3);
+ for(let i=0;i<n;i++){const [x,z]=spot();const s=.05+r()*.05;add(K,new THREE.BoxGeometry(s*1.4,s*.8,s),metal([176,180,186]),x,y+.014+s*.4,z);add(K,new THREE.CylinderGeometry(s*.3,s*.3,.012,10),flat([60,62,68]),x,y+.014+s*.8+.006,z+0)}
+ if(r()<.55){const [x,z]=spot();for(let i=0;i<3;i++)add(K,new THREE.BoxGeometry(.07,.006,.045),new THREE.MeshStandardMaterial({color:col([34,50,92]),roughness:.25,metalness:.6,envMap:ENV,envMapIntensity:1}),x+i*.08-.08,y+.03,z).rotation.x=-.45}
+ if(r()<.4){const [x,z]=spot();add(K,new THREE.CylinderGeometry(.03,.03,.07,12),flat([150,110,80]),x,y+.05,z);add(K,new THREE.ConeGeometry(.034,.025,12),flat([110,84,64]),x,y+.098,z)}
+ if(r()<.5){const [x,z]=spot();add(K,new THREE.BoxGeometry(.07,.06,.07),flat([190,186,176]),x,y+.044,z)}
+ if(r()<.18&&w>.3){add(K,new THREE.CylinderGeometry(Math.min(w,d)*.3,Math.min(w,d)*.3,.012,24),flat([70,74,82]),cx,y+.02,cz);add(K,new THREE.BoxGeometry(.05,.004,.014),flat([240,240,240]),cx,y+.028,cz)}}
 function colsFor(w,per=.11){return Math.max(2,Math.round(w/per))}
 function gableRoof(K,cx,y,cz,w,d,h,over,alongX,mat,gableMat){ // ridge along x if alongX
  const L=alongX?w:d,Wd=alongX?d:w;const sh=new THREE.Shape();sh.moveTo(-Wd/2-over,0);sh.lineTo(Wd/2+over,0);sh.lineTo(0,h);sh.closePath();

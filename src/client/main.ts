@@ -92,7 +92,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
 
-  const chunks = new ChunkRenderer(map, { lowMem: isTouch });
+  const chunks = new ChunkRenderer(map, { lowMem: isTouch, renderer: app.renderer });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const worldRoot = new Container();
   worldRoot.addChild(chunks.container);
@@ -778,8 +778,14 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   let fpsN = 0;
   let fps = 0;
   const longFrames = new LongFrames();
+  // The time in another tab is not a stall: the first frame after coming back is not counted
+  let wasHidden = document.hidden;
+  document.addEventListener('visibilitychange', () => (wasHidden ||= document.hidden));
   app.ticker.add((t) => {
-    longFrames.add(performance.now(), t.deltaMS);
+    // elapsedMS is the real time since the last frame (deltaMS is cut off at 100 ms, which would hide every freeze)
+    const frameMs = wasHidden ? 0 : t.elapsedMS;
+    if (!wasHidden) longFrames.add(performance.now(), frameMs);
+    wasHidden = document.hidden;
     const dt = Math.min(0.1, t.deltaMS / 1000);
     const tA = performance.now();
     const tB = performance.now();
@@ -934,8 +940,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     industryLabels?.update(camera, w, h);
     perfLabels = perfLabels * 0.9 + (performance.now() - tLabels) * 0.1;
 
-    fpsAcc += t.deltaMS;
-    if (++fpsN >= 20) {
+    fpsAcc += frameMs;
+    if (frameMs > 0 && ++fpsN >= 20) {
       fps = Math.round((fpsN * 1000) / fpsAcc);
       fpsAcc = fpsN = 0;
     }
