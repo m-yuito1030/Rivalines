@@ -94,7 +94,7 @@ const mineStop = (s: { owner?: number }, scope: RatingScope) => scope.ownerId ==
 
 /** Stops that are operating (served by a route that has vehicles) */
 export function activeStopIds(t: Transit, scope: RatingScope = {}): Set<number> {
-  const routesWithVehicles = new Set(t.vehicles.map((v) => v.routeId));
+  const routesWithVehicles = new Set([...t.fleet()].map((v) => v.routeId));
   const out = new Set<number>();
   for (const r of t.routes.values()) {
     if (!routesWithVehicles.has(r.id) || (scope.ownerId !== undefined && r.owner !== scope.ownerId)) continue;
@@ -129,7 +129,7 @@ export function idleCounts(t: Transit, scope: RatingScope): { stops: number; sto
     out.stopsOf++;
     if ((s.traffic ?? 0) - was < IDLE_MIN_PEOPLE) out.stops++;
   }
-  for (const v of t.vehicles) {
+  for (const v of t.fleet()) {
     const r = t.routes.get(v.routeId);
     if (!r || (scope.ownerId !== undefined && r.owner !== scope.ownerId)) continue;
     const was = routeBefore.get(r.id);
@@ -162,7 +162,7 @@ export function measureRating(map: GameMap, t: Transit, scope: RatingScope = {})
   let lateSum = 0;
   let lateN = 0;
   for (const r of routes) {
-    if (r.orders.some((o) => o.kind === 'timed')) {
+    if (r.svc || r.orders.some((o) => o.kind === 'timed')) {
       lateSum += r.late;
       lateN++;
     }
@@ -205,6 +205,8 @@ export function rotateUsage(r: RatingState, t: Transit, tick: number): void {
 export function stepRating(r: RatingState, map: GameMap, t: Transit, creditPenalty = 0, scope: RatingScope = {}, tick = 0): void {
   rotateUsage(r, t, tick);
   const m = measureRating(map, t, { ...scope, since: r.snaps?.a });
+  // Every vehicle is in the depot for the night: nothing to judge until the first departure
+  if (!m && activeStopIds(t, scope).size) return;
   // Negative funds hurt credit (up to 20 points)
   const target = Math.max(0, (m ? m.target : 60) - creditPenalty);
   if (m) r.parts = m.parts;

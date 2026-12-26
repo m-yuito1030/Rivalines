@@ -14,6 +14,7 @@ export class Dispatcher {
     if (advance) {
       v.from = v.order;
       v.departedAt = tick;
+      v.waited = 0;
     }
     let next = advance ? (v.order + 1) % n : v.order;
     // Conditional order: if the condition holds on departure, jump to the specified order

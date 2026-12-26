@@ -133,6 +133,8 @@ export class OrderEditor {
       color: ROUTE_COLORS[this.t.routes.size % ROUTE_COLORS.length],
       orders: src.orders.map((o) => ({ ...o, cond: o.cond ? { ...o.cond } : undefined })),
       shared: group,
+      svc: src.svc && { ...src.svc, claimed: 0, woken: 0 },
+      rest: undefined,
       late: 0,
       carried: 0,
       owner: this.t.actor || undefined,

@@ -41,6 +41,7 @@ export class Motion {
         // The vehicle ahead is in the same lane: wait instead of overtaking (congestion)
         v.t = Math.min(v.t, 0.999);
         v.stuck++;
+        v.waited = (v.waited ?? 0) + 1;
         return true;
       }
       v.t -= 1;
@@ -97,6 +98,7 @@ export class Motion {
     if (v.pi < v.path.length - 1 && v.pi + 1 > v.resTo && !this.t.signalsSys.extendReservation(v)) {
       v.t = 0;
       v.stuck++; // stopped at a red signal
+      v.waited = (v.waited ?? 0) + 1;
       return true;
     }
     const hop = v.pi < v.path.length - 1 && dirBetween(v.path[v.pi], v.path[v.pi + 1], s) >= 4 ? Math.SQRT2 : 1;
@@ -180,10 +182,13 @@ export class Motion {
     const stop = this.t.stops.get(order.stopId);
     // Measure the leg (only when arriving at the next stopping stop without a conditional jump)
     if (v.from !== undefined && v.departedAt !== undefined && v.from < route.orders.length && this.t.realAfter(route, v.from) === v.order) {
-      const leg = tick - v.departedAt;
+      // On the way into the first stop of a simple timetable, it may queue behind a vehicle that waits for its departure there: that is not travel time
+      const queued = route.svc && v.order === this.t.service.firstOrder(route) ? (v.waited ?? 0) : 0;
+      const leg = tick - v.departedAt - queued;
       const arr = (route.legMeasured ??= []);
       arr[v.from] = arr[v.from] === undefined ? leg : arr[v.from] * 0.7 + leg * 0.3;
     }
+    const cameFrom = v.from;
     v.from = undefined;
     v.state = 'load';
     v.arrived = tick;
@@ -200,6 +205,11 @@ export class Motion {
     // Told to go back to a vehicle center: after letting passengers off, it leaves the line
     if (v.home !== undefined && stop && this.t.centers.park(v)) {
       this.t.removeVehicle(v.id);
+      return;
+    }
+    if (route.svc) {
+      const skipped = cameFrom !== undefined && cameFrom < route.orders.length && this.t.realAfter(route, cameFrom) !== v.order;
+      this.t.service.arrive(v, route, tick, skipped);
       return;
     }
     let until = tick + order.dwell;

@@ -234,7 +234,7 @@ describe('セキュリティ: コマンドの総当たり(型の崩れ)で例外
       { t: 'orderShift', routeId: route, from: 0, delta: 10 },
       { t: 'orderSet', routeId: route, index: 0, patch: { kind: 'dwell', pass: false, dwell: 10, maxWait: 10, departTod: 0 } },
       { t: 'routeSet', routeId: route, patch: { name: 'x', period: 1000, fareMul: 1.2 } },
-      { t: 'routeBulk', routeId: route, intervalMin: 10, firstMin: 0 },
+      { t: 'routeService', routeId: route, interval: 10, first: 0, last: null },
       { t: 'routeRank', routeId: route, rank: 1, copy: false },
       { t: 'vehOffset', id: veh, offset: 100 },
       { t: 'vehPlan', id: veh },

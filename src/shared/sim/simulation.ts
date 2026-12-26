@@ -7,7 +7,7 @@ import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
 import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
-import { Company, FIRST_OWNER, RUNNING_RATE, TAX_RATE, TOLL, type CompanyState, vehiclePrice } from './economy/economy';
+import { Company, FIRST_OWNER, RUNNING_RATE, TAX_RATE, restFactor, TOLL, type CompanyState, vehiclePrice } from './economy/economy';
 import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
@@ -496,7 +496,7 @@ export class Simulation {
         // The national policy of the day being closed sets the running-cost multiplier (a larger fleet pays more under an environmental policy)
         const policy = policyOfDay(this.map.seed, ended);
         const fleet = new Map<number, number>();
-        for (const v of this.transit.vehicles) {
+        for (const v of this.transit.fleet()) {
           const owner = this.transit.routes.get(v.routeId)?.owner;
           if (owner) fleet.set(owner, (fleet.get(owner) ?? 0) + 1);
         }
@@ -544,8 +544,12 @@ export class Simulation {
       }
       // Income and profit per day for each route (fare income - vehicle running cost)
       const figures: DayRouteFigures[] = [];
+      const fleet = new Map<number, { modelId: string; cars: number; rested?: number }[]>();
+      for (const v of this.transit.fleet()) (fleet.get(v.routeId) ?? fleet.set(v.routeId, []).get(v.routeId)!).push(v);
       for (const r of this.transit.routes.values()) {
-        const run = this.transit.vehicles.filter((v) => v.routeId === r.id).reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
+        const vs = fleet.get(r.id) ?? [];
+        const run = vs.reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * restFactor(v.rested), 0);
+        r.restShare = vs.length ? vs.reduce((a, v) => a + Math.min(1, (v.rested ?? 0) / TICKS_PER_DAY), 0) / vs.length : 0;
         r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
         r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
         // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
@@ -554,6 +558,8 @@ export class Simulation {
         r.dayRevenue = 0;
         r.dayToll = 0;
       }
+      for (const v of this.transit.vehicles) v.rested = 0;
+      for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
       this.onDayClosed?.(ended, figures);
     }
   }

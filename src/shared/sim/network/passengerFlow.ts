@@ -9,6 +9,10 @@ import type { Transit } from './transit';
 import type { Facility } from '../../world/facilities';
 import { stationTile } from '../../world/stations';
 
+/** How many residents set out in each hour of the day, against an even spread. Few go out late at night, most in the morning and the evening; the day's total stays the same */
+export const RESIDENT_HOURS = [0.2, 0.1, 0.1, 0.1, 0.2, 0.5, 1.3, 1.9, 1.9, 1.3, 1, 1, 1, 1, 1, 1, 1, 1.8, 1.8, 1.6, 1.2, 1, 1, 1];
+const residentFactor = (tick: number): number => RESIDENT_HOURS[Math.floor((todOf(tick) / DAY_TICKS) * 24)] ?? 1;
+
 function stopCentres(s: Stop): [number, number][] {
   return [[s.x, s.y], ...(s.parts ?? []).map((p) => stationTile(p, p.tracks >> 1, p.len >> 1))];
 }
@@ -122,7 +126,13 @@ export class PassengerFlow {
     const tbl = this.t.router.table(s.id, this.t.version);
     if (tbl.next.size === 0) return;
     const n =
-      (s.pop + this.facilityDemand(s, tick)) * PAX_RATE * GEN_EVERY * this.stopFareDemand(s.id) * (this.t.serviceMul?.(s.owner) ?? 1) * (1 + DEV.demandUp * (s.dev ?? 0)) + s.frac;
+      (s.pop * residentFactor(tick) + this.facilityDemand(s, tick)) *
+        PAX_RATE *
+        GEN_EVERY *
+        this.stopFareDemand(s.id) *
+        (this.t.serviceMul?.(s.owner) ?? 1) *
+        (1 + DEV.demandUp * (s.dev ?? 0)) +
+      s.frac;
     const whole = Math.floor(n);
     s.frac = n - whole;
     const room = WAIT_CAP[s.kind] - s.waiting;
@@ -193,7 +203,7 @@ export class PassengerFlow {
     }
     const minDone = tick >= v.arrived + order.dwell;
     let ready = tick >= v.until;
-    if (order.kind === 'full') ready = minDone && (v.load >= v.cap || tick >= v.arrived + order.maxWait);
+    if (order.kind === 'full' && !(route.svc && v.order === this.t.service.firstOrder(route))) ready = minDone && (v.load >= v.cap || tick >= v.arrived + order.maxWait);
     if (ready) this.t.dispatch.depart(v, route, tick, true);
   }
 

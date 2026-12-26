@@ -1,8 +1,12 @@
 import { stationTrackCount } from '../../shared/world/stations';
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
+import { SimpleTimetable } from './simpleTimetable';
+import './simpleTimetable.css';
+import { MIN_TICKS, tripMinutes } from '../../shared/sim/network/service';
+import { confirmDialog } from './confirm';
 import { DAY, MIN, type DiaRoute, type DiaStop, type Run, routeRuns, suggestPassing } from '../../shared/sim/network/diagram';
-import { RANKS, type Transit, todOf } from '../../shared/sim/network/transit';
+import { RANKS, type Route, type Transit, todOf } from '../../shared/sim/network/transit';
 import { net } from '../connection/net';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -25,6 +29,11 @@ export class DiagramPanel extends ModalPanel {
   private ctx: CanvasRenderingContext2D;
   private sugEl: HTMLElement;
   private infoEl: HTMLElement;
+  private modesEl: HTMLElement;
+  private diaBox: HTMLDetailsElement;
+  private simple: SimpleTimetable;
+  /** The route the simple timetable shows now */
+  private shown = -1;
   private lastKey = '';
   private mode: 'run' | 'node' = 'run';
   private drag: { kind: 'run' | 'node'; id: number; order: number; startX: number; orig: number; delta: number } | null = null;
@@ -46,16 +55,20 @@ export class DiagramPanel extends ModalPanel {
     body.innerHTML = `
       <div class="drow">
         <label>${tr('路線')} <select data-d="route"></select></label>
+      </div>
+      <div data-d="simple"></div>
+      <details class="dmore" data-d="dia"><summary>${tr('運行図表')}</summary>
+      <div class="drow">
         <label>${tr('表示')} <select data-d="range"><option value="${DAY / 12}">${tr('2時間')}</option><option value="${DAY / 8}">${tr('3時間')}</option><option value="${DAY / 4}" selected>${tr('6時間')}</option><option value="${DAY / 2}">${tr('12時間')}</option><option value="${DAY}">${tr('24時間')}</option></select></label>
         <label>${tr('開始')} <input data-d="start" type="time" value="06:00"></label>
-        <label><input type="radio" name="dmode" value="run" checked> ${tr('🚆 列車を動かす')}</label>
-        <label><input type="radio" name="dmode" value="node"> ${tr('🕒 駅の時刻を動かす')}</label>
+        <span data-d="modes"><label><input type="radio" name="dmode" value="run" checked> ${tr('🚆 列車を動かす')}</label>
+        <label><input type="radio" name="dmode" value="node"> ${tr('🕒 駅の時刻を動かす')}</label></span>
       </div>
-      <div class="drow">
-        <label>${tr('運行間隔')} <input data-d="interval" type="number" min="1" max="720" value="30" style="width:4em">${tr('分')}</label>
-        <label>${tr('始発')} <input data-d="first" type="time" value="06:00"></label>
-        <button data-d="bulk" title="${tr('時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します')}">${tr('この間隔で走らせる')}</button>
-      </div>
+      <canvas data-d="cv" style="width:100%;height:340px;background:#12263f;border-radius:8px;touch-action:none"></canvas>
+      <div class="muted" data-d="info"></div>
+      <h3>${tr('待避の提案')}</h3>
+      <div data-d="sug"></div>
+      </details>
       <details class="dmore"><summary>${tr('くわしい設定')}</summary>
       <div class="drow">
         <button data-d="auto" title="${tr('走行時間から時刻表(各駅の発車時刻と周期)を作る')}">${tr('時刻表を自動作成')}</button>
@@ -67,11 +80,11 @@ export class DiagramPanel extends ModalPanel {
         <button data-d="rankcopy" title="${tr('この路線を元に、通過駅を自動で選んだ種別の路線を作る(元の路線は変わらない。時刻表は走行時間から組み直す)')}">${tr('🚄 種別の路線を作る')}</button>
         <button data-d="shiftcopy" title="${tr('時刻表を複製し、各時刻を指定した分数だけずらします。')}">${tr('⏱ ずらして複製')}</button>
       </div>
-      </details>
-      <canvas data-d="cv" style="width:100%;height:340px;background:#12263f;border-radius:8px;touch-action:none"></canvas>
-      <div class="muted" data-d="info"></div>
-      <h3>${tr('待避の提案')}</h3>
-      <div data-d="sug"></div>`;
+      </details>`;
+    this.simple = new SimpleTimetable(body.querySelector('[data-d=simple]')!, transit, onMessage);
+    this.modesEl = body.querySelector('[data-d=modes]')!;
+    this.diaBox = body.querySelector('[data-d=dia]')!;
+    this.diaBox.addEventListener('toggle', () => this.draw());
     this.routeSel = body.querySelector('[data-d=route]')!;
     this.rangeSel = body.querySelector('[data-d=range]')!;
     this.startIn = body.querySelector('[data-d=start]')!;
@@ -89,15 +102,17 @@ export class DiagramPanel extends ModalPanel {
       const rid = Number(this.routeSel.value);
       if (!act || !rid) return;
       const val = (k: string) => (body.querySelector(`[data-d=${k}]`) as HTMLInputElement).value;
-      const tmin = (s: string) => {
-        const [h, m] = s.split(':').map(Number);
-        return h * 60 + m;
-      };
       const say = (p: Promise<{ ok: boolean; msg?: string; id?: number }>, after?: (id?: number) => void) =>
         void p.then((r) => (this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))), r.ok && after?.(r.id)));
-      if (act === 'auto') say(net.cmd({ t: 'tx', m: 'autoTimetable', a: [rid, todOf(this.getTick())] }));
-      else if (act === 'bulk') say(net.cmd({ t: 'routeBulk', routeId: rid, intervalMin: Number(val('interval')), firstMin: tmin(val('first')) }));
-      else if (act === 'rev') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: true, shiftMin: 0 }), (id) => this.select(id));
+      const auto = () => say(net.cmd({ t: 'tx', m: 'autoTimetable', a: [rid, todOf(this.getTick())] }));
+      if (act === 'auto') {
+        // This leaves the simple timetable: ask first
+        if (this.transit.routes.get(rid)?.svc)
+          void confirmDialog(tr('運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？'), tr('時刻表を自動作成')).then(
+            (ok) => ok && auto(),
+          );
+        else auto();
+      } else if (act === 'rev') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: true, shiftMin: 0 }), (id) => this.select(id));
       else if (act === 'rankcopy') say(net.cmd({ t: 'routeRank', routeId: rid, rank: Number(val('rank')), copy: true, shiftMin: 5 }), (id) => this.select(id));
       else if (act === 'shiftcopy') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: false, shiftMin: Number(val('shift')) }), (id) => this.select(id));
       else if (b?.dataset.apply !== undefined) {
@@ -113,6 +128,7 @@ export class DiagramPanel extends ModalPanel {
 
   protected override onOpen(): void {
     this.lastKey = '';
+    this.shown = -1;
     this.fillRoutes();
     this.draw();
   }
@@ -139,6 +155,13 @@ export class DiagramPanel extends ModalPanel {
     }
   }
 
+  /** Open the window on a route */
+  openFor(routeId: number): void {
+    this.pendingSelect = routeId;
+    if (this.isOpen) this.render();
+    else this.open();
+  }
+
   protected render(): void {
     if (this.drag) return;
     this.fillRoutes();
@@ -151,7 +174,25 @@ export class DiagramPanel extends ModalPanel {
     return m;
   }
 
-  private toDia(r: import('../../shared/sim/network/transit').Route): DiaRoute {
+  private toDia(r: Route): DiaRoute {
+    // A simple timetable is one train that comes again every `interval`
+    const s = r.svc;
+    if (s)
+      return {
+        id: r.id,
+        name: r.name,
+        color: r.color,
+        period: s.interval * MIN_TICKS,
+        orders: r.orders.map((o, i) => ({
+          stopId: o.stopId,
+          kind: 'timed',
+          departTod: s.first * MIN_TICKS + (s.at[i] ?? 0),
+          dwell: o.dwell,
+          way: !!o.pass || !!this.transit.stops.get(o.stopId)?.waypoint,
+        })),
+        legs: r.legs ?? r.orders.map(() => 0),
+        vs: [],
+      };
     return {
       id: r.id,
       name: r.name,
@@ -166,6 +207,13 @@ export class DiagramPanel extends ModalPanel {
   /** Redraw the screen. Skipped if the data has not changed and nothing is being operated */
   draw(): void {
     const sel = this.transit.routes.get(Number(this.routeSel.value));
+    if ((sel?.id ?? 0) !== this.shown) {
+      this.shown = sel?.id ?? 0;
+      this.simple.show(this.shown);
+    } else this.simple.refresh();
+    if (sel && !this.diaBox.open) return;
+    if (!sel) this.diaBox.open = true; // says that there is no route
+    this.modesEl.hidden = !!sel?.svc;
     const cv = this.canvas;
     const cssW = cv.clientWidth || 700;
     const cssH = cv.clientHeight || 340;
@@ -185,7 +233,8 @@ export class DiagramPanel extends ModalPanel {
     }
     const stops = this.diaStops();
     const dia = this.toDia(sel);
-    const timed = sel.orders.some((o) => o.kind === 'timed');
+    const hasTimes = (r: Route) => !!r.svc || r.orders.some((o) => o.kind === 'timed');
+    const timed = hasTimes(sel);
     const [sh, sm] = this.startIn.value.split(':').map(Number);
     const span = Number(this.rangeSel.value);
     const x0 = (((sh || 0) * 60 + (sm || 0)) * MIN) % DAY;
@@ -243,11 +292,11 @@ export class DiagramPanel extends ModalPanel {
     if (!timed) {
       g.fillStyle = '#ffcc66';
       g.textAlign = 'left';
-      g.fillText(tr('この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます'), left, top + h / 2);
+      g.fillText(tr('この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます'), left, top + h / 2);
     }
     // Also draw faintly the company's other routes (with timetables) that pass two or more of the same stations
-    const others = this.myRoutes().filter((r) => r.id !== sel.id && r.orders.some((o) => o.kind === 'timed') && r.orders.filter((o) => rows.includes(o.stopId)).length >= 2);
-    const drawRun = (route: DiaRoute, run: Run, bold: boolean, dragDelta = 0) => {
+    const others = this.myRoutes().filter((r) => r.id !== sel.id && hasTimes(r) && r.orders.filter((o) => rows.includes(o.stopId)).length >= 2);
+    const drawRun = (src: Route, route: DiaRoute, run: Run, bold: boolean, dragDelta = 0) => {
       const col = hex(route.color);
       const P = route.period;
       const seq: { t: number; stopId: number; order: number; kind: 'arr' | 'dep' }[] = [];
@@ -258,7 +307,12 @@ export class DiagramPanel extends ModalPanel {
       seq.push({ t: run.backArr, stopId: run.points[0]?.stopId ?? 0, order: run.points[0]?.order ?? 0, kind: 'arr' });
       const kmin = Math.floor((x0 - (seq[seq.length - 1]?.t ?? 0) - dragDelta) / P) - 1;
       const kmax = Math.ceil((x0 + span - (seq[0]?.t ?? 0) - dragDelta) / P) + 1;
-      for (let k = kmin; k <= kmax; k++) {
+      // On a simple timetable, only the departures between the first and the last (counted from the shown day, yesterday's late ones too)
+      const base = run.points[0]?.dep ?? 0;
+      const shifts = src.svc
+        ? [-1, 0, 1].flatMap((d) => tripMinutes(src.svc!).map((m) => ((m + d * 1440) * MIN_TICKS - base) / P)).filter((k) => k >= kmin && k <= kmax)
+        : Array.from({ length: kmax - kmin + 1 }, (_, i) => kmin + i);
+      for (const k of shifts) {
         g.strokeStyle = col;
         g.globalAlpha = bold ? 1 : 0.45;
         g.lineWidth = bold ? 2 : 1;
@@ -298,26 +352,30 @@ export class DiagramPanel extends ModalPanel {
     g.clip();
     for (const o of others) {
       const dr = this.toDia(o);
-      for (const run of routeRuns(dr)) drawRun(dr, run, false);
+      for (const run of routeRuns(dr)) drawRun(o, dr, run, false);
     }
     if (timed) {
       for (const run of routeRuns(dia)) {
         const d = this.drag && this.drag.kind === 'run' && this.drag.id === run.vehicleId ? this.drag.delta : 0;
-        drawRun(dia, run, true, d);
+        drawRun(sel, dia, run, true, d);
       }
     }
     g.restore();
-    this.infoEl.textContent = timed
-      ? tr('周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}', {
-          sel: Math.round(sel.period / MIN),
-          length: dia.vs.length,
-          tr: dia.vs.length === 0 ? tr('(想定線を表示中。車両を購入すると実際の線になります)') : '',
-          tr2: this.mode === 'run' ? tr('線をドラッグすると、その列車の発車時刻がずれます') : tr('●をドラッグすると、その駅の発車時刻が変わります'),
-        })
-      : '';
+    this.infoEl.textContent = sel.svc
+      ? ''
+      : timed
+        ? tr('周期 {sel}分 ・ 編成 {length}本{tr}。{tr2}', {
+            sel: Math.round(sel.period / MIN),
+            length: dia.vs.length,
+            tr: dia.vs.length === 0 ? tr('(想定線を表示中。車両を購入すると実際の線になります)') : '',
+            tr2: this.mode === 'run' ? tr('線をドラッグすると、その列車の発車時刻がずれます') : tr('●をドラッグすると、その駅の発車時刻が変わります'),
+          })
+        : '';
     // Passing-loop suggestions (between the company's routes that have timetables)
     const cands = [sel, ...others];
-    const key = JSON.stringify(cands.map((r) => [r.id, r.orders.map((o) => [o.stopId, o.kind, o.departTod, o.dwell]), r.vs, r.legs, r.period]));
+    const key = JSON.stringify(
+      cands.map((r) => [r.id, r.orders.map((o) => [o.stopId, o.kind, o.departTod, o.dwell]), r.vs, r.legs, r.period, r.svc?.interval, r.svc?.first, r.svc?.at]),
+    );
     if (key !== this.lastKey) {
       this.lastKey = key;
       const sug =
@@ -346,6 +404,7 @@ export class DiagramPanel extends ModalPanel {
   }
 
   private down(e: PointerEvent): void {
+    if (this.transit.routes.get(this.shown)?.svc) return; // for looking only
     const p = this.pos(e);
     if (this.mode === 'node') {
       let best: (typeof this.hit.nodes)[number] | null = null;
