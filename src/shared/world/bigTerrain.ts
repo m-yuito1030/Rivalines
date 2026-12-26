@@ -9,15 +9,31 @@ function hash(x: number, y: number, seed: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 const smooth = (t: number) => t * t * (3 - 2 * t);
-function valueNoise(x: number, y: number, seed: number): number {
+/** One noise field. It remembers the corners of the last cell it was asked about: neighbouring tiles nearly always fall in the same cell, so the hashes are rarely recomputed */
+interface Field {
+  readonly seed: number;
+  xi: number;
+  yi: number;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+}
+const field = (seed: number): Field => ({ seed, xi: NaN, yi: NaN, a: 0, b: 0, c: 0, d: 0 });
+function valueNoise(x: number, y: number, f: Field): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
+  if (xi !== f.xi || yi !== f.yi) {
+    f.xi = xi;
+    f.yi = yi;
+    f.a = hash(xi, yi, f.seed);
+    f.b = hash(xi + 1, yi, f.seed);
+    f.c = hash(xi, yi + 1, f.seed);
+    f.d = hash(xi + 1, yi + 1, f.seed);
+  }
+  const { a, b, c, d } = f;
   const fx = smooth(x - xi);
   const fy = smooth(y - yi);
-  const a = hash(xi, yi, seed);
-  const b = hash(xi + 1, yi, seed);
-  const c = hash(xi, yi + 1, seed);
-  const d = hash(xi + 1, yi + 1, seed);
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
@@ -28,7 +44,41 @@ const OCTAVES = 9; // shortest wavelength ~6 tiles
 /** How much land there is. The larger, the less sea (0.54 gives about 50% land, 0.47 about 70%) */
 const LAND_BIAS = 0.47;
 
-const fbm2 = (x: number, y: number, seed: number) => (valueNoise(x, y, seed) * 2 + valueNoise(x * 2.3, y * 2.3, seed + 7)) / 3;
+/** The noise fields of one world */
+interface Fields {
+  readonly seed: number;
+  readonly octaves: Field[];
+  readonly ridge: Field;
+  readonly mask: Field;
+  readonly warpX: Field;
+  readonly warpY: Field;
+  readonly course: Field;
+  readonly course2: Field;
+  readonly width: Field;
+}
+let current: Fields | null = null;
+/** The fields for a seed. Only the last seed is kept (a server or a screen has one world) */
+function fieldsOf(seed: number): Fields {
+  if (current?.seed === seed) return current;
+  return (current = {
+    seed,
+    octaves: Array.from({ length: OCTAVES }, (_, o) => field(seed + o * 101)),
+    ridge: field(seed + 997),
+    mask: field(seed + 3011),
+    warpX: field(seed + 3001),
+    warpY: field(seed + 3002),
+    course: field(seed + 3003),
+    course2: field(seed + 3003 + 7),
+    width: field(seed + 3021),
+  });
+}
+
+/** The noise whose 0.5 line is the course of the rivers */
+function riverCourse(px: number, py: number, w: Fields): number {
+  const x = px / 650;
+  const y = py / 650;
+  return (valueNoise(x, y, w.course) * 2 + valueNoise(x * 2.3, y * 2.3, w.course2)) / 3;
+}
 
 /** Height of a river bank (level 1). Rivers are dug down to sea level and the banks are lowered so bridges are easy to build */
 const BANK = SEA_LEVEL + 10;
@@ -39,41 +89,41 @@ const RIVER_MAX = SEA_LEVEL + 75;
  * An estimate of the distance to a river (tiles), and the river's half-width. Decided from coordinates alone, so it connects across chunks.
  * The river course is the line where low-frequency noise equals 0.5 (meandering gently); other noise separates stretches with a river from stretches without.
  */
-function river(x: number, y: number, seed: number): { dist: number; half: number } | null {
-  const mask = valueNoise(x / 2000, y / 2000, seed + 3011);
+function river(x: number, y: number, w: Fields): { dist: number; half: number } | null {
+  const mask = valueNoise(x / 2000, y / 2000, w.mask);
   if (mask < 0.3) return null;
   const taper = smooth(Math.min(1, (mask - 0.3) / 0.12)); // both ends of a river thin out and vanish
-  const wx = x + (valueNoise(x / 400, y / 400, seed + 3001) - 0.5) * 300;
-  const wy = y + (valueNoise(x / 400 + 41, y / 400 + 17, seed + 3002) - 0.5) * 300;
-  const f = (px: number, py: number) => fbm2(px / 650, py / 650, seed + 3003);
-  const v = f(wx, wy);
-  const gx = Math.abs(f(wx + 3, wy) - v) / 3;
-  const gy = Math.abs(f(wx, wy + 3) - v) / 3;
+  const wx = x + (valueNoise(x / 400, y / 400, w.warpX) - 0.5) * 300;
+  const wy = y + (valueNoise(x / 400 + 41, y / 400 + 17, w.warpY) - 0.5) * 300;
+  const v = riverCourse(wx, wy, w);
+  const gx = Math.abs(riverCourse(wx + 3, wy, w) - v) / 3;
+  const gy = Math.abs(riverCourse(wx, wy + 3, w) - v) / 3;
   const g = Math.max(1e-5, Math.hypot(gx, gy));
-  return { dist: Math.abs(v - 0.5) / g, half: (1.4 + 1.6 * valueNoise(x / 300, y / 300, seed + 3021)) * taper };
+  return { dist: Math.abs(v - 0.5) / g, half: (1.4 + 1.6 * valueNoise(x / 300, y / 300, w.width)) * taper };
 }
 
 /** Height (0..255) at one point. Always identical for the same seed (decided by coordinates alone). rivers=false omits rivers (for coarse lookups) */
 export function bigHeight(x: number, y: number, seed: number, octaves = OCTAVES): number {
+  const w = fieldsOf(seed);
   let amp = 1;
   let freq = 1 / CONTINENT;
   let sum = 0;
   let norm = 0;
   for (let o = 0; o < octaves; o++) {
-    sum += valueNoise(x * freq, y * freq, seed + o * 101) * amp;
+    sum += valueNoise(x * freq, y * freq, w.octaves[o]) * amp;
     norm += amp;
     amp *= 0.5;
     freq *= 2;
   }
   let n = sum / norm;
   const rf = 1 / (CONTINENT * 0.7);
-  const r = 1 - Math.abs(valueNoise(x * rf, y * rf, seed + 997) * 2 - 1);
+  const r = 1 - Math.abs(valueNoise(x * rf, y * rf, w.ridge) * 2 - 1);
   const t = (n - LAND_BIAS) * 2.2 + 0.5;
   n = t + (t > 0.5 ? Math.pow(r, 4) * 0.25 * (t - 0.4) : 0);
   let h = Math.round(n * 255);
   h = h < 0 ? 0 : h > 255 ? 255 : h;
   if (octaves >= OCTAVES && h > SEA_LEVEL && h <= RIVER_MAX + 30) {
-    const rv = river(x, y, seed);
+    const rv = river(x, y, w);
     if (rv) {
       if (rv.dist < rv.half && h <= RIVER_MAX) h = SEA_LEVEL;
       else if (rv.dist < rv.half + 2 && h > BANK) h = BANK;
@@ -96,5 +146,6 @@ export function makeWorldMap(size: number, seed: number): GameMap {
     seed,
     (cx, cy) => bigChunk(cx, cy, seed),
     (x, y) => bigHeight(x, y, seed, 5),
+    (x, y) => bigHeight(x, y, seed),
   );
 }

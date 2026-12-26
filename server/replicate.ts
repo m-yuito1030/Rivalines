@@ -50,6 +50,8 @@ export interface Client {
   structVer: number;
   facVer: number;
   townCount: number;
+  /** When the town list was last sent */
+  townsAt: number;
   lastDiscover: number;
 }
 
@@ -66,6 +68,9 @@ function publicFacility(f: Facility): Facility {
   const { price: _p, elast: _e, rep: _r, visits: _v, dayIncome: _d, income: _i, ad: _a, listedDay: _l, ...shown } = f;
   return shown;
 }
+
+/** The shortest time between two town lists to one client while towns are being made */
+const TOWNS_EVERY_MS = 2000;
 
 /** Streams the server's world to each client for just its own view (differences only, in-view only) */
 export class Replicator {
@@ -102,6 +107,7 @@ export class Replicator {
       structVer: -1,
       facVer: -1,
       townCount: -1,
+      townsAt: 0,
       lastDiscover: 0,
     };
   }
@@ -321,11 +327,11 @@ export class Replicator {
         if (f && f.playerId === c.id && amt >= 1) facEarn.push([fid, Math.round(amt)]);
       }
       this.send(c, { type: 'frame', tick: sim.tick, veh, gone, tiles, ...(earn.length ? { earn } : {}), ...(facEarn.length ? { facEarn } : {}) });
-      // Spawn towns around the view
+      // Ask for the towns around the view (made little by little in the server loop)
       const now = Date.now();
       if (!c.watcher && now - c.lastDiscover > 1000) {
         c.lastDiscover = now;
-        sim.discoverNear((x0 + x1) / 2, (y0 + y1) / 2, 1);
+        sim.discoverSoon((x0 + x1) / 2, (y0 + y1) / 2, 1);
       }
     }
     sim.vehicleEarn.clear();
@@ -372,7 +378,9 @@ export class Replicator {
         this.facStats.bytes += msg.length;
         if (c.ws.readyState === 1) c.ws.send(msg);
       }
-      if (c.townCount !== sim.map.towns.length) {
+      // The list is long and goes out whole, so while towns are still being made it is not sent again for each of them
+      if (c.townCount !== sim.map.towns.length && (!sim.discovering || now - c.townsAt > TOWNS_EVERY_MS)) {
+        c.townsAt = now;
         c.townCount = sim.map.towns.length;
         this.send(c, { type: 'towns', towns: sim.map.towns.map((t) => ({ ...t, roads: [] })) });
       }

@@ -2,7 +2,7 @@ import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
 import type { TownNews } from '../world/districts';
-import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, renameNumberedTowns, type Rng } from '../world/towns';
+import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
 import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
@@ -286,6 +286,73 @@ export class Simulation {
     return monthIndex(c.year, c.month);
   }
 
+  /** Regions waiting for their towns (see discoverSoon). The last one is next */
+  private toDiscover: number[] = [];
+  /** The region being worked on */
+  private discoverNow: { rx: number; ry: number; steps: Generator<void, number> } | null = null;
+
+  /** Whether towns are still being made for places someone looked at */
+  get discovering(): boolean {
+    return this.discoverNow !== null || this.toDiscover.length > 0;
+  }
+
+  /** The regions around (x,y) that have no towns yet, nearest first */
+  private undiscovered(x: number, y: number, radius: number): number[] {
+    const n = Math.ceil(this.map.size / TOWN_REGION);
+    const cx = Math.min(n - 1, Math.max(0, Math.floor(x / TOWN_REGION)));
+    const cy = Math.min(n - 1, Math.max(0, Math.floor(y / TOWN_REGION)));
+    const out: { key: number; d: number }[] = [];
+    for (let ry = Math.max(0, cy - radius); ry <= Math.min(n - 1, cy + radius); ry++)
+      for (let rx = Math.max(0, cx - radius); rx <= Math.min(n - 1, cx + radius); rx++) {
+        const key = ry * n + rx;
+        if (!this.map.townRegions.has(key)) out.push({ key, d: Math.abs(rx - cx) + Math.abs(ry - cy) });
+      }
+    return out.sort((a, b) => a.d - b.d).map((r) => r.key);
+  }
+
+  /**
+   * Huge map: spawn the towns around (x,y) a little at a time, in discoverStep, so that nobody else has to wait for them.
+   * What was asked for last goes first (someone is looking at it now). The queue is not saved: a region left in it is asked for again when someone looks there
+   */
+  discoverSoon(x: number, y: number, radius = 1): void {
+    if (!this.map.chunked) return;
+    const want = this.undiscovered(x, y, radius);
+    if (!want.length) return;
+    const again = new Set(want);
+    this.toDiscover = [...this.toDiscover.filter((k) => !again.has(k)), ...want.reverse()];
+  }
+
+  /** Work on the queue of discoverSoon for about budgetMs (at least one town's worth, so it always gets on; it can run over by one town) */
+  discoverStep(budgetMs: number): void {
+    const t0 = performance.now();
+    while (this.discovering) {
+      if (!this.discoverNow) {
+        const key = this.toDiscover.pop()!;
+        if (this.map.townRegions.has(key)) continue;
+        this.map.townRegions.add(key);
+        const n = Math.ceil(this.map.size / TOWN_REGION);
+        const rx = key % n;
+        const ry = Math.floor(key / n);
+        this.discoverNow = { rx, ry, steps: townsRegionSteps(this.map, rx, ry, (t) => void placeTownHall(this.map, t, this.pubRng)) };
+      }
+      this.discoverOne();
+      if (performance.now() - t0 >= budgetMs) return;
+    }
+  }
+
+  /** One piece (at most one town) of the region being worked on */
+  private discoverOne(): void {
+    const now = this.discoverNow!;
+    if (!now.steps.next().done) return;
+    this.discoverNow = null;
+    this.industry?.ensureRegion(now.rx, now.ry);
+  }
+
+  /** Complete a half-made region. It is already marked as made, so it must not be saved (or skipped) with only some of its towns */
+  private finishRegion(): void {
+    while (this.discoverNow) this.discoverOne();
+  }
+
   /**
    * Huge map: spawn towns in the regions around (x,y) (only regions not yet generated).
    * firstTwo: at the start, search in a spiral from the centre until two or more towns exist.
@@ -293,6 +360,7 @@ export class Simulation {
   discoverNear(x: number, y: number, radius = 1, firstTwo = false): void {
     const map = this.map;
     if (!map.chunked) return;
+    this.finishRegion();
     const n = Math.ceil(map.size / TOWN_REGION);
     const cx = Math.min(n - 1, Math.max(0, Math.floor(x / TOWN_REGION)));
     const cy = Math.min(n - 1, Math.max(0, Math.floor(y / TOWN_REGION)));
@@ -313,6 +381,7 @@ export class Simulation {
 
   /** Take out the state for saving */
   state(): SimState {
+    this.finishRegion();
     return {
       tick: this.tick,
       speed: this.speed,

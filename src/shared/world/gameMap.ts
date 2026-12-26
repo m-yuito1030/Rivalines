@@ -182,6 +182,8 @@ export class GameMap {
     readonly seed: number,
     height: Uint8Array | HeightChunkGen,
     heightPoint?: HeightPoint,
+    /** Huge maps: the exact height of one tile straight from the seed (without edits), for peekLevel */
+    private readonly heightExact?: HeightPoint,
   ) {
     this.cw = Math.ceil(size / CHUNK);
     this.heightPoint = heightPoint ?? null;
@@ -253,6 +255,22 @@ export class GameMap {
 
   levelAt(x: number, y: number): number {
     return levelOf(this.heightAt(x, y));
+  }
+
+  /**
+   * The same height as heightAt, but on a huge map it does not generate (and keep) the 64x64 chunk around the tile when that chunk is not there yet.
+   * For looking at scattered tiles, such as when searching for the site of a town: a chunk costs as much as 4096 tiles
+   */
+  peekHeight(x: number, y: number): number {
+    const s = this.size - 1;
+    const cx = x < 0 ? 0 : x > s ? s : x;
+    const cy = y < 0 ? 0 : y > s ? s : y;
+    if (!this.heightExact || this.dense || this.hchunks.has((cy >> CHUNK_SHIFT) * this.cw + (cx >> CHUNK_SHIFT))) return this.heightIdx(cx, cy);
+    return this.edits.get(this.idx(cx, cy)) ?? this.heightExact(cx, cy);
+  }
+
+  peekLevel(x: number, y: number): number {
+    return levelOf(this.peekHeight(x, y));
   }
 
   /** Height (levels) at which vehicles and road surfaces sit. The middle tiles of a bridge or tunnel use the road-surface height */

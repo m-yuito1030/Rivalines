@@ -882,6 +882,8 @@ setInterval(() => {
     if (++loopErrors <= 20 || loopErrors % 600 === 0) console.error(`[loop] エラー(${loopErrors}回目):`, (e as Error).stack ?? e);
   }
 }, 100);
+/** Time per loop (100 ms) for making the towns of places nobody had looked at before */
+const DISCOVER_MS = 15;
 function tickLoop() {
   const now = performance.now();
   // The world stands still while nobody is logged in or watching. With only watchers it runs for the computer companies
@@ -893,6 +895,7 @@ function tickLoop() {
   const tick0 = sim.tick;
   sim.advance((now - last) / 1000, 60);
   ai.step();
+  sim.discoverStep(DISCOVER_MS);
   last = now;
   // When the world did not advance by even one tick, send nothing. Sending the same state makes the client alternate between
   // "stalled" and "jumped" stretches, so vehicles look jerky (with game speed 0.5, every other 100 ms loop does not advance)
