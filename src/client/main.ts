@@ -27,6 +27,7 @@ import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
 import { BASE, net } from './connection/net';
 import { Mirror } from './connection/mirror';
 import { Camera } from './render/camera';
+import { pickTile } from './render/pickTile';
 import { ChunkRenderer, lodForZoom } from './render/chunkRenderer';
 import { Minimap } from './ui/minimap';
 import { ToolController, type Tool } from './ui/tools';
@@ -67,7 +68,7 @@ import { FirstGuide } from './ui/guide';
 import { nearStop } from './ui/nearStop';
 import { ConstructionFx } from './render/constructionFx';
 import { UndergroundView } from './render/undergroundView';
-import { LEVEL_PX, SEA_LEVEL } from '../shared/world/constants';
+import { SEA_LEVEL } from '../shared/world/constants';
 import { TIERS, townTier } from '../shared/world/town';
 import { placeAirport } from '../shared/world/airports';
 import type { GameMap } from '../shared/world/gameMap';
@@ -118,14 +119,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
   const pick = (sx: number, sy: number) => {
     const w = camera.screenToWorld(sx, sy);
-    let tile = Camera.worldToTile(w.x, w.y);
-    for (let i = 0; i < 3; i++) {
-      const lvl = map.inBounds(Math.floor(tile.x), Math.floor(tile.y)) ? map.levelAt(Math.floor(tile.x), Math.floor(tile.y)) : 0;
-      tile = Camera.worldToTile(w.x, w.y + lvl * LEVEL_PX);
-    }
-    const x = Math.floor(tile.x);
-    const y = Math.floor(tile.y);
-    return map.inBounds(x, y) ? { x, y } : null;
+    return pickTile(map, w.x, w.y);
   };
 
   const transit = sim.transit;

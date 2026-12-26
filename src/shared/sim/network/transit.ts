@@ -672,7 +672,9 @@ export class Transit {
 
   depotValid(d: Depot): boolean {
     const m = this.map;
-    if (m.spanAt(this.nodeOf(d))) return false;
+    // Bridges and tunnels cannot hold a depot, but a viaduct can (the same rule as addDepot)
+    const span = m.spanAt(this.nodeOf(d));
+    if (span && !(d.kind === 'rail' && (span & SPAN_VIADUCT) !== 0)) return false;
     if (d.kind === 'road') return m.road.get(d.idx) !== 0;
     if (d.kind === 'rail') return (m.railAt(this.nodeOf(d)) & 15) !== 0;
     return m.air.get(d.idx) === 3 || m.air.get(d.idx) === 6;

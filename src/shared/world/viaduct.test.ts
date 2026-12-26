@@ -111,6 +111,7 @@ describe('高架(リニア用)', () => {
       for (const n of [v.path[v.pi] ?? v.trail[0], ...v.trail]) expect(m.surfaceLevel(m.xOf(n), m.yOf(n))).toBe(top); // never on the ground
     }
     expect(v.lastStop).toBeDefined(); // it reached a station
+    expect(t.depots.has(d1.id)).toBe(true); // the regular check does not remove a depot on a viaduct
     expect(modelOf('lm01').linear).toBe(true);
     expect(linearFareMul(80)).toBeGreaterThan(linearFareMul(10));
     expect(linearFareMul(1000)).toBeLessThanOrEqual(2.5);
