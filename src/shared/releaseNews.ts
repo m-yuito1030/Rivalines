@@ -491,6 +491,22 @@ export const releases: ReleaseNote[] = [
       th: 'ปรับดีไซน์หน้าจอใหม่ ใช้หน้าต่างสีฟ้าอ่อนที่เรียบง่ายและตัวอักษรที่อ่านง่ายขึ้น บนคอมพิวเตอร์ เครื่องมืออยู่ตรงกลางด้านล่าง และข้อมูลบริษัทอยู่มุมขวาบน หน้าแรก คู่มือ และหน้าอื่น ๆ ใช้ดีไซน์เดียวกัน',
     },
   },
+  {
+    id: 31,
+    version: null,
+    icon: '🧹',
+    text: {
+      ja: '撤去の操作を簡単にしました。撤去したいものをクリックするだけで、種類を選ばずに1つずつ撤去できます。まとめて撤去するときは、ドラッグで範囲を選びます。',
+      en: 'Demolishing is simpler. Just click the thing you want to remove, without choosing its type first. To remove many things at once, drag over an area.',
+      de: 'Das Abreißen ist einfacher. Klicke einfach auf das, was weg soll, ohne vorher die Art zu wählen. Ziehe über einen Bereich, um vieles auf einmal zu entfernen.',
+      fr: 'La démolition est plus simple. Cliquez sur ce que vous voulez supprimer, sans choisir le type au préalable. Pour supprimer plusieurs éléments à la fois, faites glisser sur une zone.',
+      es: 'Demoler es más sencillo. Haz clic en lo que quieras eliminar, sin elegir antes el tipo. Para eliminar varias cosas a la vez, arrastra sobre un área.',
+      pt: 'Demolir ficou mais simples. Clique no que quiser remover, sem escolher o tipo antes. Para remover várias coisas de uma vez, arraste sobre uma área.',
+      'zh-TW': '拆除操作更簡單了。不必先選擇類別，點擊想拆除的東西即可逐一拆除。要一次拆除多項時，請拖曳選取範圍。',
+      ko: '철거가 더 간단해졌습니다. 종류를 고르지 않고 철거할 것을 클릭하기만 하면 하나씩 철거됩니다. 한꺼번에 철거하려면 드래그로 범위를 지정하세요.',
+      th: 'รื้อถอนง่ายขึ้น เพียงคลิกสิ่งที่ต้องการรื้อโดยไม่ต้องเลือกประเภทก่อน หากต้องการรื้อหลายอย่างพร้อมกัน ให้ลากเลือกพื้นที่',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

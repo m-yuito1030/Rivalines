@@ -166,18 +166,12 @@
         </div>
       </div>
       <div id="bulldozeOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.bulldozeOpts.t1.title">✕</button>
-        <b data-i18n="ui.bulldozeOpts.t2">🧹 撤去する要素</b><span data-i18n="ui.bulldozeOpts">(ドラッグした範囲内の要素だけを撤去します)</span>
-        <label><input type="checkbox" data-bk="road" checked> <span data-i18n="ui.bulldozeOpts.t3">道路</span></label>
-        <label><input type="checkbox" data-bk="rail" checked> <span data-i18n="ui.bulldozeOpts.t4">線路</span></label>
-        <label><input type="checkbox" data-bk="signal" checked> <span data-i18n="ui.bulldozeOpts.t5">信号</span></label>
-        <label><input type="checkbox" data-bk="stop" checked> <span data-i18n="ui.bulldozeOpts.t6">駅・停留所</span></label>
-        <label><input type="checkbox" data-bk="depot" checked> <span data-i18n="ui.bulldozeOpts.t7">車両基地</span></label>
-        <label><input type="checkbox" data-bk="waypoint" checked> <span data-i18n="ui.bulldozeOpts.t8">経由点</span></label>
-        <label><input type="checkbox" data-bk="span" checked> <span data-i18n="ui.bulldozeOpts.t9">橋・トンネル</span></label>
-        <label><input type="checkbox" data-bk="building"> <span data-i18n="ui.bulldozeOpts.t10">街の建物</span></label>
-        <label><input type="checkbox" data-bk="airport"> <span data-i18n="ui.bulldozeOpts.t11">空港</span></label>
-        <label><input type="checkbox" data-bk="subway"> <span data-i18n="ui.bulldozeOpts.sub">地下鉄の線路</span></label>
-        <span class="row"><button type="button" data-bkset="all" data-i18n="ui.bulldoze.set.all">すべての交通施設</button><button type="button" data-bkset="road" data-i18n="ui.bulldoze.set.road">道路のみ</button><button type="button" data-bkset="rail" data-i18n="ui.bulldoze.set.rail">線路のみ</button><button type="button" data-bkset="signal" data-i18n="ui.bulldoze.set.signal">信号のみ</button><button type="button" data-bkset="subway" data-i18n="ui.bulldoze.set.subway">地下鉄のみ</button><button type="button" data-bkset="none" data-i18n="ui.bulldoze.set.none">解除</button></span>
+        <b data-i18n="ui.tool.bulldoze">🧹 撤去</b>
+        <span data-i18n="ui.bulldoze.click">クリックすると、その場所にあるものを1つ撤去します。</span>
+        <output id="bkTarget"></output>
+        <div id="bkSurface"><span data-i18n="ui.bulldoze.drag">ドラッグすると、範囲内にある次の種類のものをまとめて撤去します。</span>
+          <span class="row"><button type="button" data-bk="all" data-i18n="ui.bulldoze.set.all">すべての交通施設</button><button type="button" data-bk="road" data-i18n="ui.bulldozeOpts.t3">道路</button><button type="button" data-bk="rail" data-i18n="ui.bulldozeOpts.t4">線路</button><button type="button" data-bk="signal" data-i18n="ui.bulldozeOpts.t5">信号</button><button type="button" data-bk="stop" data-i18n="ui.bulldozeOpts.t6">駅・停留所</button><button type="button" data-bk="span" data-i18n="ui.bulldozeOpts.t9">橋・トンネル</button><button type="button" data-bk="building" data-i18n="ui.bulldozeOpts.t10">街の建物</button></span></div>
+        <span id="bkUnder" data-i18n="ui.bulldoze.under" hidden>ドラッグすると、範囲内にある地下の線路・駅・車両基地をまとめて撤去します。</span>
       </div>
       <div id="signalOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.signalOpts.t1.title">✕</button><span data-i18n="ui.signalOpts">🚦 信号の間隔</span> <input id="optSigInt" type="number" min="1" max="20" value="3" style="width:3.5em"> <span data-i18n="ui.signalOpts_2">タイル間隔(ドラッグした方向に一方向ずつ設置)</span></div>
       <div id="subwayOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.subwayOpts.t1.title">✕</button><span data-i18n="ui.subwayOpts">🚇 地下鉄の深さ</span>

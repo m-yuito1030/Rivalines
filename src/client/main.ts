@@ -13,7 +13,7 @@ import { CenterPicker } from './app/centerPicker';
 import { BulldozeOptions } from './app/bulldozeOptions';
 import { MoneyFloat, type ToScreen } from './app/moneyFloat';
 import { PaxBadges } from './app/paxBadges';
-import { bulldozeTargets } from './app/bulldozeTargets';
+import { bulldozeTargets, clickTarget } from './app/bulldozeTargets';
 import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
@@ -198,15 +198,23 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         ...(FacilityPicker.choosable(tool) ? { fac: { ...facilityPicker.sel } } : {}),
       });
   });
+  // In the underground view (and with the subway's own "Remove" tool) only the underground is demolished: the track, and the stations and depots on it
+  const demolishUnder = () => tools.tool === 'subwaydel' || underground.active;
+  tools.demolishTarget = (x, y) => clickTarget(map, transit, x, y, net.id, demolishUnder());
   tools.remoteBuild = (tool, a, b) => {
     if ((tool as string) === 'bulldoze' || (tool as string) === 'subwaydel') {
-      // In the underground view (and with the subway's own "Remove" tool) only the underground is demolished: the track, and the stations and depots on it
-      const underOnly = (tool as string) === 'subwaydel' || underground.active;
-      const kinds = underOnly
-        ? { road: false, rail: false, signal: false, stop: true, depot: true, waypoint: false, span: false, building: false, airport: false, subway: true }
-        : bulldozeOptions.kinds();
-      const what = bulldozeTargets(map, transit, a, b, kinds, net.id, underOnly);
-      const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(underOnly ? { under: true } : {}) });
+      const under = demolishUnder();
+      // A click removes the one thing there, whatever it is; a drag removes the chosen kind in the area
+      const one = a.x === b.x && a.y === b.y ? clickTarget(map, transit, a.x, a.y, net.id, under) : undefined;
+      if (one === null) return void toast.show(tr('ここには撤去できるものがありません'));
+      if (one?.blocked) return void toast.show(one.blocked);
+      const kinds = one
+        ? one.kinds
+        : under
+          ? { road: false, rail: false, signal: false, stop: true, depot: true, waypoint: false, span: false, building: false, airport: false, subway: true }
+          : bulldozeOptions.kinds();
+      const what = one ? (one.confirm ? [one.label] : []) : bulldozeTargets(map, transit, a, b, kinds, net.id, under);
+      const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(under ? { under: true } : {}) });
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
       else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか？')).then((ok) => ok && go());
@@ -402,9 +410,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     $('signalOpts').hidden = t !== 'signalline';
     // Every subway tool shows the underground (and the how-to panel)
     const subwayTool = t === 'subway' || t === 'subwaydel' || t === 'portal' || t === 'substation' || t === 'subcenter';
-    $('subwayOpts').hidden = !subwayTool || t === 'substation' || t === 'subcenter';
+    $('subwayOpts').hidden = !subwayTool || t === 'substation' || t === 'subcenter' || t === 'subwaydel';
     subwayToolOn = subwayTool;
-    bulldozeOptions.setVisible(t === 'bulldoze');
+    bulldozeOptions.setVisible(t === 'bulldoze' || t === 'subwaydel');
     toolbar.highlight(t);
     if (t !== 'route' && (panel.building || panel.inserting)) panel.cancelBuild();
   };
@@ -788,6 +796,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     chunks.update(view);
     const tC = performance.now();
     tools.draw();
+    bulldozeOptions.update(tools.aimed, demolishUnder());
     {
       const d0 = sim.date;
       // It always follows the server's in-game time, except underground: there it is the same day and night (otherwise the subway view goes dark at night)

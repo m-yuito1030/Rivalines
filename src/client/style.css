@@ -139,9 +139,14 @@ body.debug #stats { display: block; }
 
 #centerOpts, #stationOpts, #facilityOpts, #bulldozeOpts, #signalOpts, #subwayOpts, #airportOpts { position: absolute; left: 8px; top: 110px; width: 230px; padding: 8px 10px; font-size: 12px; pointer-events: auto; display: grid; gap: 6px; color: var(--ink); background: linear-gradient(180deg, rgba(24, 40, 62, 0.92), rgba(12, 22, 38, 0.92)); border: 1px solid rgba(140, 180, 230, 0.25); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); z-index: 4; }
 #centerOpts[hidden], #stationOpts[hidden], #facilityOpts[hidden], #bulldozeOpts[hidden], #signalOpts[hidden], #subwayOpts[hidden], #airportOpts[hidden] { display: none; }
-#bulldozeOpts label { justify-content: flex-start; }
 #bulldozeOpts .row { display: flex; flex-wrap: wrap; gap: 4px; }
-#bulldozeOpts button { padding: 3px 8px; font-size: 11px; cursor: pointer; }
+#bulldozeOpts .row { margin-top: 6px; }
+#bulldozeOpts .row button { padding: 5px 9px; font-size: 12px; cursor: pointer; }
+#bulldozeOpts [hidden] { display: none; }
+#bkTarget { min-height: 1.5em; font-weight: 600; }
+#bkTarget.blocked { color: #c42b1c; }
+/* A finger has no hover, so there is nothing to name before the tap */
+@media (hover: none) { #bkTarget { display: none; } }
 #stationOpts label { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 #stationOpts select, #stationOpts input { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 #stationOpts input[type=range] { flex: 1; }

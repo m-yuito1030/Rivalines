@@ -14,6 +14,7 @@ import { type AirportAxis, type AirportSize, buildLayout } from '../../shared/wo
 import { planSpan, planViaduct } from '../../shared/world/spans';
 import { canDigAt, subwayLine } from '../../shared/world/subway';
 import { DEPTH_COLORS } from '../render/undergroundView';
+import type { ClickTarget } from '../app/bulldozeTargets';
 import type { StationPlan } from '../../shared/world/stations';
 import { FACILITY_TYPES, NEW_FACILITY_TYPES, type FacilityPlan, type FacilityType, type NewFacilityType } from '../../shared/world/facilities';
 
@@ -107,6 +108,7 @@ const SINGLE: Tool[] = [
 type Tile = { x: number; y: number };
 /** How far a finger may move (px) and still count as a tap */
 const TAP_SLOP = 10;
+const isDemolish = (t: Tool): boolean => t === 'bulldoze' || t === 'subwaydel';
 const isFacilityTool = (t: string): t is FacilityType => (FACILITY_TYPES as string[]).includes(t);
 
 /** Construction tool: drag to lay a straight road / one-way / demolition, and show a preview */
@@ -128,6 +130,10 @@ export class ToolController {
   facilityPlanner: ((x: number, y: number, type: FacilityType) => FacilityPlan) | null = null;
   /** The chosen bus stop form (null: no form, plain blue hover). onlyValid shows every road tile that fits the form in green */
   stopForm: { form: StopForm; onlyValid: boolean } | null = null;
+  /** The demolish tool: the one thing a click on (x,y) removes (set by main) */
+  demolishTarget: ((x: number, y: number) => ClickTarget | null) | null = null;
+  /** The thing under the pointer while the demolish tool is not dragging (null: nothing there) */
+  aimed: ClickTarget | null = null;
   private start: Tile | null = null;
   private hover: Tile | null = null;
   private downAt = { x: 0, y: 0 };
@@ -170,7 +176,9 @@ export class ToolController {
         this.start = null;
         return;
       }
-      const end = this.pick(e.clientX, e.clientY) ?? this.start;
+      // A hand that shakes a little while clicking must not turn a demolition click into an area
+      const still = isDemolish(this.tool) && Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) <= TAP_SLOP;
+      const end = still ? this.start : (this.pick(e.clientX, e.clientY) ?? this.start);
       if (SINGLE.includes(this.tool)) this.onClickTile(this.tool, this.tool === 'airport' && this.airportSel ? this.airportSel.origin(end.x, end.y) : end);
       else this.apply(this.start, end);
       this.start = null;
@@ -213,14 +221,20 @@ export class ToolController {
   draw(): void {
     const g = this.overlay;
     g.clear();
+    this.aimed = null;
     if (this.tool === 'pan') return;
     const w = 2.5 / this.camera.zoom;
     if ((this.tool === 'center' || this.tool === 'subcenter') && this.centerTool) return this.drawCenterPreview(g, w);
     if (this.tool === 'stop' && this.stopForm) return this.drawStopFormPreview(g, w);
     if (!this.hover) return;
     if (RECT.includes(this.tool)) {
-      const tl = this.start ? this.rect(this.start, this.hover) : [this.hover];
-      const col = this.tool === 'raise' ? 0xffd24a : this.tool === 'lower' ? 0x9a7cff : this.tool === 'bulldoze' || this.tool === 'subwaydel' ? 0xff8844 : 0x66ddff;
+      let tl = this.start ? this.rect(this.start, this.hover) : [this.hover];
+      if (isDemolish(this.tool) && tl.length === 1) {
+        // Not dragging: outline the whole thing that a click removes (red if it cannot be removed)
+        this.aimed = this.demolishTarget?.(this.hover.x, this.hover.y) ?? null;
+        if (this.aimed) tl = this.aimed.tiles.map(([x, y]) => ({ x, y }));
+      }
+      const col = this.tool === 'raise' ? 0xffd24a : this.tool === 'lower' ? 0x9a7cff : isDemolish(this.tool) ? (this.aimed?.blocked ? 0xff4455 : 0xff8844) : 0x66ddff;
       const draw = tl.length <= 1500;
       for (const t of tl) {
         const lvl = this.map.inBounds(t.x, t.y) ? this.map.levelAt(t.x, t.y) : 0;
