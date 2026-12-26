@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const P=new URLSearchParams(location.search);
 const KH=P.get('kh')?+P.get('kh'):25,KO=P.get('ko')?+P.get('ko'):125;
-const CW=320,CH=560,OX=160,OY=440;
+const CW=320,CH=760,OX=160,OY=640;
 const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
 const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
