@@ -13,8 +13,25 @@ export const LOD_STEPS = [1, 4, 16] as const;
 const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 176; // top margin for elevation + building height (px): a 3x3 housing-complex block can stand up to ~165 px above its anchor
 const CANVAS_W = CELLS * TILE_W + 128; // left/right margin for 2x2 buildings (128 px wide) that overhang
 const CANVAS_H = CELLS * TILE_H + MARGIN_TOP + MAX_LEVEL * LEVEL_PX; // the bottom allows for cliff walls
+/** Phones: memory the chunk textures in view may use (bytes) */
+const PHONE_VIEW_BUDGET = 190 * 1024 * 1024;
 const BUILD_BUDGET_MS = FRAME_BUDGET.chunkBuildMs;
 const DIRTY_GAP_MS = 100;
+
+/**
+ * Texture resolution of the chunks. Desktop: close (2x) is high detail, middle (1x), far (0.5x) by zoom.
+ * Phones: the sharpest of 2x / 1.5x / 1x / 0.5x whose chunks in view still fit the memory budget (a chunk is about 4 MB at 1x, 4x that at 2x),
+ * so the map stays sharp at any zoom the device can afford and never thrashes the cache.
+ */
+export function pickResolution(view: View, lowMem: boolean, hiResZoom: number): number {
+  if (!lowMem) return view.zoom >= 1.15 ? 2 : view.zoom >= hiResZoom ? 1 : 0.5;
+  const footprint = CELLS * CELLS * TILE_W * (TILE_H / 2); // map area one chunk covers (px^2)
+  const margin = 128;
+  const n = Math.ceil(((view.right - view.left + 2 * margin) * (view.bottom - view.top + 2 * margin)) / footprint) + 4; // + the chunks cut by the edges
+  const bytes1x = CANVAS_W * CANVAS_H * 4;
+  for (const res of [2, 1.5, 1]) if (n * bytes1x * res * res <= PHONE_VIEW_BUDGET) return res;
+  return view.zoom >= hiResZoom ? 1 : 0.5;
+}
 
 interface Entry {
   key: string;
@@ -64,16 +81,13 @@ export class ChunkRenderer {
     opts: { lowMem?: boolean } = {},
   ) {
     this.container.sortableChildren = true;
-    this.maxCacheBytes = (opts.lowMem ? 128 : 320) * 1024 * 1024;
+    this.maxCacheBytes = (opts.lowMem ? 260 : 320) * 1024 * 1024;
     this.hiResZoom = opts.lowMem ? 0.4 : 0.5;
     this.lowMem = !!opts.lowMem;
   }
 
-  /** Texture resolution by zoom: close (2x; 1.5x on phones, which matches their screen density) is high detail, middle (1x), far (0.5x) */
-  private resFor(zoom: number): number {
-    if (!this.lowMem && zoom >= 1.15) return 2;
-    if (this.lowMem && zoom >= 1) return 1.5;
-    return zoom >= this.hiResZoom ? 1 : 0.5;
+  private resFor(view: View): number {
+    return pickResolution(view, this.lowMem, this.hiResZoom);
   }
 
   /** Call every frame. Ensure the visible chunks exist and tidy away the unneeded ones */
@@ -81,7 +95,7 @@ export class ChunkRenderer {
     this.frame++;
     const lod = lodForZoom(view.zoom);
     const step = LOD_STEPS[lod];
-    const res = this.resFor(view.zoom); // texture resolution (saves memory)
+    const res = this.resFor(view); // texture resolution (saves memory)
     const span = CELLS * step; // number of tiles a chunk covers
     const chunksPerAxis = Math.ceil(this.map.size / span);
 
