@@ -270,14 +270,12 @@ const server = createServer(async (req, res) => {
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
         usage.signup(r.account.id);
-        // Without mail, a one-time recovery code (shown once on the screen) is the only way back in
-        const recoveryCode = accounts.issueRecoveryCode(r.account.id);
         return json(res, 200, {
           ok: true,
           token: accounts.issueToken(r.account.id),
           nextToken: accounts.issueNextToken(r.account.id),
           name: r.account.name,
-          recoveryCode,
+          recoveryCode: r.recoveryCode, // without mail, this one-time code (shown once on the screen) is the only way back in
         });
       }
       const o = await owner(clientIp(req), b, L);

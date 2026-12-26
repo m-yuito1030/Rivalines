@@ -329,11 +329,17 @@ export class Accounts {
   issueRecoveryCode(id: number): string | null {
     const a = this.byId(id);
     if (!a || this.followDir) return null;
+    const code = this.newRecoveryCode(a);
+    this.save(id);
+    return code;
+  }
+
+  /** Put a new recovery code on the account, without writing it yet */
+  private newRecoveryCode(a: Account): string {
     const bytes = randomBytes(20);
     const chars = [...bytes].map((b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
     const code = [0, 5, 10, 15].map((i) => chars.slice(i, i + 5).join('')).join('-');
     a.rc = this.recoveryHash(code);
-    this.save(id);
     return code;
   }
 
@@ -434,7 +440,12 @@ export class Accounts {
   releaseAtLogin(id: number, latest: number, hasCompany: boolean): number {
     const a = this.byId(id);
     if (!a) return 0;
-    if (a.releaseSeen === undefined && !a.last && !hasCompany) this.markReleaseSeen(id, latest);
+    if (a.releaseSeen === undefined && !a.last && !hasCompany) {
+      // Written with the next save (at the latest when they leave), not now: losing it only means the release notes are shown once
+      a.releaseSeen = latest;
+      this.dirty.add(id);
+      if (this.followDir) this.recordOverlay(a);
+    }
     return a.releaseSeen ?? 0;
   }
 
@@ -485,11 +496,14 @@ export class Accounts {
     return null;
   }
 
-  /** Register. There is no cap on the number of accounts (only concurrent connections are capped) */
-  async register(name: string, password: string): Promise<{ ok: true; account: Account } | { ok: false; reason: string }> {
+  /** Register (on a server without mail). There is no cap on the number of accounts (only concurrent connections are capped). The one-time recovery code is
+   * written together with the account: every write waits for the disk, and everyone in the game waits with it */
+  async register(name: string, password: string): Promise<{ ok: true; account: Account; recoveryCode: string } | { ok: false; reason: string }> {
     const reason = this.registerProblem(name, password);
     if (reason) return { ok: false, reason };
-    return this.create(name, await this.credentials(password));
+    let recoveryCode = '';
+    const r = this.create(name, await this.credentials(password), undefined, (a) => (recoveryCode = this.newRecoveryCode(a)));
+    return r.ok ? { ...r, recoveryCode } : r;
   }
 
   /** The password's hash, worked out before the account exists (a sign-up waiting for its confirmation code never holds the password itself) */
@@ -498,8 +512,9 @@ export class Accounts {
     return { salt: salt.toString('hex'), hash: (await kdf(password, salt)).toString('hex') };
   }
 
-  /** Make the account. `address` is one its owner has confirmed. Everything is checked again here: time has passed since registerProblem() */
-  create(name: string, cred: Credentials, address?: string): { ok: true; account: Account } | { ok: false; reason: string } {
+  /** Make the account. `address` is one its owner has confirmed. Everything is checked again here: time has passed since registerProblem().
+   * `prepare` fills in more of the account before it is written */
+  create(name: string, cred: Credentials, address?: string, prepare?: (a: Account) => void): { ok: true; account: Account } | { ok: false; reason: string } {
     if (this.followDir) return { ok: false, reason: '新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)' };
     if (this.byNameMap.has(name.toLowerCase())) return { ok: false, reason: 'その名前は使われています' };
     if (address && this.byEmail(address)) return { ok: false, reason: 'そのメールアドレスは、ほかのアカウントで使われています' };
@@ -507,6 +522,7 @@ export class Accounts {
     if (this.nextId >= AI_ID_BASE) return { ok: false, reason: '登録できる人数の上限に達しました' };
     const account: Account = { id: this.nextId, name, ...cred, createdAt: Date.now(), color: Math.floor(Math.random() * 0xffffff) };
     if (address) this.attachEmail(account, address);
+    prepare?.(account);
     this.nextId++;
     this.list.push(account);
     this.index(account);

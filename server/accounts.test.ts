@@ -101,6 +101,27 @@ describe('登録', () => {
   }, 120_000);
 });
 
+describe('writing a new account', () => {
+  it('registering writes once (with the recovery code in it), and the first login writes nothing', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'acc-'));
+    const accounts = new Accounts(join(dir, 'accounts.json'));
+    const store = (accounts as unknown as { store: { save: (...a: unknown[]) => void } }).store;
+    const write = store.save.bind(store);
+    let writes = 0;
+    store.save = (...a) => {
+      writes++;
+      write(...a);
+    };
+    const r = await accounts.register('hanako', 'secret12');
+    if (!r.ok) throw new Error(r.reason);
+    accounts.releaseAtLogin(r.account.id, 5, false);
+    expect(writes).toBe(1);
+    // What is on the disk now is enough to get back in
+    const again = new Accounts(join(dir, 'accounts.json'));
+    expect((await again.recoverWithCode('hanako', r.recoveryCode, 'newsecret1')).ok).toBe(true);
+  });
+});
+
 describe('追随モード(次期バージョンが本稼働側のアカウントを読み取り専用で使う)', () => {
   const setup = async () => {
     const owner = mkdtempSync(join(tmpdir(), 'own-'));
@@ -116,6 +137,7 @@ describe('追随モード(次期バージョンが本稼働側のアカウント
     const { owner, shared, mine, live, next } = await setup();
     expect(live.releaseAtLogin(1, 2, false)).toBe(2);
     expect(live.releaseAtLogin(1, 3, true)).toBe(2);
+    live.flush(); // written when the player leaves, not at login
     expect(next.releaseAtLogin(1, 4, true)).toBe(0);
     next.markReleaseSeen(1, 4);
     next.markReleaseSeen(1, 2);
