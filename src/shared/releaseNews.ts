@@ -603,6 +603,22 @@ export const releases: ReleaseNote[] = [
       th: 'ตั้งตารางเดินรถได้ง่ายขึ้น เพียงเลือกระยะห่าง เที่ยวแรก และเที่ยวสุดท้าย ระบบจะคำนวณจำนวนรถและตารางของแต่ละจุดจอดให้ หลังเที่ยวสุดท้ายรถจะกลับอู่ และค่าเดินรถระหว่างรอในอู่ลดลงครึ่งหนึ่ง ผู้โดยสารช่วงดึกลดลง ส่วนช่วงเช้าและเย็นเพิ่มขึ้น',
     },
   },
+  {
+    id: 38,
+    version: null,
+    icon: '🗺',
+    text: {
+      ja: 'スマホで、「はじめかた」の説明に吹き出しが重なって読めない不具合と、画面下のメニューの右端に別のボタンがはみ出して見える不具合を修正しました。',
+      en: 'Fixed two problems on phones: a tip covered the text of the first-steps card, and the edge of another button showed at the right end of the bottom menu.',
+      de: 'Zwei Fehler auf dem Smartphone behoben: Ein Hinweis verdeckte den Text der Einstiegshilfe, und am rechten Rand des unteren Menüs war ein Stück einer anderen Schaltfläche zu sehen.',
+      fr: 'Deux problèmes corrigés sur téléphone : une bulle masquait le texte du guide de démarrage, et le bord d’un autre bouton apparaissait à droite du menu du bas.',
+      es: 'Corregidos dos problemas en el móvil: un aviso tapaba el texto de la guía inicial y el borde de otro botón asomaba a la derecha del menú inferior.',
+      pt: 'Corrigidos dois problemas no celular: uma dica cobria o texto do guia inicial, e a borda de outro botão aparecia à direita do menu inferior.',
+      'zh-TW': '修正手機上的兩個問題：提示框會遮住新手說明的文字，以及畫面下方選單的右端會露出其他按鈕的邊緣。',
+      ko: '스마트폰에서 말풍선이 시작 안내 글을 가리던 문제와, 화면 아래 메뉴 오른쪽 끝에 다른 버튼이 삐져나와 보이던 문제를 수정했습니다.',
+      th: 'แก้ไขปัญหาบนมือถือ 2 อย่าง คือ กล่องคำแนะนำบังข้อความวิธีเริ่มเล่น และขอบของปุ่มอื่นโผล่ที่ด้านขวาสุดของเมนูด้านล่าง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

@@ -34,25 +34,25 @@ export class GuideCue {
     this.tip.hidden = true;
     document.body.append(this.tip);
   }
+  private hide(): void {
+    this.tip.hidden = true;
+    document.body.classList.remove('cue-on-toolbar');
+  }
   show(target: HTMLElement | null, label?: string) {
     if (this.target !== target) {
       this.target?.classList.remove('guide-glow');
       this.target = target;
       target?.classList.add('guide-glow');
     }
-    if (!target) {
-      this.tip.hidden = true;
-      return;
-    }
+    if (!target) return this.hide();
     const r = target.getBoundingClientRect();
     const x = r.left + r.width / 2;
-    if (!target.contains(document.elementFromPoint(x, r.top + r.height / 2))) {
-      this.tip.hidden = true;
-      return;
-    }
+    if (!target.contains(document.elementFromPoint(x, r.top + r.height / 2))) return this.hide();
     const text = label ?? target.textContent?.trim() ?? '';
     if (this.tip.textContent !== text) this.tip.textContent = text;
     this.tip.hidden = false;
+    // On a phone the tip over a toolbar button lands on the first-steps card: the card moves up to make room (guide.css)
+    document.body.classList.toggle('cue-on-toolbar', !!target.closest('#toolbar'));
     const w = this.tip.offsetWidth,
       h = this.tip.offsetHeight;
     const left = Math.max(6, Math.min(x - w / 2, innerWidth - w - 6));
