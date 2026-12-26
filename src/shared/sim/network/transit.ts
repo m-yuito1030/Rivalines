@@ -670,6 +670,19 @@ export class Transit {
     this.version++;
   }
 
+  /** A piece of track changed its rail node (see BuildIO.moved): the trains on it, or about to use it, go with it */
+  moveNode(from: number, to: number): void {
+    for (const v of this.vehicles) {
+      if (v.mode !== 'rail') continue;
+      for (let i = 0; i < v.path.length; i++) if (v.path[i] === from) v.path[i] = to;
+      for (let i = 0; i < v.trail.length; i++) if (v.trail[i] === from) v.trail[i] = to;
+    }
+    const holder = this.reserved.get(from);
+    if (holder === undefined) return;
+    this.reserved.delete(from);
+    this.reserved.set(to, holder);
+  }
+
   depotValid(d: Depot): boolean {
     const m = this.map;
     // Bridges and tunnels cannot hold a depot, but a viaduct can (the same rule as addDepot)
@@ -866,7 +879,7 @@ export class Transit {
 
   /** A maglev leaves from a depot that stands on the viaduct too */
   linearDepotFits(d: Depot): string | undefined {
-    return (this.map.span.get(this.map.tileOf(this.nodeOf(d))) & SPAN_VIADUCT) !== 0 ? undefined : 'リニアの車両基地は、高架の上に置いてください';
+    return (this.map.spanAt(this.nodeOf(d)) & SPAN_VIADUCT) !== 0 ? undefined : 'リニアの車両基地は、高架の上に置いてください';
   }
 
   /**
@@ -884,7 +897,7 @@ export class Transit {
       const path = this.planner.route(a.station ? this.docks(a)[0].a : this.nodeOf(a), b.station ? this.docks(b)[0].a : this.nodeOf(b), true);
       if (!path) return '停留所の間の線路がつながっていません';
       for (let k = 0; k < path.length; k++) {
-        if ((m.span.get(m.tileOf(path[k])) & SPAN_VIADUCT) === 0) return 'リニアは高架の線路だけを走れます(駅も高架の上に置いてください)';
+        if ((m.spanAt(path[k]) & SPAN_VIADUCT) === 0) return 'リニアは高架の線路だけを走れます(駅も高架の上に置いてください)';
       }
     }
     return undefined;

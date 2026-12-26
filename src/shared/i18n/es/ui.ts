@@ -39,7 +39,8 @@ export const ES_UI: Catalog = {
   'ui.tool.signal': '🚦 Señal (N)',
   'ui.tool.railspan.title': 'Puente o túnel ferroviario (H) Arrastra desde el inicio hasta el final del tramo.',
   'ui.tool.railspan': '🌉 Puente / túnel (H)',
-  'ui.tool.railviaduct.title': 'Viaducto (para maglev) Construye una vía elevada sobre terreno llano. Arrastra del inicio al final. No se puede sobre casas, carreteras ni vías.',
+  'ui.tool.railviaduct.title':
+    'Viaducto (para maglev) Construye una vía elevada. Arrastra del inicio al final. Puede cruzar carreteras y vías en ángulo recto y continuar sobre terreno un nivel más bajo. No se puede sobre casas, estaciones ni aeropuertos.',
   'ui.tool.railviaduct': '🚄 Viaducto (para maglev)',
   'ui.tool.airport.title': 'Aeropuerto (P) Elige el tamaño (pequeño, mediano, grande o hub) y la orientación. Busca un terreno llano y despejado.',
   'ui.tool.airport': '🛫 Aeropuerto',

@@ -38,7 +38,8 @@ export const EN_UI: Catalog = {
   'ui.tool.signal': '🚦 Signal (N)',
   'ui.tool.railspan.title': 'Rail bridge or tunnel (H) Drag from one end to the other.',
   'ui.tool.railspan': '🌉 Bridge / tunnel (H)',
-  'ui.tool.railviaduct.title': 'Viaduct (for maglev) Builds an elevated track over flat land. Drag from the start to the end. It cannot be built over houses, roads or tracks.',
+  'ui.tool.railviaduct.title':
+    'Viaduct (for maglev) Builds an elevated track. Drag from the start to the end. It can cross roads and tracks at a right angle and extend over land one level lower. It cannot be built over houses, stations or airports.',
   'ui.tool.railviaduct': '🚄 Viaduct (for maglev)',
   'ui.tool.airport.title': 'Airport (P) Pick a size (small, medium, large or hub) and orientation, then build on flat, open land.',
   'ui.tool.airport': '🛫 Airport',

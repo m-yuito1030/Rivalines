@@ -372,7 +372,7 @@ export class ToolController {
     const b = this.hover;
     if (!a || !b) return;
     const mode = this.tool === 'roadspan' ? 'road' : 'rail';
-    const plan = this.tool === 'railviaduct' ? planViaduct(this.map, a.x, a.y, b.x, b.y) : planSpan(this.map, a.x, a.y, b.x, b.y, mode, this.bridgeBlocked);
+    const plan = this.tool === 'railviaduct' ? planViaduct(this.map, a.x, a.y, b.x, b.y, this.bridgeBlocked) : planSpan(this.map, a.x, a.y, b.x, b.y, mode, this.bridgeBlocked);
     const color = !this.start ? 0x66bbff : plan.ok ? (plan.kind === 'tunnel' ? 0xffcc55 : 0x66ff99) : 0xff4455;
     const dragged = this.start ? lineTiles(a.x, a.y, b.x, b.y) : [{ x: a.x, y: a.y }];
     const used = plan.ok && this.start ? new Set(plan.tiles) : null;

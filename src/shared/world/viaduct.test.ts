@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap } from './gameMap';
 import { SEA_LEVEL } from './constants';
-import { connect } from './roads';
+import { applyBuild, closeViaductsAround } from './buildApply';
+import { connect, disconnect } from './roads';
 import { connectRail } from './rails';
-import { SPAN_BRIDGE, SPAN_VIADUCT, VIADUCT_LIFT, buildViaduct, liftOldViaducts, planViaduct, removeSpansAround } from './spans';
+import { SPAN_BRIDGE, SPAN_VIADUCT, VIADUCT_LIFT, buildViaduct, liftOldViaducts, planViaduct, removeSpansAround, viaductLevel } from './spans';
 import { Transit } from '../sim/network/transit';
 import { vehiclePrice, LINEAR_PRICE_MUL } from '../sim/economy/economy';
 import { linearFareMul } from '../sim/network/fares';
@@ -64,22 +65,126 @@ describe('高架(リニア用)', () => {
     liftOldViaducts(m);
     expect([...Array(96).keys()].map((x) => [m.span.get(m.idx(x, 20)), m.rail.get(m.idx(x, 20))])).toEqual(once);
   });
-  it('家・道路・線路・橋の上や、高さの違う所には架けられない', () => {
+  it('家・駅・ほかの橋の上には架けられない。道路や線路は、沿う向きと端では断る', () => {
     const m = flat();
     m.building.set(m.idx(20, 20), 3);
     expect(planViaduct(m, 10, 20, 30, 20).ok).toBe(false);
     const m2 = flat();
-    connect(m2, 20, 19, 3, false);
-    connect(m2, 20, 20, 3, false);
-    expect(planViaduct(m2, 10, 20, 30, 20).reason).toMatch(/道路・線路/);
-    const m3 = flat();
-    m3.height[20 * 96 + 20] = H + 16;
-    expect(planViaduct(m3, 10, 20, 30, 20).ok).toBe(false);
+    for (let y = 15; y < 25; y++) connect(m2, 20, y, 2, false);
+    expect(planViaduct(m2, 10, 20, 30, 20)).toMatchObject({ ok: true, crossed: [m2.idx(20, 20)] });
+    expect(planViaduct(m2, 10, 20, 30, 20, (i) => i === m2.idx(20, 20)).reason).toMatch(/駅・停留所/);
+    expect(planViaduct(m2, 10, 20, 20, 20).reason).toMatch(/端は/);
+    expect(planViaduct(m2, 20, 10, 20, 30).reason).toMatch(/直角/);
     const m4 = flat();
     expect(buildViaduct(m4, 10, 20, 30, 20).ok).toBe(true);
     expect(planViaduct(m4, 20, 15, 20, 25).ok).toBe(false); // crossing the existing viaduct
     expect(planViaduct(m4, 10, 20, 100, 20).ok).toBe(false); // out of range
     expect(planViaduct(flat(), 10, 20, 70, 20).reason).toMatch(/長すぎます/);
+  });
+  it('一段低い土地へも同じ高さで延ばせて、その上に駅も置ける。読み込み直しても変わらない', () => {
+    const m = flat();
+    m.height.fill(H + 32);
+    for (let y = 0; y < 96; y++) for (let x = 25; x < 96; x++) m.height[y * 96 + x] = H + 16;
+    const top = m.levelAt(10, 20) + VIADUCT_LIFT;
+    expect(m.levelAt(40, 20)).toBe(m.levelAt(10, 20) - 1);
+    expect(buildViaduct(m, 10, 20, 22, 20).ok).toBe(true);
+    expect(buildViaduct(m, 22, 20, 50, 20)).toMatchObject({ ok: true, fresh: 28 });
+    for (let x = 10; x <= 50; x++) expect(m.surfaceLevel(x, 20)).toBe(top);
+    expect(new Transit(m).addStation(23, 20, { axis: 1, len: 5, tracks: 1, design: 0 }).stop).toBeDefined();
+    expect(buildViaduct(m, 50, 30, 10, 30).ok).toBe(true); // from the low side, in one drag
+    expect(m.surfaceLevel(50, 30)).toBe(top);
+    liftOldViaducts(m);
+    for (let x = 10; x <= 50; x++) expect(m.surfaceLevel(x, 20)).toBe(top);
+    for (let x = 45; x < 96; x++) m.height[40 * 96 + x] = H; // two levels down
+    expect(planViaduct(m, 10, 40, 48, 40).reason).toMatch(/1段/);
+    m.height[41 * 96 + 60] = 0;
+    expect(planViaduct(m, 55, 41, 65, 41).reason).toMatch(/陸地/);
+  });
+  it('他社の道路と線路をまたぐ。持ち主は別々のままで、高架だけを撤去できる', () => {
+    const m = flat();
+    const io = (owner: number, more = {}) => ({ afford: () => true, pay: () => true, msg: () => {}, owner, ...more });
+    applyBuild(m, 'road', { x: 20, y: 10 }, { x: 20, y: 30 }, io(1));
+    applyBuild(m, 'rail', { x: 21, y: 10 }, { x: 21, y: 30 }, io(1));
+    applyBuild(m, 'railviaduct', { x: 10, y: 20 }, { x: 30, y: 20 }, io(2));
+    for (const x of [20, 21]) {
+      const k = m.idx(x, 20);
+      expect([m.infraOwner.get(k), m.overOwner.get(k), m.over.get(k) & 15, m.overLevel(k)]).toEqual([1, 2, 10, m.levelAt(x, 20) + VIADUCT_LIFT]);
+      expect(viaductLevel(m, k)).toBe(m.overLevel(k));
+    }
+    const p = new Transit(m).planner;
+    expect(p.route(m.idx(10, 20), m.idx(30, 20), true)).toHaveLength(21);
+    expect(p.route(m.idx(21, 10), m.idx(21, 30), true)).toHaveLength(21);
+    expect(p.route(m.idx(10, 20), m.idx(21, 30), true)).toBeNull();
+    const before = [...Array(96).keys()].map((x) => [m.span.get(m.idx(x, 20)), m.rail.get(m.idx(x, 20)), m.over.get(m.idx(x, 20))]);
+    liftOldViaducts(m); // loading a save leaves it as it is
+    expect([...Array(96).keys()].map((x) => [m.span.get(m.idx(x, 20)), m.rail.get(m.idx(x, 20)), m.over.get(m.idx(x, 20))])).toEqual(before);
+    expect(new Transit(m).addStation(18, 20, { axis: 1, len: 4, tracks: 1, design: 0 }).reason).toMatch(/またぐ所/);
+    expect(removeSpansAround(m, 20, 20)).toBe(true);
+    expect([m.over.get(m.idx(20, 20)), m.road.get(m.idx(20, 20)) & 15, m.rail.get(m.idx(19, 20)), m.over.get(m.idx(21, 20)) & 15]).toEqual([0, 5, 8, 2]);
+  });
+  it('できている高架の下にも、道路と線路を通せる。撤去すると元の高架に戻る', () => {
+    const m = flat();
+    const moves: [number, number][] = [];
+    const io = {
+      afford: () => true,
+      pay: () => true,
+      msg: () => {},
+      owner: 1,
+      moved: (a: number, b: number) => void moves.push([a, b]),
+      blocked: (i: number) => i === m.idx(25, 20),
+    };
+    applyBuild(m, 'railviaduct', { x: 10, y: 20 }, { x: 40, y: 20 }, { ...io, owner: 2 });
+    const k = m.idx(20, 20);
+    const was = [m.rail.get(k), m.span.get(k), m.infraOwner.get(k)];
+    applyBuild(m, 'road', { x: 20, y: 15 }, { x: 20, y: 25 }, io);
+    applyBuild(m, 'rail', { x: 22, y: 15 }, { x: 22, y: 25 }, io);
+    applyBuild(m, 'railauto', { x: 30, y: 15 }, { x: 30, y: 25 }, io);
+    applyBuild(m, 'road', { x: 25, y: 15 }, { x: 25, y: 25 }, io); // a station stands there
+    applyBuild(m, 'road', { x: 10, y: 15 }, { x: 10, y: 25 }, io); // the end of the viaduct
+    applyBuild(m, 'road', { x: 32, y: 20 }, { x: 36, y: 20 }, io); // along the viaduct
+    expect([m.road.get(k) & 15, m.over.get(k) & 15, m.infraOwner.get(k), m.overOwner.get(k)]).toEqual([5, 10, 1, 2]);
+    expect(m.rail.get(m.idx(22, 20))).toBe(5);
+    expect(m.rail.get(m.idx(30, 20))).toBe(5);
+    for (const x of [10, 25, 33]) expect([m.road.get(m.idx(x, 20)), m.over.get(m.idx(x, 20))]).toEqual([0, 0]);
+    expect(moves).toContainEqual([k, m.overNode(k)]);
+    expect(new Transit(m).planner.route(m.idx(10, 20), m.idx(40, 20), true)).toHaveLength(31);
+    for (let d = 0; d < 4; d++) disconnect(m, 20, 20, d);
+    closeViaductsAround(m, 20, 20, io);
+    expect([m.rail.get(k), m.span.get(k), m.infraOwner.get(k)]).toEqual(was);
+    expect([m.over.get(k), m.overOwner.get(k)]).toEqual([0, 0]);
+  });
+  it('走っているリニアの下に線路を通しても、リニアは止まらず、消えない', () => {
+    const m = flat();
+    buildViaduct(m, 9, 20, 49, 20);
+    const t = new Transit(m);
+    const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
+    const r = t.addRoute([t.addStation(9, 20, st).stop!.id, t.addStation(46, 20, st).stop!.id])!;
+    const v = t.buyVehicle(t.addDepot(14, 20, 'rail').depot!.id, r.id, 'lm01', 8, 0).vehicle!;
+    let k = 0;
+    while (v.trail[Math.min(1, v.trail.length - 1)] % 96 < 27 && k < 6000) t.step(k++);
+    const x = v.trail[1] % 96; // right under the train
+    const node = m.idx(x, 20);
+    const touched: [number, number][] = [];
+    const io = {
+      afford: () => true,
+      pay: () => true,
+      msg: () => {},
+      blocked: (i: number) => t.blocksBridge(i),
+      moved: (a: number, b: number) => t.moveNode(a, b),
+      touched: (a: number, b: number) => void touched.push([a, b]),
+    };
+    applyBuild(m, 'rail', { x, y: 15 }, { x, y: 25 }, io);
+    t.touchNetworkTiles(touched);
+    expect(v.trail).toContain(m.overNode(node));
+    expect(t.reserved.get(node)).toBeUndefined();
+    const seen = new Set<number | undefined>();
+    for (let i = 0; i < 12000; i++) {
+      t.step(k++);
+      seen.add(v.lastStop);
+    }
+    expect(t.vehicles).toContain(v);
+    expect(r.orders.every((o) => seen.has(o.stopId))).toBe(true); // it goes on to both stations
+    expect(t.linearFits(r)).toBeUndefined();
   });
   it('リニアは高架の線路にだけ走らせられ、運賃は遠いほど高く、車両は高い', () => {
     const m = flat();

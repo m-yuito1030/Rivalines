@@ -4,14 +4,14 @@ import { POP_PER_LEVEL, popMul } from './town';
 import { removeAirport } from './airports';
 import { disconnectRail } from './rails';
 import { crossingOk } from './tileRules';
-import { removeSpansAround } from './spans';
+import { type SpanBlocked, canPassUnder, removeSpansAround } from './spans';
 import { fillerAnchorOffset, footprintOf, popFactorOf } from './buildings';
 import { FACILITY_TILE, facilityAt, removeFacility } from './facilities';
 
 export const hasRoad = (map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.road.get(map.idx(x, y)) !== 0;
 
-/** Whether a road can be connected from (x,y) in direction d (both tiles land of the same height with no buildings) */
-export function canConnect(map: GameMap, x: number, y: number, d: number, slope = false): boolean {
+/** Whether a road can be connected from (x,y) in direction d (both tiles land of the same height with no buildings). With `under`, tiles where a viaduct could make room for it count too (see canPassUnder) */
+export function canConnect(map: GameMap, x: number, y: number, d: number, slope = false, under?: SpanBlocked): boolean {
   const nx = x + DX[d];
   const ny = y + DY[d];
   if (!map.inBounds(x, y) || !map.inBounds(nx, ny)) return false;
@@ -20,7 +20,8 @@ export function canConnect(map: GameMap, x: number, y: number, d: number, slope 
   if (lv === 0 || nl === 0 || (lv !== nl && !(slope && Math.abs(lv - nl) === 1))) return false;
   const a = map.idx(x, y);
   const b = map.idx(nx, ny);
-  if (map.span.get(a) || map.span.get(b)) return false;
+  if (map.span.get(a) && !(under && canPassUnder(map, a, d, under))) return false;
+  if (map.span.get(b) && !(under && canPassUnder(map, b, d, under))) return false;
   if (map.surfaceBuildingAt(a) || map.surfaceBuildingAt(b) || map.air.get(a) || map.air.get(b)) return false;
   // A crossing with rail is allowed only when straight and perpendicular
   return crossingOk(map.road.get(a) | CONN(d), map.rail.get(a)) && crossingOk(map.road.get(b) | CONN(opposite(d)), map.rail.get(b));

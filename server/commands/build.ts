@@ -3,13 +3,16 @@ import type { CommandContext } from './context';
 import { fail } from './util';
 import { refundStock } from './fleet';
 import { findTerminal, removeAirport } from '../../src/shared/world/airports';
-import { DRAG_TOOLS, applyBuild } from '../../src/shared/world/buildApply';
+import { DRAG_TOOLS, applyBuild, closeViaductsAround } from '../../src/shared/world/buildApply';
 import { disconnectRail, railLineTiles } from '../../src/shared/world/rails';
 import { disconnect, removeBuilding } from '../../src/shared/world/roads';
 import { FACILITY_TILE, facilityAt } from '../../src/shared/world/facilities';
 import { removeSpansAround } from '../../src/shared/world/spans';
 import { removeSubwayTile } from '../../src/shared/world/subway';
 import { PRICES, yen } from '../economyApi';
+
+/** What changes under a viaduct need to know about, and tell, the trains */
+const trackIO = (t: CommandContext['t']) => ({ moved: (from: number, to: number) => t.moveNode(from, to), train: (node: number) => t.reserved.has(node) });
 
 /** build */
 export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): CmdResult {
@@ -32,6 +35,7 @@ export function build(cmd: Extract<Cmd, { t: 'build' }>, ctx: CommandContext): C
     msg: (m) => msgs.push(m),
     owner: who,
     blocked: (i) => t.blocksBridge(i),
+    ...trackIO(t),
     z: Array.isArray(cmd.z) && cmd.z.length === 2 && cmd.z.every((n) => Number.isInteger(n) && n >= 1 && n <= 4) ? (cmd.z as [number, number]) : undefined,
     touched: (x, y) => changed.push([x, y]),
   });
@@ -85,6 +89,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
         hit = true;
         hitInfra = true;
       }
+      if (hitInfra) closeViaductsAround(map, x, y, trackIO(t));
       if (!under && k.signal && mineInfra && t.signals.has(i)) (t.signals.delete(i), t.version++, count.signal++, (hit = true));
       // Underground demolition takes only what is in the subway; otherwise the surface one goes first (and then an underground one, by its entrance)
       const layer = under ? true : undefined;

@@ -1,6 +1,6 @@
 import type { GameMap } from '../../shared/world/gameMap';
 import { LEVEL_PX } from '../../shared/world/constants';
-import { SPAN_VIADUCT } from '../../shared/world/spans';
+import { viaductLevel } from '../../shared/world/spans';
 import { Camera } from './camera';
 
 /** The tile seen at a point (world coordinates), or null outside the map. A viaduct is picked where its deck is drawn, not on the ground below it */
@@ -17,7 +17,7 @@ export function pickTile(map: GameMap, wx: number, wy: number): { x: number; y: 
     const t = Camera.worldToTile(wx, wy + lvl * LEVEL_PX);
     const dx = Math.floor(t.x);
     const dy = Math.floor(t.y);
-    if (map.inBounds(dx, dy) && map.span.get(map.idx(dx, dy)) & SPAN_VIADUCT && map.surfaceLevel(dx, dy) === lvl) return { x: dx, y: dy };
+    if (map.inBounds(dx, dy) && viaductLevel(map, map.idx(dx, dy)) === lvl) return { x: dx, y: dy };
   }
   return map.inBounds(x, y) ? { x, y } : null;
 }

@@ -1,6 +1,7 @@
 import { isPortalSubway } from './subway';
 import { CONN, DX8, DY8, isDiag, opposite8, sharpTurn } from './directions';
 import type { GameMap } from './gameMap';
+import { type SpanBlocked, canPassUnder } from './spans';
 import { crossingOk } from './tileRules';
 
 /** The crossing diagonal direction between the two tiles (C, D) that share the corner of diagonal connection (x,y)->d */
@@ -11,8 +12,8 @@ function crossingDir(d: number): number {
   return -1;
 }
 
-/** Whether rail can be connected from (x,y) in direction d (0..7) */
-export function canConnectRail(map: GameMap, x: number, y: number, d: number, slope = false): boolean {
+/** Whether rail can be connected from (x,y) in direction d (0..7). With `under`, tiles where a viaduct could make room for it count too (see canPassUnder) */
+export function canConnectRail(map: GameMap, x: number, y: number, d: number, slope = false, under?: SpanBlocked): boolean {
   const nx = x + DX8[d];
   const ny = y + DY8[d];
   if (!map.inBounds(x, y) || !map.inBounds(nx, ny)) return false;
@@ -22,7 +23,8 @@ export function canConnectRail(map: GameMap, x: number, y: number, d: number, sl
   if (lv === 0 || nl === 0 || (lv !== nl && !(slope && !isDiag(d) && Math.abs(lv - nl) === 1))) return false;
   const a = map.idx(x, y);
   const b = map.idx(nx, ny);
-  if (map.span.get(a) || map.span.get(b)) return false;
+  if (map.span.get(a) && !(under && canPassUnder(map, a, d, under))) return false;
+  if (map.span.get(b) && !(under && canPassUnder(map, b, d, under))) return false;
   // Below a bridge deck, a track may cross but not run along it (it would be mistaken for the bridge's own track)
   if (map.over.get(a) & 15 & (CONN(d) | CONN(opposite8(d))) || map.over.get(b) & 15 & (CONN(d) | CONN(opposite8(d)))) return false;
   // No surface rail on the subway side of a portal (see isPortalSubway)
@@ -134,6 +136,8 @@ class Heap {
 export interface RailEnds {
   out?: number;
   into?: number;
+  /** Lets the line pass under viaducts, except where this says no */
+  under?: SpanBlocked;
 }
 
 /**
@@ -142,8 +146,8 @@ export interface RailEnds {
  * Turns of 90 degrees or more are not made, along the line or where it joins the track already at its ends: trains could not take them.
  * Null if none is found. The search is limited to 30000 tiles and distance 600.
  */
-export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number; d: number }[] | null {
-  const it = autoRailPathSteps(map, a, b);
+export function autoRailPath(map: GameMap, a: { x: number; y: number }, b: { x: number; y: number }, under?: SpanBlocked): { x: number; y: number; d: number }[] | null {
+  const it = autoRailPathSteps(map, a, b, { under });
   for (;;) {
     const r = it.next();
     if (r.done) return r.value;
@@ -213,7 +217,7 @@ export function* autoRailPathSteps(
         const nx = cx + DX8[d];
         const ny = cy + DY8[d];
         if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
-        if (!canConnectRail(map, cx, cy, d, true)) continue;
+        if (!canConnectRail(map, cx, cy, d, true, ends.under)) continue;
         const ni = ny * S + nx;
         if (ni === goal && (!joins(goal, opposite8(d)) || sharpTurn(d, ends.into ?? -1))) continue;
         const exists = (map.rail.get(cur) & CONN(d)) !== 0;
