@@ -253,7 +253,7 @@ describe('DB移行後の監査で見つかった問題', () => {
     const old = createHmac('sha256', secret).update('email|a@example.com').digest('hex');
     expect(env.taro.eh).not.toBe(old);
     const db = new DatabaseSync(env.file.replace(/json$/, 'db'));
-    db.prepare('UPDATE accounts SET email_hash = ?').run(old);
+    db.prepare('UPDATE ACCOUNT SET EMAIL_HASH = ?').run(old);
     db.close();
     expect(new Accounts(env.file, { vault }).byEmail('a@example.com')?.name).toBe('taro');
     expect(new Accounts(env.file, { vault }).byEmail('a@example.com')?.eh).toBe(env.taro.eh);

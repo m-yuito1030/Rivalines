@@ -3,13 +3,13 @@
  *
  * Written once per game day, when the day closes: a row for each company that was online, a row for each of its routes, and the weekly results.
  * Only game figures, route names and account IDs are kept (no account names, addresses or chat). A company's rows go away with its account.
- * Every row belongs to a world (`worlds`), so starting a new world never mixes or erases older records.
+ * Every row belongs to a world (`WORLD`), so starting a new world never mixes or erases older records.
  * A failure here must never stop the game: it is logged, and the day is skipped.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { playerMetrics } from '../src/shared/sim/economy/weekly';
 import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
-import { openDatabase, transaction } from './sqlite';
+import { AUDIT, SYSTEM, openDatabase, transaction, upsert } from './sqlite';
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
 export const MIGRATIONS = [
@@ -53,7 +53,71 @@ export const MIGRATIONS = [
    CREATE INDEX weekly_day ON weekly (world, day);
    ALTER TABLE routes ADD COLUMN last_day INTEGER NOT NULL DEFAULT 0;
    UPDATE routes SET last_day = coalesce((SELECT max(day) FROM days d WHERE d.world = routes.world), 0);`,
+  // UPPER_SNAKE names and the audit columns. A row counts as made when its day was recorded (a world: when it started). The rows are copied in key order
+  `CREATE TABLE WORLD (WORLD_ID INTEGER PRIMARY KEY, SEED INTEGER NOT NULL, MAP_SIZE INTEGER NOT NULL, ${AUDIT});
+   INSERT INTO WORLD SELECT id, seed, size, 0, started_at, 0, started_at, 0, 0 FROM worlds;
+   CREATE TABLE RECORD_DAY (WORLD_ID INTEGER NOT NULL, GAME_DAY INTEGER NOT NULL, RECORDED_AT INTEGER NOT NULL, ${AUDIT}, PRIMARY KEY (WORLD_ID, GAME_DAY)) WITHOUT ROWID;
+   INSERT INTO RECORD_DAY SELECT world, day, at, 0, at, 0, at, 0, 0 FROM days ORDER BY world, day;
+   ALTER TABLE company_day RENAME TO COMPANY_DAY_OLD;
+   CREATE TABLE COMPANY_DAY (
+     WORLD_ID INTEGER NOT NULL, COMPANY_ID INTEGER NOT NULL, GAME_DAY INTEGER NOT NULL,
+     REVENUE REAL NOT NULL, COST REAL NOT NULL, CASH REAL NOT NULL, LOAN REAL NOT NULL, NET_WORTH REAL NOT NULL,
+     STOCK_PRICE REAL NOT NULL, MARKET_CAP REAL NOT NULL, CREDIT_SCORE REAL NOT NULL, RATING_SCORE REAL NOT NULL,
+     TOTAL_PASSENGERS INTEGER NOT NULL, MARKET_CAP_RANK INTEGER NOT NULL, COMPANY_COUNT INTEGER NOT NULL, ${AUDIT},
+     PRIMARY KEY (WORLD_ID, COMPANY_ID, GAME_DAY)) WITHOUT ROWID;
+   INSERT INTO COMPANY_DAY SELECT c.world, c.company, c.day, revenue, cost, cash, loan, net_worth, stock, market_cap, credit, rating, passengers, rank, companies,
+     0, coalesce(d.at, 0), 0, coalesce(d.at, 0), 0, 0 FROM COMPANY_DAY_OLD c LEFT JOIN days d ON d.world = c.world AND d.day = c.day ORDER BY c.world, c.company, c.day;
+   DROP TABLE COMPANY_DAY_OLD;
+   CREATE TABLE ROUTE (
+     WORLD_ID INTEGER NOT NULL, ROUTE_ID INTEGER NOT NULL, COMPANY_ID INTEGER NOT NULL, ROUTE_NAME TEXT NOT NULL, TRANSPORT_MODE TEXT NOT NULL,
+     LAST_GAME_DAY INTEGER NOT NULL, ${AUDIT}, PRIMARY KEY (WORLD_ID, ROUTE_ID)) WITHOUT ROWID;
+   INSERT INTO ROUTE SELECT r.world, route, company, name, mode, last_day, 0, coalesce(d.at, 0), 0, coalesce(d.at, 0), 0, 0
+     FROM routes r LEFT JOIN days d ON d.world = r.world AND d.day = r.last_day ORDER BY r.world, route;
+   ALTER TABLE route_day RENAME TO ROUTE_DAY_OLD;
+   CREATE TABLE ROUTE_DAY (
+     WORLD_ID INTEGER NOT NULL, GAME_DAY INTEGER NOT NULL, ROUTE_ID INTEGER NOT NULL,
+     REVENUE REAL NOT NULL, RUNNING_COST REAL NOT NULL, TOLL_PAID REAL NOT NULL, TOTAL_PASSENGERS INTEGER NOT NULL, ${AUDIT},
+     PRIMARY KEY (WORLD_ID, GAME_DAY, ROUTE_ID)) WITHOUT ROWID;
+   INSERT INTO ROUTE_DAY SELECT r.world, r.day, route, revenue, running, toll, passengers, 0, coalesce(d.at, 0), 0, coalesce(d.at, 0), 0, 0
+     FROM ROUTE_DAY_OLD r LEFT JOIN days d ON d.world = r.world AND d.day = r.day ORDER BY r.world, r.day, route;
+   DROP TABLE ROUTE_DAY_OLD;
+   CREATE TABLE WEEKLY_RESULT (
+     WORLD_ID INTEGER NOT NULL, GAME_WEEK INTEGER NOT NULL, COMPANY_ID INTEGER NOT NULL,
+     NET_WORTH_GAIN REAL NOT NULL, WEEKLY_PASSENGERS INTEGER NOT NULL, WEEKLY_PROFIT REAL NOT NULL, RECORDED_GAME_DAY INTEGER NOT NULL, ${AUDIT},
+     PRIMARY KEY (WORLD_ID, GAME_WEEK, COMPANY_ID)) WITHOUT ROWID;
+   INSERT INTO WEEKLY_RESULT SELECT w.world, week, company, net_worth, passengers, profit, w.day, 0, coalesce(d.at, 0), 0, coalesce(d.at, 0), 0, 0
+     FROM weekly w LEFT JOIN days d ON d.world = w.world AND d.day = w.day ORDER BY w.world, week, company;
+   CREATE TABLE LEAVING_COMPANY (COMPANY_ID INTEGER PRIMARY KEY, ${AUDIT});
+   INSERT INTO LEAVING_COMPANY SELECT company, 0, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 0, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 0, 0 FROM leaving;
+   DROP TABLE worlds;
+   DROP TABLE days;
+   DROP TABLE routes;
+   DROP TABLE weekly;
+   DROP TABLE leaving;
+   CREATE INDEX IX_RECORD_DAY_RECORDED_AT ON RECORD_DAY (RECORDED_AT);
+   CREATE INDEX IX_COMPANY_DAY_GAME_DAY ON COMPANY_DAY (WORLD_ID, GAME_DAY);
+   CREATE INDEX IX_ROUTE_COMPANY_ID ON ROUTE (COMPANY_ID);
+   CREATE INDEX IX_WEEKLY_RESULT_COMPANY_ID ON WEEKLY_RESULT (COMPANY_ID);
+   CREATE INDEX IX_WEEKLY_RESULT_GAME_DAY ON WEEKLY_RESULT (WORLD_ID, RECORDED_GAME_DAY);`,
 ];
+
+/** The columns of COMPANY_DAY after its key, in the order they are written, and their names in CompanyDay */
+const COMPANY_DAY_COLUMNS = {
+  REVENUE: 'revenue',
+  COST: 'cost',
+  CASH: 'cash',
+  LOAN: 'loan',
+  NET_WORTH: 'net_worth',
+  STOCK_PRICE: 'stock',
+  MARKET_CAP: 'market_cap',
+  CREDIT_SCORE: 'credit',
+  RATING_SCORE: 'rating',
+  TOTAL_PASSENGERS: 'passengers',
+  MARKET_CAP_RANK: 'rank',
+  COMPANY_COUNT: 'companies',
+};
+/** Names in counts(), for the operator */
+const COUNTED = { worlds: 'WORLD', company_day: 'COMPANY_DAY', routes: 'ROUTE', route_day: 'ROUTE_DAY', weekly: 'WEEKLY_RESULT' };
 
 /** Records are deleted this many real days after they were made (written in the privacy policy: change both) */
 export const HISTORY_DAYS = 180;
@@ -93,10 +157,12 @@ export class HistoryDb {
   /** Record into the world that is running now. `fresh` = it was just created (not resumed from a save) */
   attach(sim: Simulation, fresh: boolean): void {
     const { seed, size } = sim.map;
-    const last = this.db.prepare('SELECT id, seed, size FROM worlds ORDER BY id DESC LIMIT 1').get() as { id: number; seed: number; size: number } | undefined;
-    if (!last || fresh || last.seed !== seed || last.size !== size)
-      this.world = Number(this.db.prepare('INSERT INTO worlds (seed, size, started_at) VALUES (?, ?, ?)').run(seed, size, Date.now()).lastInsertRowid);
-    else this.world = last.id;
+    const last = this.db.prepare('SELECT WORLD_ID AS id, SEED AS seed, MAP_SIZE AS size FROM WORLD ORDER BY WORLD_ID DESC LIMIT 1').get() as
+      { id: number; seed: number; size: number } | undefined;
+    if (!last || fresh || last.seed !== seed || last.size !== size) {
+      this.world = (last?.id ?? 0) + 1;
+      upsert(this.db, 'WORLD', ['WORLD_ID'], ['SEED', 'MAP_SIZE'])([this.world, seed, size], SYSTEM, Date.now());
+    } else this.world = last.id;
     sim.onDayClosed = (day, routes) => {
       try {
         this.record(sim, day, routes);
@@ -112,27 +178,32 @@ export class HistoryDb {
     const order = [...sim.players].sort((a, b) => b[1].marketCap - a[1].marketCap).map(([id]) => id);
     const rank = new Map(order.map((id, i) => [id, i + 1]));
     transaction(this.db, () => {
-      this.db.prepare('INSERT OR REPLACE INTO days VALUES (?, ?, ?)').run(w, day, Date.now());
-      const company = this.db.prepare('INSERT OR REPLACE INTO company_day VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      const now = Date.now();
+      upsert(this.db, 'RECORD_DAY', ['WORLD_ID', 'GAME_DAY'], ['RECORDED_AT'])([w, day, now], SYSTEM, now);
+      const company = upsert(this.db, 'COMPANY_DAY', ['WORLD_ID', 'COMPANY_ID', 'GAME_DAY'], Object.keys(COMPANY_DAY_COLUMNS));
       for (const id of sim.online) {
         const c = sim.players.get(id);
         const d = c?.history.at(-1);
         if (!c || d?.day !== day) continue;
         const m = playerMetrics(sim, id);
-        company.run(w, id, day, d.revenue, d.cost, c.cash, c.loan, m.nw, c.stock, c.marketCap, c.credit, sim.ratingOf(id).score, m.pax, rank.get(id) ?? 0, order.length);
+        const figures = [d.revenue, d.cost, c.cash, c.loan, m.nw, c.stock, c.marketCap, c.credit, sim.ratingOf(id).score, m.pax, rank.get(id) ?? 0, order.length];
+        company([w, id, day, ...figures], SYSTEM, now);
       }
-      const route = this.db.prepare('INSERT OR REPLACE INTO routes VALUES (?, ?, ?, ?, ?, ?)');
-      const routeDay = this.db.prepare('INSERT OR REPLACE INTO route_day VALUES (?, ?, ?, ?, ?, ?, ?)');
+      const route = upsert(this.db, 'ROUTE', ['WORLD_ID', 'ROUTE_ID'], ['COMPANY_ID', 'ROUTE_NAME', 'TRANSPORT_MODE', 'LAST_GAME_DAY']);
+      const routeDay = upsert(this.db, 'ROUTE_DAY', ['WORLD_ID', 'GAME_DAY', 'ROUTE_ID'], ['REVENUE', 'RUNNING_COST', 'TOLL_PAID', 'TOTAL_PASSENGERS']);
       for (const f of routes) {
         const r = f.route;
         if (!r.owner || !sim.online.has(r.owner)) continue;
-        route.run(w, r.id, r.owner, r.name, r.mode, day);
-        routeDay.run(w, day, r.id, f.revenue, f.running, f.toll, Math.floor(r.carried ?? 0));
+        route([w, r.id, r.owner, r.name, r.mode, day], SYSTEM, now);
+        routeDay([w, day, r.id, f.revenue, f.running, f.toll, Math.floor(r.carried ?? 0)], SYSTEM, now);
       }
       const week = sim.weekly.last;
       if (week) {
-        const row = this.db.prepare('INSERT OR IGNORE INTO weekly VALUES (?, ?, ?, ?, ?, ?, ?)');
-        for (const r of week.rows) row.run(w, week.week, r.id, r.nw, r.pax, r.profit, day);
+        const row = this.db.prepare(
+          `INSERT INTO WEEKLY_RESULT (WORLD_ID, GAME_WEEK, COMPANY_ID, NET_WORTH_GAIN, WEEKLY_PASSENGERS, WEEKLY_PROFIT, RECORDED_GAME_DAY, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        );
+        for (const r of week.rows) row.run(w, week.week, r.id, r.nw, r.pax, r.profit, day, SYSTEM, now, SYSTEM, now);
       }
     });
     this.sweep();
@@ -140,26 +211,28 @@ export class HistoryDb {
 
   /** The latest days of a company in this world, oldest first */
   company(id: number, days = 30): CompanyDay[] {
+    const figures = Object.entries(COMPANY_DAY_COLUMNS).map(([column, name]) => `${column} AS ${name}`);
     return (
       this.db
-        .prepare('SELECT * FROM company_day WHERE world = ? AND company = ? AND company NOT IN (SELECT company FROM leaving) ORDER BY day DESC LIMIT ?')
+        .prepare(
+          `SELECT GAME_DAY AS day, ${figures.join(', ')} FROM COMPANY_DAY WHERE WORLD_ID = ? AND COMPANY_ID = ? AND DELETE_FLAG = 0
+           AND COMPANY_ID NOT IN (SELECT COMPANY_ID FROM LEAVING_COMPANY) ORDER BY GAME_DAY DESC LIMIT ?`,
+        )
         .all(this.world, id, days) as unknown as CompanyDay[]
     ).reverse();
   }
 
   /** How much is kept, for the operator */
   counts(): Record<string, number> {
-    return Object.fromEntries(
-      ['worlds', 'company_day', 'routes', 'route_day', 'weekly'].map((t) => [t, (this.db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n]),
-    );
+    return Object.fromEntries(Object.entries(COUNTED).map(([name, t]) => [name, (this.db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n]));
   }
 
   /** Delete everything about a company (its account was deleted), in every world. Its days go in the background: there can be very many */
-  forget(id: number): void {
+  forget(id: number, by = SYSTEM): void {
     try {
       transaction(this.db, () => {
-        this.db.prepare('INSERT OR IGNORE INTO leaving VALUES (?)').run(id);
-        this.db.prepare('DELETE FROM weekly WHERE company = ?').run(id);
+        upsert(this.db, 'LEAVING_COMPANY', ['COMPANY_ID'], [])([id], by, Date.now());
+        this.db.prepare('DELETE FROM WEEKLY_RESULT WHERE COMPANY_ID = ?').run(id);
       });
       this.sweep();
     } catch (e) {
@@ -186,12 +259,15 @@ export class HistoryDb {
 
   /** Delete the oldest day when it is past its time */
   private expire(now: number): boolean {
-    const old = this.db.prepare('SELECT world, day FROM days WHERE at < ? ORDER BY at LIMIT 1').get(now - HISTORY_DAYS * 86_400_000) as { world: number; day: number } | undefined;
+    const old = this.db
+      .prepare('SELECT WORLD_ID AS world, GAME_DAY AS day FROM RECORD_DAY WHERE RECORDED_AT < ? ORDER BY RECORDED_AT LIMIT 1')
+      .get(now - HISTORY_DAYS * 86_400_000) as { world: number; day: number } | undefined;
     if (!old) return false;
     transaction(this.db, () => {
-      for (const t of ['route_day', 'company_day', 'weekly', 'days']) this.db.prepare(`DELETE FROM ${t} WHERE world = ? AND day = ?`).run(old.world, old.day);
+      for (const t of ['ROUTE_DAY', 'COMPANY_DAY', 'RECORD_DAY']) this.db.prepare(`DELETE FROM ${t} WHERE WORLD_ID = ? AND GAME_DAY = ?`).run(old.world, old.day);
+      this.db.prepare('DELETE FROM WEEKLY_RESULT WHERE WORLD_ID = ? AND RECORDED_GAME_DAY = ?').run(old.world, old.day);
       // Routes that have no days left (a small table: one row per route)
-      this.db.prepare('DELETE FROM routes WHERE world = ? AND last_day = ?').run(old.world, old.day);
+      this.db.prepare('DELETE FROM ROUTE WHERE WORLD_ID = ? AND LAST_GAME_DAY = ?').run(old.world, old.day);
     });
     return true;
   }
@@ -200,10 +276,14 @@ export class HistoryDb {
   step(days = 5, now = Date.now()): boolean {
     if (this.expire(now)) return true;
     if (!this.cursor) {
-      const next = this.db.prepare('SELECT company FROM leaving LIMIT 1').get() as { company: number } | undefined;
+      const next = this.db.prepare('SELECT COMPANY_ID AS company FROM LEAVING_COMPANY LIMIT 1').get() as { company: number } | undefined;
       if (!next) return false;
       const todo: [number, number][] = [];
-      const range = this.db.prepare('SELECT world, min(day) AS first, max(day) AS last FROM days GROUP BY world').all() as { world: number; first: number; last: number }[];
+      const range = this.db.prepare('SELECT WORLD_ID AS world, min(GAME_DAY) AS first, max(GAME_DAY) AS last FROM RECORD_DAY GROUP BY WORLD_ID').all() as {
+        world: number;
+        first: number;
+        last: number;
+      }[];
       for (const { world, first, last } of range) for (let d = first; d <= last; d += days) todo.push([world, d]);
       this.cursor = { company: next.company, todo };
     }
@@ -212,14 +292,14 @@ export class HistoryDb {
     transaction(this.db, () => {
       if (at) {
         const [world, day] = at;
-        const del = this.db.prepare('DELETE FROM route_day WHERE world = ? AND day = ? AND route = ?');
-        this.db.prepare('DELETE FROM company_day WHERE world = ? AND company = ? AND day >= ? AND day < ?').run(world, company, day, day + days);
-        const routes = this.db.prepare('SELECT route FROM routes WHERE company = ? AND world = ?').all(company, world) as { route: number }[];
+        const del = this.db.prepare('DELETE FROM ROUTE_DAY WHERE WORLD_ID = ? AND GAME_DAY = ? AND ROUTE_ID = ?');
+        this.db.prepare('DELETE FROM COMPANY_DAY WHERE WORLD_ID = ? AND COMPANY_ID = ? AND GAME_DAY >= ? AND GAME_DAY < ?').run(world, company, day, day + days);
+        const routes = this.db.prepare('SELECT ROUTE_ID AS route FROM ROUTE WHERE COMPANY_ID = ? AND WORLD_ID = ?').all(company, world) as { route: number }[];
         for (let d = day; d < day + days; d++) for (const { route } of routes) del.run(world, d, route);
       } else {
         // The routes themselves go last: they say what is still to be deleted
-        this.db.prepare('DELETE FROM routes WHERE company = ?').run(company);
-        this.db.prepare('DELETE FROM leaving WHERE company = ?').run(company);
+        this.db.prepare('DELETE FROM ROUTE WHERE COMPANY_ID = ?').run(company);
+        this.db.prepare('DELETE FROM LEAVING_COMPANY WHERE COMPANY_ID = ?').run(company);
       }
     });
     if (!at) this.cursor = null;

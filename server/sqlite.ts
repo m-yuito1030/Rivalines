@@ -1,6 +1,28 @@
 /** Opening the server's SQLite files (history.db, accounts.db, chat.db) and upgrading their tables */
 import { chmodSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+
+/**
+ * Naming: tables, columns and indexes are UPPER_SNAKE_CASE, and tables are singular. Every table ends with these six columns: who made the row and when
+ * (ms), who changed it last and when, how many times it changed, and whether it counts as deleted. "Who" is an account ID, or SYSTEM or OPERATOR.
+ * Released schema steps contain this text: never edit it.
+ */
+export const AUDIT = `CREATED_BY INTEGER NOT NULL, CREATED_AT INTEGER NOT NULL, UPDATED_BY INTEGER NOT NULL, UPDATED_AT INTEGER NOT NULL,
+     UPDATE_COUNT INTEGER NOT NULL DEFAULT 0, DELETE_FLAG INTEGER NOT NULL DEFAULT 0 CHECK (DELETE_FLAG IN (0, 1))`;
+/** Values of CREATED_BY / UPDATED_BY that are not an account ID */
+export const SYSTEM = 0;
+export const OPERATOR = -1;
+
+type Put = (values: readonly SQLInputValue[], by: number, at: number) => void;
+
+/** Write rows of `table`: a new one is inserted; one with the same `keys` is changed, keeping who made it and when. `values` are in the order of keys, then columns */
+export function upsert(db: DatabaseSync, table: string, keys: readonly string[], columns: readonly string[]): Put {
+  const all = [...keys, ...columns, 'CREATED_BY', 'CREATED_AT', 'UPDATED_BY', 'UPDATED_AT'];
+  const set = [...columns, 'UPDATED_BY', 'UPDATED_AT'].map((c) => `${c} = excluded.${c}`).join(', ');
+  const st = db.prepare(`INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})
+    ON CONFLICT (${keys.join(', ')}) DO UPDATE SET ${set}, UPDATE_COUNT = UPDATE_COUNT + 1, DELETE_FLAG = 0`);
+  return (values, by, at) => void st.run(...values, by, at, by, at);
+}
 
 /** All of `fn` is written, or none of it */
 export function transaction(db: DatabaseSync, fn: () => void): void {

@@ -71,6 +71,16 @@ describe('長期の記録', () => {
     expect(h.company(1)).toHaveLength(1);
     expect(h.company(1)[0].cash).toBe(777);
     expect(h.counts().worlds).toBe(1);
+    const db = new DatabaseSync(join(dir, 'history.db'));
+    // Who made the row and when stays; the change is counted
+    expect({ ...db.prepare('SELECT CREATED_BY, UPDATED_BY, UPDATE_COUNT, DELETE_FLAG, CREATED_AT <= UPDATED_AT AS later FROM COMPANY_DAY WHERE COMPANY_ID = 1').get() }).toEqual({
+      CREATED_BY: 0,
+      UPDATED_BY: 0,
+      UPDATE_COUNT: 1,
+      DELETE_FLAG: 0,
+      later: 1,
+    });
+    db.close();
   });
 
   it('新しいワールドを始めても、前の記録は消えず、混ざらない', () => {
@@ -119,33 +129,36 @@ describe('長期の記録', () => {
     old.close();
     open();
     const db = new DatabaseSync(file);
-    expect(
+    const rows = (sql: string) =>
       db
-        .prepare('SELECT * FROM route_day')
+        .prepare(sql)
         .all()
-        .map((x) => ({ ...x })),
-    ).toEqual([
-      { world: 1, day: 3, route: 7, revenue: 10, running: 5, toll: 1, passengers: 99 },
-      { world: 1, day: 4, route: 7, revenue: 11, running: 6, toll: 2, passengers: 100 },
+        .map((x) => ({ ...x }));
+    const cols = 'WORLD_ID, GAME_DAY, ROUTE_ID, REVENUE, RUNNING_COST, TOLL_PAID, TOTAL_PASSENGERS, UPDATE_COUNT, DELETE_FLAG';
+    const kept = { WORLD_ID: 1, ROUTE_ID: 7, UPDATE_COUNT: 0, DELETE_FLAG: 0 };
+    expect(rows(`SELECT ${cols} FROM ROUTE_DAY`)).toEqual([
+      { ...kept, GAME_DAY: 3, REVENUE: 10, RUNNING_COST: 5, TOLL_PAID: 1, TOTAL_PASSENGERS: 99 },
+      { ...kept, GAME_DAY: 4, REVENUE: 11, RUNNING_COST: 6, TOLL_PAID: 2, TOTAL_PASSENGERS: 100 },
     ]);
     // Days from before are kept for the full time, counted from the change
-    expect(db.prepare('SELECT count(*) AS n FROM days WHERE at > ?').get(Date.now() - 60_000)!.n).toBe(2);
+    expect(rows(`SELECT count(*) AS n FROM RECORD_DAY WHERE RECORDED_AT > ${Date.now() - 60_000}`)).toEqual([{ n: 2 }]);
     // Every statement that runs during the game finds its rows by an index
     for (const q of [
-      'SELECT * FROM company_day WHERE world = 1 AND company = 1 ORDER BY day DESC LIMIT 30',
-      'DELETE FROM company_day WHERE world = 1 AND company = 1 AND day >= 1 AND day < 6',
-      'DELETE FROM weekly WHERE company = 1',
-      'DELETE FROM route_day WHERE world = 1 AND day = 1 AND route = 1',
-      'SELECT route FROM routes WHERE company = 1 AND world = 1',
-      'SELECT world, day FROM days WHERE at < 1 ORDER BY at LIMIT 1',
-      ...['route_day', 'company_day', 'weekly', 'days'].map((t) => `DELETE FROM ${t} WHERE world = 1 AND day = 1`),
+      'SELECT * FROM COMPANY_DAY WHERE WORLD_ID = 1 AND COMPANY_ID = 1 ORDER BY GAME_DAY DESC LIMIT 30',
+      'DELETE FROM COMPANY_DAY WHERE WORLD_ID = 1 AND COMPANY_ID = 1 AND GAME_DAY >= 1 AND GAME_DAY < 6',
+      'DELETE FROM WEEKLY_RESULT WHERE COMPANY_ID = 1',
+      'DELETE FROM ROUTE_DAY WHERE WORLD_ID = 1 AND GAME_DAY = 1 AND ROUTE_ID = 1',
+      'SELECT ROUTE_ID FROM ROUTE WHERE COMPANY_ID = 1 AND WORLD_ID = 1',
+      'SELECT WORLD_ID, GAME_DAY FROM RECORD_DAY WHERE RECORDED_AT < 1 ORDER BY RECORDED_AT LIMIT 1',
+      'DELETE FROM WEEKLY_RESULT WHERE WORLD_ID = 1 AND RECORDED_GAME_DAY = 1',
+      ...['ROUTE_DAY', 'COMPANY_DAY', 'RECORD_DAY'].map((t) => `DELETE FROM ${t} WHERE WORLD_ID = 1 AND GAME_DAY = 1`),
     ]) {
       const plan = db
         .prepare(`EXPLAIN QUERY PLAN ${q}`)
         .all()
         .map((x) => String(x.detail));
       expect(
-        plan.filter((d) => /^SCAN (?!worlds)/.test(d)),
+        plan.filter((d) => /^SCAN /.test(d)),
         q,
       ).toEqual([]);
     }

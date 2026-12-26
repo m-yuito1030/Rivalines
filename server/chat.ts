@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMsg } from '../src/shared/protocol';
-import { openDatabase } from './sqlite';
+import { AUDIT, SYSTEM, openDatabase } from './sqlite';
 
 export const CHAT_MAX_CHARS = 100;
 export const CHAT_KEEP = 100;
@@ -15,17 +15,30 @@ const DAY_MAX = 500;
 export const CHAT_ROWS = 1_000_000;
 /** The same text cannot be sent again within this window (ms) */
 const REPEAT_MS = 30_000;
+/** Messages marked as deleted in one go */
+const HIDE_STEP = 100;
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL);
    CREATE INDEX messages_at ON messages (at);
    CREATE INDEX messages_account ON messages (account);
    -- Messages of this account up to this ID are not shown to players (it was deleted or banned). One row, however much it wrote
    CREATE TABLE hidden (account INTEGER PRIMARY KEY, upto INTEGER NOT NULL);`,
+  // UPPER_SNAKE names and the audit columns. CREATED_AT is when the message was sent. DELETE_FLAG = 1 takes the place of `hidden`. The IDs go on from the old table
+  `CREATE TABLE CHAT_MESSAGE (
+     MESSAGE_ID INTEGER PRIMARY KEY AUTOINCREMENT, ACCOUNT_ID INTEGER NOT NULL, ACCOUNT_NAME TEXT NOT NULL, MESSAGE_TEXT TEXT NOT NULL, ${AUDIT});
+   INSERT INTO CHAT_MESSAGE SELECT id, account, name, text, account, at, account, at, 0,
+     EXISTS (SELECT 1 FROM hidden h WHERE h.account = messages.account AND h.upto >= messages.id) FROM messages ORDER BY id;
+   DELETE FROM sqlite_sequence WHERE name = 'CHAT_MESSAGE';
+   INSERT INTO sqlite_sequence (name, seq) SELECT 'CHAT_MESSAGE', seq FROM sqlite_sequence WHERE name = 'messages';
+   DROP TABLE messages;
+   DROP TABLE hidden;
+   CREATE INDEX IX_CHAT_MESSAGE_CREATED_AT ON CHAT_MESSAGE (CREATED_AT);
+   CREATE INDEX IX_CHAT_MESSAGE_ACCOUNT_ID ON CHAT_MESSAGE (ACCOUNT_ID, DELETE_FLAG);`,
 ];
-const SHOWN = 'NOT EXISTS (SELECT 1 FROM hidden h WHERE h.account = messages.account AND h.upto >= messages.id)';
-const COLUMNS = 'id, account AS "from", name, text, at';
+/** As a ChatMsg. Rows with DELETE_FLAG = 1 (the account was deleted or banned) are for the operator only */
+const COLUMNS = 'MESSAGE_ID AS id, ACCOUNT_ID AS "from", ACCOUNT_NAME AS name, MESSAGE_TEXT AS text, CREATED_AT AS at';
 
 /**
  * Public chat. Players see the latest CHAT_KEEP messages; every message is kept in <data>/chat.db for CHAT_DAYS days, for the operator.
@@ -53,12 +66,12 @@ export class Chat {
     try {
       this.db = openDatabase(file, MIGRATIONS, true);
       this.purge(now);
-      this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM messages WHERE ${SHOWN} ORDER BY id DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
+      this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0 ORDER BY MESSAGE_ID DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
         .map((m) => ({ ...m }))
         .reverse();
-      for (const r of this.db.prepare(`SELECT DISTINCT account FROM messages WHERE ${SHOWN}`).all()) this.shown.add(r.account as number);
+      for (const r of this.db.prepare('SELECT DISTINCT ACCOUNT_ID FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0').all()) this.shown.add(r.ACCOUNT_ID as number);
       // Never reuse the ID of a deleted message
-      const last = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'messages'").get() as { seq: number } | undefined;
+      const last = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'CHAT_MESSAGE'").get() as { seq: number } | undefined;
       this.nextId = (last?.seq ?? 0) + 1;
     } catch (e) {
       console.error('[chat] DBを開けません。メモリの中だけで続けます:', (e as Error).message);
@@ -86,8 +99,8 @@ export class Chat {
     this.log = this.log.filter((m) => m.at >= before);
     this.write('古い発言の削除', (db) => {
       // Empty the -wal file too, so that the deleted text is really gone
-      const old = db.prepare('DELETE FROM messages WHERE at < ?').run(before).changes;
-      const many = db.prepare('DELETE FROM messages WHERE id <= (SELECT max(id) FROM messages) - ?').run(this.maxRows).changes;
+      const old = db.prepare('DELETE FROM CHAT_MESSAGE WHERE CREATED_AT < ?').run(before).changes;
+      const many = db.prepare('DELETE FROM CHAT_MESSAGE WHERE MESSAGE_ID <= (SELECT max(MESSAGE_ID) FROM CHAT_MESSAGE) - ?').run(this.maxRows).changes;
       if (old || many) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     });
   }
@@ -105,8 +118,8 @@ export class Chat {
       // Two statements: with one "account is null or equal" condition SQLite cannot use the index
       const rows =
         account === null
-          ? db.prepare(`SELECT ${COLUMNS} FROM messages WHERE at >= ? ORDER BY id DESC LIMIT 1000`).all(since)
-          : db.prepare(`SELECT ${COLUMNS} FROM messages WHERE account = ? AND at >= ? ORDER BY id DESC LIMIT 1000`).all(account, since);
+          ? db.prepare(`SELECT ${COLUMNS} FROM CHAT_MESSAGE WHERE CREATED_AT >= ? ORDER BY MESSAGE_ID DESC LIMIT 1000`).all(since)
+          : db.prepare(`SELECT ${COLUMNS} FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND CREATED_AT >= ? ORDER BY MESSAGE_ID DESC LIMIT 1000`).all(account, since);
       out = (rows as unknown as ChatMsg[]).map((m) => ({ ...m })).reverse();
     });
     return out;
@@ -136,7 +149,7 @@ export class Chat {
       day = { since: now, n: 0 };
       // After a restart, what the account sent before it still counts
       this.write('発言の件数の確認', (db) => {
-        day!.n = db.prepare('SELECT count(*) AS n FROM messages WHERE account = ? AND at > ?').get(from.id, now - DAY_MS)!.n as number;
+        day!.n = db.prepare('SELECT count(*) AS n FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND CREATED_AT > ?').get(from.id, now - DAY_MS)!.n as number;
       });
       this.today.set(from.id, day);
     }
@@ -148,7 +161,11 @@ export class Chat {
     this.log.push(msg);
     this.shown.add(from.id);
     if (this.log.length > CHAT_KEEP) this.log.splice(0, this.log.length - CHAT_KEEP);
-    this.write('発言の保存', (db) => db.prepare('INSERT INTO messages (id, account, name, text, at) VALUES (?, ?, ?, ?, ?)').run(msg.id, msg.from, msg.name, msg.text, msg.at));
+    this.write('発言の保存', (db) =>
+      db
+        .prepare('INSERT INTO CHAT_MESSAGE (MESSAGE_ID, ACCOUNT_ID, ACCOUNT_NAME, MESSAGE_TEXT, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(msg.id, msg.from, msg.name, msg.text, msg.from, msg.at, msg.from, msg.at),
+    );
     return { ok: true, msg };
   }
 
@@ -164,11 +181,24 @@ export class Chat {
   }
 
   /** Take an account's messages off the players' screens; the operator can still read them until CHAT_DAYS have passed (on account deletion or ban) */
-  hide(id: number): void {
+  hide(id: number, by = SYSTEM): void {
     this.log = this.log.filter((m) => m.from !== id);
-    this.write('発言の非表示', (db) => db.prepare('INSERT OR REPLACE INTO hidden VALUES (?, ?)').run(id, this.nextId - 1));
+    this.hideRows(id, this.nextId - 1, by);
     this.shown.delete(id);
     this.recent.delete(id);
     this.mutedUntil.delete(id);
+  }
+
+  /** Set DELETE_FLAG on the messages up to `upto`, HIDE_STEP at a time so that the game never waits for long. If the server stops halfway, the hourly check at the next start goes on */
+  private hideRows(id: number, upto: number, by: number): void {
+    this.write('発言の非表示', (db) => {
+      const { changes } = db
+        .prepare(
+          `UPDATE CHAT_MESSAGE SET DELETE_FLAG = 1, UPDATED_BY = ?, UPDATED_AT = ?, UPDATE_COUNT = UPDATE_COUNT + 1
+           WHERE MESSAGE_ID IN (SELECT MESSAGE_ID FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND DELETE_FLAG = 0 AND MESSAGE_ID <= ? LIMIT ?)`,
+        )
+        .run(by, Date.now(), id, upto, HIDE_STEP);
+      if (Number(changes) === HIDE_STEP) setTimeout(() => this.hideRows(id, upto, by), 200).unref();
+    });
   }
 }
