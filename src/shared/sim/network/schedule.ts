@@ -103,8 +103,12 @@ export class Schedule {
       const o = route.orders.find((x) => x.stopId === stopId && x.kind === 'timed' && !x.pass);
       if (!o) continue;
       const P = route.period;
-      const first = (((o.departTod - todOf(tick)) % P) + P) % P;
-      res.push({ routeId: route.id, etas: Array.from({ length: count }, (_, i) => first + i * P) });
+      // Each vehicle runs its own offset behind the timetable
+      const offsets = new Set((route.vs?.map(([, off]) => off) ?? this.t.vehicles.filter((v) => v.routeId === route.id).map((v) => v.offset)).map((x) => ((x % P) + P) % P));
+      if (!offsets.size) offsets.add(0);
+      const firsts = [...offsets].map((x) => (((o.departTod + x - todOf(tick)) % P) + P) % P);
+      const etas = firsts.flatMap((first) => Array.from({ length: count }, (_, i) => first + i * P)).sort((a, b) => a - b);
+      res.push({ routeId: route.id, etas: etas.slice(0, count) });
     }
     return res;
   }

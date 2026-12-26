@@ -4,6 +4,8 @@ import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
 import { SEA_LEVEL } from '../src/shared/world/constants';
 import { DAY_TICKS, todOf } from '../src/shared/sim/network/transit';
+import { dirBetween } from '../src/shared/sim/network/types';
+import { connectRail } from '../src/shared/world/rails';
 import { MIN_TICKS, clearInterval, nextTrip, trainsMeet, tripMinutes, vehiclesNeeded } from '../src/shared/sim/network/service';
 import { RESIDENT_HOURS } from '../src/shared/sim/network/passengerFlow';
 import { RUNNING_RATE, vehiclePrice } from '../src/shared/sim/economy/economy';
@@ -200,8 +202,72 @@ describe('simple timetable: running it', () => {
     const [sa, sb] = [sim.transit.stops.get(a)!.station!, sim.transit.stops.get(b)!.station!];
     for (const dy of [0, 1])
       for (let x = sa.x0; x < sb.x0 + 2; x += 20) ok({ t: 'build', tool: 'rail', a: { x, y: sa.y0 + dy }, b: { x: Math.min(x + 20, sb.x0 + 2), y: sa.y0 + dy } });
+    const [i, k] = [sim.map.idx(sa.x0 + 15, sa.y0), sim.map.idx(sa.x0 + 16, sa.y0 + 1)];
+    expect(connectRail(sim.map, sa.x0 + 15, sa.y0, dirBetween(i, k, 512))).toBe(true);
     const line = ok({ t: 'routeCreate', stops: [a, b] });
-    expect((execute(sim, 1, { t: 'servicePlan', routeId: line }).data as ServicePlan).line).toBeUndefined();
+    expect((execute(sim, 1, { t: 'servicePlan', routeId: line }).data as ServicePlan).line?.opposed).toEqual([]);
+  });
+
+  /** Two stations with two tracks each, 1 tile apart, both tracks laid, and a depot on the first one, joined to the second by a square corner or a diagonal */
+  function twoTracks(join: 'square' | 'diagonal', crossover = false) {
+    const { sim } = setup(60);
+    const ok = (c: object) => {
+      const x = execute(sim, 1, c as never);
+      expect(x.ok, x.msg).toBe(true);
+      return x.id!;
+    };
+    const o = { axis: 1 as const, len: 3, tracks: 2, design: 0 };
+    const a = ok({ t: 'place', tool: 'station', opts: o, x: 90, y: 340 });
+    const b = ok({ t: 'place', tool: 'station', opts: o, x: 130, y: 340 });
+    const [sa, sb] = [sim.transit.stops.get(a)!.station!, sim.transit.stops.get(b)!.station!];
+    const y = sa.y0;
+    const lay = (x: number, y: number, d: number) => expect(connectRail(sim.map, x, y, d)).toBe(true);
+    for (const dy of [0, 1]) for (let x = sa.x0 - (dy ? 2 : 12); x < sb.x0 + 3; x++) lay(x, y + dy, dirBetween(sim.map.idx(x, y), sim.map.idx(x + 1, y), 512));
+    const [p, q] = [sim.map.idx(sa.x0 - 2, y + 1), sim.map.idx(sa.x0 - (join === 'square' ? 2 : 3), y)];
+    lay(sa.x0 - 2, y + 1, dirBetween(p, q, 512));
+    // Halfway, a diagonal from one track to the other
+    if (crossover) lay(sa.x0 + 15, y, dirBetween(sim.map.idx(sa.x0 + 15, y), sim.map.idx(sa.x0 + 16, y + 1), 512));
+    sim.transit.touchNetwork(sa.x0, y);
+    ok({ t: 'place', tool: 'depot', kind: 'rail', x: sa.x0 - 8, y });
+    const rid = ok({ t: 'routeCreate', stops: [a, b] });
+    const plan = execute(sim, 1, { t: 'servicePlan', routeId: rid }).data as ServicePlan;
+    return { sim, rid, r: sim.transit.routes.get(rid)!, plan, a, b };
+  }
+
+  it('does not count platforms that trains cannot get to: a second track joined by a square corner', () => {
+    const { plan, a, b } = twoTracks('square');
+    expect([a, b]).toContain(plan.line?.cut);
+    expect(plan.line!.one).toHaveLength(2);
+  });
+
+  it('warns about two tracks with no way across between the stations: two trains can face each other on one of them', () => {
+    const { plan } = twoTracks('diagonal');
+    expect(plan.line?.opposed).toEqual([[0, 1]]);
+    expect(plan.line?.cut).toBeUndefined();
+  });
+
+  it('runs two trains on two tracks with a diagonal between them', () => {
+    const { sim, rid, r, plan } = twoTracks('diagonal', true);
+    expect(plan.line).toEqual({ opposed: [], one: [], most: 2 });
+    const interval = Math.ceil(plan.lap / MIN_TICKS / 2) + 1;
+    expect(execute(sim, 1, { t: 'routeService', routeId: rid, interval, first: 0, last: null }).ok).toBe(true);
+    expect(r.svc!.need).toBe(2);
+    const deps = run(sim, rid, 2).filter((d) => d.min > 1440);
+    expect(Math.abs(deps.length - Math.floor(1440 / interval))).toBeLessThanOrEqual(1);
+    expect(sim.transit.vehicles.filter((v) => v.stuck > 20)).toEqual([]);
+  });
+
+  it('warns when there are too many trains for the platforms: with one for each of them none can move', () => {
+    const { sim, rid, r, plan } = twoTracks('diagonal', true);
+    const interval = Math.floor(plan.lap / MIN_TICKS / 3.2);
+    expect(execute(sim, 1, { t: 'routeService', routeId: rid, interval, first: 0, last: null }).ok).toBe(true);
+    const s = r.svc!;
+    expect(s.need).toBe(4);
+    const way = () => false;
+    expect(trainsMeet(s, s, 4, r.orders, way, plan.line)).toBe(true);
+    expect(vehiclesNeeded({ ...s, interval: clearInterval(s, s, r.orders, way, plan.line)! }, s.lap)).toBe(2);
+    run(sim, rid, 1);
+    expect(run(sim, rid, 0.5)).toEqual([]);
   });
 
   it('changing a stop keeps the timetable and works out the times again', () => {

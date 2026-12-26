@@ -378,7 +378,14 @@ export class Replicator {
       ]);
     }
     // Route income, profit, and passengers carried change every day, but the structure (struct) is only sent on change, so send them here every time
-    const routeStats: [number, number, number, number, number, number, number, number][] = [...sim.transit.routes.values()].map((r) => [
+    // A client only has the vehicles in its view, so the numbers for the whole route are counted here
+    const outN = new Map<number, number>();
+    const stopN = new Map<number, number>();
+    for (const v of sim.transit.vehicles) {
+      outN.set(v.routeId, (outN.get(v.routeId) ?? 0) + 1);
+      if (v.stuck > 20) stopN.set(v.routeId, (stopN.get(v.routeId) ?? 0) + 1);
+    }
+    const routeStats: number[][] = [...sim.transit.routes.values()].map((r) => [
       r.id,
       r.income ?? 0,
       r.profit ?? 0,
@@ -387,6 +394,8 @@ export class Replicator {
       r.rest?.length ?? 0,
       r.restShare ?? 0,
       Math.round(r.late),
+      outN.get(r.id) ?? 0,
+      stopN.get(r.id) ?? 0,
     ]);
     // Industry (only in worlds with it): cargo waiting at stops, and the industries near each client's view
     const ind = sim.industry;

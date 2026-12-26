@@ -611,14 +611,19 @@ export const PT_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Coloque uma garagem em um trilho ou rua sem saída para manter veículos estacionados no pátio.',
   'ja:出庫する路線を選んでください': 'Escolha uma linha para enviar o veículo.',
   'ja:運行間隔': 'Intervalo de operação',
+  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。':
+    'Há trens demais para o número de vias de plataforma e eles podem atrasar ou ficar parados. Com um intervalo de {n} min, circulam com regularidade.',
+  'ja:この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。': 'Em parte desta linha os trens não conseguem se cruzar e podem ficar parados.',
+  'ja:運行間隔を{n}分にすると、すれ違わずに運行できます。': 'Com um intervalo de {n} min, os trens não precisam se cruzar.',
+  'ja:間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。':
+    'Para um intervalo menor, ligue os trilhos de modo que os trens cheguem a todas as plataformas de {name}. Os trens não fazem curvas em ângulo reto.',
+  'ja:間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。':
+    'Para um intervalo menor, dê às estações duas vias de plataforma, construa duas vias entre elas e ligue-as no caminho com um trilho diagonal. Os trens não fazem curvas em ângulo reto.',
+  'ja:{n}台が進めずに止まっています。電車どうしがすれ違えないときに起こります。「ダイヤを設定」で、止まらない運行間隔を確かめてください。':
+    '{n} não conseguem avançar. Isso acontece quando os trens não conseguem se cruzar. Abra "Definir horário" para ver um intervalo que funcione.',
+  'ja:画面の外を走行中': 'circulando fora da tela',
   'ja:現在、この停留所に向かっている車両はありません': 'No momento, nenhum veículo está a caminho desta parada',
   'ja:すべて車両基地で待機中': 'todos aguardando na garagem',
-  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
-    '{n} não conseguem avançar. Se há trens frente a frente em via única, use um intervalo maior ou adicione vias de plataforma e uma segunda via.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
-    'Esta linha tem via única onde os trens não conseguem se cruzar e podem ficar parados. Adicione vias de plataforma e uma segunda via.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
-    'Esta linha tem via única onde os trens não conseguem se cruzar e podem ficar parados. Defina o intervalo em {n} min, ou adicione vias de plataforma e uma segunda via.',
   'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Contando a cada {interval} min desde a primeira, a última partida é às {time}.',
   'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
     'Esta linha opera agora com um horário que define a partida de cada parada. Estes ajustes só valem depois que você tocar no botão abaixo.',

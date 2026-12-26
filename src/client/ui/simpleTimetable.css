@@ -26,6 +26,8 @@
 #dia-modal .st-hours th { width: 52px; text-align: right; font-weight: 600; color: var(--accent); vertical-align: top; }
 #dia-modal .st-hours :is(th, td) { border-top: 1px solid var(--line); padding: 3px 8px; }
 #dia-modal .st-hours tr:first-child > * { border-top: 0; }
+#dia-modal .st-hours table { table-layout: fixed; }
+#dia-modal .st-hours td { white-space: normal; }
 #dia-modal .st-hours span { display: inline-block; min-width: 30px; }
 #dia-modal details { margin-top: 10px; }
 #dia-modal summary { cursor: pointer; padding: 6px 0; font-size: 14px; }

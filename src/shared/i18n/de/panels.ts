@@ -611,14 +611,20 @@ export const DE_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Setze ein Depot an ein Gleis oder eine Straße mit Sackgasse, um Fahrzeuge abzustellen.',
   'ja:出庫する路線を選んでください': 'Wähle eine Linie für die Ausfahrt.',
   'ja:運行間隔': 'Takt',
+  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。':
+    'Es gibt zu viele Züge für die Zahl der Bahnsteiggleise; sie könnten sich verspäten oder stecken bleiben. Mit einem Takt von {n} Min. fahren sie zuverlässig.',
+  'ja:この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。':
+    'Auf einem Teil dieser Linie können Züge einander nicht ausweichen; sie könnten stecken bleiben.',
+  'ja:運行間隔を{n}分にすると、すれ違わずに運行できます。': 'Bei einem Takt von {n} Min. müssen Züge einander nie ausweichen.',
+  'ja:間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。':
+    'Für einen kürzeren Takt verbinde die Gleise so, dass Züge jedes Bahnsteiggleis in {name} erreichen. Züge können nicht rechtwinklig abbiegen.',
+  'ja:間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。':
+    'Für einen kürzeren Takt gib den Bahnhöfen zwei Bahnsteiggleise, lege zwei Gleise dazwischen und verbinde beide unterwegs mit einem diagonalen Gleis. Züge können nicht rechtwinklig abbiegen.',
+  'ja:{n}台が進めずに止まっています。電車どうしがすれ違えないときに起こります。「ダイヤを設定」で、止まらない運行間隔を確かめてください。':
+    '{n} kommen nicht weiter. Das passiert, wenn Züge einander nicht ausweichen können. Unter „Fahrplan festlegen“ siehst du einen passenden Takt.',
+  'ja:画面の外を走行中': 'außerhalb der Ansicht unterwegs',
   'ja:現在、この停留所に向かっている車両はありません': 'Derzeit ist kein Fahrzeug zu dieser Haltestelle unterwegs',
   'ja:すべて車両基地で待機中': 'alle im Depot abgestellt',
-  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
-    '{n} kommen nicht weiter. Stehen sich Züge auf einem einzelnen Gleis gegenüber, wähle einen längeren Takt oder baue mehr Bahnsteiggleise und ein zweites Gleis.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
-    'Auf dieser Linie gibt es eingleisige Abschnitte, auf denen Züge einander nicht ausweichen können; sie könnten stecken bleiben. Baue mehr Bahnsteiggleise und ein zweites Gleis.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
-    'Auf dieser Linie gibt es eingleisige Abschnitte, auf denen Züge einander nicht ausweichen können; sie könnten stecken bleiben. Stelle den Takt auf {n} Min. oder baue mehr Bahnsteiggleise und ein zweites Gleis.',
   'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Alle {interval} Min. ab der ersten gerechnet, ist die letzte Abfahrt um {time}.',
   'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
     'Diese Linie fährt derzeit nach einem Fahrplan mit Abfahrtszeiten je Haltestelle. Diese Einstellungen gelten erst, wenn du unten auf die Schaltfläche drückst.',

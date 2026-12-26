@@ -604,14 +604,19 @@ export const EN_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。': 'Place a depot on a dead-end track or road to keep vehicles parked in a siding.',
   'ja:出庫する路線を選んでください': 'Choose a route to send the vehicle to.',
   'ja:運行間隔': 'Interval',
+  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。':
+    'There are too many trains for the number of platform tracks, so they may be late or get stuck. With an interval of {n} min they run reliably.',
+  'ja:この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。': 'Trains cannot pass each other on part of this route, so they may get stuck.',
+  'ja:運行間隔を{n}分にすると、すれ違わずに運行できます。': 'With an interval of {n} min, trains never have to pass each other.',
+  'ja:間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。':
+    'For a shorter interval, connect the track so that trains can reach every platform at {name}. Trains cannot take right-angle turns.',
+  'ja:間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。':
+    'For a shorter interval, give the stations two platform tracks, lay two tracks between them, and link the two with a diagonal track on the way. Trains cannot take right-angle turns.',
+  'ja:{n}台が進めずに止まっています。電車どうしがすれ違えないときに起こります。「ダイヤを設定」で、止まらない運行間隔を確かめてください。':
+    '{n} cannot move on. This happens when trains cannot pass each other. Open "Set timetable" to see an interval that works.',
+  'ja:画面の外を走行中': 'running outside the view',
   'ja:現在、この停留所に向かっている車両はありません': 'No vehicles are on their way to this stop right now',
   'ja:すべて車両基地で待機中': 'all waiting in the depot',
-  'ja:{n}台が進めずに止まっています。単線で電車が向かい合っている場合は、運行間隔を長くするか、駅の番線と線路を増やしてください。':
-    '{n} cannot move on. If trains face each other on a single track, use a longer interval, or add platform tracks and a second track.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。':
-    'This route has single track where trains cannot pass each other, so they may get stuck. Add platform tracks and a second track.',
-  'ja:この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。':
-    'This route has single track where trains cannot pass each other, so they may get stuck. Set the interval to {n} min, or add platform tracks and a second track.',
   'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Counting every {interval} min from the first, the last departure is at {time}.',
   'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
     'This route currently runs on a timetable with a departure time for each stop. These settings are not used until you press the button below.',

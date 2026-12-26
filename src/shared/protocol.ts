@@ -314,7 +314,7 @@ export type ServerMsg =
   | ({ type: 'structd' } & StructDelta)
   | {
       type: 'misc';
-      routeStats: [number, number, number, number, number, number, number, number][];
+      routeStats: number[][];
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;

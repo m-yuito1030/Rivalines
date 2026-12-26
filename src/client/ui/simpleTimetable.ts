@@ -3,7 +3,7 @@ import { net } from '../connection/net';
 import { confirmDialog } from './confirm';
 import type { ServicePlan } from '../../shared/protocol';
 import type { Route, Transit } from '../../shared/sim/network/transit';
-import { MAX_INTERVAL, MAX_SERVICE_VEHICLES, MIN_TICKS, clearInterval, runsTight, trainsMeet, tripMinutes, vehiclesNeeded } from '../../shared/sim/network/service';
+import { type Service, MAX_INTERVAL, MAX_SERVICE_VEHICLES, MIN_TICKS, clearInterval, runsTight, trainsMeet, tripMinutes, vehiclesNeeded } from '../../shared/sim/network/service';
 import { yen } from '../../shared/sim/economy/economy';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -30,6 +30,8 @@ export class SimpleTimetable {
   /** Numbers the requests, so a late answer for another route is dropped */
   private asked = 0;
   private seen = '';
+  /** The last setting used on each route, kept when it goes over to the other kind of timetable */
+  private readonly used = new Map<number, Pick<Service, 'interval' | 'first' | 'last'>>();
 
   constructor(
     private readonly el: HTMLElement,
@@ -73,7 +75,8 @@ export class SimpleTimetable {
     this.failed = '';
     this.order = -1;
     this.el.hidden = !this.route;
-    const s = this.route?.svc;
+    if (this.route?.svc) this.used.set(routeId, this.route.svc);
+    const s = this.used.get(routeId);
     if (s) {
       this.get('interval').value = String(s.interval);
       this.get('first').value = field(s.first);
@@ -89,6 +92,7 @@ export class SimpleTimetable {
   refresh(): void {
     const r = this.route;
     if (!r) return;
+    if (r.svc) this.used.set(r.id, r.svc);
     const now = JSON.stringify([r.orders.map((o) => [o.stopId, o.pass, o.dwell]), r.modelId, r.cars, r.svc?.need, r.svc?.interval, r.svc?.first, r.svc?.last]);
     if (now === this.seen) return;
     const again = this.seen !== '';
@@ -152,10 +156,20 @@ export class SimpleTimetable {
     this.meets = '';
     if (trainsMeet(s, lap, need, r.orders, way, p.line)) {
       const n = clearInterval(s, lap, r.orders, way, p.line);
-      this.meets =
-        n === null
-          ? tr('この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。駅の番線と線路を増やしてください。')
-          : tr('この路線には電車がすれ違えない単線の区間があり、途中で止まるおそれがあります。運行間隔を{n}分にするか、駅の番線と線路を増やしてください。', { n });
+      const cut = p.line?.cut === undefined ? undefined : this.transit.stops.get(p.line.cut);
+      // Fewer trains than the platforms allow, but no way for them to pass; or simply too many trains
+      const many = n !== null && need > (p.line?.most ?? Infinity) && !p.line?.opposed.length;
+      this.meets = many
+        ? tr('駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。', { n })
+        : [
+            tr('この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。'),
+            n === null ? '' : tr('運行間隔を{n}分にすると、すれ違わずに運行できます。', { n }),
+            cut
+              ? tr('間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。', { name: cut.name })
+              : tr('間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。'),
+          ]
+            .filter(Boolean)
+            .join('\n');
     }
     const lines = [
       `<b>${tr('{n}台必要です', { n: need })}</b> ${tr('(現在 {n}台)', { n: p.have })}`,
@@ -169,7 +183,7 @@ export class SimpleTimetable {
     // The other kind of timetable is in use: what is shown here is not what runs now
     if (!r.svc && r.orders.some((o) => o.kind === 'timed'))
       lines.unshift(tr('現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。'));
-    if (this.meets) lines.push(`<span class="neg">${esc(this.meets)}</span>`);
+    if (this.meets) lines.push(`<span class="neg">${esc(this.meets).replace(/\n/g, '<br>')}</span>`);
     let bad = '';
     if (need > MAX_SERVICE_VEHICLES) bad = tr('車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください', { need, max: MAX_SERVICE_VEHICLES });
     else if (buy > 0 && p.blocked) bad = p.blocked;
@@ -237,6 +251,7 @@ export class SimpleTimetable {
     this.draw();
     const res = await net.cmd({ t: 'routeService', routeId: r.id, ...s });
     this.busy = false;
+    if (res.ok) this.used.set(r.id, s);
     if (res.msg) this.onMessage(res.msg);
     await this.ask();
   }

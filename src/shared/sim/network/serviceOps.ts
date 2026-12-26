@@ -1,5 +1,4 @@
 import { type VehicleModel, clampCars, modelOf } from '../../data/models';
-import { stationTrackCount } from '../../world/stations';
 import { type LineLimits, type Service, MARGIN, MIN_TICKS, nextTrip, orderKey, planLap, runsTight, vehiclesNeeded } from './service';
 import { DAY_TICKS } from './types';
 import type { Depot, RestVehicle, Route, StockVehicle, Stop, Vehicle } from './types';
@@ -14,6 +13,9 @@ export const REST_EVERY = 10;
 
 /** Runs the simple timetables: gives each vehicle its departure, keeps the ones without work in the depot, and sends them out in time */
 export class ServiceOps {
+  /** Routes with a stranded train at the last look */
+  private standing = new Set<number>();
+
   constructor(private readonly t: Transit) {}
 
   firstOrder(r: Route): number {
@@ -41,25 +43,42 @@ export class ServiceOps {
     if (r.mode !== 'rail') return undefined;
     const real = r.orders.map((_, i) => i).filter((i) => !this.t.isWay(r, i));
     const n = r.orders.length;
-    // For each leg and each choice of platforms: the steps from tile to tile
-    const steps = real.map((i, k) => {
-      const j = real[(k + 1) % real.length];
-      const vias: number[] = [];
-      for (let g = (i + 1) % n; g !== j; g = (g + 1) % n) vias.push(this.t.nodeOf(this.t.stops.get(r.orders[g].stopId)!));
-      const [a, b] = [this.t.stops.get(r.orders[i].stopId), this.t.stops.get(r.orders[j].stopId)];
-      return a && b ? this.t.planner.railLegChoices(a, vias, b) : [];
+    const stops = real.map((i) => this.t.stops.get(r.orders[i].stopId));
+    if (stops.some((s) => !s)) return undefined;
+    const vias = real.map((i, k) => {
+      const out: number[] = [];
+      for (let g = (i + 1) % n; g !== real[(k + 1) % real.length]; g = (g + 1) % n) out.push(this.t.nodeOf(this.t.stops.get(r.orders[g].stopId)!));
+      return out;
     });
+    // The platforms trains get to, starting from the depot: a track that is joined on only by a square corner is of no use to them
+    const docks = stops.map((s) => [...new Set(this.t.docks(s!).map((d) => d.a))]);
+    const reach = docks.map(() => new Set<number>());
+    const d = this.depotFor(r);
+    const exit = d && this.t.exitOf(d);
+    for (const a of docks[0]) if (!exit || this.t.planner.railOnward(exit.via ?? -1, exit.tile, a)) reach[0].add(a);
+    for (let turn = 0; turn < 2; turn++)
+      for (let k = 0; k < real.length; k++) {
+        const to = (k + 1) % real.length;
+        for (const b of docks[to]) if (!reach[to].has(b) && this.t.planner.railLegChoices([...reach[k]], vias[k], [b]).length) reach[to].add(b);
+      }
+    const cut = stops.find((_, k) => reach[k].size < docks[k].length);
+    // For each leg and each choice of platforms (two at each end are enough to tell): the steps from tile to tile
+    const some = reach.map((x) => [...x].slice(0, 2));
+    const steps = real.map((_, k) => this.t.planner.railLegChoices(some[k], vias[k], some[(k + 1) % real.length]));
     const forward = steps.map((c) => c.map((p) => new Set(p.slice(1).map((x, q) => `${p[q]}>${x}`))));
     const against = (p: number[], other: Set<string>) => p.some((x, q) => q > 0 && other.has(`${x}>${p[q - 1]}`));
+    // Two trains that stand at platforms and each need the track the other one stands on: neither can ever leave
+    const ways = real.map((_, k) => new Map([...reach[k]].slice(0, 4).map((a) => [a, this.t.planner.railLegChoices([a], vias[k], [...reach[(k + 1) % real.length]].slice(0, 4))])));
+    const shut = (paths: number[][], at: number) => paths.length > 0 && paths.every((p) => p.includes(at));
+    const jam = (i: number, j: number) => [...ways[i]].some(([a, pa]) => [...ways[j]].some(([b, pb]) => a !== b && shut(pa, b) && shut(pb, a)));
     const opposed: [number, number][] = [];
     for (let i = 0; i < real.length; i++)
-      for (let j = i + 1; j < real.length; j++) if (steps[i].length && steps[j].length && steps[j].every((p) => forward[i].every((f) => against(p, f)))) opposed.push([i, j]);
-    if (!opposed.length) return undefined;
-    const one = real.flatMap((_, k) => {
-      const s = this.t.stops.get(r.orders[real[(k + 1) % real.length]].stopId);
-      return s?.station && stationTrackCount({ ...s, station: s.station }) > 1 ? [] : [k];
-    });
-    return { opposed, one };
+      for (let j = i + 1; j < real.length; j++)
+        if ((steps[i].length && steps[j].length && steps[j].every((p) => forward[i].every((f) => against(p, f)))) || jam(i, j)) opposed.push([i, j]);
+    const signals = steps.some((c) => c.some((p) => p.some((x) => this.t.signalMask(x))));
+    const most = signals ? undefined : Math.ceil(new Set(reach.flatMap((x) => [...x])).size / 2);
+    const one = real.map((_, k) => k).filter((k) => reach[(k + 1) % real.length].size < 2);
+    return { opposed, one, ...(most === undefined ? {} : { most }), ...(cut ? { cut: cut.id } : {}) };
   }
 
   /** The times and the number of vehicles for a setting, given the vehicles the route has */
@@ -242,14 +261,19 @@ export class ServiceOps {
    * two trains facing each other on a single track would otherwise stand there for good, even after the interval was made longer.
    */
   private stranded(): void {
-    const stuck = this.t.vehicles.filter((v) => v.state === 'noroute' && v.mode === 'rail' && !v.hold && v.stuck >= STRANDED_AFTER);
-    for (const v of stuck) {
+    const now = new Set<number>();
+    for (const v of this.t.vehicles.filter((v) => v.state === 'noroute' && v.mode === 'rail' && !v.hold && v.stuck >= STRANDED_AFTER)) {
       const r = this.t.routes.get(v.routeId);
-      if (!r?.svc || (r.owner && this.t.frozen.has(r.owner))) continue;
-      r.late = Math.max(r.late, Math.min(v.stuck, DAY_TICKS / 2));
+      if (!r || !(r.svc || r.orders.some((o) => o.kind === 'timed')) || (r.owner && this.t.frozen.has(r.owner))) continue;
       const out = this.t.vehicles.reduce((n, x) => n + (x.routeId === r.id ? 1 : 0), 0);
-      if (out > r.svc.need && v.lastStop !== undefined) this.rest(v, r, v.lastStop);
+      // One that has only just come out of the depot has nobody aboard and no last stop
+      if (r.svc && out > r.svc.need && this.rest(v, r, v.lastStop ?? r.orders[this.firstOrder(r)].stopId)) continue;
+      r.late = Math.max(r.late, Math.min(v.stuck, DAY_TICKS / 2));
+      now.add(r.id);
     }
+    // It is moving again: the time it stood there is not a delay of the next trains
+    for (const id of this.standing) if (!now.has(id)) (this.t.routes.get(id) ?? { late: 0 }).late = 0;
+    this.standing = now;
   }
 
   private wake(r: Route, x: RestVehicle, tick: number, out: number): void {

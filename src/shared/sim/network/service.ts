@@ -101,10 +101,17 @@ export function vehiclesNeeded(s: Pick<Service, 'interval' | 'first' | 'last'>, 
 
 /** What a rail route's tracks allow: found by the server, used for the preview */
 export interface LineLimits {
-  /** Pairs of legs (counted over the stops, without the ones passed) that run over the same track in opposite directions, whichever platforms are used */
+  /** Pairs of legs (counted over the stops, without the ones passed) that run over the same track in opposite directions whichever platforms are used, or whose trains can end up facing each other with no way round */
   opposed: [number, number][];
-  /** Legs that end at a stop with a single platform track */
+  /** Legs that end at a stop where trains can use a single platform track */
   one: number[];
+  /**
+   * Without signals a train on its way holds the platform it goes to, so with a train for every platform none could move, and they already get
+   * in each other's way when more than half of the platforms are taken. The most trains that run well
+   */
+  most?: number;
+  /** A stop with a platform track that trains cannot get to */
+  cut?: number;
 }
 
 /**
@@ -120,6 +127,7 @@ export function trainsMeet(
   line: LineLimits | undefined,
 ): boolean {
   if (!line || need < 2) return false;
+  if (need > (line.most ?? Infinity)) return true;
   const real = orders.map((_, i) => i).filter((i) => !isWay(i));
   const step = s.interval * MIN_TICKS;
   const legs = real.map((i, k): [number, number] => [plan.at[i], k + 1 < real.length ? plan.at[real[k + 1]] - orders[real[k + 1]].dwell : plan.lap - orders[real[0]].dwell]);

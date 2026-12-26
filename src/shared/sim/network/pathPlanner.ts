@@ -189,15 +189,9 @@ export class PathPlanner {
     return null;
   }
 
-  /** Paths of a rail leg by the platform tracks used (at most two at each end): enough to see whether trains have more than one track to run on */
-  railLegChoices(a: Stop, vias: number[], b: Stop): number[][] {
-    const out: number[][] = [];
-    for (const i of this.t.docks(a).slice(0, 2))
-      for (const j of this.t.docks(b).slice(0, 2)) {
-        const p = this.railVia([i.a, ...vias, j.a]);
-        if (p) out.push(p);
-      }
-    return out;
+  /** Rail paths between platform nodes, for every pair that has one */
+  railLegChoices(from: number[], vias: number[], to: number[]): number[][] {
+    return from.flatMap((a) => to.map((b) => this.railVia([a, ...vias, b])).filter((p) => p !== null));
   }
 
   /**
