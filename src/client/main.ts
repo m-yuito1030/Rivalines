@@ -88,7 +88,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await loadStationSprites();
   await loadAirportSprites();
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) });
+  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
 
   const chunks = new ChunkRenderer(map, { lowMem: isTouch });
