@@ -43,12 +43,28 @@ export const TX_METHODS = [
   'unshareRoute',
   'autoTimetable',
   'removeVehicle',
+  'removeResting',
   'removeDepot',
   'splitTrain',
   'departHeld',
   'coupleTrains',
 ] as const;
 export type TxMethod = (typeof TX_METHODS)[number];
+
+/** Answer to `servicePlan` */
+export interface ServicePlan {
+  /** One lap (ticks), and the planned departure at each order (ticks after leaving the first stop) */
+  lap: number;
+  at: number[];
+  /** The same lap driven with less of a margin (see runsTight) */
+  tight: { lap: number; at: number[] };
+  /** Vehicles the route has, and the company's parked ones it could use */
+  have: number;
+  stock: number;
+  /** Price of one more vehicle, and why none can be added (absent: it can) */
+  price: number;
+  blocked?: string;
+}
 
 export type Cmd =
   /** z: for the subway tool, the depth (1-4) at the start and at the end of the line */
@@ -120,7 +136,10 @@ export type Cmd =
   /** Timetable: offset a train's departure time (ticks) / duplicate a route / bulk-set the service frequency / apply a suggestion (delay departures from order index onwards) */
   | { t: 'vehOffset'; id: number; offset: number }
   | { t: 'routeClone'; routeId: number; reverse: boolean; shiftMin: number }
-  | { t: 'routeBulk'; routeId: number; intervalMin: number; firstMin: number }
+  /** The simple timetable: a departure every `interval` minutes from `first` to `last` (minutes after midnight, past 1440 for after midnight; null = around the clock). Buys the vehicles it takes */
+  | { t: 'routeService'; routeId: number; interval: number; first: number; last: number | null }
+  /** What the timetable screen needs to preview a setting (data: ServicePlan) */
+  | { t: 'servicePlan'; routeId: number }
   /** Service class: auto-set the skipped stations (copy = do not change the original route, but create a duplicate as that class, shifted by startShiftMin minutes) */
   | { t: 'routeRank'; routeId: number; rank: number; copy: boolean; shiftMin?: number }
   | { t: 'orderShift'; routeId: number; from: number; delta: number }
@@ -292,7 +311,7 @@ export type ServerMsg =
   | ({ type: 'structd' } & StructDelta)
   | {
       type: 'misc';
-      routeStats: [number, number, number, number, number][];
+      routeStats: [number, number, number, number, number, number, number][];
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;

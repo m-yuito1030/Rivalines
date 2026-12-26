@@ -3,6 +3,7 @@ import { DX8, DY8 } from '../../world/directions';
 import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
 import type { StopForm } from './stopForm';
+import type { Service } from './service';
 export const DAY_TICKS = 30 * 60 * 10;
 /** The game starts at 06:00 */
 export const START_TOD = DAY_TICKS / 4;
@@ -109,6 +110,13 @@ export interface Route {
   /** For broadcast (timetable screen): vehicles (id, departure offset) and the travel time to the next stop for each order. Attached by the server */
   vs?: [number, number][];
   legs?: number[];
+  /** The simple timetable (interval, first and last departure). While it is set, the orders' own departure times and `period` are not used */
+  svc?: Service;
+  /** Vehicles of this route that are in the depot now (they are not on the map) */
+  rest?: RestVehicle[];
+  /** For the screen: how many vehicles are in the depot now, and the share of the last day the route's vehicles spent there */
+  restN?: number;
+  restShare?: number;
   /** Industry: a freight route. Only freight vehicles run on it, and passengers do not use it */
   freight?: boolean;
 }
@@ -187,6 +195,24 @@ export interface Vehicle {
   /** Latest departure: the order index and time it left (for measuring leg times) */
   from?: number;
   departedAt?: number;
+  /** Ticks it stood behind others (traffic, a red signal) since that departure */
+  waited?: number;
+  /** Simple timetable: the departure from the first stop it is running (absolute tick) */
+  trip?: number;
+  /** Ticks spent in the depot since the last day close (halves the running cost for that time) */
+  rested?: number;
+}
+
+/** A vehicle of a route with a simple timetable while it is in the depot */
+export interface RestVehicle {
+  id: number;
+  modelId: string;
+  cars: number;
+  depot: number;
+  rested?: number;
+  /** The departure it was last checked for, and when it has to leave for it (absolute ticks) */
+  trip?: number;
+  wakeAt?: number;
 }
 
 export interface Depot {

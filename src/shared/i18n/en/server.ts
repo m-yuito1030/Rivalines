@@ -190,12 +190,14 @@ export const EN_SERVER: Catalog = {
   'ja:種別を設定できません': 'Cannot set the type.',
   'ja:{name}にしました(停車駅 {length}/{length2})。通過駅は各駅の「通過」で変えられます':
     'Set to {name} (stops {length}/{length2}). Change pass-through stations with "Pass" on each stop.',
-  'ja:間隔(分)を指定してください': 'Enter an interval (minutes).',
+  'ja:この路線の発車時刻は、運行間隔と始発・最終から決まります。ダイヤの画面で変更してください':
+    'Departure times on this route follow from its interval and first and last departure. Change them in the Timetable window.',
+  'ja:車両基地で待機している車両がありません': 'No vehicles are waiting in the depot.',
+  'ja:運行間隔は1〜{max}分で入力してください': 'Enter an interval of 1 to {max} minutes.',
+  'ja:始発と最終の時刻を入力してください': 'Enter the times of the first and last departure.',
+  'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Bought {n} ({price}). Now running every {interval} min.',
+  'ja:{interval}分間隔で運行します': 'Now running every {interval} min.',
   'ja:車両基地がありません': 'No depot.',
-  'ja:車両を購入できません': 'Cannot buy.',
-  'ja:{length}本で運行({P}分間隔){yard}{bought}{n}': 'Running {length} vehicles (every {P} min){yard}{bought}{n}',
-  'ja:、{bought}本を購入': ', bought {bought} more',
-  'ja:。{n}本には届きませんでした({lack})': '. Could not reach {n} vehicles because of {lack}.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Not enough funds. Replaced {changed} cars ({paid}).',
   'ja:{changed}両を「{name}」に置き換えました(差額 {paid}。旧車両は評価額の50%で下取り)':
     'Replaced {changed} cars with "{name}" (difference {paid}; old vehicles traded in at 50% of value).',
@@ -230,7 +232,6 @@ export const EN_SERVER: Catalog = {
   'ja:車両基地・車両・路線のいずれかがありません': 'The depot, vehicle, or route could not be found.',
   'ja:この車両基地には留置線がありません': 'This depot has no siding.',
   'ja:路線に停留所が2つ以上必要です': 'The route needs at least two stops.',
-  'ja:、留置線から{fromYard}本を出庫': ', {fromYard} sent out from the siding',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: your name and a new password',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'Your account name is "{name}". To set a new password, open the link below (within 30 minutes).\n{link}\n\nIf you do not recognize this, please ignore this message.',

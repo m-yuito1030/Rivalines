@@ -108,8 +108,7 @@ export const FR_UI: Catalog = {
   'ui.finBtn': '💴 Finances (F)',
   'ui.listBtn.title': 'Parcourez les villes, gares, arrêts, dépôts et installations par catégorie. Cliquez sur un lieu pour vous y rendre.',
   'ui.listBtn': '📍 Liste',
-  'ui.diaBtn.title':
-    "Horaires (diagramme des trains) : consultez les horaires sous forme de diagramme et modifiez-les en les faisant glisser. Propose aussi des boucles d'évitement et copie des lignes.",
+  'ui.diaBtn.title': 'Horaires (graphique) : définissez l’intervalle et les premier et dernier départs d’une ligne. Propose aussi des évitements et copie des lignes.',
   'ui.diaBtn': '📈 Horaires',
   'ui.rankBtn.title': 'Consultez les classements des entreprises, villes, gares et lignes.',
   'ui.rankBtn': '🏆 Classements',

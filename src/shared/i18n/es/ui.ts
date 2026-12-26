@@ -107,7 +107,7 @@ export const ES_UI: Catalog = {
   'ui.finBtn': '💴 Finanzas (F)',
   'ui.listBtn.title': 'Consulta ciudades, estaciones, paradas, depósitos e instalaciones por categoría. Haz clic en un lugar para ir allí.',
   'ui.listBtn': '📍 Lista',
-  'ui.diaBtn.title': 'Horario (diagrama de trenes): ver los horarios como un diagrama y editarlos arrastrando. También sugiere vías de apartado y copia líneas.',
+  'ui.diaBtn.title': 'Horario (diagrama de trenes): define el intervalo y la primera y última salida de una línea. También sugiere vías de apartado y copia líneas.',
   'ui.diaBtn': '📈 Horario',
   'ui.rankBtn.title': 'Consulta la clasificación de empresas, ciudades, estaciones y líneas.',
   'ui.rankBtn': '🏆 Clasificaciones',

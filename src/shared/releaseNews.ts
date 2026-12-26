@@ -587,6 +587,22 @@ export const releases: ReleaseNote[] = [
       th: 'ทางยกระดับของแมกเลฟข้ามถนนและรางได้แล้ว โดยต้องข้ามเป็นมุมฉาก และจะไม่มีเสาตรงจุดที่ข้าม นอกจากนี้ยังสร้างถนนและรางใต้ทางยกระดับที่มีอยู่แล้วได้ และต่อทางยกระดับไปเหนือพื้นที่ที่ต่ำกว่าหนึ่งระดับโดยคงความสูงเท่าเดิมได้',
     },
   },
+  {
+    id: 37,
+    version: null,
+    icon: '🕒',
+    text: {
+      ja: 'ダイヤの設定が簡単になりました。運行間隔と始発・最終を決めるだけで、必要な車両の台数と停留所ごとの時刻表が自動で決まります。最終のあと、車両は車両基地に戻り、待機しているあいだの運行費は半額になります。深夜の乗客が減り、朝と夕方の乗客が増えました。',
+      en: 'Setting a timetable is now easy. Choose the interval and the first and last departure, and the number of vehicles and the timetable of each stop are worked out for you. After the last departure, vehicles return to the depot, where they cost half as much to run. Fewer passengers travel late at night, and more in the morning and evening.',
+      de: 'Fahrpläne sind jetzt einfach festzulegen. Wähle Takt sowie erste und letzte Abfahrt – die Zahl der Fahrzeuge und der Fahrplan jeder Haltestelle ergeben sich von selbst. Nach der letzten Abfahrt kehren die Fahrzeuge ins Depot zurück und kosten dort nur die Hälfte. Spät nachts fahren weniger Fahrgäste, morgens und abends mehr.',
+      fr: 'Définir un horaire devient simple. Choisissez l’intervalle et les premier et dernier départs : le nombre de véhicules et l’horaire de chaque arrêt sont calculés automatiquement. Après le dernier départ, les véhicules rentrent au dépôt, où leur coût d’exploitation est réduit de moitié. Les passagers sont moins nombreux tard la nuit, et plus nombreux matin et soir.',
+      es: 'Definir un horario ahora es fácil. Elige el intervalo y la primera y última salida, y se calculan solos el número de vehículos y el horario de cada parada. Tras la última salida, los vehículos regresan a la cochera, donde su coste de operación es la mitad. Hay menos pasajeros de madrugada y más por la mañana y por la tarde.',
+      pt: 'Definir um horário ficou fácil. Escolha o intervalo e a primeira e a última partida: o número de veículos e o horário de cada parada são calculados automaticamente. Após a última partida, os veículos voltam à garagem, onde o custo de operação cai pela metade. Há menos passageiros de madrugada e mais de manhã e no fim da tarde.',
+      'zh-TW': '設定時刻表變簡單了。只要決定班距與首末班車，就會自動算出所需車輛數與各站時刻表。末班車後車輛會返回車庫，待命期間的營運費減半。深夜乘客減少，早晨與傍晚的乘客增加。',
+      ko: '시간표 설정이 쉬워졌습니다. 배차 간격과 첫차·막차만 정하면 필요한 차량 수와 정류장별 시간표가 자동으로 정해집니다. 막차 이후 차량은 차고로 돌아가며, 대기하는 동안 운행비가 절반이 됩니다. 심야 승객은 줄고 아침과 저녁 승객은 늘었습니다.',
+      th: 'ตั้งตารางเดินรถได้ง่ายขึ้น เพียงเลือกระยะห่าง เที่ยวแรก และเที่ยวสุดท้าย ระบบจะคำนวณจำนวนรถและตารางของแต่ละจุดจอดให้ หลังเที่ยวสุดท้ายรถจะกลับอู่ และค่าเดินรถระหว่างรอในอู่ลดลงครึ่งหนึ่ง ผู้โดยสารช่วงดึกลดลง ส่วนช่วงเช้าและเย็นเพิ่มขึ้น',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

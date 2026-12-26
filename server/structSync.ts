@@ -40,7 +40,7 @@ function snapshot(t: Transit): Snapshot {
   return {
     ver: t.version,
     nextId: t.idCounter,
-    routes: table([...t.routes.values()].map((r) => ({ ...r, vs: vs.get(r.id) ?? [], legs: r.orders.some((o) => o.kind === 'timed') ? t.legsOf(r) : undefined }))),
+    routes: table([...t.routes.values()].map((r) => ({ ...r, rest: undefined, restN: r.rest?.length ?? 0, vs: vs.get(r.id) ?? [], legs: r.svc || r.orders.some((o) => o.kind === 'timed') ? t.legsOf(r) : undefined }))),
     stops: table(t.stops.values(), UNUSED),
     depots: table(t.depots.values()),
     signals: JSON.stringify([...t.signals]),

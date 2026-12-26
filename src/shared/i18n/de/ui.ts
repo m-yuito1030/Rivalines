@@ -108,7 +108,7 @@ export const DE_UI: Catalog = {
   'ui.finBtn': '💴 Finanzen (F)',
   'ui.listBtn.title': 'Städte, Bahnhöfe, Haltestellen, Depots und Anlagen nach Typ anzeigen. Ein Klick führt zum jeweiligen Ort.',
   'ui.listBtn': '📍 Liste',
-  'ui.diaBtn.title': 'Fahrplan (Zugdiagramm): Fahrpläne als Diagramm ansehen und durch Ziehen bearbeiten. Schlägt auch Überholschleifen vor und kopiert Linien.',
+  'ui.diaBtn.title': 'Fahrplan (Zugdiagramm): Takt sowie erste und letzte Abfahrt einer Linie festlegen. Schlägt auch Überholschleifen vor und kopiert Linien.',
   'ui.diaBtn': '📈 Fahrplan',
   'ui.rankBtn.title': 'Ranglisten für Firmen, Städte, Bahnhöfe und Linien anzeigen.',
   'ui.rankBtn': '🏆 Ranglisten',

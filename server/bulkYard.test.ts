@@ -54,13 +54,13 @@ describe('depot siding commands', () => {
     const r = execute(sim, 1, { t: 'buyVehicle', routeId: rt, modelId: m, cars: 1 });
     expect(r.ok).toBe(true);
   });
-  it('routeBulk sends parked vehicles out before buying new ones', () => {
+  it('routeService uses parked vehicles before buying new ones', () => {
     const { sim, rt, dp } = setup();
     const m = sim.transit.routes.get(rt)!.modelId;
     for (let i = 0; i < 2; i++) execute(sim, 1, { t: 'buyStock', depotId: dp, modelId: m, cars: 1 });
-    const r = execute(sim, 1, { t: 'routeBulk', routeId: rt, intervalMin: 10, firstMin: 360 });
+    const r = execute(sim, 1, { t: 'routeService', routeId: rt, interval: 10, first: 360, last: null });
     expect(r.ok).toBe(true);
-    const n = sim.transit.vehicles.filter((v) => v.routeId === rt).length;
+    const n = sim.transit.service.count(sim.transit.routes.get(rt)!);
     expect(n).toBeGreaterThanOrEqual(2);
     expect(sim.transit.depots.get(dp)!.stock).toHaveLength(0);
   });

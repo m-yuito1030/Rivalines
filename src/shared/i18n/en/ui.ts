@@ -106,7 +106,7 @@ export const EN_UI: Catalog = {
   'ui.finBtn': '💴 Finance (F)',
   'ui.listBtn.title': 'Browse towns, stations, bus stops, depots and facilities by type. Click an entry to go there.',
   'ui.listBtn': '📍 List',
-  'ui.diaBtn.title': 'Timetable (train diagram): view timetables as a diagram and edit them by dragging. Also suggests passing loops and copies routes.',
+  'ui.diaBtn.title': 'Timetable (train diagram): set a route’s interval and its first and last departure. Also suggests passing loops and copies routes.',
   'ui.diaBtn': '📈 Timetable',
   'ui.rankBtn.title': 'See how companies, towns, stations and routes rank.',
   'ui.rankBtn': '🏆 Rankings',

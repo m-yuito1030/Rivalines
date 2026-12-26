@@ -1,6 +1,7 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { MINT, clampName, fail } from './util';
+import { SIMPLE_TIMETABLE } from './route';
 import { clampCars, modelOf } from '../../src/shared/data/models';
 import { vehiclePrice, yen } from '../economyApi';
 import { isReservedName } from '../reservedNames';
@@ -109,6 +110,7 @@ export function vehOffset(cmd: Extract<Cmd, { t: 'vehOffset' }>, ctx: CommandCon
   const v = t.vehicles.find((x) => x.id === cmd.id);
   if (!v || !mine(t.routes.get(v.routeId))) return fail(tr('自社の車両ではありません'));
   if (!Number.isFinite(cmd.offset)) return fail(tr('不正な操作です'));
+  if (t.routes.get(v.routeId)!.svc) return fail(tr(SIMPLE_TIMETABLE));
   const P = t.routes.get(v.routeId)!.period;
   v.offset = Math.round((((cmd.offset % P) + P) % P) / MINT) * MINT;
   t.version++;

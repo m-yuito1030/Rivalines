@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import { airportAt } from '../src/shared/world/airports';
+import { GameMap } from '../src/shared/world/gameMap';
+import { Simulation } from '../src/shared/sim/simulation';
+import { SEA_LEVEL } from '../src/shared/world/constants';
+import { DAY_TICKS, todOf } from '../src/shared/sim/network/transit';
+import { MIN_TICKS, nextTrip, tripMinutes, vehiclesNeeded } from '../src/shared/sim/network/service';
+import { RESIDENT_HOURS } from '../src/shared/sim/network/passengerFlow';
+import { RUNNING_RATE, vehiclePrice } from '../src/shared/sim/economy/economy';
+import { modelOf } from '../src/shared/data/models';
+import type { ServicePlan } from '../src/shared/protocol';
+import { execute } from './commands/index';
+
+/** A straight line with a depot on a siding, and a route back and forth between two stops `len` tiles apart */
+function setup(len: number, kind: 'road' | 'rail' = 'road') {
+  const size = 512;
+  const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));
+  const sim = new Simulation(map, undefined, { multi: true });
+  for (let i = 0; i < size * size; i++) {
+    map.building.set(i, 0);
+    map.road.set(i, 0);
+    map.owner.set(i, 0);
+  }
+  map.towns.length = 0;
+  map.facilities.length = 0;
+  sim.setOnline([1]);
+  sim.playerCompany(1).cash = 1e12;
+  const ok = (r: { ok: boolean; msg?: string; id?: number }) => {
+    expect(r.ok, r.msg).toBe(true);
+    return r.id!;
+  };
+  for (let x = 60; x < 60 + len + 12; x += 20) ok(execute(sim, 1, { t: 'build', tool: kind, a: { x, y: 300 }, b: { x: Math.min(x + 20, 72 + len), y: 300 } }));
+  const a = ok(execute(sim, 1, { t: 'ensureStop', x: 66, y: 300, kind }));
+  const b = ok(execute(sim, 1, { t: 'ensureStop', x: 66 + len, y: 300, kind }));
+  const depot = ok(execute(sim, 1, { t: 'place', tool: 'depot', x: 61, y: 300 }));
+  const rid = ok(execute(sim, 1, { t: 'routeCreate', stops: [a, b] }));
+  return { sim, rid, depot, r: sim.transit.routes.get(rid)! };
+}
+
+/** Run the transport for `days`, and return when vehicles left the first stop (minutes since the start of the run) */
+function run(sim: Simulation, rid: number, days: number): { min: number; tod: number }[] {
+  const out: { min: number; tod: number }[] = [];
+  const was = new Map<number, string>();
+  const t = sim.transit;
+  const from = sim.tick;
+  for (let k = 1; k <= DAY_TICKS * days; k++) {
+    sim.tick = from + k;
+    t.step(sim.tick);
+    for (const v of t.vehicles) {
+      if (v.routeId !== rid) continue;
+      const now = `${v.state}${v.order}`;
+      if (was.get(v.id) === 'load0' && now !== 'load0') out.push({ min: k / MIN_TICKS, tod: todOf(sim.tick) / MIN_TICKS });
+      was.set(v.id, now);
+    }
+  }
+  return out;
+}
+
+describe('simple timetable: the plan', () => {
+  it('lists the departures of a day, past midnight too', () => {
+    expect(tripMinutes({ interval: 30, first: 300, last: 360 })).toEqual([300, 330, 360]);
+    expect(tripMinutes({ interval: 60, first: 1380, last: 1470 })).toEqual([1380, 1440]);
+    expect(tripMinutes({ interval: 25, first: 0, last: null })).toHaveLength(58);
+  });
+  it('finds the next departure across midnight', () => {
+    const s = { interval: 30, first: 300, last: 1470 }; // 5:00 to 0:30
+    const at = (tod: number, day = 5) => Math.round((day * 1440 + tod) * MIN_TICKS - DAY_TICKS / 4);
+    expect(nextTrip(s, at(301))).toBe(at(330));
+    expect(nextTrip(s, at(1439))).toBe(at(1440));
+    expect(nextTrip(s, at(1441))).toBe(at(1470));
+    expect(nextTrip(s, at(1470))).toBe(at(300, 6));
+  });
+  it('needs one vehicle per interval that fits in a lap, and no more than there are departures', () => {
+    const day = { first: 300, last: 1440 };
+    expect(vehiclesNeeded({ interval: 30, ...day }, 72 * MIN_TICKS)).toBe(3);
+    expect(vehiclesNeeded({ interval: 60, ...day }, 60 * MIN_TICKS)).toBe(1);
+    expect(vehiclesNeeded({ interval: 10, first: 300, last: 310 }, 72 * MIN_TICKS)).toBe(2);
+    expect(vehiclesNeeded({ interval: 720, first: 0, last: null }, 3 * DAY_TICKS)).toBe(6);
+  });
+  it('keeps the number of residents who travel in a day', () => {
+    expect(RESIDENT_HOURS).toHaveLength(24);
+    expect(RESIDENT_HOURS.reduce((a, b) => a + b, 0)).toBeCloseTo(24, 6);
+  });
+});
+
+describe('simple timetable: running it', () => {
+  for (const [len, interval] of [
+    [20, 10],
+    [60, 10],
+    [90, 30],
+    [120, 30],
+    [180, 10],
+  ])
+    it(`buses leave every ${interval} minutes on a line of ${len} tiles, without falling behind`, () => {
+      const { sim, rid, r } = setup(len);
+      const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval, first: 0, last: null });
+      expect(res.ok, res.msg).toBe(true);
+      expect(sim.transit.service.count(r)).toBe(r.svc!.need);
+      const deps = run(sim, rid, 2).filter((d) => d.min > 1440);
+      expect(Math.abs(deps.length - 1440 / interval)).toBeLessThanOrEqual(1); // one may fall just past the end
+      const need = r.svc!.need;
+      for (let i = 1; i < deps.length; i++) expect(Math.abs(deps[i].min - deps[i - 1].min - interval)).toBeLessThan(2);
+      expect(r.late / MIN_TICKS).toBeLessThan(2);
+      expect(sim.transit.service.count(r)).toBe(need);
+    });
+
+  it('runs from the first to the last departure, spends the night in the depot, and starts on time the next morning', () => {
+    const { sim, rid, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 20, first: 5 * 60, last: 24 * 60 + 20 });
+    const n = r.svc!.need;
+    const deps = run(sim, rid, 3).filter((d) => d.min > 1440);
+    const night = deps.filter((d) => d.tod > 23 && d.tod < 298);
+    expect(night).toEqual([]);
+    const first = deps.filter((d) => d.tod >= 298 && d.tod < 302);
+    expect(first).toHaveLength(2);
+    expect(deps).toHaveLength(2 * tripMinutes(r.svc!).length);
+    // In the middle of the night everything is in the depot
+    while (Math.abs(todOf(sim.tick) - 3 * 60 * MIN_TICKS) > 1) sim.transit.step(++sim.tick);
+    expect(sim.transit.vehicles.filter((v) => v.routeId === rid)).toHaveLength(0);
+    expect(r.rest).toHaveLength(n);
+  });
+
+  it('works for trains', () => {
+    const { sim, rid, r } = setup(60, 'rail');
+    const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval: 120, first: 6 * 60, last: 22 * 60 });
+    expect(res.ok, res.msg).toBe(true);
+    expect(r.svc!.need).toBe(1);
+    const deps = run(sim, rid, 2).filter((d) => d.min > 1440);
+    expect(new Set(deps.map((d) => Math.round(d.tod / 10) * 10))).toEqual(new Set([6, 8, 10, 12, 14, 16, 18, 20, 22].map((h) => h * 60)));
+    expect(sim.transit.reserved.size).toBeGreaterThan(0);
+  });
+
+  it('works for aircraft: they rest in the hangar at night and are back for the first departure', () => {
+    const { sim } = setup(60);
+    const place = (c: object) => {
+      const r = execute(sim, 1, { t: 'place', ...c } as never);
+      expect(r.ok, r.msg).toBe(true);
+      return r.id!;
+    };
+    const a = place({ tool: 'airport', x: 40, y: 100, air: { size: 'M', axis: 'x' } });
+    const b = place({ tool: 'airport', x: 200, y: 100, air: { size: 'M', axis: 'x' } });
+    const hangar = airportAt(sim.map, sim.map.idx(40, 100))!.hangars[0];
+    place({ tool: 'depot', x: hangar % 512, y: Math.floor(hangar / 512) });
+    const rid = execute(sim, 1, { t: 'routeCreate', stops: [a, b] }).id!;
+    const r = sim.transit.routes.get(rid)!;
+    const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval: 180, first: 6 * 60, last: 21 * 60 });
+    expect(res.ok, res.msg).toBe(true);
+    const deps = run(sim, rid, 3).filter((d) => d.min > 1440);
+    expect(deps).toHaveLength(2 * tripMinutes(r.svc!).length);
+    expect(deps.every((d) => d.tod > 358 && d.tod < 21 * 60 + 5)).toBe(true);
+    while (Math.abs(todOf(sim.tick) - 3 * 60 * MIN_TICKS) > 1) sim.transit.step(++sim.tick);
+    expect(sim.transit.vehicles.filter((v) => v.routeId === rid)).toHaveLength(0);
+  });
+
+  it('a longer interval sends the spare vehicles to the depot, and a shorter one uses them again', () => {
+    const { sim, rid, r } = setup(120);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 10, first: 0, last: null });
+    const all = r.svc!.need;
+    run(sim, rid, 0.5);
+    const cash = sim.playerCompany(1).cash;
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 30, first: 0, last: null });
+    run(sim, rid, 0.75); // past the end of the day, where the number needed is worked out again, and one more lap
+    expect(sim.transit.vehicles.filter((v) => v.routeId === rid).length).toBeLessThanOrEqual(r.svc!.need);
+    expect(sim.transit.service.count(r)).toBe(all);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 10, first: 0, last: null });
+    expect(sim.playerCompany(1).cash).toBeGreaterThanOrEqual(cash);
+    expect(sim.transit.service.count(r)).toBe(all);
+  });
+
+  it('changing a stop keeps the timetable and works out the times again', () => {
+    const { sim, rid, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 30, first: 0, last: null });
+    const lap = r.svc!.lap;
+    expect(execute(sim, 1, { t: 'orderSet', routeId: rid, index: 1, patch: { dwell: 600 } }).ok).toBe(true);
+    expect(r.svc!.lap).toBeGreaterThan(lap);
+    expect(execute(sim, 1, { t: 'orderSet', routeId: rid, index: 1, patch: { departTod: 5 } }).ok).toBe(false);
+    expect(execute(sim, 1, { t: 'orderSet', routeId: rid, index: 1, patch: { kind: 'timed' } }).ok).toBe(false);
+  });
+
+  it('goes back to the old timetable with all its vehicles', () => {
+    const { sim, rid, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 20, first: 300, last: 1200 });
+    const n = r.svc!.need;
+    execute(sim, 1, { t: 'tx', m: 'autoTimetable', a: [rid, 0] });
+    expect(r.svc).toBeUndefined();
+    run(sim, rid, 0.5);
+    expect(sim.transit.vehicles.filter((v) => v.routeId === rid)).toHaveLength(n);
+    expect(r.rest ?? []).toHaveLength(0);
+  });
+
+  it('buys all the vehicles or changes nothing', () => {
+    const { sim, rid, r } = setup(120);
+    const co = sim.playerCompany(1);
+    const price = vehiclePrice(modelOf(r.modelId), 1);
+    co.cash = price * 1.5;
+    const plan = execute(sim, 1, { t: 'servicePlan', routeId: rid }).data as ServicePlan;
+    expect(plan).toMatchObject({ have: 0, stock: 0, price });
+    expect(execute(sim, 1, { t: 'routeService', routeId: rid, interval: 10, first: 0, last: null }).ok).toBe(false);
+    expect(co.cash).toBe(price * 1.5);
+    expect(r.svc).toBeUndefined();
+    for (const bad of [
+      { interval: 0, first: 0, last: null },
+      { interval: 1.5, first: 0, last: null },
+      { interval: 10, first: 1440, last: null },
+      { interval: 10, first: 300, last: 200 },
+      { interval: 10, first: 300, last: 1740 },
+    ])
+      expect(execute(sim, 1, { t: 'routeService', routeId: rid, ...bad }).ok).toBe(false);
+    expect(execute(sim, 2, { t: 'routeService', routeId: rid, interval: 60, first: 0, last: null }).ok).toBe(false);
+    expect(execute(sim, 2, { t: 'servicePlan', routeId: rid }).ok).toBe(false);
+  });
+
+  it('halves the running cost for the time in the depot', () => {
+    const { sim, r, rid } = setup(60);
+    const co = sim.playerCompany(1);
+    const price = vehiclePrice(modelOf(r.modelId), 1);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 720, first: 0, last: 0 });
+    expect(r.rest).toHaveLength(1);
+    r.rest![0].rested = DAY_TICKS;
+    const pay: number[] = [];
+    const real = co.pay.bind(co);
+    co.pay = (cat, n) => {
+      if (cat === 'running') pay.push(n);
+      real(cat, n);
+    };
+    co.endOfDay(1, sim.map, sim.transit, 50, [], 1);
+    expect(pay[0]).toBe(Math.round(price * RUNNING_RATE * 0.5 * co.costMul * co.govRunMul));
+  });
+
+  it('survives a save and a load', () => {
+    const { sim, rid, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 20, first: 300, last: 1200 });
+    run(sim, rid, 0.3);
+    const n = sim.transit.service.count(r);
+    const saved = JSON.parse(JSON.stringify(sim.transit.save()));
+    sim.transit.restore(saved);
+    const back = sim.transit.routes.get(rid)!;
+    expect(sim.transit.service.count(back)).toBe(n);
+    const deps = run(sim, rid, 2).filter((d) => d.min > 1440);
+    expect(deps).toHaveLength(tripMinutes(back.svc!).length);
+  });
+});

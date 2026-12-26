@@ -67,7 +67,7 @@ export function routeRanking(transit: Transit): RouteRow[] {
       carried: Math.floor(r.carried ?? 0),
       income: r.income ?? 0,
       profit: r.profit ?? 0,
-      vehicles: transit.vehicles.filter((v) => v.routeId === r.id).length,
+      vehicles: transit.vehicles.filter((v) => v.routeId === r.id).length + (r.restN ?? 0),
     }))
     .sort((a, b) => b.profit - a.profit || b.carried - a.carried);
 }

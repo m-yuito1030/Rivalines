@@ -653,6 +653,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (m) => tools.onMessage?.(m),
   );
   $('diaBtn').addEventListener('click', () => diaPanel.toggle());
+  panel.onTimetable = (id) => diaPanel.openFor(id);
   const listPanel = new ListPanel(
     $('list-modal'),
     $('listBody'),

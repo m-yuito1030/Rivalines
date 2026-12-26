@@ -550,7 +550,7 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     const mine = (id: number) => have.get(id) ?? have.set(id, { stops: 0, routes: 0, vehicles: 0 }).get(id)!;
     for (const st of sim.transit.stops.values()) if (st.owner) mine(st.owner).stops++;
     for (const r of sim.transit.routes.values()) if (r.owner) mine(r.owner).routes++;
-    for (const v of sim.transit.vehicles) {
+    for (const v of sim.transit.fleet()) {
       const o = sim.transit.routes.get(v.routeId)?.owner;
       if (o) mine(o).vehicles++;
     }

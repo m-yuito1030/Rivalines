@@ -1,0 +1,38 @@
+/* The simple timetable in the timetable window */
+#dia-modal .st-card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+#dia-modal .st-set { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: end; }
+#dia-modal .st-set label > span { display: block; color: var(--muted); font-size: 12px; }
+#dia-modal .st-set input:not([type='checkbox']) { min-height: 32px; box-sizing: border-box; padding: 4px 8px; font-size: 14px; }
+#dia-modal .st-set input[type='number'] { width: 76px; }
+#dia-modal .st-set .st-chk { display: flex; gap: 6px; align-items: center; min-height: 32px; }
+#dia-modal .st-chk input { width: 18px; height: 18px; margin: 0; }
+#dia-modal .st-sum { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); line-height: 1.7; }
+#dia-modal .st-sum > div { flex: 1 1 300px; }
+#dia-modal .st-sum b { font-size: 16px; }
+#dia-modal .st-sum button { padding: 8px 18px; font-size: 14px; font-weight: 600; }
+#dia-modal .st-sum button:disabled { background: #9db4cf; border-color: #9db4cf; color: #fff; }
+#dia-modal .neg { color: var(--bad); }
+#dia-modal .st-tables { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; }
+#dia-modal .st-tables table { display: table; width: 100%; border-collapse: collapse; font-size: 14px; }
+#dia-modal .st-stops { padding: 4px; max-height: 320px; overflow: auto; }
+#dia-modal .st-stops th { font-weight: 400; font-size: 12px; color: var(--muted); text-align: right; padding: 4px 8px; white-space: nowrap; }
+#dia-modal .st-stops th:first-child { text-align: left; }
+#dia-modal .st-stops td { border-top: 1px solid var(--line); padding: 0; }
+#dia-modal .st-stops td + td { text-align: right; padding: 0 8px; }
+#dia-modal .st-stops td button { width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; font-size: 14px; }
+#dia-modal .st-stops tr.on { background: var(--select); }
+#dia-modal .st-stops tr.on button { font-weight: 600; }
+#dia-modal .st-hours { padding: 4px 14px; max-height: 320px; overflow: auto; }
+#dia-modal .st-hours th { width: 52px; text-align: right; font-weight: 600; color: var(--accent); vertical-align: top; }
+#dia-modal .st-hours :is(th, td) { border-top: 1px solid var(--line); padding: 3px 8px; }
+#dia-modal .st-hours tr:first-child > * { border-top: 0; }
+#dia-modal .st-hours span { display: inline-block; min-width: 30px; }
+#dia-modal details { margin-top: 10px; }
+#dia-modal summary { cursor: pointer; padding: 6px 0; font-size: 14px; }
+@media (pointer: coarse), (max-width: 820px) {
+  #dia-modal .st-set { gap: 12px 16px; }
+  #dia-modal .st-set input:not([type='checkbox']), #dia-modal .st-stops td button { min-height: 42px; }
+  #dia-modal .st-sum button { width: 100%; min-height: 44px; }
+  #dia-modal .st-tables { grid-template-columns: minmax(0, 1fr); }
+  #dia-modal .st-hours { max-height: none; }
+}
