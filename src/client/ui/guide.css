@@ -47,3 +47,5 @@ body button.guide-glow {
   }
 }
 body.panning .guide-tip { display: none; }
+/* Room for the tip that points at a toolbar button, so it does not cover the card's text */
+@media (pointer: coarse), (max-width: 820px) { body.cue-on-toolbar #guide { margin-bottom: 24px; } }

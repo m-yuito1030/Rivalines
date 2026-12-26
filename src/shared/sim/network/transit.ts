@@ -5,6 +5,8 @@ import { SignalSystem } from './signalSystem';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
+import { nextTrip } from './service';
+import { REST_EVERY, ServiceOps } from './serviceOps';
 import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
 import { CONN, DX8, DY8, sharpTurn } from '../../world/directions';
 import { type StopForm, canPlaceForm } from './stopForm';
@@ -88,6 +90,7 @@ export class Transit {
   readonly orderEdit = new OrderEditor(this);
   /** Timetable, departure boards, auto-building timetables, service classes, and route duplication */
   readonly schedule = new Schedule(this);
+  readonly service = new ServiceOps(this);
 
   stops = new Map<number, Stop>();
   routes = new Map<number, Route>();
@@ -533,7 +536,7 @@ export class Transit {
   }
 
   /** Add a vehicle at the route's first stop (it departs after the first stop). null if it cannot be placed */
-  addVehicle(routeId: number, tick: number, offset = 0, opts: { modelId?: string; cars?: number; tile?: number; via?: number } = {}): Vehicle | null {
+  addVehicle(routeId: number, tick: number, offset = 0, opts: { modelId?: string; cars?: number; tile?: number; via?: number; id?: number } = {}): Vehicle | null {
     const route = this.routes.get(routeId);
     if (!route || route.orders.length < 2) return null;
     const first = this.isWay(route, 0) ? this.realAfter(route, 0) : 0;
@@ -543,7 +546,7 @@ export class Transit {
     const cars = route.mode === 'rail' ? clampCars(model, opts.cars ?? route.cars ?? legacyCarsOf(route.modelId) ?? model.defaultCars) : 1;
     // Starting tile when leaving from a depot (the first stop if none)
     const tile = opts.tile ?? this.nodeOf(stop);
-    const id = this.nextId++;
+    const id = opts.id ?? this.nextId++;
     const v: Vehicle = {
       id,
       routeId,
@@ -574,7 +577,15 @@ export class Transit {
       resTo: 0,
     };
     const o0 = route.orders[first];
-    if (o0.kind === 'timed') {
+    if (route.svc) {
+      // Standing at the first stop: wait for its departure. From a depot, that is decided when it gets there
+      if (opts.tile === undefined) {
+        const s = route.svc;
+        s.claimed = nextTrip(s, Math.max(s.claimed, tick));
+        v.trip = s.claimed;
+        v.until = Math.max(v.until, v.trip);
+      }
+    } else if (o0.kind === 'timed') {
       // If the first stop is timed, wait for the next scheduled departure (never go back to a past time)
       const P = route.period;
       const m = (((o0.departTod + offset - todOf(tick)) % P) + P) % P;
@@ -593,7 +604,7 @@ export class Transit {
     }
     this.vehicles.push(v);
     if (opts.tile !== undefined) this.dispatch.depart(v, route, tick, false); // from the depot to the first stop
-    this.version++;
+    if (opts.id === undefined) this.version++; // a vehicle coming back out of the depot changes nothing in the structure
     return v;
   }
 
@@ -787,6 +798,27 @@ export class Transit {
     const dead = ends[0].dead ? ends[0] : ends[1];
     // From the exit end (next to the rest of the network) to the dead end
     return [...live.tiles.slice().reverse(), home, ...dead.tiles];
+  }
+
+  /** Where a vehicle leaving the depot starts (addVehicle options) */
+  exitOf(d: Depot): { tile: number; via?: number } {
+    const yard = this.yardOf(d);
+    return yard ? { tile: yard[0], via: yard[1] } : { tile: this.nodeOf(d) };
+  }
+
+  /** Whether a vehicle in this depot can get to the stop */
+  canLeave(d: Depot, stop: Stop): boolean {
+    return d.kind === 'air' || this.leavesFor(d, this.yardOf(d), stop);
+  }
+
+  /** Every vehicle the companies own on their routes: on the line, and in the depot between departures */
+  *fleet(): Generator<{ routeId: number; mode: Mode; modelId: string; cars: number; rested?: number }> {
+    yield* this.vehicles;
+    for (const r of this.routes.values()) for (const x of r.rest ?? []) yield { routeId: r.id, mode: r.mode, modelId: x.modelId, cars: x.cars, rested: x.rested };
+  }
+
+  takeId(): number {
+    return this.nextId++;
   }
 
   /** Whether a vehicle leaving the depot can get to the stop (a train comes out of the siding, so its first turn must not be sharp either) */
@@ -1035,6 +1067,8 @@ export class Transit {
     }
     if (tick % 100 === 7) for (const d of [...this.depots.values()]) if (!this.depotValid(d)) this.removeDepot(d.id);
     if (tick % DAY_TICKS === 0) for (const t of m.towns) t.pax *= 0.85;
+    if (tick % DAY_TICKS === 0) for (const r of this.routes.values()) this.service.refresh(r);
+    if (tick % REST_EVERY === 0) this.service.step(tick);
 
     let removed = false;
     for (const v of this.vehicles) {

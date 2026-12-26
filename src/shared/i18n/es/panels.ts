@@ -485,7 +485,7 @@ export const ES_PANELS: Catalog = {
   'ja:待ち': 'Espera',
   'ja:通過: この駅には停まらず通り抜ける(快速・特急)': 'Paso directo: pasa de largo por esta estación sin detenerse (rápido/exprés)',
   'ja:通過': 'Paso directo',
-  'ja:間隔(停車)': 'Intervalo (parada)',
+  'ja:停車時間': 'Tiempo de parada',
   'ja:満載待ち': 'Esperar a llenar',
   'ja:時刻表': 'Horario',
   'ja:1両{cap}人・{maxCars}': '{cap} por vagón, {maxCars}',
@@ -610,12 +610,54 @@ export const ES_PANELS: Catalog = {
   'ja:行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。':
     'Coloca una cochera al final de una vía o carretera sin salida para mantener vehículos aparcados en la vía de estacionamiento.',
   'ja:出庫する路線を選んでください': 'Elige una línea para enviar el vehículo.',
-  'ja:時刻表がなければ作り、間隔に合う本数の車両を等間隔に走らせます。足りない分は、留置線の車両を先に使い、なければ購入します':
-    'Crea un horario si no existe y hace circular a intervalos regulares el número de vehículos necesario para el intervalo. Primero usa los vehículos aparcados en la vía de estacionamiento, y compra más si faltan',
   'ja:運行間隔': 'Intervalo de servicio',
-  'ja:この間隔で走らせる': 'Circular con este intervalo',
-  'ja:この路線には時刻表がありません。「この間隔で走らせる」か、「くわしい設定」の「時刻表を自動作成」で作れます':
-    'Esta línea no tiene horario. Puedes crear uno con "Circular con este intervalo", o con "Crear horario automáticamente" en "Más ajustes"',
+  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。':
+    'Hay demasiados trenes para el número de vías de andén y podrían retrasarse o quedarse parados. Con un intervalo de {n} min circulan con regularidad.',
+  'ja:この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。': 'En parte de esta línea los trenes no pueden cruzarse y podrían quedarse parados.',
+  'ja:運行間隔を{n}分にすると、すれ違わずに運行できます。': 'Con un intervalo de {n} min, los trenes no tienen que cruzarse.',
+  'ja:間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。':
+    'Para un intervalo más corto, conecta las vías de modo que los trenes lleguen a todos los andenes de {name}. Los trenes no pueden girar en ángulo recto.',
+  'ja:間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。':
+    'Para un intervalo más corto, pon dos vías de andén en las estaciones, tiende dos vías entre ellas y únelas por el camino con una vía en diagonal. Los trenes no pueden girar en ángulo recto.',
+  'ja:{n}台が進めずに止まっています。電車どうしがすれ違えないときに起こります。「ダイヤを設定」で、止まらない運行間隔を確かめてください。':
+    '{n} no pueden avanzar. Ocurre cuando los trenes no pueden cruzarse. Abre "Definir horario" para ver un intervalo que funcione.',
+  'ja:画面の外を走行中': 'circulando fuera de la vista',
+  'ja:現在、この停留所に向かっている車両はありません': 'Ahora mismo ningún vehículo va hacia esta parada',
+  'ja:すべて車両基地で待機中': 'todos en espera en la cochera',
+  'ja:始発から{interval}分ごとに数えるため、最後の発車は{time}です。': 'Contando cada {interval} min desde la primera, la última salida es a las {time}.',
+  'ja:現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。':
+    'Esta línea circula ahora con un horario que fija la salida de cada parada. Estos ajustes no se usan hasta que pulses el botón de abajo.',
+  'ja:このダイヤにしたときの時刻表': 'Horario con estos ajustes',
+  'ja:このまま運行しますか？': '¿Circular así de todos modos?',
+  'ja:最終の車両は、1周したあと車両基地に戻ります。待機中の運行費は半額です。':
+    'Tras la última salida, los vehículos terminan la vuelta y regresan a la cochera, donde su coste de operación es la mitad.',
+  'ja:運行図表': 'Diagrama de trenes',
+  'ja:運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？':
+    '¿Dejar de usar el intervalo y la primera y última salida, y cambiar a un horario con una hora de salida para cada parada?',
+  'ja:この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます': 'Esta línea no tiene horario. Pulsa "Circular con este horario" arriba para crearlo.',
+  'ja:車両基地で待機中 {n}台': '{n} en espera en la cochera',
+  'ja:{interval}分間隔・24時間運行': 'Cada {interval} min, 24 horas',
+  'ja:{interval}分間隔・始発 {first}・最終 {last}': 'Cada {interval} min, primera {first}, última {last}',
+  'ja:ダイヤを設定': 'Definir horario',
+  'ja:車両基地で待機している車両を1台撤去します。よろしいですか？': '¿Eliminar un vehículo que espera en la cochera?',
+  'ja:最終': 'Última salida',
+  'ja:24時間運行する': 'Circular las 24 horas',
+  'ja:このダイヤで運行する': 'Circular con este horario',
+  'ja:運行間隔は1〜{max}分、始発と最終は時刻で入力してください。': 'Indica un intervalo de 1 a {max} minutos y la hora de la primera y la última salida.',
+  'ja:計算しています…': 'Calculando…',
+  'ja:車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください':
+    'Hacen falta {need} vehículos. Una línea admite {max} como máximo: usa un intervalo más largo.',
+  'ja:{n}台必要です': 'Vehículos necesarios: {n}',
+  'ja:(現在 {n}台)': '(ahora {n})',
+  'ja:1周{lap}分の路線を{interval}分間隔で運行します。1日{trips}本です。': 'Una vuelta completa dura {lap} min. Con una salida cada {interval} min, hay {trips} al día.',
+  'ja:車両基地に置いてある{n}台を使います。': 'Vehículos ya aparcados en la cochera que se usarán: {n}.',
+  'ja:追加する{n}台の購入費：{price}': 'Compra de {n} más: {price}',
+  'ja:余る{n}台は、車両基地で待機します。': 'Sobran {n}, que esperarán en la cochera.',
+  'ja:このダイヤで運行中': 'Horario en servicio',
+  'ja:{n}台購入して運行する': 'Comprar {n} y circular',
+  'ja:{h}時': '{h} h',
+  'ja:停留所の時刻表': 'Horario por parada',
+  'ja:この路線の今の時刻表は、新しいダイヤに置き換わります。よろしいですか？': '¿Sustituir el horario actual de esta línea por el nuevo?',
   'ja:人手と技能': 'Personal y habilidad',
   'ja:運行の効率': 'Eficiencia operativa',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} parada(s) apenas se usan y bajan la valoración',

@@ -103,7 +103,7 @@ export const KO_UI: Catalog = {
   'ui.finBtn': '💴 재무 (F)',
   'ui.listBtn.title': '도시, 역, 정류장, 차고, 시설을 종류별로 보고 클릭해 이동하세요.',
   'ui.listBtn': '📍 목록',
-  'ui.diaBtn.title': '운행 그래프를 드래그해 시간표를 편집하세요. 대피선 제안과 노선 복사도 지원합니다.',
+  'ui.diaBtn.title': '노선의 배차 간격과 첫차·막차를 정하고 운행 그래프로 확인하세요. 대피선 제안과 노선 복사도 지원합니다.',
   'ui.diaBtn': '📈 시간표',
   'ui.rankBtn.title': '회사, 도시, 역, 노선 순위를 확인하세요.',
   'ui.rankBtn': '🏆 순위',

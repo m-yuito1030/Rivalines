@@ -1,7 +1,7 @@
 import type { Mode } from '../../data/models';
 import { modelOf } from '../../data/models';
 import { FACILITY_SPECS, type Facility } from '../../world/facilities';
-import { RUNNING_RATE, vehiclePrice } from './economy';
+import { REST_SAVING, RUNNING_RATE, vehiclePrice } from './economy';
 import { DEV, devCost, devIncome } from './development';
 import { WAIT_CAP, type Transit } from '../network/transit';
 
@@ -63,7 +63,11 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
     const vs = t.vehicles.filter((v) => v.routeId === r.id);
     const cap = vs.reduce((s, v) => s + v.cap, 0);
     const load = vs.reduce((s, v) => s + v.load, 0);
-    const running = vs.reduce((s, v) => s + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE, 0);
+    // Vehicles in the depot now are not listed one by one here: count them at the route's usual vehicle
+    const resting = r.restN ?? 0;
+    const usual = modelOf(r.modelId);
+    const full = vs.reduce((s, v) => s + vehiclePrice(modelOf(v.modelId), v.cars), 0) + resting * vehiclePrice(usual, r.cars ?? usual.defaultCars);
+    const running = full * RUNNING_RATE * (1 - REST_SAVING * (r.restShare ?? 0));
     const income = r.income ?? 0;
     const toll = r.toll ?? 0;
     out.push({
@@ -71,7 +75,7 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
       name: r.name,
       color: r.color,
       mode: r.mode,
-      vehicles: vs.length,
+      vehicles: vs.length + resting,
       income,
       running,
       toll,

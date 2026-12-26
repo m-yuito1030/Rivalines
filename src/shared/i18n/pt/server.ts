@@ -192,12 +192,16 @@ export const PT_SERVER: Catalog = {
   'ja:種別を設定できません': 'Não é possível definir o tipo.',
   'ja:{name}にしました(停車駅 {length}/{length2})。通過駅は各駅の「通過」で変えられます':
     'Definido como {name} (paradas {length}/{length2}). Altere as estações de passagem com "Passar" em cada parada.',
-  'ja:間隔(分)を指定してください': 'Informe um intervalo (minutos).',
+  'ja:この路線の発車時刻は、運行間隔と始発・最終から決まります。ダイヤの画面で変更してください':
+    'As partidas desta linha dependem do intervalo e da primeira e da última partida. Altere-as na janela Horário.',
+  'ja:車両基地で待機している車両がありません': 'Não há veículos aguardando na garagem.',
+  'ja:運行間隔は1〜{max}分で入力してください': 'Informe um intervalo de 1 a {max} minutos.',
+  'ja:始発と最終の時刻を入力してください': 'Informe a hora da primeira e da última partida.',
+  'ja:車両基地・車両センターから最初の停留所へ到達できません(出入口と停留所を、線路や道路でつないでください)':
+    'Não é possível chegar à primeira parada a partir de uma garagem ou centro de veículos (ligue a entrada e a parada com trilhos ou rua).',
+  'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Comprados: {n} ({price}). Agora opera a cada {interval} min.',
+  'ja:{interval}分間隔で運行します': 'Agora opera a cada {interval} min.',
   'ja:車両基地がありません': 'Sem garagem.',
-  'ja:車両を購入できません': 'Não é possível comprar.',
-  'ja:{length}本で運行({P}分間隔){yard}{bought}{n}': 'Operando com {length} veículos (a cada {P} min){yard}{bought}{n}',
-  'ja:、{bought}本を購入': ', {bought} comprados',
-  'ja:。{n}本には届きませんでした({lack})': '. Não foi possível alcançar {n} veículos por causa de {lack}.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Fundos insuficientes. {changed} vagões substituídos ({paid}).',
   'ja:{changed}両を「{name}」に置き換えました(差額 {paid}。旧車両は評価額の50%で下取り)':
     '{changed} vagões substituídos por "{name}" (diferença {paid}; veículos antigos aceitos a 50% do valor).',
@@ -231,7 +235,6 @@ export const PT_SERVER: Catalog = {
   'ja:車両基地・車両・路線のいずれかがありません': 'A garagem, o veículo ou a linha não foram encontrados.',
   'ja:この車両基地には留置線がありません': 'Esta garagem não tem pátio.',
   'ja:路線に停留所が2つ以上必要です': 'A linha precisa de ao menos duas paradas.',
-  'ja:、留置線から{fromYard}本を出庫': ', {fromYard} enviados do pátio',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: seu nome e uma nova senha',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'O nome da sua conta é "{name}". Para definir uma nova senha, abra o link abaixo (em até 30 minutos).\n{link}\n\nSe você não reconhece esta mensagem, ignore-a.',

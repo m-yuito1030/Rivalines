@@ -189,6 +189,11 @@ export class PathPlanner {
     return null;
   }
 
+  /** Rail paths between platform nodes, for every pair that has one */
+  railLegChoices(from: number[], vias: number[], to: number[]): number[][] {
+    return from.flatMap((a) => to.map((b) => this.railVia([a, ...vias, b])).filter((p) => p !== null));
+  }
+
   /**
    * The places where a rail route with these orders would need a sharp turn, so that no train could run it: two stops in a row joined only
    * through such a turn, or a stop that can be entered and left only by turning at it. Each is a key that names the stops involved.

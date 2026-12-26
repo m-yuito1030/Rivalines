@@ -9,3 +9,6 @@ export const TILE_H = 32; // isometric tile height
 export function levelOf(h: number): number {
   return h <= SEA_LEVEL ? 0 : 1 + ((h - SEA_LEVEL) >> 4);
 }
+
+/** Height chunks the game screen keeps (4 KB each, so 32 MB). The widest view of a big monitor needs about 2,500 */
+export const CLIENT_HEIGHT_CHUNKS = 8192;

@@ -50,7 +50,7 @@ const AIRPORT_STAFF = { legacy: 4, S: 8, M: 20, L: 50, H: 120 } as const;
 /** Employees needed to run everything the company has (ownerId undefined = the single-player company) */
 export function requiredStaff(map: GameMap, transit: Transit, ownerId?: number): number {
   let n = 0;
-  for (const v of transit.vehicles) {
+  for (const v of transit.fleet()) {
     if (ownerId !== undefined && transit.routes.get(v.routeId)?.owner !== ownerId) continue;
     const m = modelOf(v.modelId);
     n += v.mode === 'road' ? 1 : v.mode === 'rail' ? 2 + v.cars : AIRCRAFT_CREW[aircraftClass(m)];

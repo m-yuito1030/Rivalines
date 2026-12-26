@@ -195,12 +195,16 @@ export const ES_SERVER: Catalog = {
   'ja:種別を設定できません': 'No se puede establecer el tipo.',
   'ja:{name}にしました(停車駅 {length}/{length2})。通過駅は各駅の「通過」で変えられます':
     'Fijado a {name} (paradas {length}/{length2}). Cambia las estaciones de paso directo con "Paso directo" en cada una.',
-  'ja:間隔(分)を指定してください': 'Indica un intervalo (minutos).',
+  'ja:この路線の発車時刻は、運行間隔と始発・最終から決まります。ダイヤの画面で変更してください':
+    'Las salidas de esta línea dependen del intervalo y de la primera y última salida. Cámbialas en la ventana Horario.',
+  'ja:車両基地で待機している車両がありません': 'No hay vehículos en espera en la cochera.',
+  'ja:運行間隔は1〜{max}分で入力してください': 'Indica un intervalo de 1 a {max} minutos.',
+  'ja:始発と最終の時刻を入力してください': 'Indica la hora de la primera y la última salida.',
+  'ja:車両基地・車両センターから最初の停留所へ到達できません(出入口と停留所を、線路や道路でつないでください)':
+    'No se puede llegar a la primera parada desde una cochera o un centro de vehículos (conecta su entrada y la parada con vía o carretera).',
+  'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Comprados: {n} ({price}). Ahora circula cada {interval} min.',
+  'ja:{interval}分間隔で運行します': 'Ahora circula cada {interval} min.',
   'ja:車両基地がありません': 'No hay cochera.',
-  'ja:車両を購入できません': 'No se puede comprar.',
-  'ja:{length}本で運行({P}分間隔){yard}{bought}{n}': 'Circulando con {length} vehículos (cada {P} min){yard}{bought}{n}',
-  'ja:、{bought}本を購入': ', se compraron {bought} más',
-  'ja:。{n}本には届きませんでした({lack})': '. No se llegó a {n} vehículos por {lack}.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Fondos insuficientes. Se sustituyeron {changed} vagones ({paid}).',
   'ja:{changed}両を「{name}」に置き換えました(差額 {paid}。旧車両は評価額の50%で下取り)':
     'Se sustituyeron {changed} vagones por "{name}" (diferencia {paid}; los vehículos antiguos se descontaron al 50% de su valor).',
@@ -237,7 +241,6 @@ export const ES_SERVER: Catalog = {
   'ja:車両基地・車両・路線のいずれかがありません': 'No se encontró la cochera, el vehículo o la línea.',
   'ja:この車両基地には留置線がありません': 'Esta cochera no tiene vía de estacionamiento.',
   'ja:路線に停留所が2つ以上必要です': 'La línea necesita al menos dos paradas.',
-  'ja:、留置線から{fromYard}本を出庫': ', se sacaron {fromYard} de la vía de estacionamiento',
   'ja:Rivalines: 名前とパスワードの再設定': 'Rivalines: tu nombre y una nueva contraseña',
   'ja:アカウント名は「{name}」です。パスワードを再設定するには、次のリンクを開いてください(30分以内)。\n{link}\n\n心当たりがない場合は、このメールを無視してください。':
     'El nombre de tu cuenta es «{name}». Para elegir una nueva contraseña, abre el siguiente enlace (en los próximos 30 minutos).\n{link}\n\nSi no reconoces este mensaje, ignóralo.',

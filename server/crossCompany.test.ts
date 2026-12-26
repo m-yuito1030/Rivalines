@@ -145,7 +145,7 @@ function attacks(my: Mine): Cmd[] {
     out.push({ t: 'routeRank', routeId: route, rank: 2, copy: false });
     out.push({ t: 'routeRank', routeId: route, rank: 2, copy: true });
     out.push({ t: 'orderShift', routeId: route, from: 0, delta: 5 });
-    out.push({ t: 'routeBulk', routeId: route, intervalMin: 10, firstMin: 0 });
+    out.push({ t: 'routeService', routeId: route, interval: 10, first: 0, last: null });
     out.push({ t: 'routeReplace', routeId: route });
   }
   for (const kind of ['stop', 'depot', 'facility'] as const) for (const id of ids) out.push({ t: 'rename', kind, id, name: 'owned' });

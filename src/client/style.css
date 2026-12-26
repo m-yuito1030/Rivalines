@@ -381,7 +381,7 @@ body.debug #stats { display: block; }
 .confirm-modal button:focus-visible { outline: 2px solid #8cf; outline-offset: 2px; }
 
 /* The brief display of money changes (income is a green plus, costs such as construction are a red minus). Position and opacity are moved by the script every frame */
-.money-float { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; font: 600 14px/1.2 monospace; padding: 2px 8px; border-radius: 6px; background: #000a; white-space: nowrap; will-change: transform, opacity; }
+.money-float { position: fixed; left: 0; top: 0; z-index: 19; pointer-events: none; font: 600 14px/1.2 monospace; padding: 2px 8px; border-radius: 6px; background: #000a; white-space: nowrap; will-change: transform, opacity; }
 .money-float.up { color: #7dffa0; }
 .money-float.down { color: #ff7b7b; }
 /* The number who boarded and alighted, shown above a stopped vehicle */

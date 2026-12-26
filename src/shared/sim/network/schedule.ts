@@ -1,6 +1,7 @@
 import { stationTrackCount } from '../../world/stations';
 import { modelOf } from '../../data/models';
 import { DAY_TICKS, Departure, PERIOD_OPTIONS, RANKS, ROUTE_COLORS, Route, dirBetween, todOf } from './types';
+import { nextTrip } from './service';
 import type { Transit } from './transit';
 
 /** Timetable, departure boards, auto-building timetables, service classes, and route duplication */
@@ -87,11 +88,27 @@ export class Schedule {
   timetable(stopId: number, tick: number, count = 3): { routeId: number; etas: number[] }[] {
     const res: { routeId: number; etas: number[] }[] = [];
     for (const route of this.t.routes.values()) {
+      if (route.svc) {
+        const s = route.svc;
+        const i = route.orders.findIndex((x, k) => x.stopId === stopId && !this.t.isWay(route, k));
+        if (i < 0) continue;
+        const etas: number[] = [];
+        for (let trip = tick - 1 - (s.at[i] ?? 0); etas.length < count;) {
+          trip = nextTrip(s, trip);
+          etas.push(trip + (s.at[i] ?? 0) - tick);
+        }
+        res.push({ routeId: route.id, etas });
+        continue;
+      }
       const o = route.orders.find((x) => x.stopId === stopId && x.kind === 'timed' && !x.pass);
       if (!o) continue;
       const P = route.period;
-      const first = (((o.departTod - todOf(tick)) % P) + P) % P;
-      res.push({ routeId: route.id, etas: Array.from({ length: count }, (_, i) => first + i * P) });
+      // Each vehicle runs its own offset behind the timetable
+      const offsets = new Set((route.vs?.map(([, off]) => off) ?? this.t.vehicles.filter((v) => v.routeId === route.id).map((v) => v.offset)).map((x) => ((x % P) + P) % P));
+      if (!offsets.size) offsets.add(0);
+      const firsts = [...offsets].map((x) => (((o.departTod + x - todOf(tick)) % P) + P) % P);
+      const etas = firsts.flatMap((first) => Array.from({ length: count }, (_, i) => first + i * P)).sort((a, b) => a - b);
+      res.push({ routeId: route.id, etas: etas.slice(0, count) });
     }
     return res;
   }
@@ -101,6 +118,7 @@ export class Schedule {
     const route = this.t.routes.get(routeId);
     if (!route) return false;
     const n = route.orders.length;
+    const wasSimple = !!route.svc;
     const legs: number[] = [];
     for (let i = 0; i < n; i++) {
       if (this.t.isWay(route, i)) {
@@ -126,6 +144,16 @@ export class Schedule {
     }
     const fit = PERIOD_OPTIONS.filter(([, v]) => v >= cycle * 1.05).map(([, v]) => v);
     route.period = fit.length ? Math.min(...fit) : DAY_TICKS;
+    if (wasSimple) {
+      // Leaving the simple timetable: spread the vehicles over the period, as each one keeps its own offset from here on
+      route.svc = undefined;
+      const vs = this.t.vehicles.filter((v) => v.routeId === route.id);
+      const total = vs.length + (route.rest?.length ?? 0);
+      vs.forEach((v, i) => {
+        v.trip = undefined;
+        v.offset = Math.round(((i / total) * route.period) / unit) * unit;
+      });
+    }
     this.t.version++;
     return true;
   }
@@ -222,6 +250,7 @@ export class Schedule {
     const src = this.t.routes.get(routeId);
     if (!src) return null;
     const id = this.t.nextId++;
+    const shiftMin = Math.round(shiftTicks / (DAY_TICKS / 1440));
     const list = reverse ? [...src.orders].reverse() : src.orders;
     const copy: Route = {
       ...src,
@@ -230,6 +259,8 @@ export class Schedule {
       color: ROUTE_COLORS[this.t.routes.size % ROUTE_COLORS.length],
       orders: list.map((o) => ({ ...o, cond: undefined, departTod: o.kind === 'timed' ? (((o.departTod + shiftTicks) % DAY_TICKS) + DAY_TICKS) % DAY_TICKS : o.departTod })),
       shared: undefined,
+      svc: src.svc && { ...src.svc, first: (((src.svc.first + shiftMin) % 1440) + 1440) % 1440, key: '', claimed: 0, woken: 0 },
+      rest: undefined,
       late: 0,
       carried: 0,
       legMeasured: undefined,
@@ -240,7 +271,9 @@ export class Schedule {
       legs: undefined,
       owner: this.t.actor || undefined,
     };
+    if (copy.svc?.last != null) copy.svc.last = copy.svc.first + (src.svc!.last! - src.svc!.first);
     this.t.routes.set(id, copy);
+    this.t.service.refresh(copy);
     if (reverse && copy.orders.some((o) => o.kind === 'timed')) {
       // A reversed timetable is rebuilt from travel times, starting a little after the original's last departure
       const last = [...src.orders].reverse().find((o) => o.kind === 'timed');

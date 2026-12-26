@@ -102,7 +102,7 @@ export const ZHTW_UI: Catalog = {
   'ui.finBtn': '💴 財務 (F)',
   'ui.listBtn.title': '依類別瀏覽城鎮、車站、站牌、車庫與設施。點選即可前往。',
   'ui.listBtn': '📍 清單',
-  'ui.diaBtn.title': '用運行圖檢視時刻表，拖曳調整時間。也可查看待避建議或複製路線。',
+  'ui.diaBtn.title': '設定路線的班距與首末班車，並以運行圖檢視。也可查看待避建議或複製路線。',
   'ui.diaBtn': '📈 時刻表',
   'ui.rankBtn.title': '查看公司、城鎮、車站與路線排名。',
   'ui.rankBtn': '🏆 排行榜',

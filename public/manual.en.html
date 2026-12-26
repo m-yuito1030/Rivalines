@@ -90,7 +90,7 @@
 <tr><td>Routes</td><td>Opens the Routes panel.</td></tr>
 <tr><td>Finance (F)</td><td>Funds, income and costs, loans, settlement, dividends, training, partnerships, acquisitions (chapter 9).</td></tr>
 <tr><td>List</td><td>Towns, equipment and facilities, and vehicles by type. Click an item to jump to it. You can search by name.</td></tr>
-<tr><td>Timetable</td><td>View timetables as a train diagram and edit them by dragging (chapter 6).</td></tr>
+<tr><td>Timetable</td><td>Set a route's interval and its first and last departure (chapter 6).</td></tr>
 <tr><td>Rankings</td><td>Companies, weekly, towns, stations/stops, routes (chapter 11).</td></tr>
 <tr><td>Real estate</td><td>Buy facilities for sale that no company owns (chapter 8).</td></tr>
 <tr><td>Bids &amp; monopolies</td><td>Auctions for exclusive rights per town (chapter 8).</td></tr>
@@ -234,7 +234,7 @@
 <h3>Orders (stopping conditions)</h3>
 <p>Each stop on a route has an order. Vehicles stop and leave according to it.</p>
 <ul>
-  <li><b>Interval (stop):</b> stops for the given number of seconds, then leaves.</li>
+  <li><b>Stopping time:</b> stops for the given number of seconds, then leaves.</li>
   <li><b>Wait until full:</b> waits until the vehicle is full (with a maximum wait time).</li>
   <li><b>Timetable:</b> leaves at a set time, given as a time of day and a cycle.</li>
   <li><b>Pass:</b> does not stop at that station and runs through (rapid/express).</li>
@@ -246,7 +246,7 @@
 <table>
 <tr><th>Feature</th><th>What it does</th></tr>
 <tr><td>Auto-create timetable</td><td>Builds departure times and a cycle from section running times (measured if actually run, otherwise estimated).</td></tr>
-<tr><td>Set service in one step</td><td>Give an interval (minutes) and a first departure. It creates a timetable if there is none, buys enough vehicles for the interval and runs them at even spacing.</td></tr>
+<tr><td>Set timetable</td><td>Opens the Timetable window, where you choose the interval and the first and last departure.</td></tr>
 <tr><td>↔ Duplicate reversed</td><td>Duplicates the route in the opposite direction. Buy vehicles separately.</td></tr>
 <tr><td>Create service-type route</td><td>Creates a route of a chosen service type (such as "rapid") with pass-through stations chosen automatically.</td></tr>
 <tr><td>Duplicate with offset</td><td>Duplicates the timetable shifted by the minutes you give.</td></tr>
@@ -262,7 +262,7 @@
 <tr><td>Train</td><td>Single car, tram, local, commuter, suburban, rapid, express, high-speed, subway, sightseeing</td><td>Priced per car; you choose the number of cars. Carries more and runs faster.</td></tr>
 <tr><td>Aircraft</td><td>Small, medium and large aircraft</td><td>Expensive, but carries people far and fast.</td></tr>
 </table>
-<p class="muted">Vehicles cost running costs every day (proportional to the price; training and national policy change it). Models list their name, number of cars, capacity, speed and price.</p>
+<p class="muted">Vehicles cost running costs every day (proportional to the price, and halved while waiting in the depot; training and national policy change it). Models list their name, number of cars, capacity, speed and price.</p>
 <h3>Train operations (rail)</h3>
 <p>For trains stopped near a station, use the Info panel.</p>
 <ul>
@@ -270,8 +270,18 @@
   <li><b>Couple:</b> joins two neighboring trains.</li>
   <li><b>Depart:</b> sends a waiting train off.</li>
 </ul>
-<h3>Timetable (train diagram)</h3>
-<p>In "Timetable" you see timetables as a diagram and edit them by dragging: <b>Move trains</b> (shifts that train's departure times) or <b>Move station times</b> (changes that station's departure time). <b>Passing-loop suggestions</b> finds places where overtaking happens and lets you put that wait into the timetable with "Apply".</p>
+<h3>Setting a timetable</h3>
+<p>Open a route and press "Set timetable", or open "Timetable" from the menu. There are only three things to decide.</p>
+<ul>
+  <li><b>Interval:</b> how many minutes between departures from the first stop.</li>
+  <li><b>First and last departure:</b> when the first and last vehicle leave the first stop. The last departure can be after midnight.</li>
+  <li><b>Run 24 hours:</b> runs all day, with no first or last departure.</li>
+</ul>
+<p>The number of vehicles needed, the price of any that are missing and the timetable of each stop are worked out as you type. Departures are counted from the first one, so the last is the latest that does not pass the time you entered. Check them, then press "Run this timetable". Vehicles already parked in a depot are used before any are bought.</p>
+<p>After the last departure, vehicles finish their round trip, return to the depot and come out again in time for the first departure. <b>Running costs are halved while a vehicle waits in the depot.</b> Few passengers travel late at night, so stopping for the night saves money. Vehicles on freight routes do not return to the depot.</p>
+<p>Trains cannot pass each other where there is only one track. If they might block each other, the window says so and suggests another interval. To run two or more trains at a shorter interval, give the stations two platform tracks, lay two tracks between them, and link the two with a diagonal track on the way. Trains cannot take right-angle turns.</p>
+<h3>Train diagram</h3>
+<p>Open "Train diagram" in the Timetable window to see timetables as a diagram. Timetables set by interval and first and last departure are for viewing only. Those made with "Auto-create timetable" can be edited by dragging: <b>Move trains</b> (shifts that train's departure times) or <b>Move station times</b> (changes that station's departure time). <b>Passing-loop suggestions</b> finds places where overtaking happens and lets you put that wait into the timetable with "Apply".</p>
 <h3>Vehicle info and following</h3>
 <p>Click a vehicle to see its route, state (running / stopped / waiting), load and next stops. Press "Follow" and the camera follows it. If it is waiting at a red signal, that is shown.</p>
 <h3>Letting others use your stops</h3>

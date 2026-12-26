@@ -186,11 +186,11 @@ describe('配信: 路線の経営データ', () => {
     r.carried = 55.7;
     r.toll = 321;
     repl.misc([c]);
-    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 1234, 1000, 55.7, 321]);
+    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 1234, 1000, 55.7, 321, 0, 0, 0, 0, 0]);
     sent.length = 0;
     r.income = 2000; // 構造のバージョンを上げなくても、次の misc に反映される
     repl.misc([c]);
-    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 2000, 1000, 55.7, 321]);
+    expect(sent.find((m) => m.type === 'misc')!.routeStats).toContainEqual([r.id, 2000, 1000, 55.7, 321, 0, 0, 0, 0, 0]);
   });
 });
 
@@ -206,21 +206,10 @@ describe('ダイヤ操作', () => {
     execute(sim, 1, { t: 'place', tool: 'depot', x: 95, y: 100 });
     return { sim, rid: rt.id! };
   };
-  it('一括設定: 時刻表を作り、間隔に合う本数を買って等間隔のずれにする', () => {
-    const { sim, rid } = setup();
-    const r = execute(sim, 1, { t: 'routeBulk', routeId: rid, intervalMin: 30, firstMin: 6 * 60 });
-    expect(r.ok).toBe(true);
-    const route = sim.transit.routes.get(rid)!;
-    expect(route.orders.every((o) => o.kind === 'timed' || sim.transit.stops.get(o.stopId)?.waypoint)).toBe(true);
-    const vs = sim.transit.vehicles.filter((v) => v.routeId === rid);
-    const n = Math.max(1, Math.round(route.period / (30 * ((30 * 60 * 10) / 1440))));
-    expect(vs.length).toBe(n);
-    const offs = vs.map((v) => v.offset).sort((x, y) => x - y);
-    for (let i = 1; i < offs.length; i++) expect(offs[i] - offs[i - 1]).toBeCloseTo(route.period / n, -1);
-  });
   it('車両のずれの変更・複製(逆向き/ずらし)・提案の適用は持ち主だけ', () => {
     const { sim, rid } = setup();
-    execute(sim, 1, { t: 'routeBulk', routeId: rid, intervalMin: 60, firstMin: 360 });
+    execute(sim, 1, { t: 'tx', m: 'autoTimetable', a: [rid, 0] });
+    execute(sim, 1, { t: 'buyVehicle', routeId: rid, modelId: sim.transit.routes.get(rid)!.modelId, cars: 1 });
     const v = sim.transit.vehicles[0];
     sim.setOnline([1, 2]);
     expect(execute(sim, 2, { t: 'vehOffset', id: v.id, offset: 100 }).ok).toBe(false);

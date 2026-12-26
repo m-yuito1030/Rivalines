@@ -49,6 +49,10 @@ export const LINEAR_PRICE_MUL = 1.6;
 export const LINEAR_RUNNING_MUL = 1.5;
 /** Vehicle running cost (per day): 3% of the price */
 export const RUNNING_RATE = 0.03;
+/** Share of the running cost that is saved for the time a vehicle spends in the depot */
+export const REST_SAVING = 0.5;
+/** What is left of a vehicle's running cost for a day, given the ticks it spent in the depot */
+export const restFactor = (rested = 0): number => 1 - REST_SAVING * Math.min(1, rested / DAY_TICKS);
 
 /** Stock: number of issued shares (fixed) */
 export const SHARES = 100_000;
@@ -328,8 +332,8 @@ export class Company {
     // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
     let running = 0;
     const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
-    for (const v of transit.vehicles)
-      if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * (modelOf(v.modelId).linear ? LINEAR_RUNNING_MUL : 1);
+    for (const v of transit.fleet())
+      if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * (modelOf(v.modelId).linear ? LINEAR_RUNNING_MUL : 1) * restFactor(v.rested);
     this.pay('running', Math.round(running * this.costMul * this.govRunMul));
     // Upkeep of stations, stops, depots, and facilities
     let upkeep = 0;
@@ -603,7 +607,7 @@ export function assetValue(map: GameMap, transit: Transit, rivals: Rival[] = [],
   const all = ownerId === undefined;
   for (const r of rivals) if (r.acquired && (all || r.acquiredBy === ownerId)) a += r.value * 0.7; // valuation of subsidiaries
   for (const f of map.facilities) if ((f.owner ?? 'player') === 'player' && (all || f.playerId === ownerId)) a += facilityValue(f) * 0.7;
-  for (const v of transit.vehicles) if (all || transit.routes.get(v.routeId)?.owner === ownerId) a += vehiclePrice(modelOf(v.modelId), v.cars) * 0.5;
+  for (const v of transit.fleet()) if (all || transit.routes.get(v.routeId)?.owner === ownerId) a += vehiclePrice(modelOf(v.modelId), v.cars) * 0.5;
   for (const d of transit.depots.values())
     if (all || d.owner === ownerId)
       a += (d.center ? centerCost(d.center, !!d.under) : d.kind === 'road' ? PRICES.depotRoad : d.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir) * 0.5;

@@ -10,6 +10,9 @@ import type { OrderCond, Route } from '../../src/shared/sim/network/transit';
 import { SHARP_ROUTE } from '../../src/shared/sim/network/orderEditor';
 import { vehiclePrice, yen } from '../economyApi';
 
+/** Why a route on the simple timetable refuses a change to single departure times */
+export const SIMPLE_TIMETABLE = 'この路線の発車時刻は、運行間隔と始発・最終から決まります。ダイヤの画面で変更してください';
+
 /** If the player's routes are at the cap, a failure result (check before an action that adds routes) */
 function routeLimit(ctx: CommandContext): CmdResult | null {
   const tr = ctx.tr;
@@ -50,6 +53,7 @@ const TX_ARGS: Record<(typeof TX_METHODS)[number], ('id' | 'dir' | 'num')[]> = {
   unshareRoute: ['id'],
   removeDepot: ['id'],
   removeVehicle: ['id'],
+  removeResting: ['id'],
   departHeld: ['id'],
   moveOrder: ['id', 'id', 'dir'],
   insertOrder: ['id', 'id', 'id'],
@@ -129,6 +133,11 @@ export function tx(cmd: Extract<Cmd, { t: 'tx' }>, ctx: CommandContext): CmdResu
       t.removeVehicle(a[0]);
       res = true;
       break;
+    case 'removeResting':
+      res = !!t.routes.get(a[0])?.rest?.pop();
+      if (!res) return fail(tr('車両基地で待機している車両がありません'));
+      t.version++;
+      break;
     case 'splitTrain':
       res = t.splitTrain(a[0], a[1], sim.tick);
       if (!res) return fail(tr('分割できません(後ろに線路が足りない/停車中でない)'));
@@ -166,6 +175,7 @@ export function routeSet(cmd: Extract<Cmd, { t: 'routeSet' }>, ctx: CommandConte
   if (p.fareMul !== undefined && !Number.isFinite(Number(p.fareMul))) return fail(tr('運賃の倍率が不正です'));
   if (p.fareMul !== undefined) r.fareMul = clampFareMul(p.fareMul) === 1 ? undefined : clampFareMul(p.fareMul);
   if (p.period !== undefined && Number(p.period) > 0) {
+    if (r.svc) return fail(tr(SIMPLE_TIMETABLE));
     // The service period is only accepted between 15 minutes and 7 days (ticks), so extreme values cannot break the timetable
     r.period = Math.max(DAY_TICKS / 96, Math.min(DAY_TICKS * 7, Number(p.period)));
     t.syncOrders(r.id);
@@ -183,6 +193,7 @@ export function orderSet(cmd: Extract<Cmd, { t: 'orderSet' }>, ctx: CommandConte
   const o = Number.isInteger(cmd.index) ? r.orders[cmd.index] : undefined;
   if (!o) return fail(tr('オーダーがありません'));
   const p = cmd.patch;
+  if (r.svc && (p.kind === 'timed' || p.departTod !== undefined)) return fail(tr(SIMPLE_TIMETABLE));
   if (typeof p.pass === 'boolean') {
     const stopsHere = r.orders.filter((x, i) => i !== cmd.index && !x.pass && !t.stops.get(x.stopId)?.waypoint).length;
     if (p.pass && (t.stops.get(o.stopId)?.waypoint || stopsHere < 2)) return fail(tr('停車する駅が2つ未満になるため通過にできません'));
@@ -205,6 +216,7 @@ export function orderSet(cmd: Extract<Cmd, { t: 'orderSet' }>, ctx: CommandConte
     if (cond && t.planner.sharpAdded(r.orders, after)) return fail(tr(SHARP_ROUTE));
     o.cond = cond;
   }
+  t.service.refresh(r);
   t.syncOrders(r.id);
   t.version++;
   return { ok: true };
@@ -262,76 +274,17 @@ export function orderShift(cmd: Extract<Cmd, { t: 'orderShift' }>, ctx: CommandC
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   if (!Number.isSafeInteger(cmd.from)) return fail(tr('不正な操作です'));
   const delta = Math.round(finite(cmd.delta));
+  const at = r.orders[cmd.from];
+  // On a simple timetable every train of the route waits longer at that stop
+  if (r.svc && at) at.dwell = Math.max(10, Math.min(6000, at.dwell + delta));
   for (let i = Math.max(0, cmd.from); i < r.orders.length; i++) {
     const o = r.orders[i];
     if (o.kind === 'timed') o.departTod = (((o.departTod + delta) % DAY_TICKS) + DAY_TICKS) % DAY_TICKS;
   }
+  t.service.refresh(r);
   t.syncOrders(r.id);
   t.version++;
   return { ok: true };
-}
-
-/** routeBulk */
-export function routeBulk(cmd: Extract<Cmd, { t: 'routeBulk' }>, ctx: CommandContext): CmdResult {
-  const tr = ctx.tr;
-  const { sim, t, co, who, mine } = ctx;
-  // Bulk-set the service frequency: create a timetable if there is none, and run enough trains at evenly spaced offsets for the interval (buying more if short)
-  const r = t.routes.get(cmd.routeId);
-  if (!mine(r)) return fail(tr('自社の路線ではありません'));
-  const interval = Math.round(Number(cmd.intervalMin));
-  if (!(interval >= 1)) return fail(tr('間隔(分)を指定してください'));
-  if (!r.orders.some((o) => o.kind === 'timed') && !t.autoTimetable(r.id, (Math.round(finite(cmd.firstMin)) % 1440) * MINT))
-    return fail(tr('時刻表を作れません(経路が見つからない区間があります)'));
-  const P = r.period;
-  const n = Math.max(1, Math.min(24, Math.round(P / (interval * MINT))));
-  const mine_ = t.vehicles.filter((v) => v.routeId === r.id);
-  const depot = t.nearestDepot(r.id, who);
-  let bought = 0;
-  let fromYard = 0;
-  let lack = '';
-  for (let k = mine_.length; k < n; k++) {
-    // Vehicles already parked in the company's sidings go out first (the route's own model before any other)
-    const parked = [...t.depots.values()]
-      .filter((d) => d.kind === r.mode && (!d.owner || d.owner === who))
-      .flatMap((d) => (d.stock ?? []).map((sv) => ({ d, sv })))
-      .sort((a, b) => Number(b.sv.modelId === r.modelId) - Number(a.sv.modelId === r.modelId));
-    const out = parked.length ? t.assignStock(parked[0].d.id, parked[0].sv.id, r.id, sim.tick) : null;
-    if (out?.vehicle) {
-      fromYard++;
-      continue;
-    }
-    const m = modelOf(r.modelId);
-    const cars = m.mode === 'rail' ? clampCars(m, r.cars ?? m.defaultCars) : 1;
-    const price = vehiclePrice(m, cars);
-    if (!depot || (depot.owner && depot.owner !== who)) {
-      lack = tr('車両基地がありません');
-      break;
-    }
-    if (!co.afford(price)) {
-      lack = tr('資金が足りません');
-      break;
-    }
-    const res = t.buyVehicle(depot.id, r.id, m.id, cars, sim.tick);
-    if (!res.vehicle) {
-      lack = res.reason ?? tr('車両を購入できません');
-      break;
-    }
-    co.spend('vehicle', price);
-    bought++;
-  }
-  const vs = t.vehicles.filter((v) => v.routeId === r.id);
-  vs.forEach((v, i) => (v.offset = Math.round(((i % n) * (P / n)) / MINT) * MINT));
-  t.version++;
-  return {
-    ok: true,
-    msg: tr('{length}本で運行({P}分間隔){yard}{bought}{n}', {
-      length: vs.length,
-      P: Math.round(P / Math.min(n, Math.max(1, vs.length)) / MINT),
-      yard: fromYard ? tr('、留置線から{fromYard}本を出庫', { fromYard }) : '',
-      bought: bought ? tr('、{bought}本を購入', { bought }) : '',
-      n: lack ? tr('。{n}本には届きませんでした({lack})', { lack, n }) : '',
-    }),
-  };
 }
 
 /** routeReplace */
@@ -358,6 +311,19 @@ export function routeReplace(cmd: Extract<Cmd, { t: 'routeReplace' }>, ctx: Comm
     v.cap = m.cap * cars;
     v.speed = m.speed;
     v.load = Math.min(v.load, v.cap);
+    changed++;
+  }
+  // The ones in the depot too
+  for (const x of r.rest ?? []) {
+    const oldM = modelOf(x.modelId);
+    const cars = m.mode === 'rail' ? clampCars(m, x.cars) : 1;
+    if (x.modelId === m.id || oldM.mode !== m.mode || (m.mode === 'rail' && cars !== x.cars)) continue;
+    const diff = vehiclePrice(m, cars) - vehiclePrice(oldM, x.cars) * 0.5;
+    if (diff > 0 && !co.afford(diff)) return { ok: changed > 0, msg: tr('資金が足りません。{changed}両を置き換えました({paid})', { changed, paid: yen(paid) }) };
+    if (diff > 0) co.spend('vehicle', diff);
+    else co.earn('sale', -diff);
+    paid += diff;
+    x.modelId = m.id;
     changed++;
   }
   t.version++;

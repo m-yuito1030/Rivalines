@@ -5,7 +5,7 @@ import './watch.css';
 import { Simulation } from '../../shared/sim/simulation';
 import { makeWorldMap } from '../../shared/world/bigTerrain';
 import { TIERS, townTier } from '../../shared/world/town';
-import { LEVEL_PX } from '../../shared/world/constants';
+import { CLIENT_HEIGHT_CHUNKS, LEVEL_PX } from '../../shared/world/constants';
 import type { ServerMsg } from '../../shared/protocol';
 import { BASE } from '../connection/net';
 import { Mirror } from '../connection/mirror';
@@ -59,6 +59,7 @@ say(tr('サーバーに接続中…'));
 async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCompany: (id: number | null) => void): Promise<(m: ServerMsg) => void> {
   await Promise.all([loadBuildingSprites(), loadTreeSprites(), loadVehicleSprites(), loadStationSprites(), loadAirportSprites()]);
   const map = makeWorldMap(init.world.size, init.world.seed);
+  map.maxHeightChunks = CLIENT_HEIGHT_CHUNKS;
   const sim = new Simulation(
     map,
     { tick: 0, speed: 1, rng: 1, towns: [], transit: { nextId: 1, delivered: 0, transfers: 0, stops: [], routes: [], vehicles: [] }, rivals: [] },
