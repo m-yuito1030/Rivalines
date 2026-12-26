@@ -17,6 +17,8 @@ find "$DEST" -maxdepth 1 \( -name 'rivalines-*.tar.gz' -o -name 'live-before-*.t
 CONTAINER="${CONTAINER:-rivalines-server}"
 VOLUME=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$CONTAINER")
 IMAGE=$(docker inspect -f '{{.Image}}' "$CONTAINER")
+# After a rebuild the image a running container was made from can be gone. The one that has its name now will do: it is only used to run node
+docker image inspect "$IMAGE" >/dev/null 2>&1 || IMAGE=$(docker inspect -f '{{.Config.Image}}' "$CONTAINER")
 [ -n "$VOLUME" ] || { echo "データの置き場が見つかりません: $CONTAINER" >&2; exit 1; }
 F="$DEST/${BACKUP_NAME:-rivalines-$(date +%Y%m%d-%H%M%S)}.tar.gz"
 trap 'rm -f "$F.part"' EXIT
