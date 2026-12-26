@@ -43,7 +43,7 @@ export const DE_CENTER: Catalog = {
   'ja:番線を変えられません: {reason}': 'Gleise können nicht geändert werden: {reason}',
   'ja:番線を1本増やしました({cost})': 'Ein Gleis hinzugefügt ({cost})',
   'ja:番線を1本減らしました': 'Ein Gleis entfernt',
-  'ja:車両センターに戻せるのは電車だけです': 'Nur Züge können in den Betriebshof.',
+  'ja:車両センターに戻せるのは電車だけです': 'Nur Züge können zum Betriebshof zurückkehren.',
   'ja:入れる車両センターがありません。空いている番線があり、線路がつながっている必要があります':
     'Kein Betriebshof kann ihn aufnehmen. Es braucht ein freies Gleis und eine Gleisverbindung.',
   'ja:次の駅に着いたら、{name}に入ります': 'Er fährt am nächsten Bahnhof in {name} ein.',

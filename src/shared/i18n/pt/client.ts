@@ -23,7 +23,7 @@ export const PT_CLIENT: Catalog = {
   'ja:サーバーに接続中…': 'Conectando ao servidor...',
   'ja:ワールドを受信中…': 'Recebendo o mundo...',
   'ja:失敗しました': 'Falhou.',
-  'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Servidor on-line: {size}² / {accounts} contas / {online}/{max} on-line',
+  'ja:サーバー稼働中: {size}² / 登録{accounts}人 / オンライン{online}/{max}人': 'Servidor online: {size}² / {accounts} contas / {online}/{max} online',
   'ja:サーバーに接続できません': 'Não foi possível conectar ao servidor.',
   'ja:サーバーに再接続しています…': 'Reconectando ao servidor…',
   'ja:サーバーに接続できませんでした。少し待ってからページを再読み込みしてください。': 'Não foi possível conectar ao servidor. Aguarde um pouco e recarregue a página.',

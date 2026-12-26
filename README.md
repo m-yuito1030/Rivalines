@@ -18,7 +18,7 @@ npm test
 街の成長間隔は `src/shared/world/towns.ts` の `GROWTH_BASE_TICKS` で調整(1tick = 実0.1秒 @x1)。
 
 ## サーバーを動かして遊ぶ(マルチプレイ)
-世界を進めるサーバー(Node)と、画面を配るサーバー(nginx)を、Docker でまとめて起動します。
+ワールドを進行させるサーバー(Node)と、画面を配信するサーバー(nginx)を、Docker でまとめて起動します。
 
 ```bash
 git clone https://github.com/m-yuito1030/rivalines.git && cd rivalines
@@ -34,7 +34,7 @@ LIVE_SRC=. docker compose up -d --build     # 本稼働も次期バージョン�
 - **開発中**: サーバーは `npm run server`(8091)、画面は `npm run dev`(5173。`/api` と `/ws` を 8091 に中継)。
 
 ### 画面だけの試し見(サーバーなし)
-サーバーが無いので、ログインも、マルチプレイも、できません。見た目の確認用です。
+サーバーがないため、ログインやマルチプレイはできません。画面の確認用です。
 ```bash
 npm run build
 npm run preview    # http://<server-ip>:4173 に静的配信
