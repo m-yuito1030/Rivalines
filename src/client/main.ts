@@ -92,7 +92,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
 
-  const chunks = new ChunkRenderer(map, { lowMem: isTouch });
+  const chunks = new ChunkRenderer(map, { lowMem: isTouch, renderer: app.renderer });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const worldRoot = new Container();
   worldRoot.addChild(chunks.container);

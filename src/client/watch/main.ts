@@ -70,7 +70,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   $('game').append(app.canvas);
   if (stream) app.ticker.maxFPS = 30; // the video is 30 frames a second
 
-  const chunks = new ChunkRenderer(map, { lowMem: small });
+  const chunks = new ChunkRenderer(map, { lowMem: small, renderer: app.renderer });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const world = new Container();
   world.addChild(chunks.container);
