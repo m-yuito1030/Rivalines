@@ -622,7 +622,7 @@ export const releases: ReleaseNote[] = [
   {
     id: 39,
     version: null,
-    icon: '🏚',
+    icon: '🏭',
     text: {
       ja: '車両基地の建物の描き方を見直しました。電車の車両基地は線路の行き止まりに、行き止まりの道路に置いたバスの車両基地は道路の端に建ち、線路や道路が建物の中まで続きます。道路の途中に置いたバスの車両基地は、入口を道路に向けて、道路と直角に建ちます。',
       en: 'Depot buildings are drawn in a new way. A train depot stands at the dead end of its track, and a bus depot on a dead-end road stands at the end of that road, with the track or road running inside. A bus depot placed along a road stands at a right angle to it, with its door facing the road.',
