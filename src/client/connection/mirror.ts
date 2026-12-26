@@ -117,6 +117,9 @@ export class Mirror {
         });
         this.ready.struct = true;
         break;
+      case 'structd':
+        sim.transit.mirrorStructDelta(msg);
+        break;
       case 'misc':
         sim.tick = msg.tick;
         sim.company = Company.from(msg.company as never);

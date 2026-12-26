@@ -257,6 +257,20 @@ export interface WatchShot {
   town: string | null;
 }
 
+/** Changes to a list of objects with ids. up: the changed fields of an object (all of them when it is new), and the names of the fields it no longer has */
+export interface TableDelta {
+  up: [fields: { id: number } & Record<string, unknown>, unset?: string[]][];
+  del: number[];
+}
+export interface StructDelta {
+  nextId?: number;
+  routes?: TableDelta;
+  stops?: TableDelta;
+  depots?: TableDelta;
+  signals?: [number, number][];
+  grants?: [number, number[]][];
+}
+
 export type ServerMsg =
   /** First message to a watcher (no account) */
   | { type: 'watchinit'; world: { size: number; seed: number }; version: string }
@@ -272,7 +286,10 @@ export type ServerMsg =
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | { type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }
+  /** On connecting: every route, stop, depot, and signal */
   | { type: 'struct'; nextId: number; routes: unknown[]; stops: unknown[]; depots: unknown[]; signals: [number, number][]; grants?: [number, number[]][] }
+  /** Only what changed since the structure this client was last sent (a part that is absent has not changed) */
+  | ({ type: 'structd' } & StructDelta)
   | {
       type: 'misc';
       routeStats: [number, number, number, number, number][];
