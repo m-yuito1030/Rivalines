@@ -272,10 +272,11 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   worldRoot.addChild(tools.overlay);
 
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), map, (tx, ty) => camera.centerOnTile(tx, ty));
-  // Show/hide the minimap at the bottom right (the setting is saved)
   let discAt = 0;
   const plan: { id: number; at: number; ver: number; drawn: string; data: { legs: number[][]; stops: number[] } | null } = { id: -1, at: 0, ver: 0, drawn: '', data: null };
-  let showMap = localStorage.getItem('simulator-minimap') !== '0';
+  // Show/hide the minimap at the bottom right. A saved choice wins; without one it starts hidden on phones and tablets, where it covers too much of the map
+  const savedMap = localStorage.getItem('simulator-minimap');
+  let showMap = savedMap === null ? !isTouch : savedMap !== '0';
   const mapEl = $('minimap');
   const mapBtn = $<HTMLInputElement>('optMinimap');
   const applyMap = () => {
