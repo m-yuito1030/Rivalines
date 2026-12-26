@@ -1,5 +1,6 @@
 import type { SimState } from '../sim/simulation';
 import type { GameMap } from '../world/gameMap';
+import { liftOldViaducts } from '../world/spans';
 import type { TileLayer } from '../world/tileLayer';
 
 const LAYERS = ['road', 'building', 'rail', 'air', 'span', 'owner', 'infraOwner', 'subway', 'subwayOwner', 'over', 'overOwner'] as const;
@@ -151,4 +152,5 @@ export function applyLayers(map: GameMap, d: DecodedSave): void {
     const layer = map[k] as TileLayer<Uint8Array | Uint16Array>;
     for (let j = 0; j < idx.length; j++) layer.set(idx[j], val[j]);
   }
+  liftOldViaducts(map);
 }

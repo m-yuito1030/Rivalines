@@ -3,7 +3,7 @@ import { LEVEL_PX, MAX_LEVEL, TILE_H, TILE_W } from '../../shared/world/constant
 import type { GameMap } from '../../shared/world/gameMap';
 import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from '../../shared/world/facilities';
 import { drawFacilitySprite } from './buildingSprites';
-import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal, withDeckSlope } from './drawTile';
+import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
 import { FRAME_BUDGET } from './frameBudget';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
@@ -250,18 +250,7 @@ export class ChunkRenderer {
           drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
           if (sp & 16) {
             // Bridge: draw the road surface lifted above the ground
-            const vs = sp & 64 ? map.viaductSlope(tx, ty) : null;
-            drawBridgeTile(
-              ctx,
-              px,
-              py,
-              ((sp & 15) - lvl) * LEVEL_PX,
-              map.road.get(k),
-              map.rail.get(k),
-              hash2(tx, ty, seed + 13),
-              true,
-              vs ? { alongX: vs.alongX, a: (vs.a - lvl) * LEVEL_PX, b: (vs.b - lvl) * LEVEL_PX } : undefined,
-            );
+            drawBridgeTile(ctx, px, py, ((sp & 15) - lvl) * LEVEL_PX, map.road.get(k), map.rail.get(k), hash2(tx, ty, seed + 13));
           } else if (sp & 32) {
             // Tunnel: the road surface is not visible. The portal is drawn on the side where the neighbour is a normal tile
             for (let d = 0; d < 4; d++) {
@@ -276,12 +265,7 @@ export class ChunkRenderer {
               drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
             }
             if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail, tx, ty);
-            if (map.rail.get(k)) {
-              // The straight ground tile at the end of a viaduct climbs half a level toward it, so the deck joins without a step
-              const vs = map.viaductSlope(tx, ty);
-              if (vs) withDeckSlope(ctx, px, py, vs.alongX, (vs.a - lvl) * LEVEL_PX, (vs.b - lvl) * LEVEL_PX, () => drawRail(ctx, px, py, map.rail.get(k)));
-              else drawRail(ctx, px, py, map.rail.get(k));
-            }
+            if (map.rail.get(k)) drawRail(ctx, px, py, map.rail.get(k));
             // A road/rail connecting to a neighbour one level higher is drawn as a slope
             for (let d = 0; d < 4; d++) {
               const nx2 = tx + [0, 1, 0, -1][d];

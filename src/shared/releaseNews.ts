@@ -507,6 +507,22 @@ export const releases: ReleaseNote[] = [
       th: 'รื้อถอนง่ายขึ้น เพียงคลิกสิ่งที่ต้องการรื้อโดยไม่ต้องเลือกประเภทก่อน หากต้องการรื้อหลายอย่างพร้อมกัน ให้ลากเลือกพื้นที่',
     },
   },
+  {
+    id: 32,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: 'リニアの高架を、端から端まで同じ高さにしました。途中や端で地上に下りることはありません。すでに架けた高架も、自動で同じ高さになります。高架の端から続けてドラッグすると、まっすぐ延ばせます。撤去は1タイルずつになりました。',
+      en: 'Maglev viaducts now stay at the same height from end to end and no longer come down to the ground. Existing viaducts are raised automatically. Drag on from the end of a viaduct to extend it in a straight line. Viaducts are now removed one tile at a time.',
+      de: 'Viadukte der Magnetbahn bleiben jetzt von einem Ende zum anderen auf gleicher Höhe und führen nicht mehr zum Boden hinunter. Bestehende Viadukte werden automatisch angehoben. Ziehe vom Ende eines Viadukts weiter, um es gerade zu verlängern. Abgerissen wird jetzt Feld für Feld.',
+      fr: 'Les viaducs du maglev restent maintenant à la même hauteur d’un bout à l’autre et ne redescendent plus au sol. Les viaducs existants sont relevés automatiquement. Faites glisser depuis l’extrémité d’un viaduc pour le prolonger en ligne droite. Ils se démolissent désormais case par case.',
+      es: 'Los viaductos del maglev ahora mantienen la misma altura de un extremo a otro y ya no bajan al suelo. Los viaductos existentes se elevan automáticamente. Arrastra desde el extremo de un viaducto para prolongarlo en línea recta. Ahora se demuelen casilla a casilla.',
+      pt: 'Os viadutos do maglev agora ficam na mesma altura de ponta a ponta e não descem mais ao chão. Os viadutos existentes são elevados automaticamente. Arraste a partir da ponta de um viaduto para prolongá-lo em linha reta. Agora eles são demolidos um bloco por vez.',
+      'zh-TW': '磁浮用的高架現在從頭到尾維持相同高度，不會再降到地面。既有的高架也會自動升到相同高度。從高架的末端繼續拖曳，即可筆直延伸。拆除改為一次一格。',
+      ko: '자기부상열차용 고가가 이제 끝에서 끝까지 같은 높이를 유지하며 지상으로 내려오지 않습니다. 이미 지은 고가도 자동으로 같은 높이가 됩니다. 고가 끝에서 이어서 드래그하면 곧게 연장할 수 있습니다. 철거는 한 타일씩 이루어집니다.',
+      th: 'ทางยกระดับของแมกเลฟมีความสูงเท่ากันตลอดทั้งเส้นแล้ว และไม่ลดระดับลงสู่พื้นอีก ทางยกระดับที่สร้างไว้แล้วจะถูกยกขึ้นโดยอัตโนมัติ ลากต่อจากปลายทางยกระดับเพื่อต่อให้ยาวเป็นเส้นตรงได้ การรื้อถอนจะทำทีละช่อง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
