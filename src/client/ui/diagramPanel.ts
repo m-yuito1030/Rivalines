@@ -2,9 +2,9 @@ import { stationTrackCount } from '../../shared/world/stations';
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import { SimpleTimetable } from './simpleTimetable';
+import { DetailTimetable } from './detailTimetable';
 import './simpleTimetable.css';
 import { MIN_TICKS, tripMinutes } from '../../shared/sim/network/service';
-import { confirmDialog } from './confirm';
 import { DAY, MIN, type DiaRoute, type DiaStop, type Run, routeRuns, suggestPassing } from '../../shared/sim/network/diagram';
 import { RANKS, type Route, type Transit, todOf } from '../../shared/sim/network/transit';
 import { net } from '../connection/net';
@@ -32,6 +32,8 @@ export class DiagramPanel extends ModalPanel {
   private modesEl: HTMLElement;
   private diaBox: HTMLDetailsElement;
   private simple: SimpleTimetable;
+  private detail: DetailTimetable;
+  private way: 'simple' | 'detail' = 'simple';
   /** The route the simple timetable shows now */
   private shown = -1;
   private lastKey = '';
@@ -55,8 +57,10 @@ export class DiagramPanel extends ModalPanel {
     body.innerHTML = `
       <div class="drow">
         <label>${tr('路線')} <select data-d="route"></select></label>
+        <span class="seg" role="group" aria-label="${tr('設定方法')}"><button data-way="simple">${tr('かんたん')}</button><button data-way="detail">${tr('詳細')}</button></span>
       </div>
       <div data-d="simple"></div>
+      <div data-d="detail" hidden></div>
       <details class="dmore" data-d="dia"><summary>${tr('運行図表')}</summary>
       <div class="drow">
         <label>${tr('表示')} <select data-d="range"><option value="${DAY / 12}">${tr('2時間')}</option><option value="${DAY / 8}">${tr('3時間')}</option><option value="${DAY / 4}" selected>${tr('6時間')}</option><option value="${DAY / 2}">${tr('12時間')}</option><option value="${DAY}">${tr('24時間')}</option></select></label>
@@ -82,6 +86,8 @@ export class DiagramPanel extends ModalPanel {
       </div>
       </details>`;
     this.simple = new SimpleTimetable(body.querySelector('[data-d=simple]')!, transit, onMessage);
+    this.detail = new DetailTimetable(body.querySelector('[data-d=detail]')!, transit, () => this.myRoutes(), onMessage);
+    body.querySelectorAll<HTMLElement>('[data-way]').forEach((b) => b.addEventListener('click', () => this.setWay(b.dataset.way as 'simple' | 'detail')));
     this.modesEl = body.querySelector('[data-d=modes]')!;
     this.diaBox = body.querySelector('[data-d=dia]')!;
     this.diaBox.addEventListener('toggle', () => this.draw());
@@ -106,12 +112,7 @@ export class DiagramPanel extends ModalPanel {
         void p.then((r) => (this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))), r.ok && after?.(r.id)));
       const auto = () => say(net.cmd({ t: 'tx', m: 'autoTimetable', a: [rid, todOf(this.getTick())] }));
       if (act === 'auto') {
-        // This leaves the simple timetable: ask first
-        if (this.transit.routes.get(rid)?.svc)
-          void confirmDialog(tr('運行間隔と始発・最終の設定をやめて、停留所ごとに発車時刻を決める時刻表に切り替えます。よろしいですか？'), tr('時刻表を自動作成')).then(
-            (ok) => ok && auto(),
-          );
-        else auto();
+        auto();
       } else if (act === 'rev') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: true, shiftMin: 0 }), (id) => this.select(id));
       else if (act === 'rankcopy') say(net.cmd({ t: 'routeRank', routeId: rid, rank: Number(val('rank')), copy: true, shiftMin: 5 }), (id) => this.select(id));
       else if (act === 'shiftcopy') say(net.cmd({ t: 'routeClone', routeId: rid, reverse: false, shiftMin: Number(val('shift')) }), (id) => this.select(id));
@@ -163,7 +164,7 @@ export class DiagramPanel extends ModalPanel {
   }
 
   protected render(): void {
-    if (this.drag) return;
+    if (this.drag || this.detail.dragging) return;
     this.fillRoutes();
     this.draw();
   }
@@ -204,13 +205,30 @@ export class DiagramPanel extends ModalPanel {
     };
   }
 
+  /** Simple or detailed: only one of the two is shown */
+  private setWay(way: 'simple' | 'detail'): void {
+    this.way = way;
+    const get = (k: string) => this.modal.querySelector<HTMLElement>(`[data-d=${k}]`)!;
+    this.modal.querySelectorAll<HTMLElement>('[data-way]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.way === way)));
+    get('detail').hidden = way !== 'detail' || !this.shown;
+    this.diaBox.hidden = way === 'detail';
+    if (way === 'detail') {
+      get('simple').hidden = true;
+      this.detail.show(this.shown);
+    } else this.simple.show(this.shown);
+  }
+
   /** Redraw the screen. Skipped if the data has not changed and nothing is being operated */
   draw(): void {
     const sel = this.transit.routes.get(Number(this.routeSel.value));
     if ((sel?.id ?? 0) !== this.shown) {
       this.shown = sel?.id ?? 0;
-      this.simple.show(this.shown);
-    } else this.simple.refresh();
+      this.setWay(sel?.svc?.trips ? 'detail' : 'simple');
+    } else if (this.way === 'detail') this.detail.refresh();
+    else this.simple.refresh();
+    const old = !sel?.svc && !!sel?.orders.some((o) => o.kind === 'timed');
+    this.modal.querySelector<HTMLElement>('[data-d=auto]')!.hidden = !old;
+    if (this.way === 'detail') return;
     if (sel && !this.diaBox.open) return;
     if (!sel) this.diaBox.open = true; // says that there is no route
     this.modesEl.hidden = !!sel?.svc;
