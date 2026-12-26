@@ -11,6 +11,7 @@ import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { CONN, DX8, DY8 } from '../../shared/world/directions';
+import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
 import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
 import type { View } from './chunkRenderer';
@@ -897,7 +898,19 @@ export class TransitLayer {
    */
   private deckBias(x: number, y: number, dx: number, dy: number, over: boolean): number {
     const m = this.map;
-    let bias = over ? 64 : 0;
+    const own = m.idx(Math.max(0, Math.min(m.size - 1, Math.floor(x))), Math.max(0, Math.min(m.size - 1, Math.floor(y))));
+    if (over || m.span.get(own) & SPAN_VIADUCT) return 64;
+    // A viaduct is high enough to hide what is up to about a tile and a half behind it
+    for (const s of [-0.5, 0, 0.5]) {
+      for (const o of [0, 0.4, 0.8, 1.2]) {
+        const tx = Math.floor(x + dx * s + o);
+        const ty = Math.floor(y + dy * s + o);
+        if (!m.inBounds(tx, ty)) continue;
+        const k = m.idx(tx, ty);
+        if (viaductLevel(m, k) && !this.decks.has(k) && !(m.span.get(k) && this.transit.blocksBridge(k))) this.decks.add(k); // (redrawing would cover a platform or a depot)
+      }
+    }
+    let bias = 0;
     for (const s of [-0.6, 0, 0.6]) {
       const tx = Math.floor(x + dx * s);
       const ty = Math.floor(y + dy * s);
@@ -906,7 +919,7 @@ export class TransitLayer {
       const ov = m.over.get(k);
       if (!ov) continue;
       // Travelling along the deck's own direction means being on the bridge or just before or after it
-      if (over || (Math.abs(dy) < 0.3 && ov & 10) || (Math.abs(dx) < 0.3 && ov & 5)) bias = 64;
+      if ((Math.abs(dy) < 0.3 && ov & 10) || (Math.abs(dx) < 0.3 && ov & 5)) bias = 64;
       else this.decks.add(k);
     }
     return bias;
@@ -918,9 +931,10 @@ export class TransitLayer {
       const x = m.xOf(k);
       const y = m.yOf(k);
       const lvl = m.levelAt(x, y);
-      const bits = m.over.get(k) & 15;
-      const lift = (m.overLevel(k) - lvl) * LEVEL_PX;
-      const key = lift * 16 + bits;
+      const ov = m.over.get(k);
+      const bits = (ov || m.rail.get(k)) & 15;
+      const lift = ((ov ? m.overLevel(k) : m.surfaceLevel(x, y)) - lvl) * LEVEL_PX;
+      const key = (lift * 16 + bits) * 2 + (ov ? 0 : 1);
       let e = this.deckTex.get(key);
       if (!e) {
         // The canvas holds the tile's diamond (64 x 32) and the space above it, at twice the size
@@ -930,7 +944,7 @@ export class TransitLayer {
         cv.height = (top + 40) * 2;
         const ctx = cv.getContext('2d')!;
         ctx.scale(2, 2);
-        drawBridgeTile(ctx, 32, top, lift, 0, bits, 0, false);
+        drawBridgeTile(ctx, 32, top, lift, 0, bits, 0, !ov); // no pier over a road or track
         // The girder's thickness reaches below the front end of the tile, onto the next tile's deck, which normally covers it: cut that part out
         const next = (
           bits & 10

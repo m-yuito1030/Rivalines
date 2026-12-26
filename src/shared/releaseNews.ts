@@ -539,6 +539,22 @@ export const releases: ReleaseNote[] = [
       th: 'แก้ไขปัญหาที่ชานชาลาสถานีและผู้คนที่รออยู่บนชานชาลาไม่แสดง และแก้ไขปัญหาที่ศูนย์ซ่อมบำรุงบนทางยกระดับของแมกเลฟหายไปหลังจากวางได้ไม่นาน',
     },
   },
+  {
+    id: 34,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: 'リニアの高架が、道路や線路をまたげるようになりました。直角にまたぐ向きで架けてください。またぐ所には柱が立ちません。できている高架の下に、後から道路や線路を通すこともできます。1段低い土地へも、同じ高さのまま延ばせます。',
+      en: 'Maglev viaducts can now cross roads and tracks. Build them at a right angle to what they cross; no pillars stand there. You can also lay roads and tracks under an existing viaduct. Viaducts can extend over land one level lower, staying at the same height.',
+      de: 'Viadukte der Magnetbahn können jetzt Straßen und Gleise überqueren. Baue sie im rechten Winkel dazu; an der Kreuzung stehen keine Pfeiler. Auch unter bestehenden Viadukten lassen sich Straßen und Gleise verlegen. Über eine Stufe tieferes Land führen sie auf gleicher Höhe weiter.',
+      fr: 'Les viaducs du maglev peuvent maintenant franchir routes et voies, à angle droit et sans pilier au croisement. Vous pouvez aussi poser des routes et des voies sous un viaduc existant. Ils peuvent continuer à la même hauteur au-dessus d’un terrain un niveau plus bas.',
+      es: 'Los viaductos del maglev ya pueden cruzar carreteras y vías, en ángulo recto y sin pilares en el cruce. También puedes construir carreteras y vías bajo un viaducto existente. Pueden continuar a la misma altura sobre terreno un nivel más bajo.',
+      pt: 'Os viadutos do maglev agora podem cruzar estradas e trilhos, em ângulo reto e sem pilares no cruzamento. Também é possível construir estradas e trilhos sob um viaduto existente. Eles podem continuar na mesma altura sobre terreno um nível mais baixo.',
+      'zh-TW': '磁浮用的高架現在可以跨越道路與軌道。請以直角方向跨越，跨越處不會有橋墩。也可以在既有的高架下方鋪設道路與軌道。高架還能以相同高度延伸到低一階的土地上方。',
+      ko: '자기부상열차용 고가가 이제 도로와 선로를 넘어갈 수 있습니다. 직각으로 넘도록 놓으세요. 넘어가는 곳에는 기둥이 서지 않습니다. 이미 지은 고가 아래에 도로와 선로를 놓을 수도 있습니다. 한 단 낮은 땅 위로도 같은 높이로 이어집니다.',
+      th: 'ทางยกระดับของแมกเลฟข้ามถนนและรางได้แล้ว โดยต้องข้ามเป็นมุมฉาก และจะไม่มีเสาตรงจุดที่ข้าม นอกจากนี้ยังสร้างถนนและรางใต้ทางยกระดับที่มีอยู่แล้วได้ และต่อทางยกระดับไปเหนือพื้นที่ที่ต่ำกว่าหนึ่งระดับโดยคงความสูงเท่าเดิมได้',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

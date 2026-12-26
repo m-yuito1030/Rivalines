@@ -3,7 +3,7 @@ import { bulldoze, canConnect, connect, lineTiles, makeTwoWay } from './roads';
 import { autoRailPath, canConnectRail, connectRail, railLineTiles } from './rails';
 import { CONN, DX8, DY8 } from './directions';
 import { PRICES, yen } from '../sim/economy/economy';
-import { buildSpan, buildViaduct, planSpan, planViaduct } from './spans';
+import { buildSpan, buildViaduct, canPassUnder, closeUnderViaduct, openUnderViaduct, planSpan, planViaduct } from './spans';
 import { layNewSubway, layPortal, removeSubwayLine } from './subway';
 import { MAX_TERRAFORM_AREA, lower, raise, setLevel } from './terraform';
 
@@ -42,6 +42,10 @@ export interface BuildIO {
   z?: [number, number];
   /** Whether something on the surface of a tile (a station, a stop, a depot) keeps a bridge from passing over it */
   blocked?: (i: number) => boolean;
+  /** The track on this tile moved between the surface and the deck layer (a road or track now passes under a viaduct, or no longer does): rail node `from` is now `to` */
+  moved?: (from: number, to: number) => void;
+  /** Whether a train is on (or has reserved) this rail node */
+  train?: (node: number) => boolean;
   /** Report tiles where track or road changed (to narrow down which paths need searching again) */
   touched?: (x: number, y: number) => void;
 }
@@ -62,6 +66,18 @@ const claim = (map: GameMap, x: number, y: number, owner: number | undefined) =>
   const i = map.idx(x, y);
   if (!map.infraOwner.get(i)) map.infraOwner.set(i, owner);
 };
+
+/** After roads or tracks were removed around (x,y): viaduct tiles with nothing left below become ordinary viaduct tiles again */
+export function closeViaductsAround(map: GameMap, x: number, y: number, io: Pick<BuildIO, 'moved' | 'train'>): void {
+  for (let j = y - 1; j <= y + 1; j++) {
+    for (let i = x - 1; i <= x + 1; i++) {
+      if (!map.inBounds(i, j)) continue;
+      const k = map.idx(i, j);
+      // Not while a train is still on the track that was taken up: it would find itself on the viaduct
+      if (!io.train?.(k) && closeUnderViaduct(map, k)) io.moved?.(map.overNode(k), k);
+    }
+  }
+}
 
 /** Run a drag action (road, rail, demolish, terraform, bridge/tunnel). Shared by the toolbar drag and the server command */
 export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: BuildIO): void {
@@ -84,14 +100,17 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
     return;
   }
   if (tool === 'railviaduct') {
-    const pre = planViaduct(map, a.x, a.y, b.x, b.y);
+    const pre = planViaduct(map, a.x, a.y, b.x, b.y, io.blocked);
     const cost = pre.fresh * VIADUCT_PRICE;
     if (pre.ok && !io.afford(cost)) return void io.msg(`資金が足りません(高架 ${yen(cost)})`);
-    const plan = buildViaduct(map, a.x, a.y, b.x, b.y);
+    const plan = buildViaduct(map, a.x, a.y, b.x, b.y, io.blocked);
     if (plan.ok) {
       io.pay(cost);
+      const crossed = new Set(plan.crossed);
       for (const k of plan.tiles) {
-        claim(map, k % map.size, Math.floor(k / map.size), io.owner);
+        // Above someone's track or road only the deck becomes the builder's
+        if (crossed.has(k)) map.overOwner.set(k, io.owner ?? 0);
+        else if (!map.over.get(k)) claim(map, k % map.size, Math.floor(k / map.size), io.owner);
         io.touched?.(k % map.size, Math.floor(k / map.size));
       }
     }
@@ -119,7 +138,7 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
   let tiles: { x: number; y: number; d: number }[];
   if (tool === 'railauto') {
     // Auto-laying: from start to end, prefer existing track and connect by the shortest way avoiding height differences, buildings, and crossings
-    const path = autoRailPath(map, a, b);
+    const path = autoRailPath(map, a, b, io.blocked);
     if (!path) return void io.msg('自動で敷設できる経路が見つかりません(水域・建物・高低差などで遮られています。橋・整地を使うか、途中に目印を置いてください)');
     tiles = path;
   } else tiles = tool === 'rail' || tool === 'bulldoze' ? railLineTiles(a.x, a.y, b.x, b.y) : lineTiles(a.x, a.y, b.x, b.y); // a diagonal drag for demolishing follows a diagonal line too
@@ -129,6 +148,7 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
       const own = map.infraOwner.get(i);
       if (io.owner && own && own !== io.owner) continue; // another company's facilities cannot be demolished
       bulldoze(map, t.x, t.y);
+      closeViaductsAround(map, t.x, t.y, io);
       io.touched?.(t.x, t.y);
       if (map.road.get(i) === 0 && map.rail.get(i) === 0) map.infraOwner.set(i, 0);
     }
@@ -144,13 +164,20 @@ export function applyBuild(map: GameMap, tool: DragTool, a: Tile, b: Tile, io: B
     }
     // Only newly laid edges cost money (overwriting an existing edge is free)
     const isRail = tool === 'rail' || tool === 'railauto';
-    if (!(isRail ? canConnectRail(map, t.x, t.y, t.d, true) : canConnect(map, t.x, t.y, t.d, true))) continue;
+    const blocked = io.blocked ?? (() => false);
+    if (!(isRail ? canConnectRail(map, t.x, t.y, t.d, true, blocked) : canConnect(map, t.x, t.y, t.d, true, blocked))) continue;
     const k = map.idx(t.x, t.y);
     const isNew = !((isRail ? map.rail.get(k) : map.road.get(k)) & CONN(t.d));
     const price = isRail ? PRICES.rail : PRICES.road;
     if (isNew && !io.afford(price)) {
       io.msg(`資金が足りません(1タイル ${yen(price)})。ここまでで ${yen(spent)}`);
       return;
+    }
+    // A viaduct over either tile makes room for it
+    for (const u of [k, map.idx(t.x + DX8[t.d], t.y + DY8[t.d])]) {
+      if (!canPassUnder(map, u, t.d, blocked)) continue;
+      openUnderViaduct(map, u);
+      io.moved?.(u, map.overNode(u));
     }
     if (isRail) connectRail(map, t.x, t.y, t.d, true);
     else connect(map, t.x, t.y, t.d, tool === 'oneway', true);

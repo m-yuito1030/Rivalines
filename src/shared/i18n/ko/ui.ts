@@ -35,7 +35,8 @@ export const KO_UI: Catalog = {
   'ui.tool.signal': '🚦 신호기 (N)',
   'ui.tool.railspan.title': '시작점에서 끝점까지 드래그해 다리나 터널을 만드세요. (H)',
   'ui.tool.railspan': '🌉 교량/터널 (H)',
-  'ui.tool.railviaduct.title': '고가(자기부상용) 평평한 땅 위에 고가 선로를 놓습니다. 시작점에서 끝점까지 드래그하세요. 집·도로·선로 위에는 놓을 수 없습니다.',
+  'ui.tool.railviaduct.title':
+    '고가(자기부상용) 고가 선로를 놓습니다. 시작점에서 끝점까지 드래그하세요. 도로와 선로를 직각으로 넘어갈 수 있고, 한 단 낮은 땅 위로도 이어서 놓을 수 있습니다. 집·역·공항 위에는 놓을 수 없습니다.',
   'ui.tool.railviaduct': '🚄 고가(자기부상용)',
   'ui.tool.airport.title': '규모와 방향을 고른 뒤 평평한 빈터에 공항을 지으세요. (P)',
   'ui.tool.airport': '🛫 공항',

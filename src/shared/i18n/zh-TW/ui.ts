@@ -35,7 +35,7 @@ export const ZHTW_UI: Catalog = {
   'ui.tool.signal': '🚦 號誌 (N)',
   'ui.tool.railspan.title': '從起點拖曳至終點，興建橋梁或隧道。 (H)',
   'ui.tool.railspan': '🌉 橋梁／隧道 (H)',
-  'ui.tool.railviaduct.title': '高架（磁浮用） 在平地上興建高架軌道。從起點拖曳至終點。不能蓋在房屋、道路或軌道上方。',
+  'ui.tool.railviaduct.title': '高架（磁浮用） 興建高架軌道。從起點拖曳至終點。可以直角跨越道路與軌道，也能延伸到低一階的土地上方。不能蓋在房屋、車站或機場上方。',
   'ui.tool.railviaduct': '🚄 高架（磁浮用）',
   'ui.tool.airport.title': '選擇規模和方向，再於平坦的空地興建機場。 (P)',
   'ui.tool.airport': '🛫 機場',

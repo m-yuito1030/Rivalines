@@ -36,7 +36,8 @@ export const JA_UI: Catalog = {
   'ui.tool.signal': '🚦 信号 (N)',
   'ui.tool.railspan.title': '鉄道橋 / トンネル (H) 起点から終点までドラッグします。',
   'ui.tool.railspan': '🌉 橋・トンネル (H)',
-  'ui.tool.railviaduct.title': '高架(リニア用) 平らな土地の上に、高架の線路を架けます。起点から終点までドラッグします。家・道路・線路の上には架けられません。',
+  'ui.tool.railviaduct.title':
+    '高架(リニア用) 高架の線路を架けます。起点から終点までドラッグします。道路や線路は、直角にまたげます。1段低い土地へも延ばせます。家・駅・空港の上には架けられません。',
   'ui.tool.railviaduct': '🚄 高架(リニア用)',
   'ui.tool.airport.title': '空港 (P) 規模（小・中・大・ハブ）と向きを選び、平らな空き地に建てます。',
   'ui.tool.airport': '🛫 空港',

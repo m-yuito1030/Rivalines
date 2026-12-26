@@ -145,9 +145,10 @@ export function planStation(map: GameMap, x0: number, y0: number, o: StationOpti
   const onViaduct = tiles.length > 0 && map.inBounds(tiles[0][0], tiles[0][1]) && (map.span.get(map.idx(tiles[0][0], tiles[0][1])) & SPAN_VIADUCT) !== 0;
   for (const [x, y] of tiles) {
     if (!map.inBounds(x, y)) return fail('マップの範囲外です');
-    if (map.levelAt(x, y) !== lv || lv === 0) return fail('全タイルを同じ高さの陸地にしてください');
+    if ((map.levelAt(x, y) !== lv && !onViaduct) || lv === 0) return fail('全タイルを同じ高さの陸地にしてください');
     const i = map.idx(x, y);
     const sp = map.span.get(i);
+    if (map.over.get(i) & SPAN_VIADUCT) return fail('高架が線路や道路をまたぐ所には、駅を造れません');
     if (onViaduct) {
       if ((sp & SPAN_VIADUCT) === 0) return fail('高架と地上にまたがる駅は造れません');
       if (tracks > 1) return fail('高架の駅は1番線だけです');
