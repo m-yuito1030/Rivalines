@@ -1,3 +1,4 @@
+import type { StructDelta } from '../../protocol';
 import { CenterOps } from './centerOps';
 import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
@@ -1159,6 +1160,11 @@ export class Transit {
   // ---- Operations called from other files (the real work is in the services above) ----
   mirrorStruct(d: { nextId: number; routes: Route[]; stops: Stop[]; depots: Depot[]; signals: [number, number][]; grants?: [number, number[]][] }): void {
     return this.mirror.mirrorStruct(d);
+  }
+
+  /** Client: apply the changes since the last structure */
+  mirrorStructDelta(d: StructDelta): void {
+    this.mirror.mirrorStructDelta(d);
   }
 
   mirrorWaiting(list: [number, number][]): void {

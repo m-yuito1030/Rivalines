@@ -1,10 +1,23 @@
 import { Depot, Flight, KIND_INDEX, Route, Stop, Vehicle } from './types';
 import { cumulative } from './flightPath';
 import type { Transit } from './transit';
+import type { StructDelta, TableDelta } from '../../protocol';
 
 const STALL_GLIDE = 600;
 /** The usual time between two states from the server (ms) */
 const NORMAL_GAP = 100;
+
+/** The list with the changes applied. A changed object is a new object (nothing on screen can hold on to a half-changed one) */
+function applyDelta<T extends { id: number }>(list: Map<number, T>, d: TableDelta | undefined): T[] {
+  const out = new Map(list);
+  for (const id of d?.del ?? []) out.delete(id);
+  for (const [fields, unset] of d?.up ?? []) {
+    const o = { ...out.get(fields.id), ...fields } as unknown as T;
+    for (const k of unset ?? []) delete (o as Record<string, unknown>)[k];
+    out.set(o.id, o);
+  }
+  return [...out.values()];
+}
 
 /** Client: apply the structure, waiting counts, and vehicles that arrived from the server, and animate them smoothly */
 export class MirrorSync {
@@ -15,13 +28,26 @@ export class MirrorSync {
     this.t.nextId = d.nextId;
     this.t.grants = new Map((d.grants ?? []).map(([o, l]) => [o, new Set(l)]));
     const old = this.t.stops;
-    this.t.stops = new Map(d.stops.map((s) => [s.id, { ...s, wait: new Map(), waiting: old.get(s.id)?.waiting ?? 0 }]));
+    this.t.stops = new Map(d.stops.map((s) => [s.id, { ...s, frac: 0, wait: new Map(), waiting: old.get(s.id)?.waiting ?? 0 }]));
     this.t.stopAt = new Map(d.stops.flatMap((s) => this.t.stopTiles(s).map((i) => [i * 3 + KIND_INDEX[s.kind], s.id] as [number, number])));
     this.t.routes = new Map(d.routes.map((r) => [r.id, r]));
     this.t.signals = new Map(d.signals);
     this.t.depots = new Map(d.depots.map((x) => [x.id, x]));
     this.t.depotAt = new Map(d.depots.map((x) => [this.t.nodeOf(x), x.id]));
     this.t.version++;
+  }
+
+  /** Client: apply the changes since the last structure */
+  mirrorStructDelta(d: StructDelta): void {
+    const t = this.t;
+    this.mirrorStruct({
+      nextId: d.nextId ?? t.nextId,
+      routes: applyDelta(t.routes, d.routes),
+      stops: applyDelta(t.stops, d.stops),
+      depots: applyDelta(t.depots, d.depots),
+      signals: d.signals ?? [...t.signals],
+      grants: d.grants ?? [...t.grants].map(([o, l]) => [o, [...l]]),
+    });
   }
 
   /** Client: update only the number of people waiting */

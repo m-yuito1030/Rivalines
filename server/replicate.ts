@@ -8,6 +8,7 @@ import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
 import { assetValue } from '../src/shared/sim/economy/economy';
 import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
+import { StructSync } from './structSync';
 import { profitTotalOf } from '../src/shared/sim/economy/weekly';
 
 /** Max side length (tiles) of the area one client may watch. Anything beyond is clipped */
@@ -55,14 +56,6 @@ export interface Client {
   lastDiscover: number;
 }
 
-/** The structure without anything about money or ridership, for watchers */
-function publicStruct(msg: string): string {
-  const s = JSON.parse(msg) as { routes: Record<string, unknown>[]; grants: unknown[] };
-  for (const r of s.routes) for (const k of ['dayRevenue', 'dayToll', 'toll', 'income', 'profit', 'carried', 'fareMul', 'late', 'legMeasured']) delete r[k];
-  s.grants = [];
-  return JSON.stringify(s);
-}
-
 /** A facility without its business figures, for watchers */
 function publicFacility(f: Facility): Facility {
   const { price: _p, elast: _e, rep: _r, visits: _v, dayIncome: _d, income: _i, ad: _a, listedDay: _l, ...shown } = f;
@@ -82,7 +75,7 @@ export class Replicator {
   private facPublic = new FacilitySync(publicFacility);
   /** Facility messages sent since the server started (for the developer display: read the rate from two samples) */
   readonly facStats = { msgs: 0, bytes: 0 };
-  private structCache: { ver: number; msg: string; public?: string } | null = null;
+  private struct = new StructSync();
 
   constructor(
     private sim: Simulation,
@@ -344,29 +337,11 @@ export class Replicator {
     const now = Date.now();
     for (const c of clients) {
       if (c.structVer !== sim.transit.version && now - this.lastStructAt > 400) {
+        // Built once per version for everyone (computing the diagram's travel times is expensive); a client that is one version behind gets only the changes
+        this.struct.update(sim.transit);
+        const msg = this.struct.messageFor(c.structVer, c.watcher);
         c.structVer = sim.transit.version;
-        // The structure is the same for everyone, so build it once per version (computing the diagram's travel times is expensive)
-        if (!this.structCache || this.structCache.ver !== sim.transit.version) {
-          const t = sim.transit;
-          this.structCache = {
-            ver: t.version,
-            msg: JSON.stringify({
-              type: 'struct',
-              nextId: t.idCounter,
-              routes: [...t.routes.values()].map((r) => ({
-                ...r,
-                vs: t.vehicles.filter((v) => v.routeId === r.id).map((v) => [v.id, v.offset]),
-                legs: r.orders.some((o) => o.kind === 'timed') ? t.legsOf(r) : undefined,
-              })),
-              stops: [...t.stops.values()].map((s) => ({ ...s, wait: [] })),
-              depots: [...t.depots.values()],
-              signals: [...t.signals],
-              grants: [...t.grants].map(([o, l]) => [o, [...l]]),
-            }),
-          };
-        }
-        const cache = this.structCache;
-        if (c.ws.readyState === 1) c.ws.send(c.watcher ? (cache.public ??= publicStruct(cache.msg)) : cache.msg);
+        if (msg && c.ws.readyState === 1) c.ws.send(msg);
       }
       if (c.facVer !== sim.map.facilityVer) {
         // Built once per version for everyone; a client that is one version behind gets only the changes
