@@ -151,4 +151,19 @@ describe('だれが・いつ・何回変えたか', () => {
       { CREATED_BY: 5, UPDATED_BY: -1, UPDATE_COUNT: 1, DELETE_FLAG: 1 },
     ]);
   });
+
+  it('チャット: 発言がとても多い人も、少しずつ全部に削除フラグが立つ。そのあとの発言には立たない', async () => {
+    const file = join(folder(), 'chat.db');
+    const db = openDatabase(file, CHAT, true);
+    db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1200)
+      INSERT INTO CHAT_MESSAGE SELECT i, 5, 'a', 'm', 5, ${Date.now() - 2 * 86_400_000}, 5, 0, 0, 0 FROM n`);
+    const c = new Chat(file);
+    c.hide(5);
+    c.post({ id: 5, name: 'a' }, 'after');
+    const shown = () => rows(db, 'SELECT MESSAGE_ID FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0');
+    expect(shown()).toHaveLength(1101);
+    await vi.waitFor(() => expect(shown()).toEqual([{ MESSAGE_ID: 1201 }]), 10_000);
+    c.close();
+    db.close();
+  });
 });

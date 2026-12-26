@@ -16,7 +16,7 @@ export const CHAT_ROWS = 1_000_000;
 /** The same text cannot be sent again within this window (ms) */
 const REPEAT_MS = 30_000;
 /** Messages marked as deleted in one go */
-const HIDE_STEP = 500;
+const HIDE_STEP = 100;
 
 /** Schema steps, applied in order. Never edit one that was released: add another */
 export const MIGRATIONS = [
@@ -198,7 +198,7 @@ export class Chat {
            WHERE MESSAGE_ID IN (SELECT MESSAGE_ID FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND DELETE_FLAG = 0 AND MESSAGE_ID <= ? LIMIT ?)`,
         )
         .run(by, Date.now(), id, upto, HIDE_STEP);
-      if (Number(changes) === HIDE_STEP) setTimeout(() => this.hideRows(id, upto, by), 100).unref();
+      if (Number(changes) === HIDE_STEP) setTimeout(() => this.hideRows(id, upto, by), 200).unref();
     });
   }
 }
