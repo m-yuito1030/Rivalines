@@ -2,7 +2,7 @@ import type { Catalog } from '../locale';
 
 /** Traducción al español del gobierno (políticas nacionales, posturas y el panel). La clave es `ja:` + la frase en japonés */
 export const ES_GOVERNMENT: Catalog = {
-  'ja:通常の運営': 'Gestión habitual',
+  'ja:通常の運営': 'Funcionamiento normal',
   'ja:特別な国策はありません': 'No hay una política nacional especial.',
   'ja:増税': 'Subida de impuestos',
   'ja:大企業への課税が2倍になり、法人税が大企業だけ5ポイント上がります':
