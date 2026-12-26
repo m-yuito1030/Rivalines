@@ -1,16 +1,24 @@
 /**
  * Encrypts the e-mail addresses kept with the accounts (AES-256-GCM). The key is EMAIL_KEY in the environment, never in the data folder, so a copy of the
  * data (a backup, a stolen database file) does not give the addresses. Losing the key loses the addresses: they cannot be shown or mailed again
- * (logging in by address and "forgot" still work, because they match a separate keyed hash of what the player types).
+ * and the server does not start with another key. The hash that finds an account by its address uses this key too, so the data alone cannot be
+ * matched against a list of addresses.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 
 export class EmailVault {
   private readonly key: Buffer;
+  private readonly lookupKey: Buffer;
 
   constructor(secret: string) {
     if (secret.length < 32) throw new Error('EMAIL_KEY は32文字以上にしてください(openssl rand -hex 32 で作れます)');
     this.key = createHash('sha256').update(`rivalines-email|${secret}`).digest();
+    this.lookupKey = createHash('sha256').update(`rivalines-email-lookup|${secret}`).digest();
+  }
+
+  /** Keyed hash of a normalized address */
+  lookup(address: string): string {
+    return createHmac('sha256', this.lookupKey).update(address).digest('hex');
   }
 
   /** The account ID is bound in: a value copied to another account does not open */

@@ -57,13 +57,18 @@ status_of() { # service key
   dc exec -T "$1" node -e "fetch('http://127.0.0.1:8091/api/status').then(r=>r.json()).then(s=>console.log(s['$2'])).catch(()=>process.exit(1))" 2>/dev/null
 }
 
-# Both worlds answer, and the main world was not replaced by a fresh one
+# Both worlds answer, and neither the main world nor its accounts were replaced by fresh ones (nobody can sign up or leave during the maintenance)
 healthy() {
-  local tick _
+  local tick accounts _
   for _ in $(seq 60); do
     if tick=$(status_of server tick) && status_of server-next tick >/dev/null; then
-      [ "$tick" -ge "${LIVE_TICK:-0}" ] && return 0
-      log "メインワールドの時間が巻き戻っています($tick < $LIVE_TICK)"
+      if [ "$tick" -lt "${LIVE_TICK:-0}" ]; then
+        log "メインワールドの時間が巻き戻っています($tick < $LIVE_TICK)"
+        return 1
+      fi
+      accounts=$(status_of server accounts) || accounts=0
+      [ "$accounts" -ge "${LIVE_ACCOUNTS:-0}" ] && return 0
+      log "アカウントが減っています($accounts < $LIVE_ACCOUNTS)"
       return 1
     fi
     sleep 5
@@ -73,7 +78,7 @@ healthy() {
 
 save_state() {
   mkdir -p "$STATE_DIR"
-  printf 'END=%q\nPREV_NEXT=%q\nPREV_LIVE=%q\nLIVE_TICK=%q\n' "$END" "$PREV_NEXT" "$PREV_LIVE" "$LIVE_TICK" >"$STATE"
+  printf 'END=%q\nPREV_NEXT=%q\nPREV_LIVE=%q\nLIVE_TICK=%q\nLIVE_ACCOUNTS=%q\n' "$END" "$PREV_NEXT" "$PREV_LIVE" "$LIVE_TICK" "$LIVE_ACCOUNTS" >"$STATE"
 }
 
 checkout() { # next-ref live-ref
@@ -119,10 +124,17 @@ run() {
   detect_compose
   [ -d "$LIVE_SRC" ] || { log "本稼働のコードがありません: $LIVE_SRC(scripts/install-maintenance.sh を実行してください)"; exit 1; }
   [ -z "$(g -C "$REPO" status --porcelain --untracked-files=no)" ] || { log "手元で変更されたファイルがあるので、中止します"; exit 1; }
+  # v2 keeps its accounts in a database; develop is v1 and cannot read it. Updating to it would replace the running v2 with v1
+  g -C "$REPO" fetch --quiet origin
+  if [ -f "$REPO/server/accountStore.ts" ] && ! g -C "$REPO" cat-file -e origin/develop:server/accountStore.ts 2>/dev/null; then
+    log "このコードは v2 ですが、develop は v1 なので、中止します(docs/DEPLOY_VPS.md の 5c)"
+    exit 1
+  fi
   END=$(($(date +%s) + WINDOW_MINUTES * 60))
   PREV_NEXT=$(g -C "$REPO" rev-parse HEAD)
   PREV_LIVE=$(g -C "$LIVE_SRC" rev-parse HEAD)
   LIVE_TICK=$(status_of server tick) || { log "メインワールドが応答しないので、中止します"; exit 1; }
+  LIVE_ACCOUNTS=$(status_of server accounts) || { log "メインワールドが応答しないので、中止します"; exit 1; }
   save_state
   trap abort ERR
   log "開始(終了予定 $(date -d "@$END" '+%H:%M'))"

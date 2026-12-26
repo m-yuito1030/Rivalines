@@ -28,6 +28,25 @@ describe('全体チャット', () => {
     expect(c.post(a, '発言0', 40_000)).toMatchObject({ ok: true }); // 30秒たてばよい
   });
 
+  it('1人が24時間に送れるのは500件まで(再起動しても数え直さない)。DBに残す件数にも上限がある', () => {
+    const f = join(mkdtempSync(join(tmpdir(), 'chat-')), 'chat.db');
+    const start = Date.now();
+    let c = new Chat(f, start);
+    let ok = 0;
+    for (let i = 0; i < 300; i++) if (c.post(a, `m${i}`, start + i * 3000).ok) ok++;
+    c.close();
+    c = new Chat(f, start + 900_000);
+    for (let i = 300; i < 600; i++) if (c.post(a, `m${i}`, start + i * 3000).ok) ok++;
+    expect(ok).toBe(500);
+    expect(c.post(b, 'ほかの人', start + 1_800_000).ok).toBe(true);
+    expect(c.post(a, '次の日', start + 900_000 + 86_400_000 + 1).ok).toBe(true);
+    c.close();
+    c = new Chat(f, start + 1_800_000, 100);
+    expect(c.search(null, 2, start + 1_800_000)).toHaveLength(100);
+    expect(c.search(null, 2, start + 1_800_000).at(-1)?.text).toBe('次の日');
+    c.close();
+  });
+
   it('画面に出す履歴は直近100件だけ。止められた人は発言できず、解除できる', () => {
     const c = new Chat();
     for (let i = 0; i < CHAT_KEEP + 20; i++) c.post({ id: 100 + i, name: 'n' }, `m${i}`, 1000 + i);

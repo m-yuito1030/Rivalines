@@ -2,12 +2,15 @@
 # See docs/DEPLOY_VPS.md for usage. docker compose -f docker-compose.vps.yml up -d --build
 # To avoid clashing with 80/443 used by existing services, normally only a different port (WEB_PORT, default 8092) is opened.
 # Use Caddy (HTTPS) only when nothing else uses 80/443: docker compose -f docker-compose.vps.yml --profile https up -d --build
+# Every container's log has a limit, so it cannot fill the disk
+x-logging: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 services:
   caddy:
     image: caddy:2-alpine
     container_name: rivalines-caddy
     profiles: [https] # not started by default
     restart: unless-stopped
+    logging: *log
     depends_on: [rivalines-web]
     ports:
       - "80:80"
@@ -30,6 +33,7 @@ services:
         live: ${LIVE_SRC:-.} # the production code. By default this place (the same version as next). To split the versions, point at the place prepared by scripts/live-checkout.sh
     container_name: rivalines-web
     restart: unless-stopped
+    logging: *log
     depends_on: [server, server-next]
     mem_limit: 256m
     pids_limit: 200
@@ -44,6 +48,7 @@ services:
     build: { context: "${LIVE_SRC:-.}", target: server }
     container_name: rivalines-server
     restart: unless-stopped
+    logging: *log
     stop_grace_period: 30s # on the termination signal, save the world before exiting
     mem_limit: 2800m # of the 4 GB of memory, leave room for the OS, Caddy, nginx, and the next version
     pids_limit: 200
@@ -66,6 +71,7 @@ services:
       # Account mail (sign-up code, "forgot" mail), sent by the `mail` service below. MAIL_API_KEY uses an outside mail service in its place (then change the privacy policy)
       MAIL_SMTP: "mail:25"
       MAIL_API_KEY: "${MAIL_API_KEY:-}"
+      MAIL_API_URL: "${MAIL_API_URL:-https://api.resend.com/emails}"
       MAIL_FROM: "Rivalines <no-reply@${DOMAIN:-localhost}>"
       PUBLIC_URL: "${PUBLIC_URL:-}"
       EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
@@ -80,6 +86,7 @@ services:
     volumes:
       - rivalines-v2-data:/data
       - rivalines-v2-shared:/shared
+    networks: [default, mail]
     # Sends the account mails straight to the players' mail providers. It has no `ports`: nothing outside can reach it, so it cannot be used to relay spam
   mail:
     build: ./deploy/mail
@@ -95,12 +102,14 @@ services:
       DKIM_BITS: "${DKIM_BITS:-2048}"
     volumes:
       - rivalines-v2-mail-key:/keys # the signing key. Losing it means a new DNS record
+    networks: [mail] # only the main server is on it: the entrance and the test world cannot send mail
     logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
     # The next version's trial world (fixed at 4096x4096; its data may be wiped). It uses the live side's accounts read-only (only the public export)
   server-next:
     build: { context: ., target: server }
     container_name: rivalines-server-next
     restart: unless-stopped
+    logging: *log
     stop_grace_period: 30s
     mem_limit: 400m # a fixed-size world (about 160 MB of memory at start). At most 30 concurrent connections
     pids_limit: 200
@@ -122,6 +131,7 @@ services:
       - rivalines-v2-next:/data
       - rivalines-v2-shared:/shared:ro # only the public export from the live side; never the live data directory
 networks:
+  mail:
   link: # to the old version of the site (docker-compose.v1.yml). Made once by hand: docs/DEPLOY_VPS.md
     external: true
     name: rivalines-link

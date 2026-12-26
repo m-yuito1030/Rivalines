@@ -3,6 +3,8 @@
 #   server      ... the production world (production code, placed at LIVE_SRC). Owner of the accounts
 #   server-next ... the next version's world (this repository's code). Its data may be wiped. It uses the live side's accounts read-only
 # Steps are in docs/ENVIRONMENTS.md. LIVE_SRC is the folder holding the production code (prepared by scripts/live-checkout.sh).
+# Every container's log has a limit, so it cannot fill the disk
+x-logging: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 services:
   web:
     build:
@@ -12,6 +14,7 @@ services:
         live: ${LIVE_SRC:-../rivalines-live}
     container_name: ${PROJECT:-simulator-multi}-web
     restart: unless-stopped
+    logging: *log
     depends_on: [server, server-next]
     mem_limit: 256m
     pids_limit: 200
@@ -22,6 +25,7 @@ services:
     build: { context: "${LIVE_SRC:-../rivalines-live}", target: server }
     container_name: ${PROJECT:-simulator-multi}-server
     restart: unless-stopped
+    logging: *log
     stop_grace_period: 30s # on the termination signal, save the world before exiting
     mem_limit: 3g
     pids_limit: 200
@@ -58,6 +62,7 @@ services:
     build: { context: ., target: server }
     container_name: ${PROJECT:-simulator-multi}-server-next
     restart: unless-stopped
+    logging: *log
     stop_grace_period: 30s
     mem_limit: 3g
     pids_limit: 200

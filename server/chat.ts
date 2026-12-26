@@ -10,6 +10,9 @@ const DAY_MS = 86_400_000;
 /** Rate limit: at most this many messages within this window (ms) */
 const WINDOW_MS = 10_000;
 const WINDOW_MAX = 5;
+/** One account can send this many messages in 24 hours, and the database keeps this many in all (the oldest go first): the disk cannot be filled by chatting */
+const DAY_MAX = 500;
+export const CHAT_ROWS = 1_000_000;
 /** The same text cannot be sent again within this window (ms) */
 const REPEAT_MS = 30_000;
 
@@ -37,9 +40,15 @@ export class Chat {
   private shown = new Set<number>();
   private recent = new Map<number, { at: number; text: string }[]>();
   private mutedUntil = new Map<number, number>();
+  /** Messages of each account in its current 24 hours */
+  private today = new Map<number, { since: number; n: number }>();
 
   /** Without a file the messages live in memory only (tests) */
-  constructor(file?: string, now = Date.now()) {
+  constructor(
+    file?: string,
+    now = Date.now(),
+    private maxRows = CHAT_ROWS,
+  ) {
     if (!file) return;
     try {
       this.db = openDatabase(file, MIGRATIONS, true);
@@ -66,13 +75,20 @@ export class Chat {
     }
   }
 
-  /** Delete messages older than CHAT_DAYS (at start, and every hour) */
+  /** Whether the messages are being kept in the database */
+  get stored(): boolean {
+    return !!this.db;
+  }
+
+  /** Delete messages older than CHAT_DAYS, and the oldest when there are too many (at start, and every hour) */
   purge(now = Date.now()): void {
     const before = now - CHAT_DAYS * DAY_MS;
     this.log = this.log.filter((m) => m.at >= before);
     this.write('古い発言の削除', (db) => {
       // Empty the -wal file too, so that the deleted text is really gone
-      if (db.prepare('DELETE FROM messages WHERE at < ?').run(before).changes) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      const old = db.prepare('DELETE FROM messages WHERE at < ?').run(before).changes;
+      const many = db.prepare('DELETE FROM messages WHERE id <= (SELECT max(id) FROM messages) - ?').run(this.maxRows).changes;
+      if (old || many) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     });
   }
 
@@ -115,6 +131,17 @@ export class Chat {
     const mine = (this.recent.get(from.id) ?? []).filter((r) => now - r.at < REPEAT_MS);
     if (mine.filter((r) => now - r.at < WINDOW_MS).length >= WINDOW_MAX) return { ok: false, reason: '続けて送信しています。少し待ってから次のメッセージを送ってください。' };
     if (mine.some((r) => r.text === t)) return { ok: false, reason: '同じ発言を続けて送れません' };
+    let day = this.today.get(from.id);
+    if (!day || now - day.since >= DAY_MS) {
+      day = { since: now, n: 0 };
+      // After a restart, what the account sent before it still counts
+      this.write('発言の件数の確認', (db) => {
+        day!.n = db.prepare('SELECT count(*) AS n FROM messages WHERE account = ? AND at > ?').get(from.id, now - DAY_MS)!.n as number;
+      });
+      this.today.set(from.id, day);
+    }
+    if (day.n >= DAY_MAX) return { ok: false, reason: '現在、チャットでの発言が制限されています。' };
+    day.n++;
     mine.push({ at: now, text: t });
     this.recent.set(from.id, mine);
     const msg: ChatMsg = { id: this.nextId++, from: from.id, name: from.name, text: t, at: now };
