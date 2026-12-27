@@ -7,7 +7,7 @@ import { Transit, type TransitSave } from './network/transit';
 import type { Town } from '../world/town';
 import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
-import { Company, FIRST_OWNER, RUNNING_RATE, TAX_RATE, restFactor, TOLL, type CompanyState, vehiclePrice } from './economy/economy';
+import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type CompanyState } from './economy/economy';
 import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
@@ -20,7 +20,6 @@ import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
 import { assetValue, type FiscalReport } from './economy/economy';
-import { modelOf } from '../data/models';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
 import { IND_EVERY, Industries, type IndustrySave } from './industry/industries';
@@ -548,7 +547,7 @@ export class Simulation {
       for (const v of this.transit.fleet()) (fleet.get(v.routeId) ?? fleet.set(v.routeId, []).get(v.routeId)!).push(v);
       for (const r of this.transit.routes.values()) {
         const vs = fleet.get(r.id) ?? [];
-        const run = vs.reduce((a, v) => a + vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * restFactor(v.rested), 0);
+        const run = vs.reduce((a, v) => a + runningCost(v) * restFactor(v.rested), 0);
         r.restShare = vs.length ? vs.reduce((a, v) => a + Math.min(1, (v.rested ?? 0) / TICKS_PER_DAY), 0) / vs.length : 0;
         r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
         r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;

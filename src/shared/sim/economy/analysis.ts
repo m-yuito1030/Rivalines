@@ -1,8 +1,8 @@
 import type { Mode } from '../../data/models';
-import { modelOf } from '../../data/models';
 import { FACILITY_SPECS, type Facility } from '../../world/facilities';
-import { REST_SAVING, RUNNING_RATE, vehiclePrice } from './economy';
+import { REST_SAVING, runningCost } from './economy';
 import { DEV, devCost, devIncome } from './development';
+import { fleetOf, loadOf } from '../network/fleet';
 import { WAIT_CAP, type Transit } from '../network/transit';
 
 /** Management analysis: aggregates profitability per route, stop, and facility of the company (for display; does not change game state) */
@@ -60,14 +60,9 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
   const out: RouteEcon[] = [];
   for (const r of t.routes.values()) {
     if (ownerId !== undefined && r.owner !== ownerId) continue;
-    const vs = t.vehicles.filter((v) => v.routeId === r.id);
-    const cap = vs.reduce((s, v) => s + v.cap, 0);
-    const load = vs.reduce((s, v) => s + v.load, 0);
-    // Vehicles in the depot now are not listed one by one here: count them at the route's usual vehicle
-    const resting = r.restN ?? 0;
-    const usual = modelOf(r.modelId);
-    const full = vs.reduce((s, v) => s + vehiclePrice(modelOf(v.modelId), v.cars), 0) + resting * vehiclePrice(usual, r.cars ?? usual.defaultCars);
-    const running = full * RUNNING_RATE * (1 - REST_SAVING * (r.restShare ?? 0));
+    // The client only has the vehicles in view, so the server's sum comes first
+    const full = r.runCost ?? t.vehicles.reduce((s, v) => s + (v.routeId === r.id ? runningCost(v) : 0), 0);
+    const running = full * (1 - REST_SAVING * (r.restShare ?? 0));
     const income = r.income ?? 0;
     const toll = r.toll ?? 0;
     out.push({
@@ -75,12 +70,12 @@ export function routeEcon(t: Transit, ownerId?: number): RouteEcon[] {
       name: r.name,
       color: r.color,
       mode: r.mode,
-      vehicles: vs.length + resting,
+      vehicles: fleetOf(t, r),
       income,
       running,
       toll,
       profit: income - running - toll,
-      loadPct: cap ? Math.round((load / cap) * 100) : null,
+      loadPct: loadOf(t, r),
       carried: Math.floor(r.carried ?? 0),
     });
   }

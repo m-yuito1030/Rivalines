@@ -1,4 +1,4 @@
-import type { Route, Transit } from '../../shared/sim/network/transit';
+import type { Route, Transit } from './transit';
 
 /** Vehicles of a route, on the line and in the depot. The client only has the vehicles in view, so the server's count comes first */
 export function fleetOf(t: Transit, r: Route): number {

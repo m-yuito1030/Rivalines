@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fleetOf } from './fleet';
-import type { Route, Transit } from '../../shared/sim/network/transit';
+import type { Route, Transit } from './transit';
 
 describe('fleetOf', () => {
   const t = { vehicles: [{ routeId: 1 }, { routeId: 2 }] } as unknown as Transit;

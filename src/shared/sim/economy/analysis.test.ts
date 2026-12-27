@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { devRows, facilityEcon, routeEcon, stopEcon, summarize } from './analysis';
 import { FACILITY_SPECS, type Facility } from '../../world/facilities';
-import { RUNNING_RATE, vehiclePrice } from './economy';
-import { modelOf } from '../../data/models';
+import { LINEAR_RUNNING_MUL, RUNNING_RATE, runningCost, vehiclePrice } from './economy';
+import { routeRanking } from './ranking';
+import { ALL_MODELS, modelOf } from '../../data/models';
 import type { Transit } from '../network/transit';
 
 const model = modelOf('');
@@ -29,6 +30,20 @@ describe('analysis', () => {
     expect(rs[0].profit).toBeCloseTo(100_000 - run);
     expect(routeEcon(mk())).toHaveLength(2);
     expect(routeEcon(mk(), 8)[0]).toMatchObject({ income: 0, vehicles: 0, loadPct: null });
+  });
+
+  it("counts the vehicles out of view and in the depot, from the server's numbers", () => {
+    const t = mk();
+    t.vehicles.length = 0;
+    Object.assign(t.routes.get(1)!, { outN: 2, restN: 1, restShare: 0.5, loadPct: 40, runCost: 9000 });
+    const [r] = routeEcon(t, 7);
+    expect(r).toMatchObject({ vehicles: 3, loadPct: 40, running: 6750, profit: 100_000 - 6750 });
+    expect(routeRanking(t).find((x) => x.name === 'A')!.vehicles).toBe(3);
+  });
+
+  it('counts the surcharge of maglevs, as the daily bill does', () => {
+    const maglev = ALL_MODELS.find((m) => m.linear)!;
+    expect(runningCost({ modelId: maglev.id, cars: 4 })).toBeCloseTo(vehiclePrice(maglev, 4) * RUNNING_RATE * LINEAR_RUNNING_MUL);
   });
 
   it('停留所: 経由点と他社は除き、混雑率は上限で頭打ち・路線数を数える', () => {

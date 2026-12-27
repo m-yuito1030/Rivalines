@@ -49,6 +49,9 @@ export const LINEAR_PRICE_MUL = 1.6;
 export const LINEAR_RUNNING_MUL = 1.5;
 /** Vehicle running cost (per day): 3% of the price */
 export const RUNNING_RATE = 0.03;
+/** A vehicle's running cost for a day on the line (before training and national policy) */
+export const runningCost = (v: { modelId: string; cars: number }): number =>
+  vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * (modelOf(v.modelId).linear ? LINEAR_RUNNING_MUL : 1);
 /** Share of the running cost that is saved for the time a vehicle spends in the depot */
 export const REST_SAVING = 0.5;
 /** What is left of a vehicle's running cost for a day, given the ticks it spent in the depot */
@@ -332,8 +335,7 @@ export class Company {
     // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
     let running = 0;
     const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
-    for (const v of transit.fleet())
-      if (mine(v.routeId)) running += vehiclePrice(modelOf(v.modelId), v.cars) * RUNNING_RATE * (modelOf(v.modelId).linear ? LINEAR_RUNNING_MUL : 1) * restFactor(v.rested);
+    for (const v of transit.fleet()) if (mine(v.routeId)) running += runningCost(v) * restFactor(v.rested);
     this.pay('running', Math.round(running * this.costMul * this.govRunMul));
     // Upkeep of stations, stops, depots, and facilities
     let upkeep = 0;
