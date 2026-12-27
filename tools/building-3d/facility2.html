@@ -227,8 +227,9 @@ function ski(k,n){const f=formOf(k);if(f===0)return ski0(k,n);const K=new THREE.
 function beach(k,n){const f=formOf(k);if(f===0)return beach0(k,n);const K=new THREE.Group();const r=rng(k*59+n*3+6);const sand=[226,210,160];add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),flat(sand,{roughness:.95}),0,.015,0,false);
  const umb=(cnt,zlo,zhi)=>{for(let i=0;i<cnt;i++){const x=(r()-.5)*(n-.3),z=zlo+r()*(zhi-zlo);const c=CAR2[(i+k)%6];add(K,new THREE.CylinderGeometry(.005,.005,.1,4),flat([220,220,220]),x,.09,z);add(K,new THREE.ConeGeometry(.07,.04,10),flat(c),x,.15,z)}};
  if(f===1){ // a round bay with a sand bar and boats
-  const bay=add(K,new THREE.CylinderGeometry(1,1,.025,36),water(),-n*.05,.032,-n*.28,false);bay.scale.set(n*.46,1,n*.3);bay.position.y=.036;add(K,new THREE.BoxGeometry(n-.02,.025,n*.18),water(),0,.036,-n*.41,false); // open to the sea along the back edge, so the bay does not read as a lake
- 
+  const cv=new THREE.Shape(),X=n; // a cove: wide where it meets the sea along the back edge, narrowing to a rounded head inland (shape y = -z)
+  cv.moveTo(-X*.49,X*.49);cv.lineTo(X*.49,X*.49);cv.lineTo(X*.49,X*.3);cv.quadraticCurveTo(X*.3,X*.3,X*.2,X*.2);cv.quadraticCurveTo(X*.02,X*.03,-X*.18,X*.2);cv.quadraticCurveTo(-X*.3,X*.3,-X*.49,X*.3);cv.closePath();
+  const cg=new THREE.ExtrudeGeometry(cv,{depth:.018,bevelEnabled:false});cg.rotateX(-PI/2);const bay=add(K,cg,water(),0,.03,0,false);
   add(K,new THREE.BoxGeometry(n*.4,.014,.07),flat([238,230,190]),-n*.05,.05,-n*.14,false);for(let i=0;i<n+1;i++){const bx=-n*.2+i*n*.25;add(K,new THREE.BoxGeometry(.1,.022,.04),flat([240,240,240]),bx,.056,-n*.3+(i%2)*.06);add(K,new THREE.BoxGeometry(.1,.01,.042),flat(CAR2[(k+i)%6]),bx,.068,-n*.3+(i%2)*.06)}umb(n*4,n*.0,n*.28);for(let i=0;i<n*3;i++)tree(K,(r()-.5)*(n-.3),n*.4,.9,[60,140,70])}
  else if(f===2){ // resort beach: a hotel block with a pool behind a row of loungers
   add(K,new THREE.BoxGeometry(n-.02,.025,n*.3),water(),0,.032,-n*.34,false);const wallc=[[236,230,214],[214,200,170],[196,214,226],[230,196,170]][k%4];const y=block(K,-n*.1,n*.3,n*.5,.2,3+n,'punched',wallc,GLASS[k%7],k,.1);hipRoof(K,-n*.1,y-.02,n*.3,n*.5,.2,.07,.03,shingle([196,90,60]));
