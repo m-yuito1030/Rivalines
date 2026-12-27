@@ -1,4 +1,5 @@
 import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
+import { type ShedPlace, shedPlace } from './depotShed';
 import { FrontOverlay } from './frontOverlay';
 import { FRAME_BUDGET } from './frameBudget';
 import { PerfStat } from './perfStat';
@@ -47,6 +48,9 @@ const dirIndex = (dx: number, dy: number) => (Math.round(Math.atan2(dy, dx) / (M
  */
 /** The parts of the static redraw, one per frame: stops and stations, large facilities, depots and signals, and the front/back computation */
 const PHASES = 5;
+/** Height of a depot shed's walls, and of its roof above them (px): a bus or a train fits under it */
+const SHED_H = 18;
+const SHED_ROOF = 5;
 
 export class TransitLayer {
   readonly g = new Container();
@@ -613,7 +617,7 @@ export class TransitLayer {
       this.runPhase(ph);
     }
     const t2 = performance.now();
-    this.drawVehicles(view);
+    this.drawVehicles(view, highlight);
     const t3 = performance.now();
     this.front.render();
     this.perf.veh.add(t3 - t2);
@@ -757,6 +761,7 @@ export class TransitLayer {
         this.drawCenter(d, m, inView, highlight.has(-d.id));
         continue;
       }
+      if (this.shedFor(d)) continue; // drawn among the vehicles (see drawSheds)
       if (!inView(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
       const lvl = m.surfaceLevel(d.x, d.y);
       const sel = highlight.has(-d.id);
@@ -972,7 +977,7 @@ export class TransitLayer {
     }
   }
 
-  private drawVehicles(view: View): void {
+  private drawVehicles(view: View, highlight: Set<number>): void {
     const m = this.map;
     const margin = 160;
     const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
@@ -1000,6 +1005,7 @@ export class TransitLayer {
     const yardMargin = 1500;
     const nearDepot = (wx: number, wy: number) => wx > view.left - yardMargin && wx < view.right + yardMargin && wy > view.top - yardMargin && wy < view.bottom + yardMargin;
     this.drawParked(m, inView, nearDepot);
+    this.drawSheds(m, inView, nearDepot, highlight);
     this.drawDecks(m);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
@@ -1167,6 +1173,102 @@ export class TransitLayer {
     const lvl = m.surfaceLevel(ox, oy);
     this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.6, 0.5, 13, 0xd6cfc0);
     this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.68, 0.58, 3, sel ? 0xff9a2f : 0x5d7a99, 13);
+  }
+
+  /** Where the depot's shed stands (cached for a second, like the siding) */
+  private shedCache = new Map<number, { at: number; ver: number; place: ShedPlace | null }>();
+  private shedFor(d: import('../../shared/sim/network/transit').Depot): ShedPlace | null {
+    const now = performance.now();
+    const c = this.shedCache.get(d.id);
+    if (c && c.ver === this.transit.version && now - c.at < 1000) return c.place;
+    const place = shedPlace(this.map, this.transit, d);
+    this.shedCache.set(d.id, { at: now, ver: this.transit.version, place });
+    return place;
+  }
+
+  /** The sheds, sorted among the vehicles: the inside goes below a vehicle standing in the shed, the walls and the roof above it */
+  private drawSheds(m: GameMap, inView: (x: number, y: number) => boolean, nearDepot: (x: number, y: number) => boolean, highlight: Set<number>): void {
+    for (const id of this.shedCache.keys()) if (!this.transit.depots.has(id)) this.shedCache.delete(id);
+    for (const d of this.transit.depots.values()) {
+      if (d.center || d.kind === 'air' || (!this.showAll && !!d.under !== this.underground)) continue;
+      if (!nearDepot(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
+      const p = this.shedFor(d);
+      if (!p || !inView(this.wx(p.u, p.v), this.wy(p.u, p.v, 0))) continue;
+      const lvl = m.surfaceLevel(p.x, p.y);
+      const roof = highlight.has(-d.id) ? 0xff9a2f : d.kind === 'rail' ? 0x5d7a99 : 0x6a8a6a;
+      const key = `${p.dx.toFixed(2)}|${p.dy.toFixed(2)}|${p.len}|${p.wid}|${p.over}`;
+      const raised = viaductLevel(m, m.idx(p.x, p.y)) && !d.under ? 64 : 0; // as the trains on the viaduct
+      // Depth of the front corner of the shed, so that whatever is inside it is behind its walls
+      const front = ((Math.abs(p.dx) + Math.abs(p.dy)) * (p.len / 2) + (Math.abs(p.dy) + Math.abs(p.dx)) * (p.wid / 2)) * 64;
+      if (p.over) this.put(`shed|in|${key}`, () => this.drawShedInside(p), p.u, p.v, lvl, raised - front);
+      this.put(`shed|${roof}|${key}`, () => this.drawShed(p, roof), p.u, p.v, lvl, raised + (p.over ? front * 0.6 : 0));
+    }
+  }
+
+  /** A point of a shed at the origin: a along the way out of the door, b across it, z up */
+  private shedPoint(p: ShedPlace, a: number, b: number, z: number): [number, number] {
+    const u = p.dx * a - p.dy * b;
+    const v = p.dy * a + p.dx * b;
+    return [this.wx(u, v), this.wy(u, v, 0, z)];
+  }
+
+  /** The dark inside of a shed that the track or road runs into: the floor and the walls seen through the door */
+  private drawShedInside(p: ShedPlace): void {
+    const l = p.len / 2;
+    const w = p.wid / 2;
+    const P = (a: number, b: number, z: number) => this.shedPoint(p, a, b, z);
+    this.gfx.poly([P(-l, -w, 0), P(l, -w, 0), P(l, w, 0), P(-l, w, 0)].flat()).fill({ color: 0x2a2d33, alpha: 0.55 });
+    if (p.dx + p.dy <= 0.01) return; // the door is on the far side
+    this.gfx.poly([P(-l, -w, 0), P(-l, w, 0), P(-l, w, SHED_H), P(-l, -w, SHED_H)].flat()).fill(0x24272d);
+    for (const s of [-1, 1]) this.gfx.poly([P(-l, w * s, 0), P(l, w * s, 0), P(l, w * s, SHED_H), P(-l, w * s, SHED_H)].flat()).fill(0x31353c);
+  }
+
+  /** The walls and the gable roof of a shed. The doorway of one that the track or road runs into is left open; beside a road it has a shutter */
+  private drawShed(p: ShedPlace, roof: number): void {
+    const g = this.gfx;
+    const l = p.len / 2;
+    const w = p.wid / 2;
+    const wall = 0xd6cfc0;
+    const post = Math.min(0.06, w * 0.25);
+    const P = (a: number, b: number, z: number) => this.shedPoint(p, a, b, z);
+    const face = (pts: [number, number][], color: number) => void g.poly(pts.flat()).fill(color);
+    /** Brightness of a wall by the way it faces (as in box) */
+    const lit = (nu: number, nv: number) => shade(wall, nu > nv ? 0.8 : 0.62);
+    // The side walls that face the viewer
+    for (const s of [-1, 1]) {
+      const nu = -p.dy * s;
+      const nv = p.dx * s;
+      if (nu + nv <= 0.01) continue;
+      face([P(-l, w * s, 0), P(l, w * s, 0), P(l, w * s, SHED_H), P(-l, w * s, SHED_H)], lit(nu, nv));
+      for (const a of p.len > 0.5 ? [-0.5, 0, 0.5] : [0])
+        face([P(a * l - 0.05, w * s, 8), P(a * l + 0.05, w * s, 8), P(a * l + 0.05, w * s, 13), P(a * l - 0.05, w * s, 13)], 0x7f9db5);
+    }
+    // The end wall that faces the viewer: with the door, or the back
+    const end = p.dx + p.dy > 0.01 ? 1 : p.dx + p.dy < -0.01 ? -1 : 0;
+    if (end) {
+      const c = lit(p.dx * end, p.dy * end);
+      const a = l * end;
+      if (end === 1) {
+        const top = SHED_H - 2;
+        for (const s of [-1, 1]) face([P(a, w * s, 0), P(a, (w - post) * s, 0), P(a, (w - post) * s, SHED_H), P(a, w * s, SHED_H)], c);
+        face([P(a, -w, top), P(a, w, top), P(a, w, SHED_H), P(a, -w, SHED_H)], c);
+        if (!p.over) {
+          const b = w - post;
+          face([P(a, -b, 0), P(a, b, 0), P(a, b, top), P(a, -b, top)], 0x4a4f58);
+          for (let z = 3; z < top; z += 3) g.poly([P(a, -b, z), P(a, b, z)].flat(), false).stroke({ width: 0.6, color: 0x6b717c });
+        }
+      } else face([P(a, -w, 0), P(a, w, 0), P(a, w, SHED_H), P(a, -w, SHED_H)], c);
+      face([P(a, -w, SHED_H), P(a, w, SHED_H), P(a, 0, SHED_H + SHED_ROOF)], c);
+    }
+    // The roof: the far slope first
+    const o = 0.03;
+    const slopes = [-1, 1].sort((s, t) => (-p.dy + p.dx) * s - (-p.dy + p.dx) * t);
+    for (const s of slopes) {
+      const near = (-p.dy + p.dx) * s > 0.01;
+      const eave = SHED_H - 0.5;
+      face([P(-l - o, (w + o) * s, eave), P(l + o, (w + o) * s, eave), P(l + o, 0, SHED_H + SHED_ROOF), P(-l - o, 0, SHED_H + SHED_ROOF)], shade(roof, near ? 0.88 : 1.12));
+    }
+    g.poly([P(-l - o, 0, SHED_H + SHED_ROOF), P(l + o, 0, SHED_H + SHED_ROOF)].flat(), false).stroke({ width: 1, color: shade(roof, 1.3) });
   }
 
   /** The siding of a depot (cached for a second: it is found by walking the map) */

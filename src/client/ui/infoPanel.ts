@@ -1,3 +1,4 @@
+import { depotByShed } from '../render/depotShed';
 import { tr } from '../i18n';
 import { confirmDialog } from './confirm';
 import { net } from '../connection/net';
@@ -42,7 +43,7 @@ export function findSelection(map: GameMap, transit: Transit, x: number, y: numb
   // In the underground view, what is underground comes first (a tile can have a station or depot on both)
   const depotAt = (tx: number, ty: number) => (under ? transit.depotAtTile(tx, ty, true) : undefined) ?? transit.depotAtTile(tx, ty);
   const stopAt = (tx: number, ty: number) => (under ? transit.stopAtTile(tx, ty, 'rail', true) : undefined) ?? transit.stopAtTile(tx, ty);
-  const exact = depotAt(x, y);
+  const exact = depotAt(x, y) ?? depotByShed(map, transit, x, y, under);
   if (exact) return { kind: 'depot', id: exact.id };
   let best: { s: Stop; d: number } | null = null;
   for (let dy = -1; dy <= 1; dy++) {

@@ -1,3 +1,4 @@
+import { depotByShed } from '../render/depotShed';
 import type { BulldozeKinds } from '../../shared/protocol';
 import type { GameMap } from '../../shared/world/gameMap';
 import type { Transit } from '../../shared/sim/network/transit';
@@ -88,6 +89,8 @@ export interface ClickTarget {
   label: string;
   /** The tiles it covers (for the highlight) */
   tiles: [number, number][];
+  /** Where the thing is, when it is not on the clicked tile (a depot whose shed was clicked) */
+  at?: { x: number; y: number };
   /** It involves money or routes: ask before removing it */
   confirm: boolean;
   /** Set when it cannot be removed: why (a message for the player) */
@@ -130,8 +133,12 @@ export function clickTarget(map: GameMap, transit: Transit, x: number, y: number
     const part = stop.station && stationParts(stop).find((p) => stationTiles(p).some(([tx, ty]) => tx === x && ty === y));
     return make('stop', tr('停留所・駅'), stop.owner, part ? stationTiles(part) : here, stop.name);
   }
-  const depot = transit.depotAtTile(x, y, under);
-  if (depot) return make('depot', tr('基地'), depot.owner, depot.center ? centerTiles(depot.x, depot.y, depot.center) : here, depot.name);
+  const depot = transit.depotAtTile(x, y, under) ?? depotByShed(map, transit, x, y, under);
+  if (depot)
+    return {
+      ...make('depot', tr('基地'), depot.owner, depot.center ? centerTiles(depot.x, depot.y, depot.center) : here, depot.name),
+      ...(depot.center ? {} : { at: { x: depot.x, y: depot.y } }),
+    };
   if (under) return map.subway.get(i) & 0x80 ? make('subway', tr('地下鉄の線路'), map.subwayOwner.get(i)) : null;
 
   const infra = map.infraOwner.get(i);

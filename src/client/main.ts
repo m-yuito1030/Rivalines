@@ -208,7 +208,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
           ? { road: false, rail: false, signal: false, stop: true, depot: true, waypoint: false, span: false, building: false, airport: false, subway: true }
           : bulldozeOptions.kinds();
       const what = one ? (one.confirm ? [one.label] : []) : bulldozeTargets(map, transit, a, b, kinds, net.id, under);
-      const go = () => void run({ t: 'bulldoze', a, b, kinds, ...(under ? { under: true } : {}) });
+      const go = () => void run({ t: 'bulldoze', a: one?.at ?? a, b: one?.at ?? b, kinds, ...(under ? { under: true } : {}) });
       // If it includes things that involve money or routes (stations, stops, depots, facilities, airports, ...), confirm before running it
       if (what.length === 0) go();
       else void confirmDialog(tr('次のものを撤去します: {parts}', { parts: what.join(tr('、')) }) + '\n' + tr('元に戻せません。よろしいですか？')).then((ok) => ok && go());
