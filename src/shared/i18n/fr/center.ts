@@ -18,7 +18,6 @@ export const FR_CENTER: Catalog = {
   'ja:地図を押して、出入口の場所を決めます': 'Touchez la carte pour choisir l’emplacement de l’entrée',
   'ja:ここには建てられません: {reason}': 'Construction impossible ici : {reason}',
   'ja:ここに建てられます': 'Vous pouvez construire ici',
-  'ja:電車の車庫は、「鉄道」の「車両センター」で建てます': 'Pour les trains, construisez un « Centre de remisage » depuis le menu Rail',
   'ja:決めない(番線に置く)': 'Plus tard (garer sur une voie)',
   'ja:購入して番線へ': 'Acheter et garer',
   'ja:車両センターを撤去': 'Supprimer le centre',

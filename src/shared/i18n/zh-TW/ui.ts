@@ -16,7 +16,7 @@ export const ZHTW_UI: Catalog = {
   'ui.tool.twoway': '⇄ 雙向通行 (T)',
   'ui.tool.stop.title': '點選道路上的位置設置公車站。 (B)',
   'ui.tool.stop': '🚏 公車站 (B)',
-  'ui.tool.depot.title': '在道路、機棚或航廈上設置車庫，再點選車庫購車。列車請使用機廠。',
+  'ui.tool.depot.title': '在道路、直線軌道或軌道盡頭、機棚或航廈上設置車庫，再點選車庫購車。要停放多列列車請使用機廠。',
   'ui.tool.depot': '🏭 車庫',
   'ui.tool.roadspan.title': '從起點拖曳至終點，興建橋梁或隧道。 (Y)',
   'ui.tool.roadspan': '🌉 橋梁／隧道 (Y)',

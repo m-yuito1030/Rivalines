@@ -651,6 +651,22 @@ export const releases: ReleaseNote[] = [
       th: 'เพิ่ม “ละเอียด” ในหน้าต่างตารางเดินรถ ตั้งเวลาออกของแต่ละเที่ยว เวลาที่แต่ละจุดจอด และระยะห่างตามช่วงเวลาได้',
     },
   },
+  {
+    id: 41,
+    version: null,
+    icon: '🏭',
+    text: {
+      ja: '電車の車両基地を、道具の「車両基地」で線路の上に置けるようにしました。まっすぐな所のほか、線路の端のマスにも置けます。リニアの車両基地も、高架の上に置けます。',
+      en: 'You can now place a train depot on a track with the "Depot" tool: on straight track, and on the very end of a track. A maglev depot goes on the viaduct in the same way.',
+      de: 'Mit dem Werkzeug „Depot“ lässt sich jetzt ein Zugdepot auf ein Gleis setzen: auf gerades Gleis und auch ganz ans Gleisende. Ein Magnetbahn-Depot kommt ebenso auf den Viadukt.',
+      fr: 'L’outil « Dépôt » permet maintenant de poser un dépôt de trains sur une voie : sur une voie droite, et aussi tout au bout de la voie. Un dépôt de maglev se pose de la même façon sur le viaduc.',
+      es: 'Con la herramienta de cochera ya puedes colocar una cochera de trenes sobre la vía: en un tramo recto y también justo al final de la vía. La del maglev se coloca igual sobre el viaducto.',
+      pt: 'Com a ferramenta de garagem, agora dá para colocar uma garagem de trens sobre o trilho: em um trecho reto e também bem no fim do trilho. A do maglev é colocada do mesmo jeito sobre o viaduto.',
+      'zh-TW': '現在可以用「車庫」工具在軌道上設置列車車庫，除了直線軌道，也能設在軌道盡頭的格子。磁浮列車的車庫也能設在高架上。',
+      ko: '이제 ‘차고’ 도구로 선로 위에 열차 차고를 놓을 수 있습니다. 직선 선로는 물론 선로 맨 끝 칸에도 놓을 수 있습니다. 자기부상열차 차고도 고가 위에 놓을 수 있습니다.',
+      th: 'ใช้เครื่องมือ “อู่รถ” วางอู่รถไฟบนรางได้แล้ว ทั้งบนรางตรงและช่องสุดปลายราง อู่รถไฟแม่เหล็กก็วางบนทางยกระดับได้เช่นกัน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

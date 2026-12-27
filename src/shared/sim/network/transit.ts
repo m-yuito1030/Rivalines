@@ -627,7 +627,7 @@ export class Transit {
     return undefined;
   }
 
-  /** The depot's kind is decided by the tile: road -> bus / straight rail -> train / airport terminal -> aircraft */
+  /** The depot's kind is decided by the tile: road -> bus / straight rail, or the end of a track (diagonal too) -> train / airport terminal -> aircraft */
   /** want: the kind to use when the tile could be more than one. under: for a train depot, in the subway or on the surface */
   addDepot(x: number, y: number, want?: Mode, under?: boolean): { depot?: Depot; reason?: string } {
     const m = this.map;
@@ -637,7 +637,7 @@ export class Transit {
     const rail = m.railAt(m.node(idx, u));
     let kind: Mode | null = null;
     if (m.road.get(idx) && want !== 'rail' && !under) kind = 'road';
-    else if ((rail & 0xf0) === 0 && ((rail & 15) === 5 || (rail & 15) === 10)) kind = 'rail';
+    else if (rail === 5 || rail === 10 || (rail !== 0 && (rail & (rail - 1)) === 0)) kind = 'rail';
     else if ((m.air.get(idx) === 3 || m.air.get(idx) === 6) && !under) kind = 'air';
     const below = kind === 'rail' && u;
     if (this.depotAt.has(m.node(idx, below))) return { reason: 'すでに車両基地があります' };
@@ -700,7 +700,7 @@ export class Transit {
     const span = m.spanAt(this.nodeOf(d));
     if (span && !(d.kind === 'rail' && (span & SPAN_VIADUCT) !== 0)) return false;
     if (d.kind === 'road') return m.road.get(d.idx) !== 0;
-    if (d.kind === 'rail') return (m.railAt(this.nodeOf(d)) & 15) !== 0;
+    if (d.kind === 'rail') return m.railAt(this.nodeOf(d)) !== 0;
     return m.air.get(d.idx) === 3 || m.air.get(d.idx) === 6;
   }
 

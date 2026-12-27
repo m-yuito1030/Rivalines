@@ -33,6 +33,17 @@ describe('車両基地の小屋の位置', () => {
     expect(shedPlace(m, t, d)).toMatchObject({ x: 30 });
   });
 
+  it('電車: 線路の端のマスに置くと、そのマスに建つ(斜めの線路の端も)', () => {
+    const { m, t } = world();
+    rail(m, 10, 30, 20);
+    for (let k = 0; k < 5; k++) connectRail(m, 40 + k, 40 + k, 5);
+    expect(shedPlace(m, t, t.addDepot(30, 20, 'rail').depot!)).toMatchObject({ x: 30, y: 20, dx: -1, dy: 0, over: true });
+    const p = shedPlace(m, t, t.addDepot(45, 45, 'rail').depot!)!;
+    expect(p).toMatchObject({ x: 45, y: 45, over: true });
+    expect(p.dx).toBeCloseTo(-Math.SQRT1_2);
+    expect(p.dy).toBeCloseTo(-Math.SQRT1_2);
+  });
+
   it('電車: 行き止まりのない線路では null(線路の横に描く)。駅の先の行き止まりには建てない', () => {
     const { m, t } = world();
     rail(m, 10, 30, 20);

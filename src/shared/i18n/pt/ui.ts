@@ -18,7 +18,7 @@ export const PT_UI: Catalog = {
   'ui.tool.stop.title': 'Ponto de ônibus (B) Clique na estrada onde quiser colocar o ponto.',
   'ui.tool.stop': '🚏 Ponto de ônibus (B)',
   'ui.tool.depot.title':
-    'Garagem. Clique em uma rua ou em um hangar (ou terminal) de aeroporto. Depois clique na garagem para comprar veículos. Para trens, use o "Pátio de trens".',
+    'Garagem. Clique em uma rua, em um trilho reto ou no fim de um trilho, ou em um hangar (ou terminal) de aeroporto. Depois clique na garagem para comprar veículos. Para guardar muitos trens, use o "Pátio de trens".',
   'ui.tool.depot': '🏭 Garagem',
   'ui.tool.roadspan.title': 'Ponte ou túnel rodoviário (Y) Arraste do início ao fim do trecho.',
   'ui.tool.roadspan': '🌉 Ponte / túnel (Y)',

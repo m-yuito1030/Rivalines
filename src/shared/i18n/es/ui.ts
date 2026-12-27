@@ -17,7 +17,8 @@ export const ES_UI: Catalog = {
   'ui.tool.twoway': '⇄ Doble sentido (T)',
   'ui.tool.stop.title': 'Parada de autobús (B) Haz clic en la carretera donde quieras colocar la parada.',
   'ui.tool.stop': '🚏 Parada de autobús (B)',
-  'ui.tool.depot.title': 'Depósito. Haz clic en una calle o en un hangar (o terminal) de aeropuerto. Luego haz clic en él para comprar vehículos. Para trenes, usa las «Cocheras».',
+  'ui.tool.depot.title':
+    'Depósito. Haz clic en una calle, en una vía recta o en el final de una vía, o en un hangar (o terminal) de aeropuerto. Luego haz clic en él para comprar vehículos. Para guardar muchos trenes, usa las «Cocheras».',
   'ui.tool.depot': '🏭 Cochera',
   'ui.tool.roadspan.title': 'Puente o túnel de carretera (Y) Arrastra desde el inicio hasta el final del tramo.',
   'ui.tool.roadspan': '🌉 Puente / túnel (Y)',

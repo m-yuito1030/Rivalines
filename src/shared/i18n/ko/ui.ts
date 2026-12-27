@@ -16,7 +16,7 @@ export const KO_UI: Catalog = {
   'ui.tool.twoway': '⇄ 양방향 (T)',
   'ui.tool.stop.title': '도로를 클릭해 정류장을 설치하세요. (B)',
   'ui.tool.stop': '🚏 정류장 (B)',
-  'ui.tool.depot.title': '도로, 격납고 또는 터미널에 차고를 짓고 클릭해 차량을 구매하세요. 열차는 차량기지를 이용하세요.',
+  'ui.tool.depot.title': '도로, 직선 선로나 선로 끝, 격납고 또는 터미널에 차고를 짓고 클릭해 차량을 구매하세요. 열차를 여러 편성 세워 두려면 차량기지를 이용하세요.',
   'ui.tool.depot': '🏭 차고',
   'ui.tool.roadspan.title': '시작점에서 끝점까지 드래그해 다리나 터널을 만드세요. (Y)',
   'ui.tool.roadspan': '🌉 교량/터널 (Y)',

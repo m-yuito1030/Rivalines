@@ -17,7 +17,8 @@ export const EN_UI: Catalog = {
   'ui.tool.twoway': '⇄ Two-way (T)',
   'ui.tool.stop.title': 'Bus stop (B) Click a spot on the road to add a stop.',
   'ui.tool.stop': '🚏 Bus stop (B)',
-  'ui.tool.depot.title': 'Depot. Click a road, or an airport hangar (or terminal) to place one. Then click the depot to buy vehicles. For trains, use the "Train yard".',
+  'ui.tool.depot.title':
+    'Depot. Click a road, straight track or the end of a track, or an airport hangar (or terminal) to place one. Then click the depot to buy vehicles. To keep many trains, use the "Train yard".',
   'ui.tool.depot': '🏭 Depot',
   'ui.tool.roadspan.title': 'Road bridge or tunnel (Y) Drag from one end to the other.',
   'ui.tool.roadspan': '🌉 Bridge / tunnel (Y)',

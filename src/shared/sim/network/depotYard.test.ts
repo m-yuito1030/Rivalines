@@ -86,4 +86,46 @@ describe('depot siding (yard)', () => {
     for (let t = 1; t < 12000; t++) tr.step(t);
     expect(tr.delivered).toBeGreaterThan(0);
   });
+
+  it('a depot goes on the very end of a track, straight or diagonal: trains are stored up to it and leave from it', () => {
+    for (const diagonal of [false, true]) {
+      const size = 96;
+      const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
+      for (let x = 5; x < 60; x++) connectRail(map, x, 20, 1);
+      // A 10-tile spur that leaves the main line diagonally, to the south-east
+      for (let k = 0; k < 10; k++) {
+        if (diagonal || k === 0) connectRail(map, 30 + k, 20 + k, 5);
+        else connectRail(map, 31, 20 + k, 2);
+      }
+      const [x, y] = diagonal ? [40, 30] : [31, 30];
+      for (const bx of [8, 9, 56, 57]) map.building.set(map.idx(bx, 21), 3);
+      const tr = new Transit(map);
+      const d = tr.addDepot(x, y, 'rail').depot!;
+      expect(d.kind).toBe('rail');
+      expect(tr.depotValid(d)).toBe(true);
+      expect(tr.yardOf(d)).toHaveLength(10);
+      expect(tr.yardOf(d)!.at(-1)).toBe(map.idx(x, y));
+      const route = tr.addRoute([tr.addStop(7, 20, 'rail')!.id, tr.addStop(58, 20, 'rail')!.id])!;
+      const stock = tr.buyToStock(d.id, 'mirai8000', 6).stock!;
+      expect(tr.assignStock(d.id, stock.id, route.id, 0).vehicle).toBeDefined();
+      for (let t = 1; t < 12000; t++) tr.step(t);
+      expect(tr.delivered).toBeGreaterThan(0);
+      expect(tr.depots.has(d.id)).toBe(true);
+    }
+  });
+
+  it('a depot still cannot go on a curve, a junction, or in the middle of a diagonal track', () => {
+    const map = new GameMap(64, 1, new Uint8Array(64 * 64).fill(SEA_LEVEL + 10));
+    for (let x = 5; x < 20; x++) connectRail(map, x, 10, 1);
+    connectRail(map, 12, 10, 2); // a junction at x=12
+    connectRail(map, 20, 10, 5); // a curve at x=20, then diagonal
+    connectRail(map, 21, 11, 5);
+    const tr = new Transit(map);
+    for (const [x, y] of [
+      [12, 10],
+      [20, 10],
+      [21, 11],
+    ])
+      expect(tr.addDepot(x, y, 'rail').reason).toContain('まっすぐな線路');
+  });
 });
