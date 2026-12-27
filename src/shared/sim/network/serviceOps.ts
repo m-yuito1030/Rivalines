@@ -229,7 +229,7 @@ export class ServiceOps {
   private misfit(r: Route, d: Depot, m: VehicleModel): string | undefined {
     if (m.mode !== r.mode || d.kind !== r.mode) return '車両基地・路線・車種の種類が一致しません';
     if (!!m.freight !== !!r.freight) return r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます';
-    if (m.linear) return this.t.linearFits(r) ?? this.t.linearDepotFits(d);
+    if (m.mode === 'rail') return this.t.trackFits(m, r, d);
     if (m.mode === 'air')
       return this.t.aircraftFits(
         m,

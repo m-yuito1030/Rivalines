@@ -240,4 +240,35 @@ describe('高架(リニア用)', () => {
     const normal = { ...modelOf('lm01'), linear: false };
     expect(vehiclePrice(modelOf('lm01'), 8)).toBeGreaterThan(vehiclePrice(normal, 8) * (LINEAR_PRICE_MUL - 0.01));
   });
+  it('高架はリニア専用。ほかの電車は、買う・留置線から出す・停留所を足す、のどれでも高架に入れない', () => {
+    const m = flat();
+    buildViaduct(m, 9, 20, 49, 20);
+    for (let x = 3; x < 60; x++) connectRail(m, x, 30, 1, true);
+    const t = new Transit(m);
+    const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
+    const [a, b, c] = [12, 28, 44].map((x) => t.addStation(x, 20, st).stop!.id);
+    const [e, f] = [8, 50].map((x) => t.addStop(x, 30, 'rail')!.id);
+    const high = t.addRoute([a, b])!;
+    const low = t.addRoute([e, f])!;
+    const dHigh = t.addDepot(20, 20, 'rail').depot!;
+    const dLow = t.addDepot(4, 30, 'rail').depot!;
+    const train = low.modelId;
+    expect([!!modelOf(high.modelId).linear, !!modelOf(train).linear]).toEqual([true, false]); // the first model suits the track
+    expect(t.buyVehicle(dHigh.id, high.id, train, 1, 0).reason).toBe('高架の線路を走れるのは、リニアだけです');
+    expect(t.buyVehicle(dLow.id, low.id, 'lm01', 4, 0).reason).toMatch(/リニアは高架/);
+    expect(t.buyToStock(dHigh.id, train, 1).reason).toMatch(/リニアだけ/);
+    expect(t.buyToStock(dLow.id, 'lm01', 4).reason).toMatch(/リニアの車両基地/);
+    expect(t.vehicles).toHaveLength(0);
+    const sv = t.buyToStock(dLow.id, train, 1).stock!;
+    expect(t.assignStock(dLow.id, sv.id, high.id, 0).reason).toBe('高架の線路を走れるのは、リニアだけです');
+    expect(t.assignStock(dLow.id, sv.id, low.id, 0).vehicle).toBeDefined();
+    expect(t.buyVehicle(dHigh.id, high.id, 'lm01', 4, 0).vehicle).toBeDefined();
+    expect(t.insertOrder(low.id, 1, a).reason).toBe('高架の線路を走れるのは、リニアだけです');
+    expect(t.insertOrder(high.id, 1, e).reason).toMatch(/リニアは高架/);
+    expect(t.insertOrder(high.id, 2, c).ok).toBe(true);
+    // The depot's resting trains count too
+    low.rest = [{ id: 999, modelId: train, cars: 1, depot: dLow.id }];
+    t.dropVehicles((v) => v.routeId === low.id);
+    expect(t.insertOrder(low.id, 1, a).ok).toBe(false);
+  });
 });

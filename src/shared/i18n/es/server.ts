@@ -268,4 +268,8 @@ export const ES_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Ese correo electrónico ya lo usa otra cuenta.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'No se pudo enviar el correo. Inténtalo de nuevo en un rato.',
   'ja:名前または復旧コードが違います': 'El nombre o el código de recuperación no es correcto.',
+  'ja:高架の線路を走れるのは、リニアだけです': 'Solo los maglev pueden circular por las vías en viaducto.',
+  'ja:高架の上の車両基地に置けるのは、リニアだけです': 'En una cochera sobre el viaducto solo se pueden guardar maglev.',
+  'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Los maglev solo circulan por vías en viaducto (coloca también las estaciones sobre el viaducto).',
+  'ja:リニアの車両基地は、高架の上に置いてください': 'Coloca la cochera del maglev sobre el viaducto.',
 };

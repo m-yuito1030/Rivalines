@@ -34,6 +34,33 @@ const world = () => {
 };
 
 describe('マルチプレイ: 会社・コマンド・所有', () => {
+  it('高架の路線は、車種の変更でも、車両の置き換えでも、リニア以外にできない。地上の路線はその逆', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    sim.playerCompany(1).cash = 1e12;
+    const t = sim.transit;
+    const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
+    execute(sim, 1, { t: 'build', tool: 'railviaduct', a: { x: 60, y: 80 }, b: { x: 100, y: 80 } });
+    execute(sim, 1, { t: 'build', tool: 'rail', a: { x: 60, y: 90 }, b: { x: 100, y: 90 } });
+    const route = (y: number) => {
+      const stops = [64, 94].map((x) => t.addStation(x, y, st).stop!.id);
+      return t.routes.get(execute(sim, 1, { t: 'routeCreate', stops }).id!)!;
+    };
+    const [high, low] = [route(80), route(90)];
+    const train = low.modelId;
+    for (const [r, wrong, right] of [
+      [high, train, 'lm02'],
+      [low, 'lm02', train],
+    ] as const) {
+      const was = r.modelId;
+      expect(execute(sim, 1, { t: 'routeSet', routeId: r.id, patch: { modelId: wrong } }).ok).toBe(false);
+      expect(r.modelId).toBe(was);
+      expect(execute(sim, 1, { t: 'routeSet', routeId: r.id, patch: { modelId: right } }).ok).toBe(true);
+    }
+    high.modelId = train; // a route from before the rule
+    expect(execute(sim, 1, { t: 'routeReplace', routeId: high.id }).msg).toMatch(/リニアだけ/);
+  });
+
   it('道路を敷くと自社の資金が減り、タイルは自社のものになる。他社は撤去できない', () => {
     const sim = world();
     sim.setOnline([1, 2]);

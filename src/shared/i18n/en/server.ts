@@ -261,4 +261,8 @@ export const EN_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'That e-mail address is already used by another account.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'The mail could not be sent. Please try again in a little while.',
   'ja:名前または復旧コードが違います': 'The name or the recovery code is wrong.',
+  'ja:高架の線路を走れるのは、リニアだけです': 'Only maglevs can run on viaduct track.',
+  'ja:高架の上の車両基地に置けるのは、リニアだけです': 'Only maglevs can be kept in a depot on a viaduct.',
+  'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Maglevs can only run on viaduct track (put the stations on the viaduct too).',
+  'ja:リニアの車両基地は、高架の上に置いてください': 'Put the maglev depot on the viaduct.',
 };

@@ -683,6 +683,22 @@ export const releases: ReleaseNote[] = [
       th: 'คลิกที่อู่รถเพื่อดูว่ามีรถของแต่ละสายรออยู่กี่คัน',
     },
   },
+  {
+    id: 43,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: '高架の線路は、リニアだけが走れるようになりました。ほかの電車は走れません。リニアも、高架ではない線路は走れません。',
+      en: 'Only maglevs can run on viaduct track now; other trains cannot. Maglevs, in turn, cannot run on any other track.',
+      de: 'Auf Viaduktgleisen fahren jetzt nur noch Magnetbahnen, keine anderen Züge. Umgekehrt können Magnetbahnen auf keinem anderen Gleis fahren.',
+      fr: 'Seuls les maglevs peuvent désormais rouler sur les voies en viaduc, pas les autres trains. À l’inverse, les maglevs ne peuvent rouler sur aucune autre voie.',
+      es: 'Ahora solo los maglev pueden circular por las vías en viaducto; los demás trenes no. A su vez, los maglev no pueden circular por ninguna otra vía.',
+      pt: 'Agora só os maglevs podem circular nos trilhos em viaduto; os outros trens não. Os maglevs, por sua vez, não circulam em nenhum outro trilho.',
+      'zh-TW': '高架軌道現在只有磁浮列車能行駛，其他列車無法行駛。磁浮列車也無法行駛於高架以外的軌道。',
+      ko: '이제 고가 선로에서는 자기부상열차만 운행할 수 있고, 다른 열차는 운행할 수 없습니다. 자기부상열차도 고가가 아닌 선로에서는 운행할 수 없습니다.',
+      th: 'ตอนนี้รางบนทางยกระดับใช้ได้เฉพาะรถไฟแม่เหล็ก รถไฟอื่นวิ่งไม่ได้ และรถไฟแม่เหล็กก็วิ่งบนรางอื่นไม่ได้เช่นกัน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

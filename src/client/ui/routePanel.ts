@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { confirmDialog } from './confirm';
-import { type Mode, clampCars, modelOf, modelsForRoute } from '../../shared/data/models';
+import { type Mode, type VehicleModel, clampCars, modelOf, modelsForRoute } from '../../shared/data/models';
 import type { Order, Route, Transit } from '../../shared/sim/network/transit';
 import { FARE_MUL_MAX, FARE_MUL_MIN, fareDemand, fareMulOf } from '../../shared/sim/network/fares';
 import { MIN_TICKS } from '../../shared/sim/network/service';
@@ -297,10 +297,12 @@ export class RoutePanel {
       )
       .join('');
     const cur = modelOf(r.modelId);
-    const kinds = [...new Set(modelsForRoute(r.mode, r.freight).map((m) => m.kind))]
+    const usable = this.usableModels(r);
+    if (!usable.includes(cur)) usable.unshift(cur); // an older route: its model stays visible until another is chosen
+    const kinds = [...new Set(usable.map((m) => m.kind))]
       .map((k) => `<option value="${esc(k)}" ${k === cur.kind ? 'selected' : ''}>${esc(r.freight ? tr(k) : k)}</option>`)
       .join('');
-    const models = modelsForRoute(r.mode, r.freight)
+    const models = usable
       .filter((m) => m.kind === cur.kind)
       .map((m) => {
         const spec = m.freight
@@ -448,6 +450,12 @@ export class RoutePanel {
     else if (act === 'autotime') tx('autoTimetable', [rid, todOf(this.getTick())]);
   }
 
+  /** The models that can run on this route's track: maglevs on viaducts, the other trains elsewhere */
+  private usableModels(r: Route): VehicleModel[] {
+    const stopIds = r.orders.map((o) => o.stopId);
+    return modelsForRoute(r.mode, r.freight).filter((m) => !this.transit.wrongTrack(m, stopIds));
+  }
+
   private onChange(e: Event): void {
     const el = e.target as HTMLInputElement | HTMLSelectElement;
     const f = el.dataset.f;
@@ -458,7 +466,7 @@ export class RoutePanel {
     if (f === 'rname') return set({ name: el.value });
     if (f === 'rank') return void this.send({ t: 'routeRank', routeId: route.id, rank: Number(el.value), copy: false });
     if (f === 'mkind') {
-      const first = modelsForRoute(route.mode, route.freight).find((m) => m.kind === el.value);
+      const first = this.usableModels(route).find((m) => m.kind === el.value);
       if (first) set({ modelId: first.id });
       return;
     }

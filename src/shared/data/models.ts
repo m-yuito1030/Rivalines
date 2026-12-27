@@ -24,7 +24,7 @@ export interface VehicleModel {
   stripe?: number;
   /** Sprite design number: buses 0-249 (25 types x 10 colors), aircraft 0-99 (10 types x 10 colors), rail 0-449 (30 types x 15 colors; 190 are used) */
   sprite?: number;
-  /** Maglev: runs only on viaduct track (see Transit.linearFits) and earns by distance (see linearBonus) */
+  /** Maglev: runs only on viaduct track, where no other train may run (see Transit.wrongTrack), and earns by distance (see linearBonus) */
   linear?: boolean;
   /** Freight vehicle (industry): carries cargo only, never passengers. Cap is in units of cargo */
   freight?: boolean;
@@ -318,7 +318,7 @@ export const modelOf = (id: string): VehicleModel => byId.get(id) ?? legacy(id)?
 export const legacyCarsOf = (id: string): number | undefined => (byId.has(id) ? undefined : legacy(id)?.cars);
 export const modelsFor = (mode: Mode): VehicleModel[] => ALL_MODELS.filter((m) => m.mode === mode);
 export const kindsFor = (mode: Mode): string[] => [...new Set(modelsFor(mode).map((m) => m.kind))];
-export const defaultModel = (mode: Mode): string => modelsFor(mode)[0].id;
+export const defaultModel = (mode: Mode, linear = false): string => modelsFor(mode).find((m) => !!m.linear === linear)!.id;
 /** The models a route can use: freight routes use the freight buses, the others the passenger models */
 export const modelsForRoute = (mode: Mode, freight?: boolean): VehicleModel[] => (freight ? FREIGHT_MODELS.filter((m) => m.mode === mode) : modelsFor(mode));
 /** Clamp the car count to the model's range */

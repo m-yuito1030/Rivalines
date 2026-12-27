@@ -498,7 +498,7 @@ export class Transit {
       name: `${freight ? '貨物' : mode === 'road' ? 'バス' : mode === 'rail' ? '鉄道' : '航空'}${this.routes.size + 1}`,
       color: ROUTE_COLORS[this.routes.size % ROUTE_COLORS.length],
       mode,
-      modelId: freight ? FREIGHT_MODELS[0].id : defaultModel(mode),
+      modelId: freight ? FREIGHT_MODELS[0].id : defaultModel(mode, mode === 'rail' && stopIds.every((id) => this.onViaduct(this.stops.get(id)!))),
       period: DAY_TICKS,
       late: 0,
       carried: 0,
@@ -717,10 +717,8 @@ export class Transit {
     const model = modelOf(modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
-    if (model.linear) {
-      const why = this.linearFits(r) ?? this.linearDepotFits(d);
-      if (why) return { reason: why };
-    }
+    const track = this.trackFits(model, r, d);
+    if (track) return { reason: track };
     if (d.kind === 'air') {
       const why = this.aircraftFits(
         model,
@@ -853,6 +851,8 @@ export class Transit {
     if (!d) return { reason: '車両基地がありません' };
     const model = modelOf(modelId);
     if (model.mode !== d.kind) return { reason: '車両基地と車種の種類が一致しません' };
+    const track = this.depotTrackFits(model, d);
+    if (track) return { reason: track };
     if (!this.yardOf(d)) return { reason: 'この車両基地には留置線がありません。行き止まりの線路・道路の先に置いてください' };
     const n = d.kind === 'rail' ? clampCars(model, cars) : 1;
     if (d.center && n > d.center.cars) return { reason: 'この車両センターの番線には長すぎます。両数を減らしてください' };
@@ -877,10 +877,8 @@ export class Transit {
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
     if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
-    if (model.linear) {
-      const why = this.linearFits(r) ?? this.linearDepotFits(d);
-      if (why) return { reason: why };
-    }
+    const track = this.trackFits(model, r, d);
+    if (track) return { reason: track };
     const first = this.stops.get(r.orders[this.isWay(r, 0) ? this.realAfter(r, 0) : 0]?.stopId);
     if (!first) return { reason: '路線に停留所がありません' };
     if (!this.leavesFor(d, yard, first)) return { reason: '車両基地から最初の停留所へ到達できません(線路・道路をつないでください)' };
@@ -911,9 +909,35 @@ export class Transit {
     return Math.round((best % P) / (DAY_TICKS / 1440)) * (DAY_TICKS / 1440);
   }
 
-  /** A maglev leaves from a depot that stands on the viaduct too */
-  linearDepotFits(d: Depot): string | undefined {
-    return (this.map.spanAt(this.nodeOf(d)) & SPAN_VIADUCT) !== 0 ? undefined : 'リニアの車両基地は、高架の上に置いてください';
+  /** Whether a stop or depot stands on a viaduct (the maglev track) */
+  onViaduct(s: { idx: number; under?: boolean }): boolean {
+    return (this.map.spanAt(this.nodeOf(s)) & SPAN_VIADUCT) !== 0;
+  }
+
+  /**
+   * Viaducts are for maglevs only, and maglevs run nowhere else. The two kinds of track never join (see canConnectRail and planViaduct),
+   * so the track under the stops tells which trains can run between them. Returns the reason if the model cannot use one of these stops.
+   */
+  wrongTrack(model: VehicleModel, stopIds: number[]): string | undefined {
+    if (model.mode !== 'rail') return undefined;
+    for (const id of stopIds) {
+      const s = this.stops.get(id);
+      if (!s || s.kind !== 'rail' || this.onViaduct(s) === !!model.linear) continue;
+      return model.linear ? 'リニアは高架の線路だけを走れます(駅も高架の上に置いてください)' : '高架の線路を走れるのは、リニアだけです';
+    }
+    return undefined;
+  }
+
+  /** The same for the depot a train is kept in or leaves from */
+  depotTrackFits(model: VehicleModel, d: Depot): string | undefined {
+    if (model.mode !== 'rail' || d.kind !== 'rail' || this.onViaduct(d) === !!model.linear) return undefined;
+    return model.linear ? 'リニアの車両基地は、高架の上に置いてください' : '高架の上の車両基地に置けるのは、リニアだけです';
+  }
+
+  /** Whether a model can run this route from this depot, as far as the kind of track goes */
+  trackFits(model: VehicleModel, r: Route, d: Depot): string | undefined {
+    const stopIds = r.orders.map((o) => o.stopId);
+    return this.wrongTrack(model, stopIds) ?? (model.linear ? this.linearFits(r) : undefined) ?? this.depotTrackFits(model, d);
   }
 
   /**
