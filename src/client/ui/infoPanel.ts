@@ -11,7 +11,7 @@ import { DAY_TICKS, type Depot, type Route, type Stop, type Transit, todOf, trai
 import { CENTER_MAX_TRACKS, trackCost } from '../../shared/world/vehicleCenter';
 import type { GameMap } from '../../shared/world/gameMap';
 import { designName, stationParts, stationTrackCount } from '../../shared/world/stations';
-import { type Company, facilityValue, vehiclePrice, yen } from '../../shared/sim/economy/economy';
+import { type Company, LINEAR_RUNNING_MUL, RUNNING_RATE, facilityValue, vehiclePrice, yen } from '../../shared/sim/economy/economy';
 import { DESIGN_COUNT, FACILITY_SPECS, facilityAt, facilityBuildCost, facilityUpkeep, redesignCost, redesignRule } from '../../shared/world/facilities';
 import { LISTING_DAYS, askingPrice, isForSale, listingLeft } from '../../shared/sim/facility/listings';
 import { hospitalGrowth, hospitalServes } from '../../shared/world/hospital';
@@ -498,9 +498,10 @@ export class InfoPanel {
     } else {
       yardHtml = `<div class="im muted">${tr('行き止まりの線路・道路の先に置くと、車両を留置線に並べておけます。')}</div>`;
     }
+    const rate = Math.round(RUNNING_RATE * (model.linear ? LINEAR_RUNNING_MUL : 1) * 1000) / 10;
     const intro = d.center
       ? ''
-      : `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。')}</div>`;
+      : `<div class="im">${tr('ここから車両を購入します(代金は現金から。運行費は1日に価格の{rate}%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。', { rate })}</div>`;
     const removeLabel = d.center ? tr('車両センターを撤去') : tr('車両基地を撤去');
     const buyBox = `<div class="ib"><div class="ibt">${d.center ? tr('電車を買う') : tr('車両を購入')}</div>
         <div>${tr('種別')} <select data-buy="kind">${kinds}</select></div>

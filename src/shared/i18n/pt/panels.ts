@@ -322,8 +322,8 @@ export const PT_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} paradas, {length2} veículos)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Nenhuma linha deste tipo. Crie uma no painel de linhas primeiro.',
   'ja:車両基地を撤去': 'Remover garagem',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    'Compre veículos aqui (pago do caixa; o custo operacional é 0,2% do preço por dia). Ao ser atribuído a uma linha, ele compartilha as ordens da linha (paradas e condições) com os outros veículos dela.',
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の{rate}%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+    'Compre veículos aqui (pago do caixa; o custo operacional é {rate}% do preço por dia). Ao ser atribuído a uma linha, ele compartilha as ordens da linha (paradas e condições) com os outros veículos dela.',
   'ja:車両を購入': 'Comprar veículo',
   'ja:車種': 'Modelo',
   'ja:配属する路線': 'Linha atribuída',
