@@ -10,7 +10,7 @@ vi.mock('./terrainDraw', async (original) => ({
   ...(await original<typeof import('./terrainDraw')>()),
   drawTerrainTile: vi.fn(() => void (clock.now += clock.cellMs)),
 }));
-vi.mock('./drawTile', async (original) => ({ ...(await original<typeof import('./drawTile')>()), drawBridgeTile: vi.fn(), drawRail: vi.fn() }));
+vi.mock('./drawTile', async (original) => ({ ...(await original<typeof import('./drawTile')>()), drawBridgeTile: vi.fn(), drawRail: vi.fn(), drawAirTile: vi.fn() }));
 
 const drawn = vi.mocked(drawTerrainTile);
 const cells = CELLS * CELLS;
@@ -82,13 +82,14 @@ describe('ChunkRenderer: 地面を何コマかに分けて描く', () => {
     expect(seen.size).toBe(r.chunksVisible * cells);
   });
 
-  it('高架の下は草の模様を描き(木はなし)、地面に置いた線路のマスと、何もないマスはこれまでどおり', () => {
+  it('高架の下と、線路のマスは、草の模様を描いて木は描かない。建物のマスは模様も描かない', () => {
     const m = new GameMap(256, 1, new Uint8Array(256 * 256).fill(120));
     expect(buildViaduct(m, 124, 128, 132, 128).ok).toBe(true);
     m.rail.set(m.idx(128, 131), 10);
+    m.air.set(m.idx(126, 126), 1);
     settle(new ChunkRenderer(m), viewAt(128, 128));
     const cover = (x: number, y: number) => drawn.mock.calls.find((c) => c[2] === x && c[3] === y)?.[10];
-    expect([cover(128, 128), cover(128, 131), cover(128, 130)]).toEqual(['above', 'full', 'none']);
+    expect([cover(128, 128), cover(128, 131), cover(126, 126), cover(128, 130)]).toEqual(['partly', 'partly', 'full', 'none']);
   });
 
   it('変わった区画は、描き終わるまで古い絵のまま。途中でまた変わったら、もう一度描く', () => {

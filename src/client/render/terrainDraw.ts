@@ -198,8 +198,8 @@ export function drawTerrainTile(
   h: number,
   nb: Neighbors,
   detail: boolean,
-  /** What stands on the tile: 'full' hides the ground, 'above' (a bridge or viaduct deck) leaves it in view but no room for trees */
-  cover: 'none' | 'above' | 'full',
+  /** What stands on the tile: 'full' (a building, an airport) hides the ground, 'partly' (a road, a track, a bridge deck) leaves some of it in view but no room for trees */
+  cover: 'none' | 'partly' | 'full',
   /** For coarse LOD: fill the top face with this color and skip decoration */
   override?: string,
 ): void {
