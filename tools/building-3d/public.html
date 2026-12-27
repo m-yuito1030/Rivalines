@@ -148,7 +148,8 @@ function school(k,lv){const K=new THREE.Group();const r=rng(k*211+lv*5+2);const 
   block(K,0,zc,.16*s,D*.6,2,'glass',mul(wall,.7),glassC,k+5,.1,.034+F*.1*.55)}
  else{const y=block(K,-W*.1,zc,W*.8,D,F,'punched',wall,glassC,k,.1);hipRoof(K,-W*.1,y-.02,zc,W*.8,D,.08*s,.03,rr);const wb=.3*s,y2=block(K,-W*.1+W*.4-wb/2,zc+D*.9,wb,D*1.3,F,'punched',mul(wall,.95),glassC,k+3,.1);hipRoof(K,-W*.1+W*.4-wb/2,y2-.02,zc+D*.9,wb,D*1.3,.07*s,.03,rr);
   const gx=W*.42,gz=zc+D*.15,gw=.34*s,gd=.3*s;add(K,new THREE.BoxGeometry(gw,.16*s,gd),flat([214,214,208]),gx,.034+.08*s,gz);const gm=add(K,new THREE.CylinderGeometry(gd/2,gd/2,gw,16,1,false,0,PI),paint([196,204,214],{metalness:.5}),gx,.034+.16*s,gz);gm.rotation.z=PI/2;gm.rotation.y=PI/2}
- if(lv>=2){const g=new THREE.CylinderGeometry(.18*s,.18*s,.34*s,16,1,false,0,PI);const m=add(K,g,paint([200,204,210],{metalness:.4}),W*.45,.034+.18*s,.3*n*.5);m.rotation.z=PI/2;m.rotation.y=0;add(K,new THREE.BoxGeometry(.34*s,.1,.3*s),flat(mul(wall,.95)),W*.45,.08,.3*n*.5)}
+ if(lv>=2){const px=sf===3?-W*.42:W*.45; // the L-shaped form already has a gym on the right, so the pool house goes to the left
+  const g=new THREE.CylinderGeometry(.18*s,.18*s,.34*s,16,1,false,0,PI);const m=add(K,g,paint([200,204,210],{metalness:.4}),px,.034+.18*s,.3*n*.5);m.rotation.z=PI/2;m.rotation.y=0;add(K,new THREE.BoxGeometry(.34*s,.1,.3*s),flat(mul(wall,.95)),px,.08,.3*n*.5)}
  // track and field
  add(K,new THREE.BoxGeometry(.5*n,.008,.34*n),flat([196,150,110]),-.1*n,.039,.35*n,false);add(K,new THREE.BoxGeometry(.38*n,.01,.22*n),flat([96,158,84]),-.1*n,.041,.35*n,false);
  flag(K,W*.2,D*.9-.1*n,.3*s,acc);for(let i=0;i<4*n;i++)tree(K,(r()-.5)*(n-.25),(r()-.5)*(n-.25),.9,[70,128,72]);
