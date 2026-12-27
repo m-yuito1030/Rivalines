@@ -17,7 +17,6 @@ export const EN_CENTER: Catalog = {
   'ja:地図を押して、出入口の場所を決めます': 'Tap the map to choose where the entrance goes',
   'ja:ここには建てられません: {reason}': 'Cannot build here: {reason}',
   'ja:ここに建てられます': 'You can build here',
-  'ja:電車の車庫は、「鉄道」の「車両センター」で建てます': 'For trains, build a "Train yard" from the Rail menu',
   'ja:決めない(番線に置く)': 'Decide later (park on a track)',
   'ja:購入して番線へ': 'Buy and park',
   'ja:車両センターを撤去': 'Remove yard',

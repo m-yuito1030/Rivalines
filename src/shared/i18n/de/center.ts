@@ -18,7 +18,6 @@ export const DE_CENTER: Catalog = {
   'ja:地図を押して、出入口の場所を決めます': 'Auf die Karte tippen, um die Einfahrt festzulegen',
   'ja:ここには建てられません: {reason}': 'Hier kann nicht gebaut werden: {reason}',
   'ja:ここに建てられます': 'Hier kann gebaut werden',
-  'ja:電車の車庫は、「鉄道」の「車両センター」で建てます': 'Für Züge im Menü „Schiene“ einen „Betriebshof“ bauen',
   'ja:決めない(番線に置く)': 'Später (auf ein Gleis stellen)',
   'ja:購入して番線へ': 'Kaufen und abstellen',
   'ja:車両センターを撤去': 'Betriebshof entfernen',

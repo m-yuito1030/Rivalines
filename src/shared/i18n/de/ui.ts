@@ -18,7 +18,7 @@ export const DE_UI: Catalog = {
   'ui.tool.stop.title': 'Bushaltestelle (B) Auf die gewünschte Stelle an der Straße klicken.',
   'ui.tool.stop': '🚏 Haltestelle (B)',
   'ui.tool.depot.title':
-    'Depot. Auf eine Straße oder einen Flughafen-Hangar (oder das Terminal) klicken. Dann das Depot anklicken, um Fahrzeuge zu kaufen. Für Züge gibt es den „Betriebshof“.',
+    'Depot. Auf eine Straße, ein gerades Gleis oder ein Gleisende oder einen Flughafen-Hangar (oder das Terminal) klicken. Dann das Depot anklicken, um Fahrzeuge zu kaufen. Für viele Züge gibt es den „Betriebshof“.',
   'ui.tool.depot': '🏭 Depot',
   'ui.tool.roadspan.title': 'Straßenbrücke oder Tunnel (Y) Vom Startpunkt zum Ziel ziehen.',
   'ui.tool.roadspan': '🌉 Brücke / Tunnel (Y)',

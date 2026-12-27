@@ -17,7 +17,6 @@ export const PT_CENTER: Catalog = {
   'ja:地図を押して、出入口の場所を決めます': 'Toque no mapa para escolher onde fica a entrada',
   'ja:ここには建てられません: {reason}': 'Não é possível construir aqui: {reason}',
   'ja:ここに建てられます': 'Dá para construir aqui',
-  'ja:電車の車庫は、「鉄道」の「車両センター」で建てます': 'Para trens, construa um "Pátio de trens" no menu de ferrovia',
   'ja:決めない(番線に置く)': 'Depois (deixar numa via)',
   'ja:購入して番線へ': 'Comprar e estacionar',
   'ja:車両センターを撤去': 'Remover pátio',

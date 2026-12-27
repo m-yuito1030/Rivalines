@@ -175,8 +175,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         if (r.ok && r.id !== undefined && b.stops[b.stops.length - 1] !== r.id) panel.addToBuild(r.id);
       });
     } else if (tool === 'center' || tool === 'subcenter') centerPicker.choose(tile);
-    else if (tool === 'depot' && !map.road.get(map.idx(tile.x, tile.y)) && map.rail.get(map.idx(tile.x, tile.y)))
-      toast.show(tr('電車の車庫は、「鉄道」の「車両センター」で建てます'));
     else if (tool === 'station') void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, join: joinChoice(tile.x, tile.y, false) });
     else if (tool === 'substation')
       void run({ t: 'place', tool, x: tile.x, y: tile.y, opts: { ...stationPicker.opts }, z: stationPicker.depth, join: joinChoice(tile.x, tile.y, true) });

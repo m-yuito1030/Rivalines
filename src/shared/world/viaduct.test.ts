@@ -153,6 +153,23 @@ describe('高架(リニア用)', () => {
     expect([m.rail.get(k), m.span.get(k), m.infraOwner.get(k)]).toEqual(was);
     expect([m.over.get(k), m.overOwner.get(k)]).toEqual([0, 0]);
   });
+  it('高架の端に置いた車両基地から、リニアが出て走る', () => {
+    const m = flat();
+    buildViaduct(m, 9, 20, 49, 20);
+    const t = new Transit(m);
+    const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
+    const r = t.addRoute([t.addStation(14, 20, st).stop!.id, t.addStation(44, 20, st).stop!.id])!;
+    const d = t.addDepot(9, 20, 'rail').depot!; // the very end
+    const v = t.buyVehicle(d.id, r.id, 'lm01', 8, 0).vehicle!;
+    let east = 0;
+    for (let k = 1; k < 6000; k++) {
+      t.step(k);
+      east = Math.max(east, v.trail[0] % 96);
+    }
+    expect(east).toBeGreaterThanOrEqual(44);
+    expect(t.vehicles).toContain(v);
+    expect(t.depots.has(d.id)).toBe(true);
+  });
   it('走っているリニアの下に線路を通しても、リニアは止まらず、消えない', () => {
     const m = flat();
     buildViaduct(m, 9, 20, 49, 20);

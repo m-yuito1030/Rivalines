@@ -18,7 +18,7 @@ export const FR_UI: Catalog = {
   'ui.tool.stop.title': 'Arrêt de bus (B) Cliquez sur la route à l’endroit où placer l’arrêt.',
   'ui.tool.stop': '🚏 Arrêt de bus (B)',
   'ui.tool.depot.title':
-    'Dépôt. Cliquez sur une route, ou sur un hangar (ou terminal) d’aéroport. Cliquez ensuite sur le dépôt pour acheter des véhicules. Pour les trains, utilisez le « Centre de remisage ».',
+    'Dépôt. Cliquez sur une route, sur une voie droite ou un bout de voie, ou sur un hangar (ou terminal) d’aéroport. Cliquez ensuite sur le dépôt pour acheter des véhicules. Pour garer de nombreux trains, utilisez le « Centre de remisage ».',
   'ui.tool.depot': '🏭 Dépôt',
   'ui.tool.roadspan.title': 'Pont ou tunnel routier (Y) Faites glisser du point de départ au point d’arrivée.',
   'ui.tool.roadspan': '🌉 Pont / tunnel (Y)',
