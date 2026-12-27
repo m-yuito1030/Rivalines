@@ -182,8 +182,9 @@ export class Motion {
     const stop = this.t.stops.get(order.stopId);
     // Measure the leg (only when arriving at the next stopping stop without a conditional jump)
     if (v.from !== undefined && v.departedAt !== undefined && v.from < route.orders.length && this.t.realAfter(route, v.from) === v.order) {
-      // On the way into the first stop of a simple timetable, it may queue behind a vehicle that waits for its departure there: that is not travel time
-      const queued = route.svc && v.order === this.t.service.firstOrder(route) ? (v.waited ?? 0) : 0;
+      // A train held at a red signal, or for a free track, is not travelling: counted in, one long wait would make the timetable ask for more trains.
+      // On the way into the first stop of a timetable, any vehicle may queue behind one that waits for its departure there
+      const queued = v.mode === 'rail' || (route.svc && v.order === this.t.service.firstOrder(route)) ? (v.waited ?? 0) : 0;
       const leg = tick - v.departedAt - queued;
       const arr = (route.legMeasured ??= []);
       arr[v.from] = arr[v.from] === undefined ? leg : arr[v.from] * 0.7 + leg * 0.3;

@@ -76,9 +76,39 @@ export class ServiceOps {
       for (let j = i + 1; j < real.length; j++)
         if ((steps[i].length && steps[j].length && steps[j].every((p) => forward[i].every((f) => against(p, f)))) || jam(i, j)) opposed.push([i, j]);
     const signals = steps.some((c) => c.some((p) => p.some((x) => this.t.signalMask(x))));
-    const most = signals ? undefined : Math.ceil(new Set(reach.flatMap((x) => [...x])).size / 2);
+    const most = signals ? undefined : this.room(r, new Set(reach.flatMap((x) => [...x])));
     const one = real.map((_, k) => k).filter((k) => reach[(k + 1) % real.length].size < 2);
     return { opposed, one, ...(most === undefined ? {} : { most }), ...(cut ? { cut: cut.id } : {}) };
+  }
+
+  /**
+   * How many trains of a route run well without signals: half of the platforms, less the trains of other routes on the same line.
+   * A train that runs through stations has to wait until everything up to its next stop is free, so it takes the room of two.
+   */
+  private room(r: Route, docks: Set<number>): number {
+    const real = (x: Route) => x.orders.filter((_, i) => !this.t.isWay(x, i)).map((o) => o.stopId);
+    const own = real(r);
+    const through = (a: number[], b: number[]) => {
+      const next = new Set(b.flatMap((x, i) => [`${x},${b[(i + 1) % b.length]}`, `${b[(i + 1) % b.length]},${x}`]));
+      return a.some((x, i) => b.includes(x) && b.includes(a[(i + 1) % a.length]) && !next.has(`${x},${a[(i + 1) % a.length]}`));
+    };
+    const all = new Set(docks);
+    let taken = 0;
+    let size = 1;
+    for (const x of this.t.routes.values()) {
+      if (x === r || x.mode !== 'rail') continue;
+      const ids = real(x);
+      if (new Set(ids.filter((id) => own.includes(id))).size < 2) continue;
+      const n = x.svc?.need ?? this.count(x);
+      if (!n) continue;
+      for (const id of ids) {
+        const s = this.t.stops.get(id);
+        if (s && !own.includes(id)) for (const d of this.t.docks(s)) all.add(d.a);
+      }
+      taken += n * (through(ids, own) ? 2 : 1);
+      if (through(own, ids)) size = 2;
+    }
+    return Math.max(0, Math.floor((Math.ceil(all.size / 2) - taken) / size));
   }
 
   /** The times and the number of vehicles for a setting, given the vehicles the route has */

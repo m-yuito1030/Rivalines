@@ -201,6 +201,8 @@ export const PT_SERVER: Catalog = {
     'Não é possível chegar à primeira parada a partir de uma garagem ou centro de veículos (ligue a entrada e a parada com trilhos ou rua).',
   'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': 'Comprados: {n} ({price}). Agora opera a cada {interval} min.',
   'ja:{interval}分間隔で運行します': 'Agora opera a cada {interval} min.',
+  'ja:必要な台数または購入費が変わったため、運行を始めていません。画面の台数と購入費を確認して、もう一度押してください':
+    'O número de veículos necessários ou o preço mudou, por isso o horário não foi iniciado. Confira os números na tela e pressione de novo.',
   'ja:ダイヤの内容が正しくありません。画面を開き直してください': 'O horário não é válido. Feche a janela e abra de novo.',
   'ja:{n}台を購入しました({price})。1日{trips}本のダイヤで運行します': '{n} comprados ({price}). Agora há {trips} partidas por dia.',
   'ja:1日{trips}本のダイヤで運行します': 'Agora há {trips} partidas por dia.',

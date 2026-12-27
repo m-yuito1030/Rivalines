@@ -16,6 +16,8 @@ export class SimpleTimetable {
   /** The order whose timetable is shown */
   private order = -1;
   private busy = false;
+  /** What the vehicles to buy cost, as shown */
+  private cost = 0;
   /** Why the shown setting makes trains block each other ('' if it does not) */
   private meets = '';
   /** Numbers the requests, so a late answer for another route is dropped */
@@ -142,6 +144,7 @@ export class SimpleTimetable {
     const need = running ? r.svc!.need : vehiclesNeeded(s, lap.lap);
     const f = fleetFor(p, need);
     const { short, buy } = f;
+    this.cost = buy * p.price;
     const trips = tripMinutes(s);
     const way = (i: number) => !!r.orders[i].pass || !!this.transit.stops.get(r.orders[i].stopId)?.waypoint;
     this.meets = '';
@@ -150,17 +153,20 @@ export class SimpleTimetable {
       const cut = p.line?.cut === undefined ? undefined : this.transit.stops.get(p.line.cut);
       // Fewer trains than the platforms allow, but no way for them to pass; or simply too many trains
       const many = n !== null && need > (p.line?.most ?? Infinity) && !p.line?.opposed.length;
-      this.meets = many
-        ? tr('駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。', { n })
-        : [
-            tr('この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。'),
-            n === null ? '' : tr('運行間隔を{n}分にすると、すれ違わずに運行できます。', { n }),
-            cut
-              ? tr('間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。', { name: cut.name })
-              : tr('間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。'),
-          ]
-            .filter(Boolean)
-            .join('\n');
+      this.meets =
+        p.line?.most === 0
+          ? tr('同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。')
+          : many
+            ? tr('駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。運行間隔を{n}分にすると、安定して運行できます。', { n })
+            : [
+                tr('この路線には電車どうしがすれ違えない区間があり、途中で止まるおそれがあります。'),
+                n === null ? '' : tr('運行間隔を{n}分にすると、すれ違わずに運行できます。', { n }),
+                cut
+                  ? tr('間隔を短くするには、{name}のすべての番線へ電車が行けるように線路をつないでください。電車は直角に曲がれません。', { name: cut.name })
+                  : tr('間隔を短くするには、駅の番線と駅の間の線路を2本にして、途中で2本を斜めの線路でつないでください。電車は直角に曲がれません。'),
+              ]
+                .filter(Boolean)
+                .join('\n');
     }
     const lines = [
       `<b>${tr('{n}台必要です', { n: need })}</b> ${tr('(現在 {n}台)', { n: p.have })}`,
@@ -235,7 +241,7 @@ export class SimpleTimetable {
     if (this.meets && !this.running(s) && !(await confirmDialog(`${this.meets}\n${tr('このまま運行しますか？')}`, tr('このダイヤで運行する')))) return;
     this.busy = true;
     this.draw();
-    const res = await net.cmd({ t: 'routeService', routeId: r.id, ...s });
+    const res = await net.cmd({ t: 'routeService', routeId: r.id, ...s, cost: this.cost });
     this.busy = false;
     if (res.ok) this.used.set(r.id, s);
     if (res.msg) this.onMessage(res.msg);

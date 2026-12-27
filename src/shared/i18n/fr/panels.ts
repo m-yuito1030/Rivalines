@@ -652,8 +652,17 @@ export const FR_PANELS: Catalog = {
   'ja:電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。': 'Il reste des endroits où des trains risquent d’être en retard ou de se bloquer.',
   'ja:1日{n}本': '{n} départs par jour',
   'ja:電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。': 'À {n} endroits, des trains ne peuvent pas se croiser ou se rattrapent.',
-  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。':
-    'Il y a trop de trains pour le nombre de voies à quai : ils risquent d’être en retard ou de se bloquer. Réduisez les départs ou ajoutez des voies à quai.',
+  'ja:変更した内容は、まだ運行に反映されていません。': 'Vos modifications ne sont pas encore appliquées.',
+  'ja:変更をすべて取り消す': 'Annuler toutes les modifications',
+  'ja:同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。':
+    'De nombreux trains d’autres lignes circulent sur les mêmes voies : les trains risquent d’être en retard ou de rester bloqués. Supprimez des départs des autres lignes ou ajoutez des voies à quai.',
+  'ja:電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。':
+    'Il y a trop de trains sur {n} plages horaires. Ils risquent d’être en retard ou de rester bloqués.',
+  'ja:{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。':
+    'De {from} à {to}, {n} trains circulent en même temps. Cette ligne fonctionne bien avec {most} au maximum. Supprimez des départs sur cette plage ou ajoutez des voies à quai.',
+  'ja:点線は、同じ駅を通るほかの路線です。': 'Les pointillés sont les autres lignes passant par les mêmes gares :',
+  'ja:入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。': 'Appuyez sur « Créer les départs » pour utiliser les plages et intervalles saisis.',
+  'ja:時間帯ごとの運行間隔に、まだ反映していない変更があります。': 'Vous avez modifié les intervalles par plage horaire, mais les départs n’ont pas encore été recréés.',
   'ja:{time}発': 'Départ de {time}',
   'ja:{route}の{time}': '{time} ({route})',
   'ja:{from}は番線が1つのため、{b}が{a}を追い越せません。': '{from} n’a qu’une voie à quai : « {b} » ne peut pas y dépasser « {a} ».',

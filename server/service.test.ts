@@ -388,6 +388,88 @@ describe('detailed timetable: running it', () => {
     expect(etas[1]).toBeCloseTo(15 * MIN_TICKS + r.svc!.at[1], -1);
   });
 
+  it('never spends more than the player was shown', () => {
+    const { sim, rid, r } = setup(60);
+    const co = sim.playerCompany(1);
+    const p = execute(sim, 1, { t: 'servicePlan', routeId: rid }).data as ServicePlan;
+    const trips = [{ dep: 300 }, { dep: 305 }];
+    const need = vehiclesNeeded({ trips, interval: 5, first: 300, last: 305 }, p.lap);
+    const cash = co.cash;
+    for (const cost of [(need - 1) * p.price, NaN]) {
+      expect(execute(sim, 1, { t: 'routeTrips', routeId: rid, trips, cost }).ok).toBe(false);
+      expect(execute(sim, 1, { t: 'routeService', routeId: rid, interval: 5, first: 300, last: 305, cost }).ok).toBe(false);
+    }
+    expect([co.cash, r.svc, sim.transit.service.count(r)]).toEqual([cash, undefined, 0]);
+    expect(execute(sim, 1, { t: 'routeTrips', routeId: rid, trips, cost: need * p.price }).ok).toBe(true);
+    expect(co.cash).toBe(cash - need * p.price);
+  });
+
+  it('leaves the time a train waits for a free track out of the travel time', () => {
+    const { sim, rid, r } = setup(60, 'rail');
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 240, first: 0, last: null });
+    run(sim, rid, 1);
+    const [was, need] = [[...r.legMeasured!], r.svc!.need];
+    // Something stands on the track for an hour
+    const t = sim.transit;
+    while (t.vehicles[0]?.state !== 'load') t.step(++sim.tick);
+    const v = t.vehicles[0];
+    const node = t.map.idx(90, 300);
+    t.reserved.set(node, 999999);
+    const from = sim.tick;
+    while (sim.tick < Math.max(from, v.until) + 60 * MIN_TICKS) t.step(++sim.tick);
+    expect(v.state).toBe('noroute');
+    t.reserved.delete(node);
+    run(sim, rid, 1);
+    r.legMeasured!.forEach((l, i) => expect(Math.abs(l - was[i])).toBeLessThan(2 * MIN_TICKS));
+    expect(r.svc!.need).toBe(need);
+  });
+
+  it('counts the trains of other routes on the same line, and those that run through stations twice', () => {
+    const { sim, rid, r } = setup(60, 'rail');
+    const cmd = (c: Parameters<typeof execute>[2]) => {
+      const res = execute(sim, 1, c);
+      expect(res.ok, res.msg).toBe(true);
+      return res.id!;
+    };
+    const o = { axis: 1 as const, len: 3, tracks: 2, design: 0 };
+    const [A, B, C, D] = [108, 122, 138, 154].map((x) => cmd({ t: 'place', tool: 'station', opts: o, x, y: 400 }));
+    const rail = (x0: number, y0: number, x1: number, y1: number) => cmd({ t: 'build', tool: 'rail', a: { x: x0, y: y0 }, b: { x: x1, y: y1 } });
+    for (const [u, v, y] of [
+      [100, 120, 400],
+      [120, 140, 400],
+      [140, 158, 400],
+      [108, 128, 401],
+      [128, 148, 401],
+      [148, 158, 401],
+    ])
+      rail(u, y, v, y);
+    for (const x of [114, 130, 146]) {
+      rail(x, 400, x + 1, 401);
+      rail(x + 4, 400, x + 3, 401);
+    }
+    cmd({ t: 'place', tool: 'depot', kind: 'rail', x: 103, y: 400 });
+    const local = cmd({ t: 'routeCreate', stops: [A, B, C, D, C, B] });
+    const fast = cmd({ t: 'routeCreate', stops: [A, D] });
+    const most = (id: number) => (execute(sim, 1, { t: 'servicePlan', routeId: id }).data as ServicePlan).line!.most;
+    expect(most(local)).toBe(4);
+    cmd({ t: 'routeService', routeId: fast, interval: 90, first: 425, last: 1320 });
+    expect([most(local), most(fast)]).toEqual([2, 2]);
+    cmd({ t: 'routeService', routeId: local, interval: 40, first: 300, last: 1440 });
+    const t = sim.transit;
+    expect([t.routes.get(local)!.svc!.need, most(fast)]).toEqual([2, 1]);
+    // As many as it allows: they run all day without standing still for long
+    let worst = 0;
+    for (let k = 0; k < DAY_TICKS; k++) {
+      t.step(++sim.tick);
+      for (const v of t.vehicles) worst = Math.max(worst, v.stuck);
+    }
+    expect(worst).toBeLessThan(30 * MIN_TICKS);
+    cmd({ t: 'routeService', routeId: local, interval: 20, first: 300, last: 1440 });
+    expect(most(fast)).toBe(0);
+    // A route somewhere else does not matter
+    expect(r.id).toBe(rid);
+  });
+
   it('refuses broken lists, keeps only known fields, and goes back to the simple timetable', () => {
     const { sim, rid, r } = setup(60);
     for (const trips of [[], [{ dep: -1 }], [{ dep: 5 }, { dep: 5 }], [{ dep: 5, hold: { 9: 1 } }], [null], 'x', [{ dep: 1, hold: null }]])

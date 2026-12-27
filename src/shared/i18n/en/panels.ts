@@ -644,8 +644,16 @@ export const EN_PANELS: Catalog = {
   'ja:電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。': 'There are still places where trains may be late or get stuck.',
   'ja:1日{n}本': '{n} departures a day',
   'ja:電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。': 'Trains cannot pass each other, or catch up, in {n} places.',
-  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。':
-    'There are too many trains for the number of platform tracks, so they may be late or get stuck. Remove departures or add platform tracks.',
+  'ja:変更した内容は、まだ運行に反映されていません。': 'Your changes are not in use yet.',
+  'ja:変更をすべて取り消す': 'Discard all changes',
+  'ja:同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。':
+    'Many trains of other routes run on the same track, so trains of this route may be late or get stuck. Remove departures of the other routes or add platform tracks.',
+  'ja:電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。': 'There are too many trains in {n} time periods. They may be late or get stuck.',
+  'ja:{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。':
+    'From {from} to {to}, {n} trains run at the same time. This route runs reliably with up to {most}. Remove departures in this period or add platform tracks.',
+  'ja:点線は、同じ駅を通るほかの路線です。': 'Dashed lines are other routes through the same stations:',
+  'ja:入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。': 'Press "Make departures" to use the periods and intervals you entered.',
+  'ja:時間帯ごとの運行間隔に、まだ反映していない変更があります。': 'You changed the intervals by time of day, but the departures have not been made from them yet.',
   'ja:{time}発': '{time} departure',
   'ja:{route}の{time}': '{time} ({route})',
   'ja:{from}は番線が1つのため、{b}が{a}を追い越せません。': '{from} has a single platform track, so "{b}" cannot overtake "{a}" there.',

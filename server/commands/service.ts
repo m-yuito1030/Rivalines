@@ -37,7 +37,7 @@ export function routeService(cmd: Extract<Cmd, { t: 'routeService' }>, ctx: Comm
   if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL) return fail(tr('運行間隔は1〜{max}分で入力してください', { max: MAX_INTERVAL }));
   if (!Number.isInteger(first) || first < 0 || first >= 1440 || (last !== null && (!Number.isInteger(last) || last < first || last >= first + 1440)))
     return fail(tr('始発と最終の時刻を入力してください'));
-  return start(r, { interval, first, last }, ctx);
+  return start(r, { interval, first, last }, cmd.cost, ctx);
 }
 
 /** routeTrips: put a route on a detailed timetable, with the vehicles it takes */
@@ -54,11 +54,11 @@ export function routeTrips(cmd: Extract<Cmd, { t: 'routeTrips' }>, ctx: CommandC
   }));
   const ok = (b: Band) => Array.isArray(b) && b.length === 3 && b.every((n) => Number.isInteger(n) && n >= 0 && n <= 2880) && b[0] < b[1];
   const bands = Array.isArray(cmd.bands) && cmd.bands.length <= MAX_BANDS && cmd.bands.every(ok) ? cmd.bands : undefined;
-  return start(r, { ...settingOf(trips), bands }, ctx);
+  return start(r, { ...settingOf(trips), bands }, cmd.cost, ctx);
 }
 
-/** Check a timetable, buy what it takes, and start it */
-function start(r: Route, s: Setting & { bands?: Band[] }, ctx: CommandContext): CmdResult {
+/** Check a timetable, buy what it takes, and start it. agreed: the most the player agreed to pay (undefined: not asked) */
+function start(r: Route, s: Setting & { bands?: Band[] }, agreed: number | undefined, ctx: CommandContext): CmdResult {
   const { t, tr, co, sim } = ctx;
   const { interval } = s;
   const m = t.service.planFor(r, s);
@@ -70,6 +70,9 @@ function start(r: Route, s: Setting & { bands?: Band[] }, ctx: CommandContext): 
   const buy = Math.max(0, short - t.service.usableStock(r).length);
   const { model, cars } = t.service.newVehicle(r);
   const cost = buy * vehiclePrice(model, cars);
+  // The travel times are measured all the time, so it can take more vehicles by now than the screen said: never spend more than was shown
+  if (agreed !== undefined && !(cost <= agreed))
+    return fail(tr('必要な台数または購入費が変わったため、運行を始めていません。画面の台数と購入費を確認して、もう一度押してください'));
   if (buy > 0) {
     const why = t.service.cannotAdd(r);
     if (why) return fail(tr('購入できません: {reason}', { reason: tr(why) }));
