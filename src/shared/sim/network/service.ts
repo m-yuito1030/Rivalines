@@ -189,7 +189,8 @@ export interface LineLimits {
   one: number[];
   /**
    * Without signals a train on its way holds the platform it goes to, so with a train for every platform none could move, and they already get
-   * in each other's way when more than half of the platforms are taken. The most trains that run well
+   * in each other's way when more than half of the platforms are taken. The most trains that run well,
+   * after the ones of other routes on the same line (0: those alone are too many)
    */
   most?: number;
   /** A stop with a platform track that trains cannot get to */

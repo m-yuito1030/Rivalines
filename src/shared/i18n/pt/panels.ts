@@ -651,8 +651,16 @@ export const PT_PANELS: Catalog = {
   'ja:電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。': 'Ainda há pontos onde os trens podem atrasar ou ficar parados.',
   'ja:1日{n}本': '{n} partidas por dia',
   'ja:電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。': 'Em {n} pontos os trens não conseguem se cruzar ou se alcançam.',
-  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。':
-    'Há trens demais para o número de vias de plataforma e eles podem atrasar ou ficar parados. Reduza as partidas ou adicione vias de plataforma.',
+  'ja:変更した内容は、まだ運行に反映されていません。': 'Suas alterações ainda não estão em uso.',
+  'ja:変更をすべて取り消す': 'Descartar todas as alterações',
+  'ja:同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。':
+    'Muitos trens de outras rotas circulam na mesma via, por isso os trens podem atrasar ou ficar parados. Remova partidas das outras rotas ou adicione vias de plataforma.',
+  'ja:電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。': 'Há trens demais em {n} faixas de horário. Eles podem atrasar ou ficar parados.',
+  'ja:{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。':
+    'De {from} a {to}, {n} trens circulam ao mesmo tempo. Esta linha funciona bem com até {most}. Remova partidas nessa faixa ou adicione vias de plataforma.',
+  'ja:点線は、同じ駅を通るほかの路線です。': 'As linhas tracejadas são outras rotas que passam pelas mesmas estações:',
+  'ja:入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。': 'Pressione "Criar partidas" para usar as faixas e os intervalos digitados.',
+  'ja:時間帯ごとの運行間隔に、まだ反映していない変更があります。': 'Você mudou os intervalos por faixa de horário, mas as partidas ainda não foram refeitas.',
   'ja:{time}発': 'Partida das {time}',
   'ja:{route}の{time}': '{time} ({route})',
   'ja:{from}は番線が1つのため、{b}が{a}を追い越せません。': '{from} tem uma única via de plataforma, então "{b}" não pode ultrapassar "{a}" ali.',

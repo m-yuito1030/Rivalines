@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type LineLimits, type Trip, moveHolds, settingOf, tripsOk, vehiclesNeeded } from './service';
-import { type LineRoute, catches, problems, settle, tripLine, tripsFromBands } from './tripPlan';
+import { type LineRoute, catches, crowded, problems, settle, tripLine, tripsFromBands } from './tripPlan';
 
 const M = 12.5;
 /** Out and back over `stops` stations, 5 minutes between them and 1 minute at each */
@@ -63,6 +63,23 @@ describe('detailed timetable: trains in each other’s way', () => {
     // Far too many trains: it stays a problem instead of being hidden
     const many = tripsFromBands([[300, 360, 2]]);
     expect(problems(r, settle(r, many, single, [], two), single, [], two).length).toBeGreaterThan(0);
+  });
+  it('says when too many trains are under way, in agreement with the number of vehicles', () => {
+    const trips = [300, 310, 320, 330, 600, 610, 900, 1000].map((dep) => ({ dep }));
+    expect(crowded(trips, 35 * M, 2)).toEqual([{ from: 320, to: 345, n: 4 }]);
+    // At 335 the first one is back, so three are left; the last of the four leaves at 330
+    expect(crowded(trips, 35 * M, 4)).toEqual([]);
+    expect(crowded(trips, 35 * M, 1)).toEqual([
+      { from: 310, to: 355, n: 4 },
+      { from: 610, to: 635, n: 2 },
+    ]);
+    // A longer stay counts, and so do trains of the day before
+    expect(crowded([{ dep: 300 }, { dep: 340, hold: { 1: 20 } }, { dep: 390 }], 35 * M, 1)).toEqual([{ from: 390, to: 395, n: 2 }]);
+    expect(crowded([{ dep: 300 }, { dep: 1730 }], 35 * M, 1)).toEqual([{ from: 300, to: 325, n: 2 }]);
+    for (const lap of [20, 35, 90, 700]) {
+      const need = vehiclesNeeded(settingOf(trips), lap * M);
+      expect([crowded(trips, lap * M, need).length, crowded(trips, lap * M, need - 1).length > 0]).toEqual([0, true]);
+    }
   });
   it('sees a faster train of another route catch up, and lets the slower one wait at a station with two tracks', () => {
     const slow = line(1, [1, 2, 3, 4]);

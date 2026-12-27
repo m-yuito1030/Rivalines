@@ -139,10 +139,10 @@ export type Cmd =
   /** Timetable: offset a train's departure time (ticks) / duplicate a route / bulk-set the service frequency / apply a suggestion (delay departures from order index onwards) */
   | { t: 'vehOffset'; id: number; offset: number }
   | { t: 'routeClone'; routeId: number; reverse: boolean; shiftMin: number }
-  /** The simple timetable: a departure every `interval` minutes from `first` to `last` (minutes after midnight, past 1440 for after midnight; null = around the clock). Buys the vehicles it takes */
-  | { t: 'routeService'; routeId: number; interval: number; first: number; last: number | null }
-  /** The detailed timetable: every departure of the day, and the parts of the day they were made from. Buys the vehicles it takes */
-  | { t: 'routeTrips'; routeId: number; trips: Trip[]; bands?: Band[] }
+  /** The simple timetable: a departure every `interval` minutes from `first` to `last` (minutes after midnight, past 1440 for after midnight; null = around the clock). Buys the vehicles it takes, for `cost` at most (the price the player was shown) */
+  | { t: 'routeService'; routeId: number; interval: number; first: number; last: number | null; cost?: number }
+  /** The detailed timetable: every departure of the day, and the parts of the day they were made from. Buys the vehicles it takes, for `cost` at most */
+  | { t: 'routeTrips'; routeId: number; trips: Trip[]; bands?: Band[]; cost?: number }
   /** What the timetable screen needs to preview a setting (data: ServicePlan) */
   | { t: 'servicePlan'; routeId: number }
   /** Service class: auto-set the skipped stations (copy = do not change the original route, but create a duplicate as that class, shifted by startShiftMin minutes) */
@@ -211,6 +211,8 @@ export interface VehMsg {
   cars: number;
   hold: boolean;
   resTo: number;
+  /** When it leaves the stop it stands at (tick) */
+  until: number;
   /** People who boarded / alighted at this stop */
   on: number;
   off: number;

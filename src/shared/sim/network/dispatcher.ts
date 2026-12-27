@@ -94,6 +94,7 @@ export class Dispatcher {
     v.state = 'noroute';
     v.retryAt = tick + wait;
     v.stuck += wait;
+    v.waited = (v.waited ?? 0) + wait;
   }
 
   /** @returns true if the vehicle survives */

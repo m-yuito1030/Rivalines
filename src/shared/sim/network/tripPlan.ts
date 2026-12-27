@@ -1,5 +1,5 @@
 import type { Order } from './types';
-import { type Band, type LineLimits, type Service, type Setting, type Trip, MIN_TICKS, tripMinutes } from './service';
+import { type Band, type LineLimits, type Service, type Setting, type Trip, MIN_TICKS, holdUntil, tripMinutes } from './service';
 
 /**
  * The detailed timetable: the lap of every departure, where trains get in each other's way, and lists of departures made from intervals.
@@ -225,4 +225,37 @@ export function settle(r: LineRoute, trips: Trip[], line: LineLimits | undefined
     placed.push(tripLine(r, best, i));
   });
   return out.filter((t) => t.dep < out[0].dep + 1440);
+}
+
+/** A part of the day with more trains under way at once than run well: from, to (minutes), and the most of them */
+export interface Crowd {
+  from: number;
+  to: number;
+  n: number;
+}
+/** Parts closer together than this (minutes) are shown as one */
+const CLOSE = 30;
+
+/** When more than `most` trains of a route are under way at the same time. Counted like vehiclesNeeded: a train that comes back at a minute can leave again at it */
+export function crowded(trips: Trip[], lap: number, most: number): Crowd[] {
+  if (!trips.length) return [];
+  const own = trips.map((t) => [t.dep, t.dep + (lap + holdUntil(t)) / MIN_TICKS]);
+  const days = Math.ceil(Math.max(...own.map(([a, b]) => b - a)) / 1440);
+  const steps: [number, number][] = [];
+  for (const [a, b] of own) for (let d = -days; d <= 1; d++) steps.push([a + d * 1440, 1], [b + d * 1440, -1]);
+  steps.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const start = trips[0].dep;
+  const end = start + 1440;
+  const out: Crowd[] = [];
+  let n = 0;
+  steps.forEach(([at, by], i) => {
+    n += by;
+    const from = Math.max(at, start);
+    const to = Math.min(steps[i + 1]?.[0] ?? at, end);
+    if (n <= most || to <= from) return;
+    const last = out[out.length - 1];
+    if (last && from - last.to < CLOSE) Object.assign(last, { to, n: Math.max(last.n, n) });
+    else out.push({ from, to, n });
+  });
+  return out;
 }

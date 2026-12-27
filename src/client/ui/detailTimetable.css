@@ -11,6 +11,10 @@
 #dia-modal .dt-bar button { min-width: 36px; min-height: 32px; }
 #dia-modal .dt-plot svg { display: block; width: 100%; touch-action: pan-y; user-select: none; }
 #dia-modal .dt-plot [data-trip] { cursor: ew-resize; touch-action: none; }
+#dia-modal .st-sum [data-t='drop'] { min-width: 0; min-height: 28px; padding: 2px 10px; font-size: 12px; font-weight: 400; }
+#dia-modal .dt-key span { display: inline-block; margin-right: 10px; }
+#dia-modal .dt-key i { display: inline-block; width: 22px; border-top: 2px dashed; vertical-align: middle; margin-right: 4px; }
+#dia-modal .dt-note { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--select); }
 #dia-modal .dt-warns { list-style: none; margin: 8px 0 0; padding: 0; max-height: 170px; overflow: auto; }
 #dia-modal .dt-warns li { margin: 6px 0; line-height: 1.6; }
 #dia-modal .dt-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; margin-right: 4px; }

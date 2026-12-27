@@ -651,8 +651,16 @@ export const ES_PANELS: Catalog = {
   'ja:電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。': 'Aún hay lugares donde los trenes podrían retrasarse o quedarse parados.',
   'ja:1日{n}本': '{n} salidas al día',
   'ja:電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。': 'En {n} lugares los trenes no pueden cruzarse o se alcanzan.',
-  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。':
-    'Hay demasiados trenes para el número de vías de andén y podrían retrasarse o quedarse parados. Reduce las salidas o añade vías de andén.',
+  'ja:変更した内容は、まだ運行に反映されていません。': 'Tus cambios aún no están en uso.',
+  'ja:変更をすべて取り消す': 'Descartar todos los cambios',
+  'ja:同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。':
+    'Por la misma vía circulan muchos trenes de otras rutas, así que los trenes podrían retrasarse o quedarse parados. Quita salidas de las otras rutas o añade vías de andén.',
+  'ja:電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。': 'Hay demasiados trenes en {n} franjas horarias. Podrían retrasarse o quedarse parados.',
+  'ja:{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。':
+    'De {from} a {to} circulan {n} trenes a la vez. Esta línea funciona bien con {most} como máximo. Quita salidas en esa franja o añade vías de andén.',
+  'ja:点線は、同じ駅を通るほかの路線です。': 'Las líneas discontinuas son otras rutas que pasan por las mismas estaciones:',
+  'ja:入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。': 'Pulsa "Crear salidas" para usar las franjas y los intervalos introducidos.',
+  'ja:時間帯ごとの運行間隔に、まだ反映していない変更があります。': 'Has cambiado los intervalos por franja horaria, pero aún no se han creado las salidas con ellos.',
   'ja:{time}発': 'Salida de las {time}',
   'ja:{route}の{time}': '{time} ({route})',
   'ja:{from}は番線が1つのため、{b}が{a}を追い越せません。': '{from} tiene una sola vía de andén, así que "{b}" no puede adelantar allí a "{a}".',

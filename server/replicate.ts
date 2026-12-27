@@ -198,6 +198,7 @@ export class Replicator {
       cars: v.cars,
       hold: v.hold,
       resTo: v.resTo,
+      until: v.state === 'load' ? Math.round(v.until) : 0,
       on: v.on ?? 0,
       off: v.off ?? 0,
     };

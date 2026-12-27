@@ -223,7 +223,7 @@ export class DiagramPanel extends ModalPanel {
     const sel = this.transit.routes.get(Number(this.routeSel.value));
     if ((sel?.id ?? 0) !== this.shown) {
       this.shown = sel?.id ?? 0;
-      this.setWay(sel?.svc?.trips ? 'detail' : 'simple');
+      this.setWay(sel && (sel.svc?.trips || this.detail.unfinished(sel.id)) ? 'detail' : 'simple');
     } else if (this.way === 'detail') this.detail.refresh();
     else this.simple.refresh();
     const old = !sel?.svc && !!sel?.orders.some((o) => o.kind === 'timed');

@@ -652,8 +652,17 @@ export const DE_PANELS: Catalog = {
   'ja:電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。': 'Es gibt noch Stellen, an denen sich Züge verspäten oder stecken bleiben könnten.',
   'ja:1日{n}本': '{n} Abfahrten am Tag',
   'ja:電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。': 'An {n} Stellen können Züge einander nicht ausweichen oder holen einander ein.',
-  'ja:駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。':
-    'Es gibt zu viele Züge für die Zahl der Bahnsteiggleise; sie könnten sich verspäten oder stecken bleiben. Verringere die Abfahrten oder baue weitere Bahnsteiggleise.',
+  'ja:変更した内容は、まだ運行に反映されていません。': 'Deine Änderungen sind noch nicht in Betrieb.',
+  'ja:変更をすべて取り消す': 'Alle Änderungen verwerfen',
+  'ja:同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。':
+    'Auf derselben Strecke fahren viele Züge anderer Linien, daher könnten sich die Züge verspäten oder stecken bleiben. Streiche Abfahrten der anderen Linien oder baue mehr Bahnsteiggleise.',
+  'ja:電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。':
+    'In {n} Zeiträumen fahren zu viele Züge. Sie könnten sich verspäten oder stecken bleiben.',
+  'ja:{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。':
+    'Von {from} bis {to} fahren {n} Züge gleichzeitig. Zuverlässig fahren auf dieser Linie höchstens {most}. Streiche Abfahrten in diesem Zeitraum oder baue mehr Bahnsteiggleise.',
+  'ja:点線は、同じ駅を通るほかの路線です。': 'Gestrichelt sind andere Linien durch dieselben Bahnhöfe:',
+  'ja:入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。': 'Drücke „Abfahrten erstellen“, damit die eingegebenen Zeiträume und Takte gelten.',
+  'ja:時間帯ごとの運行間隔に、まだ反映していない変更があります。': 'Du hast die Takte je Tageszeit geändert, aber die Abfahrten noch nicht daraus erstellt.',
   'ja:{time}発': 'Abfahrt {time}',
   'ja:{route}の{time}': '{time} ({route})',
   'ja:{from}は番線が1つのため、{b}が{a}を追い越せません。': '{from} hat nur ein Bahnsteiggleis, daher kann „{b}“ dort „{a}“ nicht überholen.',

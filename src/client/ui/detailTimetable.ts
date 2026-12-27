@@ -16,7 +16,7 @@ import {
   settingOf,
   vehiclesNeeded,
 } from '../../shared/sim/network/service';
-import { type LineRoute, type Problem, type TripLine, problems, settle, tripLine, tripsFromBands, tripsFromSetting } from '../../shared/sim/network/tripPlan';
+import { type Crowd, type LineRoute, type Problem, type TripLine, crowded, problems, settle, tripLine, tripsFromBands, tripsFromSetting } from '../../shared/sim/network/tripPlan';
 import { stationTrackCount } from '../../shared/world/stations';
 import { clock, esc, field, fleetFor, minutes } from './timetableText';
 import './detailTimetable.css';
@@ -29,6 +29,7 @@ function add(tag: string, attrs: Record<string, string | number>, parent: Elemen
   parent.append(e);
   return e;
 }
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const DAY = 1440;
 /** Where a day is split into parts to begin with: the morning and the evening rush */
 const SPLITS = [420, 570, 1020, 1200];
@@ -39,6 +40,8 @@ interface Draft {
   undo: string[];
   /** The orders the extra stays belong to */
   key: string;
+  /** What the route ran when the draft was begun */
+  from: string;
 }
 
 /** Bring departures into one service day, in order, each at its own minute */
@@ -79,7 +82,10 @@ export class DetailTimetable {
   private view = { left: 90, w: 600, span: 120 };
   private drag: { x: number; dep: number; from: string; moved: boolean } | null = null;
   private found: Problem[] = [];
-  private tooMany = false;
+  /** Parts of the day with too many trains for the platforms */
+  private crowds: Crowd[] = [];
+  /** What the vehicles to buy cost, as shown */
+  private cost = 0;
 
   constructor(
     private readonly el: HTMLElement,
@@ -98,6 +104,7 @@ export class DetailTimetable {
           <div class="dt-bar"><button data-t="prev" aria-label="${tr('前の時間帯')}">◀</button><b data-t="range"></b><button data-t="next" aria-label="${tr('次の時間帯')}">▶</button></div>
           <div class="dt-plot"><svg data-t="svg" role="img" aria-label="${tr('運行図表')}"></svg></div>
           <div class="muted">${tr('線を左右にドラッグすると、発車時刻を変更できます。')}</div>
+          <div class="muted dt-key" data-t="key" hidden></div>
         </section>
         <section data-pane="list"><div class="dt-list" data-t="list"></div></section>
         <section data-pane="bands"><div data-t="bands"></div></section>
@@ -105,6 +112,7 @@ export class DetailTimetable {
       </div><aside class="st-card" data-t="edit"></aside></div>`;
     el.addEventListener('click', (e) => this.click(e));
     el.addEventListener('change', (e) => this.change(e));
+    this.q('bands').addEventListener('input', () => this.drawWaiting());
     el.addEventListener('focusout', (e) => {
       // A button that is being pressed takes the typed time over itself (see click)
       if (!(e.relatedTarget as HTMLElement | null)?.closest?.('button')) this.commit();
@@ -184,10 +192,25 @@ export class DetailTimetable {
     const key = orderKey(r.orders);
     const old = this.drafts.get(r.id);
     if (old?.undo.length && old.key === key) return;
+    this.drafts.set(r.id, { ...this.fresh(r), undo: [], key, from: this.running(r) });
+  }
+  private fresh(r: Route): { trips: Trip[]; bands: Band[] } {
     const s = r.svc ?? { interval: 30, first: 300, last: 1440 };
-    const trips = tripsFromSetting(s);
     const end = s.last === null ? s.first + DAY : Math.max(s.last, s.first + 1);
-    this.drafts.set(r.id, { trips, bands: r.svc?.bands ?? bandsFor(s.first, end, s.interval), undo: [], key });
+    return { trips: tripsFromSetting(s), bands: r.svc?.bands ?? bandsFor(s.first, end, s.interval) };
+  }
+  private running(r: Route): string {
+    return JSON.stringify([r.svc?.interval, r.svc?.first, r.svc?.last, r.svc?.trips]);
+  }
+  /** Whether the draft differs from what the route runs */
+  private changed(r: Route, d: Draft): boolean {
+    return JSON.stringify(d.trips) !== JSON.stringify(this.fresh(r).trips);
+  }
+  /** Whether changes that are not applied yet wait here for the player (not when the route was given another timetable since) */
+  unfinished(routeId: number): boolean {
+    const r = this.transit.routes.get(routeId);
+    const d = this.drafts.get(routeId);
+    return !!r && !!d && d.key === orderKey(r.orders) && d.from === this.running(r) && this.changed(r, d);
   }
 
   /** Called once a second while the window is open */
@@ -222,6 +245,8 @@ export class DetailTimetable {
     const p = this.plan;
     const d = this.draft;
     if (!p || !d?.trips.length || p.at.length !== r.orders.length) return null;
+    // What runs now is shown with the times it runs by, not with the latest measurement
+    if (r.svc?.trips && r.svc.at.length === r.orders.length && !this.changed(r, d)) return { id: r.id, orders: r.orders, isWay: (i) => this.isWay(r, i), plan: r.svc };
     const plan = runsTight(settingOf(d.trips), p.lap, p.tight.lap, p.have) ? p.tight : p;
     return { id: r.id, orders: r.orders, isWay: (i) => this.isWay(r, i), plan };
   }
@@ -314,6 +339,19 @@ export class DetailTimetable {
     return out;
   }
 
+  /** Whether the intervals on the screen are not the ones the departures were made from */
+  private get waiting(): boolean {
+    return !!this.draft && this.q('bands').childElementCount > 0 && JSON.stringify(this.readBands()) !== JSON.stringify(this.draft.bands);
+  }
+  /** Whether departures were changed one by one since they were made from the intervals */
+  private byHand(r: Route, d: Draft): boolean {
+    const same = (t: Trip[]) => JSON.stringify(t) === JSON.stringify(d.trips);
+    if (!r.svc?.trips && !this.changed(r, d)) return false;
+    const plain = tripsFromBands(d.bands);
+    const l = this.lineRoute(r);
+    return !same(plain) && !(l && plain.length && same(settle(l, plain, this.plan?.line, this.others(r), this.tracks)));
+  }
+
   private async rebuild(): Promise<void> {
     const r = this.route;
     const d = this.draft;
@@ -324,7 +362,7 @@ export class DetailTimetable {
     if (!plain.length) return this.onMessage(tr('1つ以上の時間帯に、運行間隔を入力してください'));
     if (plain.length > MAX_TRIPS) return this.onMessage(tr('1日に設定できるのは{max}本までです。運行間隔を長くしてください', { max: MAX_TRIPS }));
     if (
-      d.trips.some((t) => t.hold) &&
+      this.byHand(r, d) &&
       !(await confirmDialog(tr('時間帯ごとの運行間隔から、発車時刻を作り直します。1本ごとに変更した内容は消えます。よろしいですか？'), tr('発車時刻を作り直す')))
     )
       return;
@@ -382,6 +420,7 @@ export class DetailTimetable {
       this.draw();
     } else if (b.dataset.bdel !== undefined) {
       b.closest('[data-band]')?.remove();
+      this.drawWaiting();
     } else if (act === 'prev' || act === 'next') {
       this.x0 = (this.x0 + (act === 'next' ? 1 : -1) * (this.view.span / 2) + DAY) % DAY;
       this.drawDiagram();
@@ -390,9 +429,20 @@ export class DetailTimetable {
       if (was) Object.assign(d, JSON.parse(was));
       this.sel = null;
       this.draw();
+    } else if (act === 'drop') {
+      const r = this.route;
+      this.sel = null;
+      if (r) this.edit((x) => Object.assign(x, this.fresh(r)));
+    } else if (b.dataset.crowd !== undefined) {
+      const c = this.crowds[Number(b.dataset.crowd)];
+      this.x0 = Math.floor((((c.from % DAY) - 10 + DAY) % DAY) / 10) * 10;
+      this.tab = 'dia';
+      this.draw();
     } else if (act === 'go') void this.apply();
-    else if (act === 'badd') this.addBand();
-    else if (act === 'make') void this.rebuild();
+    else if (act === 'badd') {
+      this.addBand();
+      this.drawWaiting();
+    } else if (act === 'make') void this.rebuild();
     else if (this.sel !== null && act === 'early') this.move(d.trips[this.sel].dep - 1);
     else if (this.sel !== null && act === 'late') this.move(d.trips[this.sel].dep + 1);
     else if (this.sel !== null && act === 'more') {
@@ -436,13 +486,14 @@ export class DetailTimetable {
     if (!r || !d || this.busy) return;
     const go = tr('このダイヤで運行する');
     if (!r.svc && r.orders.some((o) => o.kind === 'timed') && !(await confirmDialog(tr('この路線の今の時刻表は、新しいダイヤに置き換わります。よろしいですか？'), go))) return;
-    if (this.found.length || this.tooMany) {
+    if (this.waiting && !(await confirmDialog(`${tr('時間帯ごとの運行間隔に、まだ反映していない変更があります。')}\n${tr('このまま運行しますか？')}`, go))) return;
+    if (this.found.length || this.crowds.length) {
       const why = tr('電車が遅れたり、途中で止まったりするおそれのある箇所が残っています。');
       if (!(await confirmDialog(`${why}\n${tr('このまま運行しますか？')}`, go))) return;
     }
     this.busy = true;
     this.draw();
-    const res = await net.cmd({ t: 'routeTrips', routeId: r.id, trips: d.trips, bands: d.bands });
+    const res = await net.cmd({ t: 'routeTrips', routeId: r.id, trips: d.trips, bands: d.bands, cost: this.cost });
     this.busy = false;
     if (res.ok) d.undo = [];
     if (res.msg) this.onMessage(res.msg);
@@ -467,31 +518,45 @@ export class DetailTimetable {
     this.drawList(l, d);
     this.drawBands(d);
     this.drawEditor();
+    this.drawWaiting();
+  }
+
+  private drawWaiting(): void {
+    const note = this.el.querySelector<HTMLElement>('[data-t=wait]');
+    if (note) note.hidden = !this.waiting;
   }
 
   private drawSummary(r: Route, d: Draft, l: LineRoute | null): void {
     const sum = this.q('sum');
     const go = this.q<HTMLButtonElement>('go');
     go.textContent = tr('このダイヤで運行する');
-    this.tooMany = false;
+    this.crowds = [];
+    this.cost = 0;
     const p = this.plan;
     if (this.failed || !p || !l) {
       sum.innerHTML = this.failed ? `<span class="neg">${esc(this.failed)}</span>` : `<span class="muted">${tr('計算しています…')}</span>`;
       go.disabled = true;
       return;
     }
-    const need = vehiclesNeeded(settingOf(d.trips), l.plan.lap);
+    const changed = this.changed(r, d);
+    const running = !!r.svc?.trips && !changed;
+    const need = running ? r.svc!.need : vehiclesNeeded(settingOf(d.trips), l.plan.lap);
     const f = fleetFor(p, need);
-    const running = !!r.svc?.trips && JSON.stringify(r.svc.trips) === JSON.stringify(d.trips);
+    this.cost = f.buy * p.price;
     const lines = [`<b>${tr('{n}台必要です', { n: need })}</b> ${tr('(現在 {n}台)', { n: p.have })} <span class="muted">${tr('1日{n}本', { n: d.trips.length })}</span>`];
     if (!r.svc && r.orders.some((o) => o.kind === 'timed'))
       lines.unshift(tr('現在は、停留所ごとに発車時刻を決めた時刻表で運行しています。下のボタンを押すまで、この設定は使われません。'));
+    if (changed) lines.push(`${tr('変更した内容は、まだ運行に反映されていません。')} <button data-t="drop">${tr('変更をすべて取り消す')}</button>`);
     if (this.found.length)
       lines.push(`<span class="neg"><span class="dt-badge">!</span>${tr('電車どうしがすれ違えない箇所や、追いつく箇所が{n}件あります。', { n: this.found.length })}</span>`);
-    this.tooMany = need > (p.line?.most ?? Infinity);
-    if (this.tooMany)
+    if (p.line?.most !== undefined) this.crowds = crowded(d.trips, l.plan.lap, p.line.most);
+    if (p.line?.most === 0)
       lines.push(
-        `<span class="neg">${tr('駅の番線の数に対して電車が多いため、途中で遅れたり止まったりするおそれがあります。本数を減らすか、駅の番線を増やしてください。')}</span>`,
+        `<span class="neg"><span class="dt-badge">!</span>${tr('同じ線路を走るほかの路線の電車が多いため、途中で遅れたり止まったりするおそれがあります。ほかの路線の本数を減らすか、駅の番線を増やしてください。')}</span>`,
+      );
+    else if (this.crowds.length)
+      lines.push(
+        `<span class="neg"><span class="dt-badge">!</span>${tr('電車が多すぎる時間帯が{n}件あります。途中で遅れたり止まったりするおそれがあります。', { n: this.crowds.length })}</span>`,
       );
     let bad = f.bad;
     if (need > MAX_SERVICE_VEHICLES) bad = tr('車両が{need}台必要です。1つの路線は{max}台までなので、運行間隔を長くしてください', { need, max: MAX_SERVICE_VEHICLES });
@@ -520,6 +585,10 @@ export class DetailTimetable {
     this.view = { left, w, span };
     this.q('range').textContent = `${clock(this.x0)}〜${clock(this.x0 + span)}`;
     const l = this.lineRoute(r);
+    const others = [...new Set(l ? this.others(r).map((x) => x.route) : [])].flatMap((id) => this.transit.routes.get(id) ?? []);
+    this.q('key').hidden = !others.length;
+    this.q('key').innerHTML =
+      `${tr('点線は、同じ駅を通るほかの路線です。')} ${others.map((x) => `<span><i style="border-color:${hex(x.color)}"></i>${esc(x.name)}</span>`).join(' ')}`;
     if (!l) return;
     const lap = tripLine(l, { dep: 0 }, 0).points;
     // One row for each stop, spaced by the travel time to it
@@ -544,6 +613,11 @@ export class DetailTimetable {
       add('line', { x1: X(t), x2: X(t), y1: top, y2: top + h, stroke: main ? '#a9c1dd' : '#dde8f5' }, svg);
       if (main) add('text', { x: X(t), y: 15, 'text-anchor': 'middle', 'font-size': 12, fill: '#4b617c' }, svg, clock(t));
     }
+    for (const c of this.crowds)
+      for (const shift of [-DAY, 0, DAY]) {
+        const [a, b] = [Math.max(c.from + shift, this.x0), Math.min(c.to + shift, this.x0 + span)];
+        if (a < b) add('rect', { x: X(a), y: top, width: X(b) - X(a), height: h, fill: '#b3261e', opacity: 0.1 }, svg);
+      }
     const max = small ? 6 : 9;
     for (const id of rows.keys()) {
       const wide = this.tracks(id) >= 2;
@@ -566,8 +640,8 @@ export class DetailTimetable {
         .join('');
     for (const x of this.others(r)) {
       if (!seen(x)) continue;
-      const c = this.transit.routes.get(x.route)?.color ?? 0;
-      const line = add('path', { d: path(x), fill: 'none', stroke: `#${c.toString(16).padStart(6, '0')}`, 'stroke-width': 1.5, 'stroke-dasharray': '6 4', opacity: 0.7 }, g);
+      const c = hex(this.transit.routes.get(x.route)?.color ?? 0);
+      const line = add('path', { d: path(x), fill: 'none', stroke: c, 'stroke-width': 1.5, 'stroke-dasharray': '6 4', opacity: 0.7 }, g);
       add('title', {}, line, this.transit.routes.get(x.route)?.name ?? '');
     }
     const own = d.trips.flatMap((t, i) => [-DAY, 0, DAY].map((shift) => tripLine(l, t, i, shift))).filter(seen);
@@ -604,17 +678,25 @@ export class DetailTimetable {
       return p.kind === 'meet' ? tr('{from}と{to}の間で、{a}と{b}がすれ違えません。', names) : tr('{from}と{to}の間で、{a}に{b}が追いつきます。', names);
     };
     const shown = this.found.slice(0, 20);
-    this.q('warns').innerHTML = shown
-      .map((p, i) => {
-        const own = p.a.route === this.routeId;
-        const stop = p.fix && this.route?.orders[p.fix.order]?.stopId;
-        const how =
-          own && p.fix && stop !== undefined
-            ? `<button data-fix="${i}">${esc(tr('{name}で{n}分長く停車させる', { name: this.stopName(stop), n: p.fix.minutes }))}</button>`
-            : `${tr('発車時刻を変更してください。')} <button data-see="${i}">${tr('運行図表で見る')}</button>`;
-        return `<li><span class="dt-badge">!</span>${esc(text(p))} ${how}</li>`;
-      })
-      .join('');
+    const many = (this.plan?.line?.most ? this.crowds : []).map((c, i) => {
+      const say = tr('{from}〜{to}は、同時に走る電車が{n}台になります。この路線で安定して走れるのは{most}台までです。この時間帯の本数を減らすか、駅の番線を増やしてください。', {
+        from: clock(c.from),
+        to: clock(c.to),
+        n: c.n,
+        most: this.plan!.line!.most!,
+      });
+      return `<li><span class="dt-badge">!</span>${esc(say)} <button data-crowd="${i}">${tr('運行図表で見る')}</button></li>`;
+    });
+    const list = shown.map((p, i) => {
+      const own = p.a.route === this.routeId;
+      const stop = p.fix && this.route?.orders[p.fix.order]?.stopId;
+      const how =
+        own && p.fix && stop !== undefined
+          ? `<button data-fix="${i}">${esc(tr('{name}で{n}分長く停車させる', { name: this.stopName(stop), n: p.fix.minutes }))}</button>`
+          : `${tr('発車時刻を変更してください。')} <button data-see="${i}">${tr('運行図表で見る')}</button>`;
+      return `<li><span class="dt-badge">!</span>${esc(text(p))} ${how}</li>`;
+    });
+    this.q('warns').innerHTML = [...many, ...list].join('');
   }
 
   private drawList(l: LineRoute | null, d: Draft): void {
@@ -640,7 +722,8 @@ export class DetailTimetable {
     this.q('bands').innerHTML =
       `<table><thead><tr><th>${tr('時間帯')}</th><th>${tr('運行間隔')}</th><th></th></tr></thead><tbody>${d.bands.map((b) => this.bandRow(b)).join('')}</tbody></table>
       <p class="muted">${tr('0分にすると、その時間帯は運行しません。')}</p>
-      <div class="dt-bar"><button data-t="badd">${tr('時間帯を追加')}</button><button class="primary" data-t="make">${tr('発車時刻を作り直す')}</button></div>`;
+      <div class="dt-bar"><button data-t="badd">${tr('時間帯を追加')}</button><button class="primary" data-t="make">${tr('発車時刻を作り直す')}</button></div>
+      <p class="dt-note" data-t="wait" hidden>${tr('入力した時間帯と運行間隔は、「発車時刻を作り直す」を押すと反映されます。')}</p>`;
   }
   private addBand(): void {
     const body = this.q('bands').querySelector('tbody')!;
