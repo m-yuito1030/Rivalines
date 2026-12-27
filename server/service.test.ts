@@ -12,6 +12,8 @@ import { RUNNING_RATE, vehiclePrice } from '../src/shared/sim/economy/economy';
 import { modelOf } from '../src/shared/data/models';
 import type { ServicePlan } from '../src/shared/protocol';
 import { execute } from './commands/index';
+import { Accounts } from './accounts';
+import { Replicator } from './replicate';
 
 /** A straight line with a depot on a siding, and a route back and forth between two stops `len` tiles apart */
 function setup(len: number, kind: 'road' | 'rail' = 'road') {
@@ -120,6 +122,27 @@ describe('simple timetable: running it', () => {
     while (Math.abs(todOf(sim.tick) - 3 * 60 * MIN_TICKS) > 1) sim.transit.step(++sim.tick);
     expect(sim.transit.vehicles.filter((v) => v.routeId === rid)).toHaveLength(0);
     expect(r.rest).toHaveLength(n);
+  });
+
+  it('tells each company which depot its own resting vehicles are in, also after that depot is removed', () => {
+    const { sim, rid, depot, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 20, first: 5 * 60, last: 24 * 60 });
+    run(sim, rid, 1);
+    while (Math.abs(todOf(sim.tick) - 3 * 60 * MIN_TICKS) > 1) sim.transit.step(++sim.tick);
+    const n = r.rest!.length;
+    expect(n).toBeGreaterThan(0);
+    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const seen = (id: number) => {
+      const sent: { type: string; resting?: number[][] }[] = [];
+      repl.misc([repl.newClient({ readyState: 1, send: (m: string) => sent.push(JSON.parse(m)) } as never, id, `p${id}`)]);
+      return sent.find((m) => m.type === 'misc')!.resting;
+    };
+    expect(seen(1)).toEqual([[rid, depot, n]]);
+    expect(seen(2)).toEqual([]);
+    const other = execute(sim, 1, { t: 'place', tool: 'depot', x: 64, y: 300 }).id!;
+    expect(other).toBeTruthy();
+    execute(sim, 1, { t: 'tx', m: 'removeDepot', a: [depot] });
+    expect(seen(1)).toEqual([[rid, other, n]]);
   });
 
   it('works for trains', () => {

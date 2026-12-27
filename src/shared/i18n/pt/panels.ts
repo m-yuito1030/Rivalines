@@ -691,6 +691,10 @@ export const PT_PANELS: Catalog = {
   'ja:詳細': 'Detalhado',
   'ja:1日{n}本・始発 {first}・最終 {last}': '{n} por dia, primeira {first}, última {last}',
   'ja:この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます': 'Esta linha não tem horário. Toque em "Operar com este horário" acima para criar um.',
+  'ja:{n}台': '{n}',
+  'ja:待機中の車両': 'Veículos aguardando',
+  'ja:発車時刻が近づくと、必要な台数だけ自動で最初の停留所へ向かいます。待機中の運行費は半額です。':
+    'Perto do horário de partida, os necessários seguem sozinhos para a primeira parada. Aguardando, o custo de operação é metade.',
   'ja:車両基地で待機中 {n}台': '{n} aguardando na garagem',
   'ja:{interval}分間隔・24時間運行': 'A cada {interval} min, 24 horas',
   'ja:{interval}分間隔・始発 {first}・最終 {last}': 'A cada {interval} min, primeira {first}, última {last}',

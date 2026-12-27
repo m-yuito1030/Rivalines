@@ -319,6 +319,8 @@ export type ServerMsg =
   | {
       type: 'misc';
       routeStats: number[][];
+      /** The company's own vehicles waiting in depots: [route id, depot id, how many] */
+      resting?: [number, number, number][];
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;

@@ -667,6 +667,22 @@ export const releases: ReleaseNote[] = [
       th: 'ใช้เครื่องมือ “อู่รถ” วางอู่รถไฟบนรางได้แล้ว ทั้งบนรางตรงและช่องสุดปลายราง อู่รถไฟแม่เหล็กก็วางบนทางยกระดับได้เช่นกัน',
     },
   },
+  {
+    id: 42,
+    version: null,
+    icon: '🏭',
+    text: {
+      ja: '車両基地をクリックすると、待機中の車両の台数を路線ごとに確認できるようになりました。',
+      en: 'Click a depot to see how many vehicles of each route are waiting there.',
+      de: 'Klicke auf ein Depot, um zu sehen, wie viele Fahrzeuge jeder Linie dort abgestellt sind.',
+      fr: 'Cliquez sur un dépôt pour voir combien de véhicules de chaque ligne y sont en attente.',
+      es: 'Haz clic en una cochera para ver cuántos vehículos de cada línea están en espera.',
+      pt: 'Clique em uma garagem para ver quantos veículos de cada linha estão aguardando ali.',
+      'zh-TW': '點擊車庫，即可查看各路線有幾輛車正在待命。',
+      ko: '차고를 클릭하면 노선별로 대기 중인 차량 수를 확인할 수 있습니다.',
+      th: 'คลิกที่อู่รถเพื่อดูว่ามีรถของแต่ละสายรออยู่กี่คัน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
