@@ -671,6 +671,8 @@ export class Transit {
       this.centers.changed();
       this.removeTrackTiles(centerTiles(d.x, d.y, d.center), !!d.under);
     }
+    // Vehicles resting there belong to another depot from now on, the one they will come out of
+    for (const r of this.routes.values()) for (const x of r.rest ?? []) if (x.depot === id) x.depot = this.service.depotFor(r)?.id ?? id;
     this.version++;
   }
 

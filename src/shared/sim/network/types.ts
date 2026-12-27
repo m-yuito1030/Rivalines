@@ -116,6 +116,8 @@ export interface Route {
   rest?: RestVehicle[];
   /** For the screen: how many vehicles are in the depot now, and the share of the last day the route's vehicles spent there */
   restN?: number;
+  /** Client: which depots they are in [depot id, how many] (the company's own routes only) */
+  restAt?: [number, number][];
   /** Client: vehicles on the line, and how many of them stand still in traffic or at a red signal (the client has only those in view) */
   outN?: number;
   stopN?: number;

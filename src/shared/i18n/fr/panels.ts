@@ -695,6 +695,10 @@ export const FR_PANELS: Catalog = {
   'ja:1日{n}本・始発 {first}・最終 {last}': '{n} par jour, premier {first}, dernier {last}',
   'ja:この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます':
     'Cette ligne n’a pas d’horaire. Appuyez sur « Appliquer cet horaire » ci-dessus pour en créer un.',
+  'ja:{n}台': '{n}',
+  'ja:待機中の車両': 'Véhicules en attente',
+  'ja:発車時刻が近づくと、必要な台数だけ自動で最初の停留所へ向かいます。待機中の運行費は半額です。':
+    'À l’approche des départs, le nombre nécessaire se rend de lui-même au premier arrêt. En attente, un véhicule coûte moitié moins à exploiter.',
   'ja:車両基地で待機中 {n}台': '{n} en attente au dépôt',
   'ja:{interval}分間隔・24時間運行': 'Toutes les {interval} min, 24 h/24',
   'ja:{interval}分間隔・始発 {first}・最終 {last}': 'Toutes les {interval} min, premier {first}, dernier {last}',

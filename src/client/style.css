@@ -120,6 +120,7 @@ body.debug #stats { display: block; }
 #info .im { color: #222; margin: 3px 0; }
 #info .ib { margin-top: 6px; background: #0b1420; border: 1px solid #345; border-radius: 6px; padding: 6px; font-family: ui-monospace, "Noto Sans Mono CJK JP", monospace; }
 #info .ibt { color: #ffcf5a; font-weight: bold; margin-bottom: 4px; }
+#info .rdot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 #info .ir { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 6px; align-items: center; padding: 2px 0; border-top: 1px solid #234; color: #ffd98a; }
 #info .ir i { width: 8px; height: 8px; border-radius: 2px; }
 #info .ir .to { color: #9fd0ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

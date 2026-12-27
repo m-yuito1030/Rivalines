@@ -462,9 +462,11 @@ export class InfoPanel {
         )
         .join('');
     const head = `<div class="ih"><b>🏭 ${esc(d.name)}</b><span><button data-focus data-x="${d.x}" data-y="${d.y}" title="${tr('この場所へ移動')}">⌖</button><button data-close>✕</button></span></div>`;
+    const resting = this.restingHtml(d);
     if (!routes.length && !yard)
       return [
         head +
+          resting +
           `<div class="im">${tr('この種類の路線がありません。先に路線パネルで路線を作成してください。')}</div><div class="ib"><button data-act="rmdepot">${tr('車両基地を撤去')}</button></div>`,
       ];
     const price = vehiclePrice(model, d.kind === 'rail' ? cars : 1);
@@ -503,7 +505,18 @@ export class InfoPanel {
         <div><button data-act="buy">${buyLabel}</button> <button data-act="rmdepot">${removeLabel}</button></div>
       </div>`;
     // A vehicle center shows its tracks first, then the shop
-    return [head + intro + (d.center ? yardHtml + buyBox : buyBox + yardHtml)];
+    return [head, resting, intro + (d.center ? yardHtml + buyBox : buyBox + yardHtml)];
+  }
+
+  /** The company's vehicles that wait in this depot for their next departure, by route. '' if there are none */
+  private restingHtml(d: Depot): string {
+    const rows = [...this.transit.routes.values()].flatMap((r) => {
+      const n = r.owner === net.id ? r.restAt?.find(([id]) => id === d.id)?.[1] : 0;
+      return n ? [`<div class="im"><i class="rdot" style="background:${hex(r.color)}"></i>${esc(r.name)} <b>${tr('{n}台', { n })}</b></div>`] : [];
+    });
+    if (!rows.length) return '';
+    return `<div class="ib"><div class="ibt">${tr('待機中の車両')}</div>${rows.join('')}
+      <div class="im muted">${tr('発車時刻が近づくと、必要な台数だけ自動で最初の停留所へ向かいます。待機中の運行費は半額です。')}</div></div>`;
   }
 
   /** Vehicle center: what is on each track, sending trains out, and adding or taking up tracks */

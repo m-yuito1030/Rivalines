@@ -398,6 +398,16 @@ export class Replicator {
       outN.get(r.id) ?? 0,
       stopN.get(r.id) ?? 0,
     ]);
+    // Where the resting vehicles are: each company only gets its own
+    const resting = new Map<number, [number, number, number][]>();
+    for (const r of sim.transit.routes.values()) {
+      if (!r.owner || !r.rest?.length) continue;
+      const at = new Map<number, number>();
+      for (const x of r.rest) at.set(x.depot, (at.get(x.depot) ?? 0) + 1);
+      const own = resting.get(r.owner) ?? [];
+      for (const [depot, n] of at) own.push([r.id, depot, n]);
+      resting.set(r.owner, own);
+    }
     // Industry (only in worlds with it): cargo waiting at stops, and the industries near each client's view
     const ind = sim.industry;
     const cargoWait: [number, number, number, number][] = [];
@@ -414,6 +424,7 @@ export class Replicator {
       this.send(c, {
         type: 'misc',
         routeStats,
+        resting: resting.get(c.id) ?? [],
         myVehicles: mine.get(c.id) ?? [],
         tick: sim.tick,
         company: sim.playerCompany(c.id).toJSON(),

@@ -132,6 +132,11 @@ export class Mirror {
           const r = sim.transit.routes.get(id);
           if (r) Object.assign(r, { income, profit, carried, toll, restN, restShare, late, outN, stopN });
         }
+        for (const r of sim.transit.routes.values()) r.restAt = undefined;
+        for (const [id, depot, n] of msg.resting ?? []) {
+          const r = sim.transit.routes.get(id);
+          if (r) (r.restAt ??= []).push([depot, n]);
+        }
         this.players = msg.players;
         this.myVehicles = msg.myVehicles;
         this.online = msg.online;
