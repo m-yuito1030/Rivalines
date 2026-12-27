@@ -256,4 +256,8 @@ export const DE_SERVER: Catalog = {
   'ja:そのメールアドレスは、ほかのアカウントで使われています': 'Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet.',
   'ja:メールを送れませんでした。しばらくしてからもう一度お試しください': 'Die E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',
   'ja:名前または復旧コードが違います': 'Name oder Wiederherstellungscode sind falsch.',
+  'ja:高架の線路を走れるのは、リニアだけです': 'Auf Viaduktgleisen können nur Magnetbahnen fahren.',
+  'ja:高架の上の車両基地に置けるのは、リニアだけです': 'In einem Depot auf dem Viadukt können nur Magnetbahnen stehen.',
+  'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Magnetbahnen fahren nur auf Viaduktgleisen (auch die Bahnhöfe müssen auf dem Viadukt stehen).',
+  'ja:リニアの車両基地は、高架の上に置いてください': 'Setze das Magnetbahn-Depot auf den Viadukt.',
 };

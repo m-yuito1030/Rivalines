@@ -55,7 +55,15 @@ export class OrderEditor {
       after.splice(index, 0, { stopId });
       if (this.t.planner.sharpAdded(this.plain(r), after)) return { ok: false, reason: SHARP_ROUTE };
     }
-    // A route with maglev trains must stay on viaduct: check the route as it would be after the new stop
+    // Maglevs stay on viaducts and other trains off them, also those resting in the depot
+    if (r.mode === 'rail') {
+      const ids = new Set(this.groupOf(r).map((g) => g.id));
+      for (const v of this.t.fleet()) {
+        const why = ids.has(v.routeId) ? this.t.wrongTrack(modelOf(v.modelId), [stopId]) : undefined;
+        if (why) return { ok: false, reason: why };
+      }
+    }
+    // The viaduct must also lead all the way: check the route as it would be after the new stop
     if (r.mode === 'rail' && this.groupOf(r).some((g) => this.t.vehicles.some((v) => v.routeId === g.id && modelOf(v.modelId).linear))) {
       const probe = { ...r, orders: [...r.orders] };
       probe.orders.splice(index, 0, { stopId, kind: 'dwell', dwell: 0, maxWait: 300, departTod: 0 });

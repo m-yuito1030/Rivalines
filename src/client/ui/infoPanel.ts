@@ -18,7 +18,7 @@ import { hospitalGrowth, hospitalServes } from '../../shared/world/hospital';
 import sheetInfo from '../../shared/data/facilitySprites.json';
 import { drawFacilityPreview } from '../render/buildingSprites';
 import type { Facility, FacilityType } from '../../shared/world/facilities';
-import { type Mode, clampCars, kindsFor, modelOf, modelsFor } from '../../shared/data/models';
+import { type Mode, type VehicleModel, clampCars, modelOf, modelsFor } from '../../shared/data/models';
 import type { IndustryView } from '../../shared/sim/industry/types';
 import { stopIndustryHtml } from './industryInfo';
 import type { Town } from '../../shared/world/town';
@@ -268,7 +268,7 @@ export class InfoPanel {
       });
     } else if (act === 'buy' && this.sel?.kind === 'depot') {
       const d = this.transit.depots.get(this.sel.id);
-      const st = d && this.buyState(d.kind);
+      const st = d && this.buyState(d);
       if (!d || !st) return;
       if (st.routeId === 0) say(net.cmd({ t: 'buyStock', depotId: d.id, modelId: st.modelId, cars: st.cars }));
       else say(net.cmd({ t: 'buyVehicle', depotId: d.id, routeId: st.routeId, modelId: st.modelId, cars: st.cars }));
@@ -390,13 +390,19 @@ export class InfoPanel {
   /** Depots whose purchase form has already been switched to "park first" */
   private parkInit = new Set<number>();
 
-  private buyState(mode: Mode) {
+  /** The models this depot can hold: maglevs on a viaduct, the other trains elsewhere */
+  private depotModels(d: Depot): VehicleModel[] {
+    return modelsFor(d.kind).filter((m) => !this.transit.depotTrackFits(m, d));
+  }
+
+  private buyState(d: Depot) {
+    const mode = d.kind;
     const routes = [...this.transit.routes.values()].filter((r) => r.mode === mode && r.owner === net.id && !r.freight);
     let st = this.buy[mode];
-    const kinds = kindsFor(mode);
-    if (!st) {
-      const m0 = modelsFor(mode).find((m) => m.kind === kinds[0])!;
-      st = this.buy[mode] = { kind: kinds[0], modelId: m0.id, cars: m0.defaultCars, routeId: routes[0]?.id ?? 0 };
+    const fit = this.depotModels(d);
+    if (!st || !fit.some((m) => m.id === st!.modelId)) {
+      const m0 = fit[0];
+      st = this.buy[mode] = { kind: m0.kind, modelId: m0.id, cars: m0.defaultCars, routeId: st?.routeId ?? routes[0]?.id ?? 0 };
     }
     if (st.routeId !== 0 && !routes.some((r) => r.id === st!.routeId)) st.routeId = routes[0]?.id ?? 0;
     return st;
@@ -406,10 +412,10 @@ export class InfoPanel {
     if (this.sel?.kind !== 'depot') return;
     const d = this.transit.depots.get(this.sel.id);
     if (!d) return;
-    const st = this.buyState(d.kind);
+    const st = this.buyState(d);
     const f = t.dataset.buy;
     if (f === 'kind') {
-      const m = modelsFor(d.kind).find((x) => x.kind === t.value)!;
+      const m = this.depotModels(d).find((x) => x.kind === t.value)!;
       st.kind = t.value;
       st.modelId = m.id;
       st.cars = m.defaultCars;
@@ -428,13 +434,12 @@ export class InfoPanel {
   private depotHtml(id: number): string[] | null {
     const d = this.transit.depots.get(id);
     if (!d) return null;
-    const st = this.buyState(d.kind);
+    const st = this.buyState(d);
     const routes = [...this.transit.routes.values()].filter((r) => r.mode === d.kind && r.owner === net.id && !r.freight); // freight buses are bought from the route panel
     const model = modelOf(st.modelId);
-    const kinds = kindsFor(d.kind)
-      .map((k) => `<option value="${esc(k)}" ${k === model.kind ? 'selected' : ''}>${esc(k)}</option>`)
-      .join('');
-    const models = modelsFor(d.kind)
+    const usable = this.depotModels(d);
+    const kinds = [...new Set(usable.map((m) => m.kind))].map((k) => `<option value="${esc(k)}" ${k === model.kind ? 'selected' : ''}>${esc(k)}</option>`).join('');
+    const models = usable
       .filter((m) => m.kind === model.kind)
       .map(
         (m) =>

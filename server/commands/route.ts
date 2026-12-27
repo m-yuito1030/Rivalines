@@ -168,6 +168,11 @@ export function routeSet(cmd: Extract<Cmd, { t: 'routeSet' }>, ctx: CommandConte
     const m = modelOf(p.modelId);
     if (m.mode !== r.mode) return fail(tr('種別が違います'));
     if (!!m.freight !== !!r.freight) return fail(tr(r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます'));
+    const why = t.wrongTrack(
+      m,
+      r.orders.map((o) => o.stopId),
+    );
+    if (why) return fail(tr(why));
     r.modelId = m.id;
     r.cars = m.defaultCars;
   }
@@ -294,6 +299,11 @@ export function routeReplace(cmd: Extract<Cmd, { t: 'routeReplace' }>, ctx: Comm
   const r = t.routes.get(cmd.routeId);
   if (!mine(r)) return fail(tr('自社の路線ではありません'));
   const m = modelOf(r.modelId);
+  const why = t.wrongTrack(
+    m,
+    r.orders.map((o) => o.stopId),
+  );
+  if (why) return fail(tr(why));
   let changed = 0;
   let paid = 0;
   for (const v of t.vehicles.filter((x) => x.routeId === r.id)) {
