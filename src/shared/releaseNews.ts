@@ -699,6 +699,22 @@ export const releases: ReleaseNote[] = [
       th: 'ตอนนี้รางบนทางยกระดับใช้ได้เฉพาะรถไฟแม่เหล็ก รถไฟอื่นวิ่งไม่ได้ และรถไฟแม่เหล็กก็วิ่งบนรางอื่นไม่ได้เช่นกัน',
     },
   },
+  {
+    id: 44,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: '高架や橋の下の地面にも、草の模様が付くようになりました。',
+      en: 'The ground under viaducts and bridges now has its grass texture too.',
+      de: 'Auch der Boden unter Viadukten und Brücken hat jetzt seine Grasstruktur.',
+      fr: 'Le sol sous les viaducs et les ponts a maintenant lui aussi sa texture d’herbe.',
+      es: 'El suelo bajo los viaductos y puentes ahora también tiene su textura de hierba.',
+      pt: 'O chão sob viadutos e pontes agora também tem a textura de grama.',
+      'zh-TW': '高架與橋樑下方的地面，現在也會顯示草地紋理。',
+      ko: '이제 고가와 다리 아래의 땅에도 풀 무늬가 표시됩니다.',
+      th: 'พื้นดินใต้ทางยกระดับและสะพานมีลายหญ้าแล้วเช่นกัน',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
