@@ -18,7 +18,7 @@ function paint(geo,base,snow,lite=true,Rn=1,cy=0){const p=geo.attributes.positio
   if(snow>0){const s=smoothstep(n.getY(k))*snow;col.lerp(SNOW,s)}c[k*3]=col.r;c[k*3+1]=col.g;c[k*3+2]=col.b}
  geo.setAttribute('color',new THREE.BufferAttribute(c,3));return geo}
 const smoothstep=(ny)=>smooth(.1,.65,ny);
-function blob(R,base,snow,sy=.85,bump=.1){const g=new THREE.IcosahedronGeometry(R,2),p=g.attributes.position;const ph=rnd()*9;for(let k=0;k<p.count;k++){const X=p.getX(k),Y=p.getY(k),Z=p.getZ(k);const q=1/R;const n=1+(Math.sin(X*q*3+ph)*Math.cos(Y*q*3.4+Z*q*2.2)+Math.sin(Z*q*4+X*q*2+ph))*bump;p.setXYZ(k,X*n,Y*n*sy,Z*n)}g.computeVertexNormals();paint(g,base,snow,true,R*sy);const m=new THREE.Mesh(g,mat());m.castShadow=m.receiveShadow=true;return m}
+function blob(R,base,snow,sy=.85,bump=.1,det=2){const g=new THREE.IcosahedronGeometry(R,det),p=g.attributes.position;const ph=rnd()*9;for(let k=0;k<p.count;k++){const X=p.getX(k),Y=p.getY(k),Z=p.getZ(k);const q=1/R;const n=1+(Math.sin(X*q*3+ph)*Math.cos(Y*q*3.4+Z*q*2.2)+Math.sin(Z*q*4+X*q*2+ph))*bump;p.setXYZ(k,X*n,Y*n*sy,Z*n)}g.computeVertexNormals();paint(g,base,snow,true,R*sy);const m=new THREE.Mesh(g,mat());m.castShadow=m.receiveShadow=true;return m}
 function limb(a,b,r0,r1,base,snow){const d=new THREE.Vector3().subVectors(b,a),len=d.length();const g=new THREE.CylinderGeometry(r1,r0,len,7,1);paint(g,base,snow,false);const m=new THREE.Mesh(g,mat());m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());m.castShadow=m.receiveShadow=true;return m}
 function branches(grp,o,dir,len,rad,depth,base,snow,spread){const e=o.clone().addScaledVector(dir,len);grp.add(limb(o,e,rad,rad*.62,base,snow));if(depth<=0)return;const n=depth>2?3:2;for(let i=0;i<n;i++){const d=dir.clone();d.x+=(rnd()-.5)*spread;d.z+=(rnd()-.5)*spread;d.y+=.15+rnd()*.25;d.normalize();branches(grp,e,d,len*(.68+rnd()*.12),rad*.62,depth-1,base,snow,spread)}}
 function tree(kind,stage,winter){seed=100+stage*7+kind*131+(winter?5:0);const g=new THREE.Group();const K=KINDS[kind];const winterBare=winter&&K.autumn;const bare=stage===5||winterBare;const snow=winter?(K.t==='conifer'?.95:.8):0;
@@ -26,11 +26,11 @@ function tree(kind,stage,winter){seed=100+stage*7+kind*131+(winter?5:0);const g=
  const trunkC=new THREE.Color(K.white?0xe6e3da:K.trunk||0x5a4330);const bareC=new THREE.Color(K.white?0xd8d5cc:0x4d4038);
  const leaf=new THREE.Color().setHSL(K.h,K.s,K.l);if(dry&&!K.autumn)leaf.lerp(new THREE.Color(.55,.5,.25),.6);else if(dry)leaf.offsetHSL(.02,-.1,-.06);
  const T=K.t;
- if(T==='conifer'){const tiers=Math.max(3,Math.round(7*sc)),Rm=2.6*sc,Ht=15*sc;const tr=limb(new THREE.Vector3(0,0,0),new THREE.Vector3(0,Ht*.25,0),.35*sc,.25*sc,trunkC,0);g.add(tr);
+ if(T==='conifer'){const tiers=Math.max(4,Math.round(11*sc)),Rm=2.6*sc,Ht=15*sc;const tr=limb(new THREE.Vector3(0,0,0),new THREE.Vector3(0,Ht*.25,0),.35*sc,.25*sc,trunkC,0);g.add(tr);
   if(bare){branches(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,1,0),Ht*.35,.3*sc,3,bareC,snow*.5,.9);}
-  else for(let i=0;i<tiers;i++){const f=i/tiers,r=Rm*(1-f*.86)+.2,h=Ht/tiers*1.9,y=Ht*.12+f*Ht*.88;const cg=new THREE.ConeGeometry(r,h,16,3,true),p=cg.attributes.position;for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getX(k));const w=1+Math.sin(a*7+i*2)*.04+Math.sin(a*13+i)*.03;p.setXYZ(k,p.getX(k)*w,p.getY(k)+(p.getY(k)<0?-Math.abs(Math.sin(a*3+i))*.25*sc*0:0),p.getZ(k)*w)}cg.computeVertexNormals();paint(cg,leaf.clone().multiplyScalar(.9+f*.3),snow,true,h/2);const m=new THREE.Mesh(cg,mat());m.material.side=THREE.DoubleSide;m.position.y=y+h/2;m.castShadow=m.receiveShadow=true;g.add(m)}
+  else for(let i=0;i<tiers;i++){const f=i/tiers,r=Rm*(1-f*.86)+.2,h=Ht/tiers*1.9,y=Ht*.12+f*Ht*.88;const cg=new THREE.ConeGeometry(r,h,28,4,true),p=cg.attributes.position;for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getX(k)),low=Math.max(0,-p.getY(k)/(h/2));const tooth=Math.abs(Math.sin(a*6+i*1.9))*.6+Math.abs(Math.sin(a*11+i*.7))*.4;const w=1+low*(tooth*.55-.1)+Math.sin(a*5+i)*.04;p.setXYZ(k,p.getX(k)*w,p.getY(k)-low*tooth*.9*Rm*.35,p.getZ(k)*w)}cg.computeVertexNormals();paint(cg,leaf.clone().multiplyScalar(.9+f*.3),snow,true,h/2);const m=new THREE.Mesh(cg,mat());m.material.side=THREE.DoubleSide;m.position.y=y+h/2;m.castShadow=m.receiveShadow=true;g.add(m)}
   return g}
- const shape={round:{tr:4,cr:3.2,sp:2.2,vy:1,n:9,vh:3.2},wide:{tr:3,cr:2.6,sp:4,vy:.7,n:11,vh:1.4},slim:{tr:6,cr:1.5,sp:1,vy:3.8,n:11,vh:4.2},column:{tr:2.2,cr:1.5,sp:.8,vy:6.5,n:12,vh:7}}[T];
+ const shape={round:{tr:4,cr:3.2,sp:2.2,vy:1,n:9,vh:3.2},wide:{tr:3,cr:2.6,sp:4,vy:.7,n:11,vh:1.4},slim:{tr:3.6,cr:1.7,sp:1.25,vy:4.8,n:12,vh:4.2},column:{tr:2.2,cr:1.5,sp:.8,vy:6.5,n:12,vh:7}}[T];
  const th=shape.tr*sc;const trunkR=(T==='slim'?.28:T==='column'?.25:.45)*Math.max(.55,sc);
  const stage0=stage===0;
  if(bare){const b=K.white?trunkC:bareC,Ht={round:9,wide:6.5,slim:11,column:12}[T]*Math.max(.3,sc),spr={round:1,wide:1.5,slim:.55,column:.3}[T];
@@ -40,11 +40,14 @@ function tree(kind,stage,winter){seed=100+stage*7+kind*131+(winter?5:0);const g=
  if(T==='wide'||T==='round'){const nb=Math.max(2,Math.round(shape.n*sc));for(let i=0;i<nb;i++){const a=rnd()*6.28,r=shape.sp*sc*Math.sqrt(rnd());const y=th+shape.vh*sc*(.4+rnd()*.9);const e=new THREE.Vector3(Math.cos(a)*r*.8,y,Math.sin(a)*r*.8);g.add(limb(new THREE.Vector3(0,th*.9,0),e,trunkR*.5,trunkR*.25,trunkC,snow*.3))}}
  const nb=Math.max(5,Math.round(shape.n*2.6*(.4+.6*sc)));
  const rx=shape.sp*sc*(T==='slim'||T==='column'?1:1.05),ry=(T==='slim'||T==='column'?shape.vy*.5:shape.vh*.95)*sc,cy=th+(T==='slim'||T==='column'?shape.vy*.5*sc+.6:shape.vh*.75*sc);
- for(let i=0;i<nb;i++){let px,py,pz;do{px=rnd()*2-1;py=rnd()*2-1;pz=rnd()*2-1}while(px*px+py*py+pz*pz>1);
+ const clumps=Math.round(nb*(stage===0?3:7));
+ for(let i=0;i<clumps;i++){let px,py,pz,rr;do{px=rnd()*2-1;py=rnd()*2-1;pz=rnd()*2-1;rr=Math.sqrt(px*px+py*py+pz*pz)}while(rr>1);
+  const sh=.45+.55*Math.pow(rr,.6);px*=sh/Math.max(rr,.001)*rr;py*=sh/Math.max(rr,.001)*rr;pz*=sh/Math.max(rr,.001)*rr; // bias clumps toward the surface so the crown reads as a shell of leaves
   const colF=T==='column'||T==='slim';const taper=colF?1-.5*Math.max(0,py):1;
-  const R=Math.max(.3,shape.cr*sc*(.55+rnd()*.35)*(colF?.8:1));
-  const c=leaf.clone();c.offsetHSL((rnd()-.5)*.025,0,(rnd()-.5)*.05+(py>0?.02:-.02));
-  const b=blob(R,c,snow*(stage0?0:1),T==='wide'?.72:.88,stage===0?.04:.13);b.position.set(px*rx*taper,cy+py*ry,pz*rx*taper);g.add(b)}
+  const R=Math.max(.22,shape.cr*sc*(.26+rnd()*.14)*(colF?.85:1));
+  const depth=Math.min(1,(py*.5+.5)*.55+rr*.45); // inner and lower clumps are darker, upper outer ones catch the light
+  const c=leaf.clone();c.offsetHSL((rnd()-.5)*.03,(rnd()-.5)*.08,(rnd()-.5)*.06);c.multiplyScalar(.5+.62*depth);
+  const b=blob(R,c,snow*(stage0?0:1),.8,stage===0?.05:.2,1);b.position.set(px*rx*taper,cy+py*ry,pz*rx*taper);g.add(b)}
  return g}
 const CW=140,PADY=6;
 const rowH=[...Array(10)].map((_,r)=>Math.max(...[0,1,2,3,4,5].map(c=>H(r,c)))*SC+PADY);
@@ -61,8 +64,8 @@ function shoot(row,col,half){const sc=new THREE.Scene();const g=tree(row,col,hal
  const s2=Wp/(hw*2);cam.left=-hw;cam.right=hw;cam.top=top;cam.bottom=0;cam.updateProjectionMatrix();
  const key=new THREE.DirectionalLight(0xfff1de,3.1);const Ld=new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(60);key.position.copy(Ld);key.castShadow=true;key.shadow.mapSize.set(512,512);const sh=key.shadow.camera;sh.left=sh.bottom=-25;sh.right=sh.top=25;sh.near=1;sh.far=200;key.shadow.bias=-.0006;key.shadow.normalBias=.08;sc.add(key);
  sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a7450,1.25));
- R.setSize(Wp,Hp,false);R.setPixelRatio(1);R.render(sc,cam);
- const colIdx=half*6+col,x=colIdx*CW+Math.floor((CW-Wp)/2),y=rowY[row]+rowH[row]-Hp;sg.drawImage(R.domElement,x,y);cells.push({row,col:colIdx,x,y,w:Wp,h:Hp});
+ R.setSize(Wp*2,Hp*2,false);R.setPixelRatio(1);R.render(sc,cam);sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality='high';
+ const colIdx=half*6+col,x=colIdx*CW+Math.floor((CW-Wp)/2),y=rowY[row]+rowH[row]-Hp;sg.drawImage(R.domElement,x,y,Wp,Hp);cells.push({row,col:colIdx,x,y,w:Wp,h:Hp});
  g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});key.dispose();R.renderLists.dispose()}
 for(let r=0;r<10;r++){for(let h=0;h<2;h++)for(let c=0;c<6;c++)shoot(r,c,h);console.log('row',r)}
 window.RESULT={png:sheet.toDataURL('image/png'),cells,scale:SC,w:sheet.width,h:sheet.height};window.done=1;
