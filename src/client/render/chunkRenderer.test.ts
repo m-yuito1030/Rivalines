@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameMap } from '../../shared/world/gameMap';
+import { CELLS, ChunkRenderer, type View } from './chunkRenderer';
+import { chunkBudget, FRAME_BUDGET } from './frameBudget';
+import { drawTerrainTile } from './terrainDraw';
+
+const clock = vi.hoisted(() => ({ now: 1000, cellMs: 1 }));
+vi.mock('./terrainDraw', async (original) => ({
+  ...(await original<typeof import('./terrainDraw')>()),
+  drawTerrainTile: vi.fn(() => void (clock.now += clock.cellMs)),
+}));
+
+const drawn = vi.mocked(drawTerrainTile);
+const cells = CELLS * CELLS;
+const canvases: { width: number; height: number }[] = [];
+
+beforeEach(() => {
+  clock.now = 1000;
+  canvases.length = 0;
+  drawn.mockClear();
+  vi.spyOn(performance, 'now').mockImplementation(() => clock.now);
+  const ctx = { scale: () => {} };
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const c = { width: 0, height: 0, getContext: () => ctx, addEventListener: () => {} };
+      canvases.push(c);
+      return c;
+    },
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const map = new GameMap(256, 1, new Uint8Array(256 * 256).fill(120));
+/** A small view around a tile, so only a few chunks are in it */
+const viewAt = (tx: number, ty: number): View => {
+  const x = (tx - ty) * 32;
+  const y = (tx + ty) * 16;
+  return { zoom: 1, left: x - 50, right: x + 50, top: y - 50, bottom: y + 50 };
+};
+const settle = (r: ChunkRenderer, v: View): number => {
+  for (let n = 1; n < 5000; n++) {
+    r.update(v);
+    clock.now += 8;
+    if (r.pendingCount === 0) return n;
+  }
+  throw new Error('never finished');
+};
+
+describe('chunkBudget: 1コマで地面を描いてよい時間', () => {
+  it('ふつうは 8ms、空白が半分を超えると 24ms', () => {
+    expect(chunkBudget(16, 0.1)).toBe(8);
+    expect(chunkBudget(16, 0.6)).toBe(24);
+  });
+  it('コマが遅い端末では間隔の半分、空白が多いときは6割。どちらも上限がある', () => {
+    expect(chunkBudget(60, 0.1)).toBe(30);
+    expect(chunkBudget(60, 0.3)).toBe(36);
+    expect(chunkBudget(1000, 0.1)).toBe(50);
+    expect(chunkBudget(1000, 1)).toBe(80);
+  });
+});
+
+describe('ChunkRenderer: 地面を何コマかに分けて描く', () => {
+  it('1枚が予算より重くても、1コマの時間は上限で止まり、続きから描いて全部のマスを1回ずつ描く', () => {
+    const r = new ChunkRenderer(map);
+    const v = viewAt(128, 128);
+    let worst = 0;
+    for (let n = 0; n === 0 || r.pendingCount > 0; n++) {
+      const t = clock.now;
+      r.update(v);
+      worst = Math.max(worst, clock.now - t);
+      expect(n).toBeLessThan(5000);
+    }
+    expect(worst).toBeLessThanOrEqual(FRAME_BUDGET.chunkBuildBlankMs);
+    expect(r.container.children.length).toBe(r.chunksVisible);
+    expect(drawn).toHaveBeenCalledTimes(r.chunksVisible * cells);
+    const seen = new Set(drawn.mock.calls.map((c) => `${c[2]},${c[3]}`));
+    expect(seen.size).toBe(r.chunksVisible * cells);
+  });
+
+  it('変わった区画は、描き終わるまで古い絵のまま。途中でまた変わったら、もう一度描く', () => {
+    const r = new ChunkRenderer(map);
+    const v = viewAt(128, 128);
+    settle(r, v);
+    clock.now += 1000;
+    const pictures = () => r.container.children.map((s) => (s as unknown as { texture: unknown }).texture);
+    const before = pictures();
+    drawn.mockClear();
+    r.markDirty(128, 128);
+    r.update(v);
+    expect(drawn.mock.calls.length).toBeGreaterThan(0);
+    expect(drawn.mock.calls.length).toBeLessThanOrEqual(FRAME_BUDGET.chunkBuildMs);
+    expect(pictures()).toEqual(before);
+    r.markDirty(129, 128); // the same chunk, while it is being drawn
+    for (let n = 0; n < 400; n++) {
+      r.update(v);
+      clock.now += 8;
+    }
+    expect(drawn).toHaveBeenCalledTimes(2 * cells);
+    expect(pictures().filter((p, i) => p !== before[i]).length).toBe(1);
+  });
+
+  it('描きかけの区画が画面から外れたら、canvas をすぐ空にして捨てる', () => {
+    const r = new ChunkRenderer(map);
+    r.update(viewAt(40, 40));
+    expect(canvases.length).toBe(1);
+    expect(canvases[0].width).toBeGreaterThan(0);
+    r.update(viewAt(200, 200));
+    expect(canvases[0]).toMatchObject({ width: 0, height: 0 });
+    settle(r, viewAt(200, 200));
+    expect(r.container.children.length).toBe(r.chunksVisible);
+  });
+});
