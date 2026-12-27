@@ -203,6 +203,9 @@ export const DE_SERVER: Catalog = {
     'Die erste Haltestelle ist von keinem Depot oder Fahrzeugzentrum erreichbar (verbinde Einfahrt und Haltestelle mit Gleis oder Straße).',
   'ja:{n}台を購入しました({price})。{interval}分間隔で運行します': '{n} gekauft ({price}). Fährt jetzt alle {interval} Min.',
   'ja:{interval}分間隔で運行します': 'Fährt jetzt alle {interval} Min.',
+  'ja:ダイヤの内容が正しくありません。画面を開き直してください': 'Der Fahrplan ist ungültig. Schließe das Fenster und öffne es erneut.',
+  'ja:{n}台を購入しました({price})。1日{trips}本のダイヤで運行します': '{n} gekauft ({price}). Jetzt {trips} Abfahrten am Tag.',
+  'ja:1日{trips}本のダイヤで運行します': 'Jetzt {trips} Abfahrten am Tag.',
   'ja:車両基地がありません': 'Kein Depot.',
   'ja:資金が足りません。{changed}両を置き換えました({paid})': 'Nicht genug Geld. {changed} Wagen ersetzt ({paid}).',
   'ja:{changed}両を「{name}」に置き換えました(差額 {paid}。旧車両は評価額の50%で下取り)':

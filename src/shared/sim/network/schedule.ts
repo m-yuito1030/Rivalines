@@ -1,7 +1,7 @@
 import { stationTrackCount } from '../../world/stations';
 import { modelOf } from '../../data/models';
 import { DAY_TICKS, Departure, PERIOD_OPTIONS, RANKS, ROUTE_COLORS, Route, dirBetween, todOf } from './types';
-import { nextTrip } from './service';
+import { holdUntil, nextTrip, tripAt } from './service';
 import type { Transit } from './transit';
 
 /** Timetable, departure boards, auto-building timetables, service classes, and route duplication */
@@ -93,11 +93,15 @@ export class Schedule {
         const i = route.orders.findIndex((x, k) => x.stopId === stopId && !this.t.isWay(route, k));
         if (i < 0) continue;
         const etas: number[] = [];
-        for (let trip = tick - 1 - (s.at[i] ?? 0); etas.length < count;) {
+        // Trips with an extra stay leave this stop later than usual, so look back that far
+        const late = Math.max(0, ...(s.trips ?? []).map((t) => holdUntil(t, i)));
+        for (let trip = tick - 1 - (s.at[i] ?? 0) - late, more = count; more > 0;) {
           trip = nextTrip(s, trip);
-          etas.push(trip + (s.at[i] ?? 0) - tick);
+          const eta = trip + (s.at[i] ?? 0) + holdUntil(tripAt(s, trip), i) - tick;
+          if (eta >= 0) etas.push(eta);
+          if (trip + (s.at[i] ?? 0) >= tick) more--;
         }
-        res.push({ routeId: route.id, etas });
+        res.push({ routeId: route.id, etas: etas.sort((a, b) => a - b).slice(0, count) });
         continue;
       }
       const o = route.orders.find((x) => x.stopId === stopId && x.kind === 'timed' && !x.pass);
@@ -271,6 +275,12 @@ export class Schedule {
       legs: undefined,
       owner: this.t.actor || undefined,
     };
+    if (copy.svc?.trips) {
+      // Extra stays were chosen for the original direction and stops, so a reversed copy starts without them
+      const by = copy.svc.first - src.svc!.first;
+      copy.svc.trips = copy.svc.trips.map((t) => ({ dep: t.dep + by, ...(t.hold && !reverse ? { hold: t.hold } : {}) }));
+      copy.svc.bands = undefined;
+    }
     if (copy.svc?.last != null) copy.svc.last = copy.svc.first + (src.svc!.last! - src.svc!.first);
     this.t.routes.set(id, copy);
     this.t.service.refresh(copy);

@@ -2,7 +2,7 @@
 import type { DragTool } from './world/buildApply';
 import type { StationOptions } from './world/stations';
 import type { Mode } from './data/models';
-import type { LineLimits } from './sim/network/service';
+import type { Band, LineLimits, Trip } from './sim/network/service';
 import type { StopForm } from './sim/network/stopForm';
 import type { NewFacilityType } from './world/facilities';
 import type { PactState } from './sim/economy/pacts';
@@ -141,6 +141,8 @@ export type Cmd =
   | { t: 'routeClone'; routeId: number; reverse: boolean; shiftMin: number }
   /** The simple timetable: a departure every `interval` minutes from `first` to `last` (minutes after midnight, past 1440 for after midnight; null = around the clock). Buys the vehicles it takes */
   | { t: 'routeService'; routeId: number; interval: number; first: number; last: number | null }
+  /** The detailed timetable: every departure of the day, and the parts of the day they were made from. Buys the vehicles it takes */
+  | { t: 'routeTrips'; routeId: number; trips: Trip[]; bands?: Band[] }
   /** What the timetable screen needs to preview a setting (data: ServicePlan) */
   | { t: 'servicePlan'; routeId: number }
   /** Service class: auto-set the skipped stations (copy = do not change the original route, but create a duplicate as that class, shifted by startShiftMin minutes) */
