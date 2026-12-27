@@ -198,7 +198,8 @@ export function drawTerrainTile(
   h: number,
   nb: Neighbors,
   detail: boolean,
-  occupied: boolean,
+  /** What stands on the tile: 'full' hides the ground, 'above' (a bridge or viaduct deck) leaves it in view but no room for trees */
+  cover: 'none' | 'above' | 'full',
   /** For coarse LOD: fill the top face with this color and skip decoration */
   override?: string,
 ): void {
@@ -226,7 +227,7 @@ export function drawTerrainTile(
       if (nb.n === 0) strip(ctx, px, py, 'N', 0.16, '#6a5a38', 0.28);
       if (nb.w === 0) strip(ctx, px, py, 'W', 0.16, '#6a5a38', 0.28);
     }
-    if (!detail || occupied || override) return;
+    if (!detail || cover === 'full' || override) return;
 
     const hv = hash2(tx, ty, seed + 41);
     if (sandy) {
@@ -265,7 +266,7 @@ export function drawTerrainTile(
     }
 
     // Trees
-    if (!sandy && lvl <= 6) {
+    if (cover === 'none' && !sandy && lvl <= 6) {
       const dens = forestAt(map, tx, ty);
       if (dens > 0) {
         const n = (hash2(tx, ty, seed + 61) < dens * 0.95 ? 1 : 0) + (hash2(tx, ty, seed + 62) < dens * 0.45 ? 1 : 0);

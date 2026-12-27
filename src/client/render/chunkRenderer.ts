@@ -1,6 +1,7 @@
 import { CanvasSource, Container, RendererType, Sprite, Texture, type Renderer, type WebGLRenderer } from 'pixi.js';
 import { LEVEL_PX, MAX_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
+import { SPAN_BRIDGE, SPAN_TUNNEL } from '../../shared/world/spans';
 import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from '../../shared/world/facilities';
 import { drawFacilitySprite } from './buildingSprites';
 import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
@@ -325,7 +326,7 @@ export class ChunkRenderer {
       const k = map.idx(tx, ty);
       const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
       const sp = map.span.get(k);
-      drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
+      drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, sp & SPAN_BRIDGE ? 'above' : occupied && !(sp & SPAN_TUNNEL) ? 'full' : 'none');
       if (sp & 16) {
         // Bridge: draw the road surface lifted above the ground
         drawBridgeTile(ctx, px, py, ((sp & 15) - lvl) * LEVEL_PX, map.road.get(k), map.rail.get(k), hash2(tx, ty, seed + 13));
@@ -372,7 +373,7 @@ export class ChunkRenderer {
       else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
     } else {
       const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
-      drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, true, color);
+      drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, 'full', color);
     }
   }
 
