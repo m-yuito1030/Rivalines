@@ -318,8 +318,8 @@ export const EN_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} stops, {length2} vehicles)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'No routes of this type. Create one in the route panel first.',
   'ja:車両基地を撤去': 'Remove depot',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    "Buy vehicles here (paid from cash; running cost is 0.2% of the price per day). They share the assigned route's orders (stops and conditions) with its other vehicles.",
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の{rate}%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+    "Buy vehicles here (paid from cash; running cost is {rate}% of the price per day). They share the assigned route's orders (stops and conditions) with its other vehicles.",
   'ja:車両を購入': 'Buy vehicle',
   'ja:車種': 'Model',
   'ja:配属する路線': 'Assigned route',

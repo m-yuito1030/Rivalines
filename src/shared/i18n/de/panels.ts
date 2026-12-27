@@ -323,8 +323,8 @@ export const DE_PANELS: Catalog = {
   'ja:{name}({length}停留所・車両{length2})': '{name} ({length} Halte, {length2} Fahrzeuge)',
   'ja:この種類の路線がありません。先に路線パネルで路線を作成してください。': 'Keine Linien dieser Art. Erstelle zuerst eine im Linienfenster.',
   'ja:車両基地を撤去': 'Depot entfernen',
-  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の0.2%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
-    'Hier kaufst du Fahrzeuge (bezahlt aus dem Bargeld; Betriebskosten 0,2 % des Preises pro Tag). Sie teilen die Aufträge (Halte und Bedingungen) der zugewiesenen Linie mit deren anderen Fahrzeugen.',
+  'ja:ここから車両を購入します(代金は現金から。運行費は1日に価格の{rate}%)。路線に配属すると、その路線のオーダー(停留所・条件)を、その路線の車両と共有して走ります。':
+    'Hier kaufst du Fahrzeuge (bezahlt aus dem Bargeld; Betriebskosten {rate} % des Preises pro Tag). Sie teilen die Aufträge (Halte und Bedingungen) der zugewiesenen Linie mit deren anderen Fahrzeugen.',
   'ja:車両を購入': 'Fahrzeug kaufen',
   'ja:車種': 'Modell',
   'ja:配属する路線': 'Zugewiesene Linie',
