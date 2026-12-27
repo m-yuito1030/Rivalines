@@ -2,6 +2,7 @@ import { depotByShed } from '../render/depotShed';
 import { tr } from '../i18n';
 import { confirmDialog } from './confirm';
 import { net } from '../connection/net';
+import { fleetOf } from './fleet';
 import { GRADE_MAX, fairPrice, freshness, gradeCapMul, gradeOf, gradeSpendMul, gradeUpkeepMul, renovateCost, repMul, repOf, upgradeCost } from '../../shared/world/facilityQuality';
 import { PRICE_LEVELS, bestLevel, demandMul, elasticity, priceLevel, revenueIndex } from '../../shared/sim/facility/pricing';
 import { TIERS, townTier } from '../../shared/world/town';
@@ -458,7 +459,7 @@ export class InfoPanel {
       routes
         .map(
           (r) =>
-            `<option value="${r.id}" ${r.id === st.routeId ? 'selected' : ''}>${tr('{name}({length}停留所・車両{length2})', { name: esc(r.name), length: r.orders.length, length2: this.transit.vehicles.filter((v) => v.routeId === r.id).length })}</option>`,
+            `<option value="${r.id}" ${r.id === st.routeId ? 'selected' : ''}>${tr('{name}({length}停留所・車両{length2})', { name: esc(r.name), length: r.orders.length, length2: fleetOf(this.transit, r) })}</option>`,
         )
         .join('');
     const head = `<div class="ih"><b>🏭 ${esc(d.name)}</b><span><button data-focus data-x="${d.x}" data-y="${d.y}" title="${tr('この場所へ移動')}">⌖</button><button data-close>✕</button></span></div>`;

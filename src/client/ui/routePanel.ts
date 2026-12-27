@@ -8,6 +8,7 @@ import { DAY_TICKS, type OrderCond, PERIOD_OPTIONS, RANKS, todOf } from '../../s
 import { yen, type Company } from '../../shared/sim/economy/economy';
 import { TOLL_WARN } from '../../shared/sim/economy/analysis';
 import { net } from '../connection/net';
+import { fleetOf } from './fleet';
 import type { Cmd } from '../../shared/protocol';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -189,12 +190,12 @@ export class RoutePanel {
     for (const m of ['road', 'rail', 'air'] as Mode[]) {
       const rs = [...t.routes.values()].filter((r) => r.mode === m && (r.owner === undefined || r.owner === net.id)); // list only the company's own routes
       const open = this.openMode === m;
-      const vcount = t.vehicles.filter((v) => t.routes.get(v.routeId)?.mode === m && (t.routes.get(v.routeId)?.owner ?? net.id) === net.id).length;
+      const vcount = `<span data-fleetsum="${rs.map((r) => r.id).join(' ')}">${rs.reduce((n, r) => n + fleetOf(t, r), 0)}</span>`;
       html += `<div class="genre"><button data-act="gen" data-kind="${m}">${tr('{open} {m} {m2} ({length}路線・車両{vcount})', { open: open ? '▼' : '▶', m: MODE_ICON[m], m2: MODE_LABEL[m], length: rs.length, vcount })}</button></div>`;
       if (!open) continue;
       for (const r of rs) {
         const on = this.openRoute === r.id;
-        html += `<div class="rl" data-mode="${m}"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: this.fleetOf(r) })}</em></button></div>`;
+        html += `<div class="rl" data-mode="${m}"><button data-act="pick" data-r="${r.id}"><i style="background:${hex(r.color)}"></i> ${on ? '▼' : '▶'} ${esc(r.name)}${r.rank ? ` <b class="rk">${RANKS[r.rank].name}</b>` : ''} <em>${tr('ID:{id}・車両{length}', { id: r.id, length: `<span data-fleetsum="${r.id}">${fleetOf(t, r)}</span>` })}</em></button></div>`;
         if (on) html += this.routeHtml(r);
       }
     }
@@ -238,9 +239,13 @@ export class RoutePanel {
       const rid = Number((el as HTMLElement).dataset.stuck);
       set(el, String(this.transit.routes.get(rid)?.stopN ?? 0));
     });
+    this.el.querySelectorAll<HTMLElement>('[data-fleetsum]').forEach((el) => {
+      const rs = el.dataset.fleetsum!.split(' ').map((id) => this.transit.routes.get(Number(id)));
+      set(el, String(rs.reduce((n, r) => n + (r ? fleetOf(this.transit, r) : 0), 0)));
+    });
     this.el.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
       const r = this.transit.routes.get(Number(el.dataset.count));
-      if (r) set(el, tr('車両 {veh}', { veh: this.fleetOf(r) }));
+      if (r) set(el, tr('車両 {veh}', { veh: fleetOf(this.transit, r) }));
     });
     this.el.querySelectorAll<HTMLElement>('[data-vehs]').forEach((el) => {
       const r = this.transit.routes.get(Number(el.dataset.vehs));
@@ -265,7 +270,7 @@ export class RoutePanel {
   }
 
   private routeHtml(r: Route): string {
-    const veh = this.fleetOf(r);
+    const veh = fleetOf(this.transit, r);
     const hasTimed = r.orders.some((o) => o.kind === 'timed');
     const s = r.svc;
     const clock = (min: number) => `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, '0')}`;
@@ -354,11 +359,6 @@ export class RoutePanel {
       <div class="rm muted">${tr('車両:')} <span data-vehs="${r.id}">${this.vehicleList(r)}</span></div></div>`;
   }
 
-  /** Vehicles of a route, on the line and in the depot */
-  private fleetOf(r: Route): number {
-    return (r.outN ?? this.transit.vehicles.filter((v) => v.routeId === r.id).length) + (r.restN ?? 0);
-  }
-
   /** The vehicles in view by number; otherwise where they are */
   private vehicleList(r: Route): string {
     const seen = this.transit.vehicles.filter((v) => v.routeId === r.id).map((v) => `#${v.id}${r.mode === 'rail' ? tr('({cars}両)', { cars: v.cars }) : ''}`);
@@ -435,7 +435,7 @@ export class RoutePanel {
     } else if (act === 'replace') void this.send({ t: 'routeReplace', routeId: rid });
     else if (act === 'delroute') {
       const r = this.transit.routes.get(rid);
-      const n = r ? this.fleetOf(r) : 0;
+      const n = r ? fleetOf(this.transit, r) : 0;
       void confirmDialog(
         tr('路線「{name}」を削除します。元に戻せません。よろしいですか？', { name: r?.name ?? '' }) + (n ? '\n' + tr('この路線の車両 {n} 台も撤去されます。', { n }) : ''),
       ).then((ok) => ok && tx('removeRoute', [rid]));
