@@ -121,6 +121,8 @@ export interface Route {
   /** Client: vehicles on the line, and how many of them stand still in traffic or at a red signal (the client has only those in view) */
   outN?: number;
   stopN?: number;
+  /** Client: how full the vehicles on the line are, in percent (-1 = none on the line) */
+  loadPct?: number;
   restShare?: number;
   /** Industry: a freight route. Only freight vehicles run on it, and passengers do not use it */
   freight?: boolean;

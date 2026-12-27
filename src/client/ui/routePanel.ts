@@ -8,7 +8,7 @@ import { DAY_TICKS, type OrderCond, PERIOD_OPTIONS, RANKS, todOf } from '../../s
 import { yen, type Company } from '../../shared/sim/economy/economy';
 import { TOLL_WARN } from '../../shared/sim/economy/analysis';
 import { net } from '../connection/net';
-import { fleetOf } from './fleet';
+import { fleetOf, loadOf } from './fleet';
 import type { Cmd } from '../../shared/protocol';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -199,7 +199,7 @@ export class RoutePanel {
         if (on) html += this.routeHtml(r);
       }
     }
-    html += `<div class="muted">${tr('停留所 {length} / 車両 {length2} / 輸送人数', { length: [...t.stops.values()].filter((s) => !s.waypoint).length, length2: t.vehicles.length })} <span id="delivered"></span> ${tr('/ 乗換')} <span id="transfers"></span></div>`;
+    html += `<div class="muted">${tr('停留所 {length} / 車両 {length2} / 輸送人数', { length: [...t.stops.values()].filter((s) => !s.waypoint).length, length2: `<span data-fleetsum="${[...t.routes.keys()].join(' ')}">${[...t.routes.values()].reduce((n, r) => n + fleetOf(t, r), 0)}</span>` })} <span id="delivered"></span> ${tr('/ 乗換')} <span id="transfers"></span></div>`;
     this.el.innerHTML = html;
     this.updateLive();
   }
@@ -219,11 +219,9 @@ export class RoutePanel {
     });
     this.el.querySelectorAll('[data-wait]').forEach((el) => set(el, String(Math.floor(this.transit.stops.get(Number((el as HTMLElement).dataset.wait))?.waiting ?? 0))));
     this.el.querySelectorAll('[data-load]').forEach((el) => {
-      const rid = Number((el as HTMLElement).dataset.load);
-      const vs = this.transit.vehicles.filter((v) => v.routeId === rid);
-      const cap = vs.reduce((s, v) => s + v.cap, 0);
-      const load = vs.reduce((s, v) => s + v.load, 0);
-      set(el, cap ? `${Math.round((load / cap) * 100)}%` : '-');
+      const r = this.transit.routes.get(Number((el as HTMLElement).dataset.load));
+      const load = r ? loadOf(this.transit, r) : null;
+      set(el, load === null ? '-' : `${load}%`);
     });
     // Tolls: shown once the route has paid any. Red when they eat a large share of the fare income
     this.el.querySelectorAll<HTMLElement>('[data-tollrow]').forEach((el) => {
