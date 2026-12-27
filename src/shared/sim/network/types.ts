@@ -123,6 +123,8 @@ export interface Route {
   stopN?: number;
   /** Client: how full the vehicles on the line are, in percent (-1 = none on the line) */
   loadPct?: number;
+  /** Client: a day's running cost of all its vehicles, had they been on the line all day */
+  runCost?: number;
   restShare?: number;
   /** Industry: a freight route. Only freight vehicles run on it, and passengers do not use it */
   freight?: boolean;

@@ -5,7 +5,7 @@ import type { Simulation } from '../src/shared/sim/simulation';
 import { FULL_VEH_EVERY, type FlightMsg, type MyVeh, type PlayerInfo, type ServerMsg, type TileRec, type VehDelta, type VehMsg } from '../src/shared/protocol';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
-import { assetValue } from '../src/shared/sim/economy/economy';
+import { assetValue, runningCost } from '../src/shared/sim/economy/economy';
 import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
 import { StructSync } from './structSync';
@@ -392,6 +392,8 @@ export class Replicator {
       const sum = load.get(v.routeId) ?? [0, 0];
       load.set(v.routeId, [sum[0] + v.load, sum[1] + v.cap]);
     }
+    const runCost = new Map<number, number>();
+    for (const v of sim.transit.fleet()) runCost.set(v.routeId, (runCost.get(v.routeId) ?? 0) + runningCost(v));
     const routeStats: number[][] = [...sim.transit.routes.values()].map((r) => [
       r.id,
       r.income ?? 0,
@@ -404,6 +406,7 @@ export class Replicator {
       outN.get(r.id) ?? 0,
       stopN.get(r.id) ?? 0,
       loadPct(load.get(r.id)),
+      Math.round(runCost.get(r.id) ?? 0),
     ]);
     // Where the resting vehicles are: each company only gets its own
     const resting = new Map<number, [number, number, number][]>();

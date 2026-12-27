@@ -8,7 +8,7 @@ import { DAY_TICKS, type OrderCond, PERIOD_OPTIONS, RANKS, todOf } from '../../s
 import { yen, type Company } from '../../shared/sim/economy/economy';
 import { TOLL_WARN } from '../../shared/sim/economy/analysis';
 import { net } from '../connection/net';
-import { fleetOf, loadOf } from './fleet';
+import { fleetOf, loadOf } from '../../shared/sim/network/fleet';
 import type { Cmd } from '../../shared/protocol';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);

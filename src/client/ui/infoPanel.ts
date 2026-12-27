@@ -2,7 +2,7 @@ import { depotByShed } from '../render/depotShed';
 import { tr } from '../i18n';
 import { confirmDialog } from './confirm';
 import { net } from '../connection/net';
-import { fleetOf } from './fleet';
+import { fleetOf } from '../../shared/sim/network/fleet';
 import { GRADE_MAX, fairPrice, freshness, gradeCapMul, gradeOf, gradeSpendMul, gradeUpkeepMul, renovateCost, repMul, repOf, upgradeCost } from '../../shared/world/facilityQuality';
 import { PRICE_LEVELS, bestLevel, demandMul, elasticity, priceLevel, revenueIndex } from '../../shared/sim/facility/pricing';
 import { TIERS, townTier } from '../../shared/world/town';

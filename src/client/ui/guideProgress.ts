@@ -1,5 +1,5 @@
 import type { Transit } from '../../shared/sim/network/transit';
-import { fleetOf } from './fleet';
+import { fleetOf } from '../../shared/sim/network/fleet';
 
 /** What the company (me; 0 = the only company) has built so far: the numbers the first-steps card checks */
 export function guideProgress(transit: Transit, me: number): { stops: number; depots: number; routes: number; buses: number } {

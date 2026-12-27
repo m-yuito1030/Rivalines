@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
-import { fleetOf, loadOf } from './fleet';
+import { fleetOf, loadOf } from '../../shared/sim/network/fleet';
 import type { Mode } from '../../shared/data/models';
 import type { Transit } from '../../shared/sim/network/transit';
 import type { Town } from '../../shared/world/town';
