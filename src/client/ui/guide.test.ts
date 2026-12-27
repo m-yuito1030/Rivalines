@@ -23,6 +23,13 @@ describe('はじめかたカードの進みぐあい', () => {
     r.owner = 7;
     expect(guideProgress(t, 7).routes).toBe(1);
     t.addVehicle(r.id, 0);
-    expect(guideProgress(t, 7).buses).toBeGreaterThanOrEqual(0);
+    expect(guideProgress(t, 7).buses).toBe(t.vehicles.length);
+    // Bought, but out of view or waiting in the depot: it still counts
+    t.vehicles.length = 0;
+    Object.assign(r, { outN: 1, restN: 0 });
+    expect(guideProgress(t, 7).buses).toBe(1);
+    Object.assign(r, { outN: 0, restN: 1 });
+    expect(guideProgress(t, 7).buses).toBe(1);
+    expect(guideProgress(t, 8).buses).toBe(0);
   });
 });

@@ -128,9 +128,9 @@ export class Mirror {
         sim.transit.delivered = msg.delivered;
         sim.transit.transfers = msg.transfers;
         sim.transit.mirrorWaiting(msg.waiting);
-        for (const [id, income, profit, carried, toll, restN, restShare, late, outN, stopN] of msg.routeStats ?? []) {
+        for (const [id, income, profit, carried, toll, restN, restShare, late, outN, stopN, loadPct] of msg.routeStats ?? []) {
           const r = sim.transit.routes.get(id);
-          if (r) Object.assign(r, { income, profit, carried, toll, restN, restShare, late, outN, stopN });
+          if (r) Object.assign(r, { income, profit, carried, toll, restN, restShare, late, outN, stopN, loadPct });
         }
         for (const r of sim.transit.routes.values()) r.restAt = undefined;
         for (const [id, depot, n] of msg.resting ?? []) {

@@ -65,6 +65,9 @@ function publicFacility(f: Facility): Facility {
 /** The shortest time between two town lists to one client while towns are being made */
 const TOWNS_EVERY_MS = 2000;
 
+/** How full the vehicles are, in percent (-1 = there are none on the line) */
+const loadPct = (sum?: [load: number, cap: number]): number => (sum?.[1] ? Math.round((sum[0] / sum[1]) * 100) : -1);
+
 /** Streams the server's world to each client for just its own view (differences only, in-view only) */
 export class Replicator {
   private dirty = new Set<number>();
@@ -382,9 +385,12 @@ export class Replicator {
     // A client only has the vehicles in its view, so the numbers for the whole route are counted here
     const outN = new Map<number, number>();
     const stopN = new Map<number, number>();
+    const load = new Map<number, [load: number, cap: number]>();
     for (const v of sim.transit.vehicles) {
       outN.set(v.routeId, (outN.get(v.routeId) ?? 0) + 1);
       if (v.stuck > 20) stopN.set(v.routeId, (stopN.get(v.routeId) ?? 0) + 1);
+      const sum = load.get(v.routeId) ?? [0, 0];
+      load.set(v.routeId, [sum[0] + v.load, sum[1] + v.cap]);
     }
     const routeStats: number[][] = [...sim.transit.routes.values()].map((r) => [
       r.id,
@@ -397,6 +403,7 @@ export class Replicator {
       Math.round(r.late),
       outN.get(r.id) ?? 0,
       stopN.get(r.id) ?? 0,
+      loadPct(load.get(r.id)),
     ]);
     // Where the resting vehicles are: each company only gets its own
     const resting = new Map<number, [number, number, number][]>();

@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
+import { fleetOf, loadOf } from './fleet';
 import type { Mode } from '../../shared/data/models';
 import type { Transit } from '../../shared/sim/network/transit';
 import type { Town } from '../../shared/world/town';
@@ -30,17 +31,15 @@ export interface TownStat {
 export function routeStats(t: Transit): RouteStat[] {
   return [...t.routes.values()].map((r) => {
     const vs = t.vehicles.filter((v) => v.routeId === r.id);
-    const cap = vs.reduce((s, v) => s + v.cap, 0);
-    const load = vs.reduce((s, v) => s + v.load, 0);
     return {
       id: r.id,
       name: r.name,
       color: r.color,
       mode: r.mode,
-      vehicles: vs.length,
+      vehicles: fleetOf(t, r),
       carried: Math.floor(r.carried ?? 0),
-      loadPct: cap ? Math.round((load / cap) * 100) : null,
-      stuck: vs.filter((v) => v.stuck > 20).length,
+      loadPct: loadOf(t, r),
+      stuck: r.stopN ?? vs.filter((v) => v.stuck > 20).length,
     };
   });
 }
@@ -76,7 +75,7 @@ export class StatsPanel extends ModalPanel {
     const rs = routeStats(this.transit).sort((a, b) => b.carried - a.carried);
     const ts = townStats(this.transit, this.towns()).sort((a, b) => b.pop - a.pop);
     const totalPop = ts.reduce((s, t) => s + t.pop, 0);
-    let h = `<div>${tr('総人口')} <b>${totalPop}</b> ${tr('/ 街 {length} / 停留所 {length2} / 車両 {length3} / 輸送', { length: ts.length, length2: [...this.transit.stops.values()].filter((s) => !s.waypoint).length, length3: this.transit.vehicles.length })} <b>${Math.floor(this.transit.delivered)}</b>${tr('人 / 乗換 {this}人', { this: Math.floor(this.transit.transfers) })}</div>`;
+    let h = `<div>${tr('総人口')} <b>${totalPop}</b> ${tr('/ 街 {length} / 停留所 {length2} / 車両 {length3} / 輸送', { length: ts.length, length2: [...this.transit.stops.values()].filter((s) => !s.waypoint).length, length3: rs.reduce((n, r) => n + r.vehicles, 0) })} <b>${Math.floor(this.transit.delivered)}</b>${tr('人 / 乗換 {this}人', { this: Math.floor(this.transit.transfers) })}</div>`;
     const rt = this.rating();
     const bar = (label: string, v: number) =>
       `<div class="rbar"><span>${label}</span><i><b style="width:${Math.round(v * 100)}%"></b></i><span>${Math.round(v * 100)}</span></div>`;
