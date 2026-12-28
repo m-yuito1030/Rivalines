@@ -13,6 +13,7 @@ const MARGIN_TOP = MAX_LEVEL * LEVEL_PX + 176; // top margin for elevation + bui
 const CANVAS_W = CELLS * TILE_W + 128; // left/right margin for 2x2 buildings (128 px wide) that overhang
 const CANVAS_H = CELLS * TILE_H + MARGIN_TOP + MAX_LEVEL * LEVEL_PX; // the bottom allows for cliff walls
 const BUILD_BUDGET_MS = 8;
+const DIRTY_GAP_MS = 100;
 
 interface Entry {
   key: string;
@@ -48,6 +49,7 @@ export class ChunkRenderer {
   private pending: { key: string; lod: number; cx: number; cy: number; res: number; dist: number }[] = [];
   private bytes = 0;
   private frame = 0;
+  private dirtyAt = 0;
   chunksVisible = 0;
   pendingCount = 0;
 
@@ -128,9 +130,12 @@ export class ChunkRenderer {
     // Build nearest first, within the time budget
     this.pending.sort((a, b) => a.dist - b.dist);
     const t0 = performance.now();
+    // A changed chunk is redrawn as a whole (10 to 30 ms): in a growing world some chunk in view changes all the time, so at most one is redrawn every DIRTY_GAP_MS
     for (const e of dirty) {
+      if (t0 - this.dirtyAt < DIRTY_GAP_MS) break;
       this.rebuild(e);
-      if (performance.now() - t0 > BUILD_BUDGET_MS) break;
+      this.dirtyAt = performance.now();
+      break;
     }
     for (const p of this.pending) {
       this.build(p.key, p.lod, p.cx, p.cy, p.res);
@@ -221,7 +226,7 @@ export class ChunkRenderer {
 
         if (step === 1) {
           const k = map.idx(tx, ty);
-          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0;
+          const occupied = map.road.get(k) !== 0 || map.building.get(k) !== 0 || map.rail.get(k) !== 0 || map.air.get(k) !== 0 || map.over.get(k) !== 0;
           const sp = map.span.get(k);
           drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, occupied && !(sp & 32));
           if (sp & 16) {
@@ -251,6 +256,9 @@ export class ChunkRenderer {
               if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
             }
           }
+          // A bridge deck passing over the track or road just drawn
+          const ov = map.over.get(k);
+          if (ov) drawBridgeTile(ctx, px, py, ((ov >> 8) - lvl) * LEVEL_PX, 0, ov & 15, 0, false);
           if (map.subwayVer !== 0 && !sp) {
             // A subway portal: the tile where a subway comes up to a surface rail gets a tunnel mouth facing that rail
             if (map.subway.get(k) & 0x80)

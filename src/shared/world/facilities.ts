@@ -452,6 +452,10 @@ export interface Facility {
   renov?: number;
   /** For a listed property, the day it was listed (running day number). If no buyer comes within LISTING_DAYS days, it is demolished */
   listedDay?: number;
+  /** Sold by its company today: it still earns and pays for this company until the day close, then it is listed */
+  selling?: boolean;
+  /** Bought today (player id): it belongs to nobody until the day close, so the buyer earns and pays from the next day */
+  buyer?: number;
   /** Cumulative visitors (people) */
   visits?: number;
   /** Today's sales (yen) and the sales per day recently (exponential moving average) */
@@ -538,7 +542,7 @@ export function planFacility(map: GameMap, cx: number, cy: number, type: Facilit
   for (const [x, y] of tiles) {
     if (map.levelAt(x, y) !== lv) return fail('敷地を同じ高さの平地にしてください');
     const i = map.idx(x, y);
-    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.span.get(i)) return fail('建物・道路・線路・空港・橋があります');
+    if (map.surfaceBuildingAt(i) || map.road.get(i) || map.rail.get(i) || map.air.get(i) || map.hasSpan(i)) return fail('建物・道路・線路・空港・橋があります');
     if (occupied(i)) return fail('停留所や車両基地と重なっています');
   }
   const why = siteRule(map, type, x0, y0, w, h, lv);

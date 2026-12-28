@@ -1066,7 +1066,7 @@ describe('施設のグレードと改装(コマンド)', () => {
     expect(redesignRule({ type: 'school', w: 1, h: 1 }).ok).toBe(false);
   });
 
-  it('売却すると不動産物件として売り出され、誰でも評価額で買える。28日間買い手がつかないと取り壊されて更地に戻る', () => {
+  it('売却と購入は日締めで持ち主が変わる: 売った人はその日まで、買った人はあすから。28日間買い手がつかないと取り壊されて更地に戻る', () => {
     const sim = world();
     sim.setOnline([1, 2]);
     const c1 = sim.playerCompany(1);
@@ -1074,26 +1074,38 @@ describe('施設のグレードと改装(コマンド)', () => {
     execute(sim, 1, { t: 'place', tool: 'hotel', x: 40, y: 40, fac: { design: 3, size: 'M' } });
     const f = sim.map.facilities.find((x) => x.type === 'hotel')!;
     const value = facilityValue(f);
+    const nextDayEnd = () => {
+      sim.tick = (sim.day + 1) * TICKS_PER_DAY - TICKS_PER_DAY / 4 - 1;
+      sim.step();
+    };
     const cash = c1.cash;
     const r = execute(sim, 1, { t: 'fin', op: 'sell', id: f.id });
     expect(r.ok).toBe(true);
     expect(r.msg).toContain('28日');
     expect(c1.cash - cash).toBe(Math.round(value * 0.6)); // 売却額は評価額の60%
+    // その日の終わりまでは売った会社のもの(収益・費用もその会社)。売り出しはまだ始まらない
+    expect(f).toMatchObject({ owner: 'player', playerId: 1, selling: true });
+    expect(isForSale(f)).toBe(false);
+    expect(execute(sim, 1, { t: 'fin', op: 'sell', id: f.id }).ok).toBe(false);
+    expect(execute(sim, 2, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(false);
+    // 日締めで売りに出される
+    nextDayEnd();
+    expect(f).toMatchObject({ owner: 'city', playerId: undefined, selling: undefined });
     expect(isForSale(f)).toBe(true);
-    expect(f).toMatchObject({ owner: 'city', playerId: undefined, listedDay: sim.day });
-    // 他社が評価額で購入すると売り出しが終わる
+    // 他社が評価額で購入すると、代金はすぐ払うが、持ち主が変わるのは日締め(その日の収益・費用はだれのものでもない)
     const cash2 = c2.cash;
     expect(execute(sim, 2, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(true);
     expect(cash2 - c2.cash).toBe(value);
-    expect(f).toMatchObject({ owner: 'player', playerId: 2, listedDay: undefined });
+    expect(f).toMatchObject({ owner: 'city', buyer: 2 });
+    expect(execute(sim, 1, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(false); // 手続き中は他社は買えない
+    nextDayEnd();
+    expect(f).toMatchObject({ owner: 'player', playerId: 2, buyer: undefined, listedDay: undefined });
     expect(isForSale(f)).toBe(false);
-    // もう一度売却 → だれも買わなければ、日締めを28回で更地に戻る
+    // もう一度売却 → 日締めで売りに出され、だれも買わなければ、さらに日締めを28回で更地に戻る
     execute(sim, 2, { t: 'fin', op: 'sell', id: f.id });
+    nextDayEnd();
+    expect(isForSale(f)).toBe(true);
     const listed = sim.day;
-    const nextDayEnd = () => {
-      sim.tick = (sim.day + 1) * TICKS_PER_DAY - TICKS_PER_DAY / 4 - 1;
-      sim.step();
-    };
     for (let k = 1; k < LISTING_DAYS; k++) {
       nextDayEnd();
       expect(sim.map.facilities.includes(f), `売り出し${k}日後はまだ残る`).toBe(true);

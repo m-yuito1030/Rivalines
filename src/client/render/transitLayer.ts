@@ -1,8 +1,11 @@
 import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
 import { FrontOverlay } from './frontOverlay';
+import { PerfStat } from './perfStat';
 import { StationSprites, stationSpritesReady } from './stationSprites';
 import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
 import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP, trainLen } from '../../shared/sim/network/transit';
+import type { TrainPoint } from '../../shared/sim/network/types';
+import { drawBridgeTile } from './drawTile';
 import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
@@ -40,9 +43,16 @@ const dirIndex = (dx: number, dy: number) => (Math.round(Math.atan2(dy, dx) / (M
  * Static things such as stations and signals (infra) are redrawn only at 4 Hz or when the view leaves the drawn area,
  * and vehicles are drawn as sprites of textures built once per "model, color, direction" (polygons are not rebuilt every frame).
  */
+/** The parts of the static redraw, one per frame: stops and stations, large facilities, depots and signals, and the front/back computation */
+const PHASES = 5;
+
 export class TransitLayer {
   readonly g = new Container();
   private infra = new Graphics();
+  /** The large facilities and the depots (with signals) are drawn on their own layers, in this order after the stops, so that each can be redrawn in a different frame */
+  private infraRail = new Graphics();
+  private infraFac = new Graphics();
+  private infraDep = new Graphics();
   private veh = new Container();
   private air = new Graphics();
   /** The selected vehicle's path (arrows) */
@@ -61,7 +71,28 @@ export class TransitLayer {
   private roofG = new Graphics();
   private texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private infraView: View | null = null;
+  /** Times of the parts of draw (ms), shown in the debug panel: static drawing, front/back computation, vehicles, and the buildings redrawn in front */
+  readonly perf = {
+    roads: new PerfStat(),
+    rails: new PerfStat(),
+    facs: new PerfStat(),
+    depots: new PerfStat(),
+    front: new PerfStat(),
+    veh: new PerfStat(),
+    overlay: new PerfStat(),
+  };
   private infraAt = 0;
+  /** The static redraw in progress: the area, the selection, the next part to draw (PHASES = done), and whether the front/back computation is due */
+  private pendView: View | null = null;
+  private pendHighlight = new Set<number>();
+  private phase = PHASES;
+  private pendFront = false;
+  private pendFrontKey = '';
+  private frontSteps: Generator<void, void, void> | null = null;
+  /** The area, structure key, and time of the last front/back computation (see draw) */
+  private frontView: View | null = null;
+  private frontKey = '';
+  private frontAt = 0;
   /** Seconds since the last redraw (for the animation of people appearing and disappearing) */
   private shownDt = 0;
   private infraVer = -1;
@@ -90,7 +121,19 @@ export class TransitLayer {
   ) {
     this.front = new FrontOverlay(map, transit);
     this.veh.sortableChildren = true;
-    this.g.addChild(this.stations.ground, this.infra, this.shad, this.veh, this.roofG, this.stations.objects, this.front.container, this.air, this.routeG);
+    this.g.addChild(
+      this.stations.ground,
+      this.infra,
+      this.infraFac,
+      this.infraDep,
+      this.shad,
+      this.veh,
+      this.roofG,
+      this.stations.objects,
+      this.front.container,
+      this.air,
+      this.routeG,
+    );
   }
 
   /**
@@ -103,7 +146,7 @@ export class TransitLayer {
     const P = (i: number): [number, number] => {
       const x = this.map.xOf(i);
       const y = this.map.yOf(i);
-      return [this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, this.map.surfaceLevel(x, y), 3)];
+      return [this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, this.map.isOverNode(i) ? this.map.overLevel(this.map.tileOf(i)) : this.map.surfaceLevel(x, y), 3)];
     };
     // Reserved blocks (the range other trains cannot enter) as a green band
     if (reserved.length > 1) {
@@ -521,44 +564,118 @@ export class TransitLayer {
     setVehicleSmoothing(view.zoom);
     if (view.zoom < 0.12) {
       this.infra.clear();
+      this.infraRail.clear();
+      this.infraFac.clear();
+      this.infraDep.clear();
       this.roofG.clear();
       this.infraView = null;
+      this.frontSteps = null;
+      this.phase = PHASES;
       this.hideSprites(0);
       this.front.clear();
       this.stations.clear();
       return;
     }
-    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 0.25 s passes
+    // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 1 s passes
     const now = performance.now();
     const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
-    if (!inside || now - this.infraAt > 250 || this.infraVer !== this.transit.version || key !== this.infraKey) {
+    if (!inside || (now - this.infraAt > 1000 && this.phase >= PHASES) || this.infraVer !== this.transit.version || key !== this.infraKey) {
       const w = view.right - view.left;
       const h = view.bottom - view.top;
-      const wide: View = { left: view.left - w * 0.5, right: view.right + w * 0.5, top: view.top - h * 0.5, bottom: view.bottom + h * 0.5, zoom: view.zoom };
+      // The drawn area is the view plus 30% on each side (a wider margin means 4x the area drawn, which made each redraw slow)
+      const wide: View = { left: view.left - w * 0.3, right: view.right + w * 0.3, top: view.top - h * 0.3, bottom: view.bottom + h * 0.3, zoom: view.zoom };
       this.shownDt = Math.min(1, (now - this.shownAt) / 1000);
       this.shownAt = now;
-      this.infra.clear();
-      this.roofG.clear();
-      this.gfx = this.infra;
-      this.drawInfra(wide, highlight);
-      this.front.computeStatic(wide);
+      // The static part is drawn in several frames (stops, then facilities, then depots, then the front/back computation), so no single frame takes all of it
+      this.pendView = wide;
+      this.pendHighlight = new Set(highlight);
+      this.phase = 0;
+      // Which buildings stand in front of stations, depots, and facilities changes only with the structure, the view, or town growth: not at every redraw
+      const frontKey = `${this.transit.version}|${this.map.facilityVer}|${key}`;
+      const fv = this.frontView;
+      const frontInside = fv && view.zoom === fv.zoom && view.left >= fv.left && view.right <= fv.right && view.top >= fv.top && view.bottom <= fv.bottom;
+      this.frontSteps = null; // a computation still running is for an older area: start over
+      this.pendFront = !frontInside || frontKey !== this.frontKey || now - this.frontAt > 2000;
+      this.pendFrontKey = frontKey;
       this.infraView = wide;
       this.infraAt = now;
       this.infraVer = this.transit.version;
       this.infraKey = key;
     }
+    if (this.phase < PHASES) {
+      const ph = this.phase;
+      this.phase++;
+      this.runPhase(ph);
+    }
+    const t2 = performance.now();
     this.drawVehicles(view);
+    const t3 = performance.now();
     this.front.render();
+    this.perf.veh.add(t3 - t2);
+    this.perf.overlay.add(performance.now() - t3);
   }
 
-  private drawInfra(view: View, highlight: Set<number>): void {
-    const m = this.map;
+  /** Draw one part of the static redraw (see PHASES). The front/back computation (the last part) takes as many frames as it needs, a few ms each */
+  private runPhase(phase: number): void {
+    const view = this.pendView;
+    if (!view) return;
+    const t0 = performance.now();
+    if (phase === 4) {
+      if (!this.pendFront) return;
+      this.frontSteps ??= this.front.computeStaticSteps(view);
+      while (performance.now() - t0 < 4) {
+        if (this.frontSteps.next().done) {
+          this.frontSteps = null;
+          this.phase = PHASES; // finished
+          this.frontView = view;
+          this.frontKey = this.pendFrontKey;
+          this.frontAt = performance.now();
+          break;
+        }
+      }
+      if (this.frontSteps) this.phase = 4; // not finished: come back next frame
+      this.perf.front.add(performance.now() - t0);
+      return;
+    }
+    if (phase === 0) {
+      this.infra.clear();
+      this.gfx = this.infra;
+      this.drawInfraStops(view, this.pendHighlight, true);
+      this.perf.roads.add(performance.now() - t0);
+    } else if (phase === 1) {
+      this.infraRail.clear();
+      this.roofG.clear();
+      this.gfx = this.infraRail;
+      this.drawInfraStops(view, this.pendHighlight, false);
+      this.perf.rails.add(performance.now() - t0);
+    } else if (phase === 2) {
+      this.infraFac.clear();
+      this.gfx = this.infraFac;
+      this.drawInfraFacilities(view, this.pendHighlight);
+      this.perf.facs.add(performance.now() - t0);
+    } else {
+      this.infraDep.clear();
+      this.gfx = this.infraDep;
+      this.drawInfraDepots(view, this.pendHighlight);
+      this.perf.depots.add(performance.now() - t0);
+    }
+    this.gfx = this.infra;
+  }
+
+  private inViewOf(view: View): (wx: number, wy: number) => boolean {
     const margin = 160;
-    const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
-    this.stations.begin();
+    return (wx, wy) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
+  }
+
+  /** roads = the bus stops; otherwise the stations (rail) and airports */
+  private drawInfraStops(view: View, highlight: Set<number>, roads: boolean): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
+    if (!roads) this.stations.begin();
     for (const s of this.transit.stops.values()) {
+      if ((s.kind === 'road') !== roads) continue;
       const under = !!s.under;
       // On the surface, an underground station shows only its entrance (the stairs down)
       const entranceOnly = under && !this.underground && !this.showAll;
@@ -606,8 +723,12 @@ export class TransitLayer {
       }
     }
 
-    this.stations.end();
+    if (!roads) this.stations.end();
+  }
 
+  private drawInfraFacilities(view: View, highlight: Set<number>): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
     // Large facilities
     // Draw from the back (so the plaza or garden of a front facility does not overlap the building of a facility behind it. In order of smallest x+y of the front corner)
     const visFacs: Facility[] = [];
@@ -621,7 +742,11 @@ export class TransitLayer {
     visFacs.sort((a, b) => a.x0 + a.w + a.y0 + a.h - (b.x0 + b.w + b.y0 + b.h));
     // (Large facilities are on the surface too: not drawn in the underground view)
     if (!this.underground) for (const f of visFacs) this.drawFacility(f, m.levelAt(f.x0, f.y0), highlight.has(-100000 - f.id));
+  }
 
+  private drawInfraDepots(view: View, highlight: Set<number>): void {
+    const m = this.map;
+    const inView = this.inViewOf(view);
     // Depots: draw a garage beside the road/rail/airport tile
     for (const d of this.transit.depots.values()) {
       if (!this.showAll && !!d.under !== this.underground) continue;
@@ -760,22 +885,106 @@ export class TransitLayer {
     sp.zIndex = (u + v) * 64 + zBias;
   }
 
+  /** Bridge decks (tile indexes) with a vehicle passing below in the current frame: they are drawn again over it */
+  private decks = new Set<number>();
+  private deckTex = new Map<number, { tex: Texture; ax: number; ay: number }>();
+
+  /**
+   * A vehicle near a bridge that passes over other tracks: one on the bridge gets a depth bias that puts it above the redrawn deck,
+   * and one at ground level has the decks above it redrawn over it. (x,y) is the centre of the vehicle and (dx,dy) its direction.
+   */
+  private deckBias(x: number, y: number, dx: number, dy: number, over: boolean): number {
+    const m = this.map;
+    let bias = over ? 64 : 0;
+    for (const s of [-0.6, 0, 0.6]) {
+      const tx = Math.floor(x + dx * s);
+      const ty = Math.floor(y + dy * s);
+      if (!m.inBounds(tx, ty)) continue;
+      const k = m.idx(tx, ty);
+      const ov = m.over.get(k);
+      if (!ov) continue;
+      // Travelling along the deck's own direction means being on the bridge or just before or after it
+      if (over || (Math.abs(dy) < 0.3 && ov & 10) || (Math.abs(dx) < 0.3 && ov & 5)) bias = 64;
+      else this.decks.add(k);
+    }
+    return bias;
+  }
+
+  /** Redraw the decks that have a vehicle below them, above the vehicles at ground level and below those on the bridge */
+  private drawDecks(m: GameMap): void {
+    for (const k of this.decks) {
+      const x = m.xOf(k);
+      const y = m.yOf(k);
+      const lvl = m.levelAt(x, y);
+      const bits = m.over.get(k) & 15;
+      const lift = (m.overLevel(k) - lvl) * LEVEL_PX;
+      const key = lift * 16 + bits;
+      let e = this.deckTex.get(key);
+      if (!e) {
+        // The canvas holds the tile's diamond (64 x 32) and the space above it, at twice the size
+        const cv = document.createElement('canvas');
+        const top = lift + 8;
+        cv.width = 128;
+        cv.height = (top + 40) * 2;
+        const ctx = cv.getContext('2d')!;
+        ctx.scale(2, 2);
+        drawBridgeTile(ctx, 32, top, lift, 0, bits, 0, false);
+        // The girder's thickness reaches below the front end of the tile, onto the next tile's deck, which normally covers it: cut that part out
+        const next = (
+          bits & 10
+            ? [
+                [1, 0.2],
+                [2, 0.2],
+                [2, 0.8],
+                [1, 0.8],
+              ]
+            : [
+                [0.2, 1],
+                [0.8, 1],
+                [0.8, 2],
+                [0.2, 2],
+              ]
+        ) as [number, number][];
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        for (const [u, v] of next) ctx.lineTo(32 + (u - v) * 32, top + (u + v) * 16 - lift);
+        ctx.fill();
+        e = { tex: Texture.from(cv), ax: 0.5, ay: top / (top + 40) };
+        this.deckTex.set(key, e);
+      }
+      this.putTex(e, x, y, lvl, 64, 0, 0.5); // depth of the tile's centre
+    }
+  }
+
   private drawVehicles(view: View): void {
     const m = this.map;
     const margin = 160;
     const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
     this.spritesUsed = 0;
+    this.decks.clear();
     this.gfx = this.air;
     for (const v of this.transit.vehicles) {
       const route = this.transit.routes.get(v.routeId);
       if (!route) continue;
       // Underground view: only what is underground. Trains are sorted car by car (see drawCars), as one may be half way into the tunnel
       if (v.mode !== 'rail' && !this.showAll && this.underground) continue;
-      if (v.mode === 'road') this.drawBus(v, m, inView);
-      else if (v.mode === 'rail') this.drawTrain(v, m, inView);
+      if (v.mode === 'road') {
+        // A bus is within a tile of its path tile: skip the ones far off screen before working out their exact position
+        const idx = v.path[v.pi];
+        if (idx !== undefined) {
+          const tx = idx % m.size;
+          const ty = Math.floor(idx / m.size);
+          if (!inView(this.wx(tx + 0.5, ty + 0.5), this.wy(tx + 0.5, ty + 0.5, 0))) continue;
+        }
+        this.drawBus(v, m, inView);
+      } else if (v.mode === 'rail') this.drawTrain(v, m, inView);
       else this.drawPlane(v, m, inView);
     }
-    this.drawParked(m, inView);
+    // A depot's siding runs up to a few dozen tiles from the depot: depots farther than that from the view are skipped before any work
+    const yardMargin = 1500;
+    const nearDepot = (wx: number, wy: number) => wx > view.left - yardMargin && wx < view.right + yardMargin && wy > view.top - yardMargin && wy < view.bottom + yardMargin;
+    this.drawParked(m, inView, nearDepot);
+    this.drawDecks(m);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
   }
@@ -809,6 +1018,7 @@ export class TransitLayer {
     const by = Math.round(p.y);
     if (m.inBounds(bx, by) && m.span.get(m.idx(bx, by)) & 32) return; // not visible inside a tunnel
     const lvl = m.smoothLevel(bx, by, p.x - bx + 0.5, p.y - by + 0.5);
+    this.deckBias(p.x + 0.5, p.y + 0.5, p.dx, p.dy, false);
     const route = this.transit.routes.get(v.routeId)!;
     // Left-hand traffic: keep to the left of the direction of travel
     const off = 0.2;
@@ -826,21 +1036,29 @@ export class TransitLayer {
   }
 
   /** The point at distance s from the head along a polyline, its direction, and whether it is in the subway */
-  private pointAt(pts: [number, number, boolean][], s: number): { x: number; y: number; dx: number; dy: number; under: boolean } {
+  private pointAt(pts: TrainPoint[], s: number): { x: number; y: number; dx: number; dy: number; under: boolean; over: boolean } {
     let rem = s;
     for (let i = 0; i + 1 < pts.length; i++) {
-      const [x0, y0, u0] = pts[i];
-      const [x1, y1, u1] = pts[i + 1];
+      const [x0, y0, u0, o0] = pts[i];
+      const [x1, y1, u1, o1] = pts[i + 1];
       const len = Math.hypot(x1 - x0, y1 - y0);
       if (len === 0) continue;
-      if (rem <= len) return { x: x0 + ((x1 - x0) * rem) / len, y: y0 + ((y1 - y0) * rem) / len, dx: (x0 - x1) / len, dy: (y0 - y1) / len, under: rem * 2 < len ? u0 : u1 };
+      if (rem <= len)
+        return {
+          x: x0 + ((x1 - x0) * rem) / len,
+          y: y0 + ((y1 - y0) * rem) / len,
+          dx: (x0 - x1) / len,
+          dy: (y0 - y1) / len,
+          under: rem * 2 < len ? u0 : u1,
+          over: !!(rem * 2 < len ? o0 : o1),
+        };
       rem -= len;
     }
     const n = pts.length;
-    const [x, y, under] = pts[n - 1];
+    const [x, y, under, over] = pts[n - 1];
     const [px, py] = n > 1 ? pts[n - 2] : [x + 1, y];
     const l = Math.hypot(px - x, py - y) || 1;
-    return { x, y, dx: (px - x) / l, dy: (py - y) / l, under };
+    return { x, y, dx: (px - x) / l, dy: (py - y) / l, under, over: !!over };
   }
 
   /** Draw one car at (cu,cv,lvl). role: 1 = lead (windshield + white lights) 2 = last car (red tail lights) 4 = pantograph. (dx,dy) = unit vector toward the head */
@@ -872,24 +1090,18 @@ export class TransitLayer {
     if (!pts.length) return;
     if (!inView(this.wx(pts[0][0] + 0.5, pts[0][1] + 0.5), this.wy(pts[0][0] + 0.5, pts[0][1] + 0.5, 0))) return;
     const cars = v.cars ?? model.defaultCars;
-    const centers: [number, number, boolean][] = pts.map(([x, y, under]) => [x + 0.5, y + 0.5, under]);
+    const centers: TrainPoint[] = pts.map(([x, y, under, over]) => [x + 0.5, y + 0.5, under, over]);
     this.drawCars(model, cars, centers, m, inView);
     if (v.stuck > 20) {
       const h = centers[0];
       const tx = Math.floor(h[0]);
       const ty = Math.floor(h[1]);
-      if (this.showAll || h[2] === this.underground) this.putStuck(h[0], h[1], m.surfaceLevel(tx, ty));
+      if (this.showAll || h[2] === this.underground) this.putStuck(h[0], h[1], h[3] ? m.overLevel(m.idx(tx, ty)) : m.surfaceLevel(tx, ty));
     }
   }
 
   /** Draw the cars of a train along a polyline of tile centres (head first; the third value says whether the point is in the subway) */
-  private drawCars(
-    model: import('../../shared/data/models').VehicleModel,
-    cars: number,
-    centers: [number, number, boolean][],
-    m: GameMap,
-    inView: (x: number, y: number) => boolean,
-  ): void {
+  private drawCars(model: import('../../shared/data/models').VehicleModel, cars: number, centers: TrainPoint[], m: GameMap, inView: (x: number, y: number) => boolean): void {
     for (let k = 0; k < cars; k++) {
       const p = this.pointAt(centers, (k + 0.5) * CAR_LEN);
       const tx = Math.floor(p.x);
@@ -897,7 +1109,8 @@ export class TransitLayer {
       if (m.inBounds(tx, ty) && m.span.get(m.idx(tx, ty)) & 32) continue; // inside a tunnel
       if (!this.showAll && p.under !== this.underground) continue; // in the other world
       if (!inView(this.wx(p.x, p.y), this.wy(p.x, p.y, 0))) continue;
-      const lvl = m.smoothLevel(tx, ty, p.x - tx, p.y - ty);
+      const lvl = p.over ? m.overLevel(m.idx(tx, ty)) : m.smoothLevel(tx, ty, p.x - tx, p.y - ty);
+      const bias = p.under ? 0 : this.deckBias(p.x, p.y, p.dx, p.dy, p.over);
       const role = (k === 0 ? 1 : 0) | (k === cars - 1 ? 2 : 0) | (k % 3 === 1 ? 4 : 0);
       const di = dirIndex(p.dx, p.dy);
       // Sprites: the lead car faces the direction of travel, the last car uses the lead car facing the opposite way, and the middle ones are middle cars
@@ -905,9 +1118,9 @@ export class TransitLayer {
       const isRear = k === cars - 1 && cars > 1;
       const fr = model.sprite !== undefined ? trainFrame(model.sprite, isHead || isRear, isRear ? (di + 4) & 7 : di) : null;
       if (fr) {
-        this.put(`sh|car|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], CAR_LEN * 1.05, 0.2), p.x, p.y, lvl, -2);
-        this.putTex(fr, p.x, p.y, lvl, 0, 0, fr.sc);
-      } else this.put(`c|${model.id}|${role}|${di}`, () => this.drawCarAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model, role), p.x, p.y, lvl);
+        this.put(`sh|car|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], CAR_LEN * 1.05, 0.2), p.x, p.y, lvl, bias - 2);
+        this.putTex(fr, p.x, p.y, lvl, bias, 0, fr.sc);
+      } else this.put(`c|${model.id}|${role}|${di}`, () => this.drawCarAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model, role), p.x, p.y, lvl, bias);
     }
   }
 
@@ -952,9 +1165,10 @@ export class TransitLayer {
   }
 
   /** Vehicles parked in depot sidings: buses two to a tile, trains end to end, all nose-out toward the exit */
-  private drawParked(m: GameMap, inView: (x: number, y: number) => boolean): void {
+  private drawParked(m: GameMap, inView: (x: number, y: number) => boolean, nearDepot: (x: number, y: number) => boolean): void {
     for (const d of this.transit.depots.values()) {
       if (!d.stock?.length) continue;
+      if (!nearDepot(this.wx(d.x + 0.5, d.y + 0.5), this.wy(d.x + 0.5, d.y + 0.5, 0))) continue;
       // (each car of a parked train is sorted by layer in drawCars; a bus depot is always on the surface)
       if (!this.showAll && d.kind !== 'rail' && this.underground) continue;
       if (d.center) {
@@ -962,14 +1176,14 @@ export class TransitLayer {
         for (const sv of d.stock) {
           if (sv.slot === undefined || sv.slot >= d.center.tracks) continue;
           const tiles = sidingTiles(d.x, d.y, d.center, sv.slot).slice(-trainLen(sv.cars));
-          const cars = tiles.map(([x, y]): [number, number, boolean] => [x + 0.5, y + 0.5, !!d.under]);
+          const cars = tiles.map(([x, y]): TrainPoint => [x + 0.5, y + 0.5, !!d.under]);
           this.drawCars(modelOf(sv.modelId), sv.cars, cars, m, inView);
         }
         continue;
       }
       const yard = this.yardFor(d);
       if (!yard) continue;
-      const c = yard.map((i): [number, number, boolean] => [m.xOf(i) + 0.5, m.yOf(i) + 0.5, m.isUnderNode(i)]);
+      const c = yard.map((i): TrainPoint => [m.xOf(i) + 0.5, m.yOf(i) + 0.5, m.isUnderNode(i), m.isOverNode(i)]);
       const n = yard.length;
       // Unit vector pointing out of the siding at tile t (toward the exit)
       const outAt = (t: number): [number, number] => {

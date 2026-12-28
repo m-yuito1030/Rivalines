@@ -387,6 +387,8 @@ export const DE_PANELS: Catalog = {
   'ja:他社(民間)': 'Andere Firma (privat)',
   'ja:・ 評価額 {v} ・ 来場者 {f}人 ・ 売上/日 {f2}': '・ Schätzwert {v} ・ Besucher {f} ・ Umsatz/Tag {f2}',
   'ja:売却(評価額の60%)': 'Verkaufen (60 % des Schätzwerts)',
+  'ja:売却の手続き中(あすから売りに出されます)': 'Verkauf läuft (ab morgen im Angebot)',
+  'ja:購入の手続き中(あすから持ち主が変わります)': 'Kauf läuft (Eigentümerwechsel morgen)',
   'ja:撤去: 🧹撤去ツールで敷地をクリック': 'Entfernen: Mit dem 🧹 Abreißwerkzeug auf das Grundstück klicken.',
   'ja:🏘 売り出し中の物件': '🏘 Objekt zum Verkauf',
   'ja:(評価額) ・ 残り': ' (Schätzwert) ・ verbleibend',

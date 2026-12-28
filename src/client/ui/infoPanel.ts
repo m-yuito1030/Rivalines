@@ -637,7 +637,7 @@ export class InfoPanel {
       <div class="im">${tr('持ち主:')} <b>${own ? tr('自社') : theirs ? tr('他のプレイヤー') : tr('他社(民間)')}</b> ${tr('・ 評価額 {v} ・ 来場者 {f}人 ・ 売上/日 {f2}', { v: yen(v), f: Math.floor(f.visits ?? 0), f2: yen(f.income ?? 0) })}</div>
       ${this.hospitalHtml(f)}
       ${this.listingHtml(f)}
-      <div class="im">${own ? `<button data-act="sellfac" data-id="${f.id}">${tr('売却(評価額の60%)')}</button>` : theirs ? '' : `<button data-act="buyfac" data-id="${f.id}">${isForSale(f) ? tr('購入') : tr('買収')}(${yen(v)})</button>`}</div>
+      <div class="im">${own ? (f.selling ? `<span class="muted">${tr('売却の手続き中(あすから売りに出されます)')}</span>` : `<button data-act="sellfac" data-id="${f.id}">${tr('売却(評価額の60%)')}</button>`) : theirs ? '' : f.buyer !== undefined ? `<span class="muted">${tr('購入の手続き中(あすから持ち主が変わります)')}</span>` : `<button data-act="buyfac" data-id="${f.id}">${isForSale(f) ? tr('購入') : tr('買収')}(${yen(v)})</button>`}</div>
       <div class="im muted">${tr('撤去: 🧹撤去ツールで敷地をクリック')}</div>`;
     return { overview, econ, ads, own };
   }

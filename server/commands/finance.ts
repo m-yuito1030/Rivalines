@@ -1,7 +1,7 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
-import { LISTING_DAYS } from '../../src/shared/sim/facility/listings';
+import { LISTING_DAYS, isForSale } from '../../src/shared/sim/facility/listings';
 import { CONSULT } from '../../src/shared/sim/economy/consultTerms';
 import { STAFF } from '../../src/shared/sim/economy/staff';
 import { TRAINING } from '../../src/shared/sim/economy/economy';
@@ -78,28 +78,37 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
     const v = facilityValue(f);
     if (cmd.op === 'acquire') {
       if ((f.owner ?? 'player') === 'player' || f.owner === 'public') return fail(tr('買収できません'));
+      if (f.buyer !== undefined) return fail(tr('ほかの会社が購入の手続き中です'));
+      const forSale = isForSale(f);
       if (!co.spend('acquire', v)) return fail(tr('資金が足りません(買収額 {v})', { v: yen(v) }));
+      if (forSale) {
+        // The property changes hands at the day close: the buyer earns and pays from the next day
+        f.buyer = who;
+        map.facilityVer++;
+        return { ok: true, msg: tr('{name}を {v} で購入しました。収益と費用は、あすから自社のものになります', { name: f.name, v: yen(v) }) };
+      }
       f.owner = 'player';
       f.playerId = who;
-      f.listedDay = undefined; // the listing ends
+      f.listedDay = undefined;
       map.facilityVer++;
       return { ok: true, msg: tr('{name}を {v} で購入しました', { name: f.name, v: yen(v) }) };
     }
     if (f.playerId !== who) return fail(tr('自社の施設ではありません'));
+    if (f.selling) return fail(tr('すでに売却の手続き中です'));
     const get = Math.round(v * 0.6);
     co.earn('sale', get);
-    f.owner = 'city';
-    f.ownerId = undefined; // becomes a listed property owned by no company
-    f.playerId = undefined;
-    f.listedDay = sim.day;
+    f.selling = true; // listed at the day close: today's sales and costs are still this company's
     map.facilityVer++;
     return {
       ok: true,
-      msg: tr('{name}を {get} で売却しました。不動産物件として売りに出され、{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります', {
-        name: f.name,
-        get: yen(get),
-        LISTING_DAYS,
-      }),
+      msg: tr(
+        '{name}を {get} で売却しました。きょうの収益と費用は自社のもので、あすから不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります',
+        {
+          name: f.name,
+          get: yen(get),
+          LISTING_DAYS,
+        },
+      ),
     };
   }
   return fail(tr('不正な操作です'));

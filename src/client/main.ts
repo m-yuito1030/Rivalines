@@ -242,6 +242,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const n = nearStation(x, y, under).near;
     return stationPicker.joinNear && n && n.gap > 0 ? n.stop.id : undefined;
   };
+  tools.bridgeBlocked = (i) => sim.transit.blocksBridge(i);
   tools.stationPlanner = (x, y) => {
     const under = stationPicker.isUnder;
     const { plan, near } = nearStation(x, y, under);
@@ -416,6 +417,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => {
       if (isTouch) routesWin.close(); // phone: selecting a tool closes the route sheet
+      if (b.dataset.under) setUnderground(true); // the signal tools in the subway menu work on the underground track
       setTool(b.dataset.tool as Tool);
     }),
   );
@@ -767,6 +769,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   let perfSim = 0;
   let perfChunk = 0;
   let perfLayer = 0;
+  let perfLabels = 0;
   let fpsAcc = 0;
   let fpsN = 0;
   let fps = 0;
@@ -894,12 +897,13 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     }
 
     // Town labels
+    const tLabels = performance.now();
     const w = app.screen.width;
     const h = app.screen.height;
     for (const town of map.towns) {
-      const wp = Camera.tileToWorld(town.x, town.y);
-      const x = (wp.x - camera.x) * camera.zoom + w / 2;
-      const y = (wp.y - camera.y) * camera.zoom + h / 2 - 20;
+      // (the isometric position worked out in place: this runs for every town of the world every frame, and a new object per town is garbage)
+      const x = ((town.x - town.y) * 32 - camera.x) * camera.zoom + w / 2;
+      const y = ((town.x + town.y) * 16 - camera.y) * camera.zoom + h / 2 - 20;
       let label = labelTexts.get(town.id);
       const show = x > -100 && x < w + 100 && y > -50 && y < h + 50 && (camera.zoom >= 0.12 || town.pop >= 300);
       if (!show) {
@@ -921,6 +925,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     stopLabels.update(camera, w, h);
     forSaleLabels.update(camera, w, h);
     industryLabels?.update(camera, w, h);
+    perfLabels = perfLabels * 0.9 + (performance.now() - tLabels) * 0.1;
 
     fpsAcc += t.deltaMS;
     if (++fpsN >= 20) {
@@ -999,6 +1004,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         chunk: perfChunk.toFixed(1),
         layer: perfLayer.toFixed(1),
       }) +
+      ` labels ${perfLabels.toFixed(1)}ms` +
+      '\n' +
+      `roads ${transitLayer.perf.roads.text()} rails ${transitLayer.perf.rails.text()} facs ${transitLayer.perf.facs.text()} depots ${transitLayer.perf.depots.text()} front ${transitLayer.perf.front.text()} veh ${transitLayer.perf.veh.text()} overlay ${transitLayer.perf.overlay.text()} (avg/peak ms)` +
       '\n' +
       tr('map {size}² seed {seed}  街 {towns} 総人口 {pop}', { size: map.size, seed: map.seed, towns: map.towns.length, pop }) +
       '\n' +
