@@ -334,6 +334,9 @@ export const ROUTE_COLORS = [0xe0533d, 0x3d8fe0, 0x4bb36a, 0xe0b83d, 0xa65fd6, 0
 export const KIND_INDEX: Record<Mode, number> = { road: 0, rail: 1, air: 2 };
 export const KIND_NAME: Record<Mode, string> = { road: 'バス停', rail: '駅', air: '空港' };
 
+/** A point of a train: x, y, whether it is in the subway, and whether it is on a bridge deck over other tracks */
+export type TrainPoint = [x: number, y: number, under: boolean, over?: boolean];
+
 export function dirBetween(a: number, b: number, size: number): number {
   // a and b may be rail nodes (see GameMap.node): only their tiles matter here
   const dx = (b % size) - (a % size);

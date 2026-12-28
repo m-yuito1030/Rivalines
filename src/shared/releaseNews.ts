@@ -266,6 +266,38 @@ export const releases: ReleaseNote[] = [
       th: 'เมืองจะได้ชื่อจากชื่อภาษาญี่ปุ่นราว 10,000 ชื่อ เมืองที่เคยแสดงเป็นตัวเลข เช่น "街621" ก็มีชื่อจริงแล้ว',
     },
   },
+  {
+    id: 17,
+    version: '1.8.6',
+    icon: '🚉',
+    text: {
+      ja: '自社の車両基地があるのに、「他社の車両基地は使えません」と出て車両を買えないことがある問題を直しました。',
+      en: 'Fixed a problem where you could not buy a vehicle and saw "You cannot use another company\'s depot" even though you had your own depot.',
+      de: 'Behoben: Fahrzeuge ließen sich manchmal nicht kaufen („Du kannst das Depot einer anderen Firma nicht nutzen“), obwohl du ein eigenes Depot hattest.',
+      fr: "Correction : il était parfois impossible d'acheter un véhicule (« Vous ne pouvez pas utiliser le dépôt d'une autre entreprise ») alors que vous aviez votre propre dépôt.",
+      es: 'Corregido: a veces no se podía comprar un vehículo («No puedes usar la cochera de otra empresa») aunque tuvieras una propia.',
+      pt: 'Corrigido: às vezes não era possível comprar um veículo ("Você não pode usar a garagem de outra empresa") mesmo tendo a sua própria.',
+      'zh-TW': '修正了明明有自己的車庫，卻出現「不能使用其他公司的車庫」而無法購買車輛的問題。',
+      ko: '자사 차고가 있는데도 「다른 회사의 차고는 쓸 수 없습니다」라고 나와 차량을 살 수 없던 문제를 고쳤습니다.',
+      th: 'แก้ปัญหาที่ซื้อรถไม่ได้และขึ้นว่า "ใช้อู่ของบริษัทอื่นไม่ได้" ทั้งที่มีอู่ของบริษัทตัวเองอยู่แล้ว',
+    },
+  },
+  {
+    id: 18,
+    version: '1.8.7',
+    icon: '🌉',
+    text: {
+      ja: '線路の橋を、ほかの線路や道路の上に架けられるようになりました。他社の線路も、両側の地面を1段以上高くすれば立体交差でまたげます。',
+      en: "Rail bridges can now pass over other tracks and roads. Raise the ground on both sides by at least one level to cross even another company's track.",
+      de: 'Eisenbahnbrücken können jetzt über andere Gleise und Straßen führen. Hebe den Boden auf beiden Seiten um mindestens eine Stufe an, um auch Gleise anderer Firmen zu überqueren.',
+      fr: "Les ponts ferroviaires peuvent désormais passer au-dessus d'autres voies et routes. Surélevez le terrain d'au moins un niveau de chaque côté pour franchir même la voie d'une autre entreprise.",
+      es: 'Los puentes ferroviarios ya pueden pasar sobre otras vías y carreteras. Eleva el terreno al menos un nivel a ambos lados para cruzar incluso las vías de otra empresa.',
+      pt: 'As pontes ferroviárias agora podem passar sobre outros trilhos e ruas. Eleve o terreno pelo menos um nível dos dois lados para cruzar até os trilhos de outra empresa.',
+      'zh-TW': '鐵路橋現在可以跨越其他軌道與道路。只要將兩側地面墊高至少一階，連其他公司的軌道也能立體交叉通過。',
+      ko: '철도 다리를 다른 선로나 도로 위에 놓을 수 있게 되었습니다. 양쪽 땅을 한 단 이상 높이면 다른 회사의 선로도 입체 교차로 건널 수 있습니다.',
+      th: 'สะพานรถไฟข้ามรางและถนนอื่นได้แล้ว ยกพื้นทั้งสองฝั่งให้สูงขึ้นอย่างน้อยหนึ่งระดับ ก็ข้ามรางของบริษัทอื่นได้ด้วย',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

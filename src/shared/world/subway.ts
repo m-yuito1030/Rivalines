@@ -142,7 +142,7 @@ export function layPortal(map: GameMap, p: Tile, io: SubwayIO): void {
     const ni = map.idx(nx, ny);
     const r = map.rail.get(ni);
     // A surface rail that ends here: one connection, straight directions only, and no span (bridge / tunnel)
-    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.span.get(ni) || hasSub(map.subway.get(ni))) continue;
+    if (r === 0 || (r & 0xf0) !== 0 || (r & (r - 1)) !== 0 || map.hasSpan(ni) || hasSub(map.subway.get(ni))) continue;
     if (!io.afford(PORTAL_COST) || !io.pay(PORTAL_COST)) return void io.msg(`資金が足りません(出入口は ${yen(PORTAL_COST)})`);
     map.rail.set(ni, r | CONN(opposite(d)));
     map.subway.set(i, v | subBit(d));
