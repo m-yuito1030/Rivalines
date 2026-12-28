@@ -4,7 +4,7 @@ import { FrontOverlay } from './frontOverlay';
 import { FRAME_BUDGET } from './frameBudget';
 import { PerfStat } from './perfStat';
 import { StationSprites, stationSpritesReady } from './stationSprites';
-import { Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
+import { AlphaFilter, Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
 import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP, trainLen } from '../../shared/sim/network/transit';
 import type { TrainPoint } from '../../shared/sim/network/types';
 import { drawBridgeTile } from './drawTile';
@@ -15,7 +15,7 @@ import { CONN, DX8, DY8 } from '../../shared/world/directions';
 import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
 import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
-import type { View } from './chunkRenderer';
+import { GHOST_BUILDING_ALPHA, type View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
 
@@ -105,6 +105,8 @@ export class TransitLayer {
   private infraKey = '';
   /** Underground view on: only the underground stops, depots and trains are drawn (and none of the surface ones). Off: the underground ones are hidden */
   underground = false;
+  /** Buildings are see-through (see ChunkRenderer.seeThrough): the large facilities are faded, and no building is redrawn in front */
+  seeThrough = false;
   /** While a rail route is being made, stops and trains of both worlds are drawn (the stations to click may be underground or on the surface) */
   showAll = false;
 
@@ -565,7 +567,8 @@ export class TransitLayer {
     this.shad.clear();
     // The buildings redrawn in front of stations and depots belong to the surface: in the underground view (where the surface is a grey ghost) they
     // would show up in full colour around every station, so they are hidden there
-    this.front.container.visible = !this.underground;
+    this.front.container.visible = !this.underground && !this.seeThrough;
+    if (this.seeThrough !== !!this.infraFac.filters?.length) this.infraFac.filters = this.seeThrough ? [new AlphaFilter({ alpha: GHOST_BUILDING_ALPHA })] : [];
     // Underground, station roofs are see-through, so that the trains standing at the platforms can be seen
     this.stations.objects.alpha = this.roofG.alpha = this.underground ? 0.55 : 1;
     setVehicleSmoothing(view.zoom);
@@ -585,7 +588,7 @@ export class TransitLayer {
     }
     // The static part is redrawn only when the view leaves the drawn area, the structure changes, the selection changes, or 1 s passes
     const now = performance.now();
-    const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '');
+    const key = [...highlight].join(',') + (this.underground ? 'u' : '') + (this.showAll ? 'a' : '') + (this.seeThrough ? 's' : '');
     const iv = this.infraView;
     const inside = iv && view.zoom === iv.zoom && view.left >= iv.left && view.right <= iv.right && view.top >= iv.top && view.bottom <= iv.bottom;
     if (!inside || (now - this.infraAt > 1000 && this.phase >= PHASES) || this.infraVer !== this.transit.version || key !== this.infraKey) {
@@ -619,7 +622,8 @@ export class TransitLayer {
     const t2 = performance.now();
     this.drawVehicles(view, highlight);
     const t3 = performance.now();
-    this.front.render();
+    if (this.seeThrough) this.front.clear();
+    else this.front.render();
     this.perf.veh.add(t3 - t2);
     this.perf.overlay.add(performance.now() - t3);
   }

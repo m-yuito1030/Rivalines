@@ -168,6 +168,8 @@ export const DE_UI: Catalog = {
     'Portal Verbindet das Ende einer U-Bahn-Strecke in Tiefe 1 mit dem Stumpfende eines benachbarten Oberflächengleises. Nur nötig, wenn du ein Oberflächengleis anschließen willst.',
   'ui.tool.subwaydel': '🚇 Entfernen',
   'ui.tool.subwaydel.title': 'U-Bahn entfernen Ziehen, um deine eigenen unterirdischen Gleise, Bahnhöfe und Depots im Bereich zu entfernen. Die Oberfläche bleibt unberührt.',
+  'ui.seeBtn': '🏢 Gebäude durchsichtig',
+  'ui.seeBtn.title': 'Geht auch mit der Taste C. Gebäude werden blasser, damit Straßen und Gleise dahinter zu sehen sind.',
   'ui.ugBtn': '👁 Untergrund',
   'ui.ugBtn.title':
     'Mit PageDown in den Untergrund wechseln, mit PageUp zurück an die Oberfläche. Die Stadt wird blasser, damit Gleise, Bahnhöfe und Züge darunter gut zu sehen sind.',

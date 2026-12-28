@@ -715,6 +715,22 @@ export const releases: ReleaseNote[] = [
       th: 'พื้นดินใต้ทางยกระดับและสะพาน และสองข้างถนนกับราง มีลายหญ้าแล้วเช่นกัน',
     },
   },
+  {
+    id: 45,
+    version: null,
+    icon: '🏢',
+    text: {
+      ja: '建物を透過できるようになりました。右下の「建物を透過」かCキーで切り替えると、大きな建物の裏にある道路や線路が見え、バス停などを置きやすくなります。',
+      en: 'You can now make buildings see-through. Use the button in the bottom right or the C key to see the roads and tracks behind large buildings, so bus stops are easier to place.',
+      de: 'Gebäude lassen sich jetzt durchsichtig machen. Mit der Schaltfläche unten rechts oder der Taste C siehst du Straßen und Gleise hinter großen Gebäuden und kannst Bushaltestellen leichter setzen.',
+      fr: 'Vous pouvez maintenant rendre les bâtiments transparents. Le bouton en bas à droite ou la touche C laisse voir les routes et les voies derrière les grands bâtiments, pour placer plus facilement les arrêts de bus.',
+      es: 'Ahora puedes hacer transparentes los edificios. Con el botón de abajo a la derecha o la tecla C verás las carreteras y vías detrás de los edificios grandes y te será más fácil colocar paradas de autobús.',
+      pt: 'Agora você pode deixar os prédios transparentes. Com o botão no canto inferior direito ou a tecla C, dá para ver as estradas e os trilhos atrás dos prédios grandes e colocar pontos de ônibus com mais facilidade.',
+      'zh-TW': '現在可以讓建築變透明。使用右下角的按鈕或 C 鍵切換，就能看到大型建築後方的道路和軌道，更容易設置公車站。',
+      ko: '이제 건물을 투명하게 볼 수 있습니다. 오른쪽 아래 버튼이나 C 키로 전환하면 큰 건물 뒤의 도로와 선로가 보여 버스 정류장을 놓기 쉬워집니다.',
+      th: 'ตอนนี้ทำให้อาคารโปร่งใสได้แล้ว กดปุ่มมุมขวาล่างหรือปุ่ม C เพื่อดูถนนและรางที่อยู่หลังอาคารใหญ่ ทำให้วางป้ายรถเมล์ได้ง่ายขึ้น',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

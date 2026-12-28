@@ -168,6 +168,8 @@ export const FR_UI: Catalog = {
     "Portail Relie le bout d'une ligne de métro de profondeur 1 au cul-de-sac d'une voie de surface voisine. Utile seulement pour raccorder une voie de surface.",
   'ui.tool.subwaydel': '🚇 Retirer',
   'ui.tool.subwaydel.title': "Retirer le métro Faites glisser pour supprimer vos voies, stations et dépôts souterrains de la zone. La surface n'est pas touchée.",
+  'ui.seeBtn': '🏢 Bâtiments transparents',
+  'ui.seeBtn.title': 'Aussi avec la touche C. Les bâtiments s’estompent pour laisser voir les routes et les voies derrière eux.',
   'ui.ugBtn': '👁 Souterrain',
   'ui.ugBtn.title': 'PageDown affiche le sous-sol et PageUp ramène à la surface. La ville s’estompe pour laisser apparaître les voies, les stations et les trains souterrains.',
   'ui.subwayLegend': 'Couleurs de profondeur (peu profond → profond)',
