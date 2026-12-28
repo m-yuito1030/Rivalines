@@ -168,6 +168,8 @@ export const PT_UI: Catalog = {
     'Portal Une o fim de uma linha de metrô de profundidade 1 ao final de um trilho de superfície vizinho. Necessário apenas quando se quer ligar a um trilho de superfície.',
   'ui.tool.subwaydel': '🚇 Remover',
   'ui.tool.subwaydel.title': 'Remover metrô Arraste para remover seu próprio trilho, estações e garagens subterrâneas na área. A superfície permanece intacta.',
+  'ui.seeBtn': '🏢 Prédios transparentes',
+  'ui.seeBtn.title': 'Também com a tecla C. Os prédios ficam mais claros para você ver as estradas e os trilhos atrás deles.',
   'ui.ugBtn': '👁 Subsolo',
   'ui.ugBtn.title':
     'Use PageDown para ver o subsolo e PageUp para voltar à superfície. A cidade fica em segundo plano para destacar os trilhos, as estações e os trens subterrâneos.',

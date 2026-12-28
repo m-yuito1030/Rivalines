@@ -223,7 +223,10 @@
       </div>
       <div id="info" hidden></div>
       <div id="routes"></div>
-      <button id="ugBtn" type="button" title="PageDownで地下、PageUpで地上に切り替えます。地下表示では地上の街が薄くなり、地下の線路や駅、電車が見やすくなります。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
+      <div id="viewBtns">
+        <button id="seeBtn" type="button" aria-pressed="false" title="Cキーでも切り替えられます。建物が薄くなり、裏に隠れた道路や線路が見えます。" data-i18n="ui.seeBtn" data-i18n-title="ui.seeBtn.title">🏢 建物を透過</button>
+        <button id="ugBtn" type="button" title="PageDownで地下、PageUpで地上に切り替えます。地下表示では地上の街が薄くなり、地下の線路や駅、電車が見やすくなります。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
+      </div>
       <canvas id="minimap"></canvas>
       <div id="chat" hidden>
         <div class="ch-head"><span id="chatTitle">チャット</span><button type="button" id="chatClose" title="閉じる">✕</button></div>

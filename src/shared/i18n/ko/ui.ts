@@ -160,6 +160,8 @@ export const KO_UI: Catalog = {
   'ui.tool.portal.title': '깊이 1인 지하철 선로 끝과 바로 옆 지상 선로 끝을 연결합니다.',
   'ui.tool.subwaydel': '🚇 철거',
   'ui.tool.subwaydel.title': '드래그해 내 지하 선로, 역, 차량기지를 철거합니다. 지상에는 영향이 없습니다.',
+  'ui.seeBtn': '🏢 건물 투명',
+  'ui.seeBtn.title': 'C 키로도 전환할 수 있습니다. 건물이 흐려져 뒤에 가려진 도로와 선로가 보입니다.',
   'ui.ugBtn': '👁 지하 보기',
   'ui.ugBtn.title': 'PageDown으로 지하를 보고 PageUp으로 지상에 돌아갑니다. 지상이 흐려져 지하 선로와 역, 열차가 잘 보입니다.',
   'ui.subwayLegend': '깊이별 색상 (얕음 → 깊음)',

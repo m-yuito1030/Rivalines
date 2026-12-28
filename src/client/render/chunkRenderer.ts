@@ -8,6 +8,8 @@ import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, 
 import { chunkBudget } from './frameBudget';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
+/** How strongly buildings are drawn while they are see-through: faint enough to read the roads behind several of them */
+export const GHOST_BUILDING_ALPHA = 0.35;
 /** One chunk = CELLS x CELLS cells. As the LOD rises, one cell becomes step x step tiles */
 export const CELLS = 16;
 export const LOD_STEPS = [1, 4, 16] as const;
@@ -93,7 +95,10 @@ export class ChunkRenderer {
   /** LOD and resolution of the last frame, and whether the chunks of the previous ones still cover the screen */
   private scale = '';
   private covered = false;
+  private look = '';
   chunksVisible = 0;
+  /** Buildings are drawn see-through, so that the roads and tracks behind them can be seen. Such chunks are kept apart in the cache (the key ends in g) */
+  seeThrough = false;
   pendingCount = 0;
 
   private maxCacheBytes: number;
@@ -129,6 +134,7 @@ export class ChunkRenderer {
     const step = LOD_STEPS[lod];
     const res = this.resFor(view); // texture resolution (saves memory)
     const span = CELLS * step; // number of tiles a chunk covers
+    const look = this.seeThrough && lod === 0 ? 'g' : ''; // buildings are drawn one by one only at LOD 0
     const chunksPerAxis = Math.ceil(this.map.size / span);
 
     // Tile bounding box of the visible area (with margin)
@@ -158,7 +164,7 @@ export class ChunkRenderer {
         const st = oy - MARGIN_TOP * step;
         if (sl > view.right || sl + CANVAS_W * step < view.left) continue;
         if (st > view.bottom || st + CANVAS_H * step < view.top) continue;
-        const key = `${lod}:${res}:${cx}:${cy}`;
+        const key = `${lod}:${res}:${cx}:${cy}${look}`;
         visible.add(key);
         const e = this.cache.get(key);
         if (e) {
@@ -178,9 +184,12 @@ export class ChunkRenderer {
     this.chunksVisible = visible.size;
     this.pendingCount = this.pending.length;
 
-    if (this.scale !== `${lod}:${res}`) {
-      this.covered = this.scale !== '';
-      this.scale = `${lod}:${res}`;
+    const scale = `${lod}:${res}${look}`;
+    if (this.scale !== scale) {
+      // The see-through switch must not leave a mix of solid and faded buildings for long, so it is drawn as fast as a blank screen
+      this.covered = this.scale !== '' && this.look === look;
+      this.look = look;
+      this.scale = scale;
     }
     // Build nearest first, within the time budget. Mostly blank screen (start, jump to a far place): there is no motion to keep smooth yet, so fill it faster
     this.pending.sort((a, b) => a.dist - b.dist);
@@ -217,7 +226,7 @@ export class ChunkRenderer {
         this.job = this.startJob(target);
       }
       const job = this.job;
-      this.drawCell(job.ctx, job.cx, job.cy, job.cell % CELLS, Math.floor(job.cell / CELLS), LOD_STEPS[job.lod], job.res >= 1);
+      this.drawCell(job.ctx, job.cx, job.cy, job.cell % CELLS, Math.floor(job.cell / CELLS), LOD_STEPS[job.lod], job.res >= 1, job.key.endsWith('g'));
       if (++job.cell === CELLS * CELLS) {
         this.job = null;
         this.finishJob(job);
@@ -296,15 +305,17 @@ export class ChunkRenderer {
       const cx = Math.floor(x / span);
       const cy = Math.floor(y / span);
       for (const res of [2, 1.5, 1, 0.5]) {
-        const e = this.cache.get(`${lod}:${res}:${cx}:${cy}`);
-        if (e) e.dirty = true;
+        for (const look of ['', 'g']) {
+          const e = this.cache.get(`${lod}:${res}:${cx}:${cy}${look}`);
+          if (e) e.dirty = true;
+        }
       }
       if (this.job?.lod === lod && this.job.cx === cx && this.job.cy === cy) this.job.changed = true;
     }
   }
 
   /** Draw one cell (i, j) of a chunk. The cells are drawn row by row, back to front */
-  private drawCell(ctx: CanvasRenderingContext2D, cx: number, cy: number, i: number, j: number, step: number, detail: boolean): void {
+  private drawCell(ctx: CanvasRenderingContext2D, cx: number, cy: number, i: number, j: number, step: number, detail: boolean, ghost: boolean): void {
     const map = this.map;
     const half = step >> 1;
     const hw = TILE_W / 2;
@@ -327,7 +338,19 @@ export class ChunkRenderer {
       const built = map.building.get(k) !== 0 || map.air.get(k) !== 0;
       const crossed = map.road.get(k) !== 0 || map.rail.get(k) !== 0 || map.over.get(k) !== 0;
       const sp = map.span.get(k);
-      drawTerrainTile(ctx, map, tx, ty, px, py, lvl, h, nb, detail, sp & SPAN_TUNNEL ? 'none' : built ? 'full' : crossed ? 'partly' : 'none');
+      drawTerrainTile(
+        ctx,
+        map,
+        tx,
+        ty,
+        px,
+        py,
+        lvl,
+        h,
+        nb,
+        detail,
+        sp & SPAN_TUNNEL ? 'none' : built && !(ghost && map.building.get(k)) ? 'full' : built || crossed ? 'partly' : 'none',
+      );
       if (sp & 16) {
         // Bridge: draw the road surface lifted above the ground
         drawBridgeTile(ctx, px, py, ((sp & 15) - lvl) * LEVEL_PX, map.road.get(k), map.rail.get(k), hash2(tx, ty, seed + 13));
@@ -366,12 +389,14 @@ export class ChunkRenderer {
             if (next >= 0 && !map.isUnderNode(next)) drawTunnelPortal(ctx, px, py, d, LEVEL_PX);
           }
       }
+      if (ghost) ctx.globalAlpha = GHOST_BUILDING_ALPHA;
       if (map.building.get(k) === FACILITY_TILE) {
         // Schools, town halls, department stores, and malls are sprites (drawn at the front tile of the site). Stadiums and the like are drawn on another layer
         const f = facilityTileMap(map).get(k);
         if (f && isSpriteFacility(f) && facilityAnchor(map, f) === k) drawFacilitySprite(ctx, px, py, f);
       } else if (map.building.get(k) && map.construction.get(k)) drawConstruction(ctx, px, py, map.building.get(k) & 3, hash2(tx, ty, seed + 19));
       else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
+      if (ghost) ctx.globalAlpha = 1;
     } else {
       const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
       drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, 'full', color);

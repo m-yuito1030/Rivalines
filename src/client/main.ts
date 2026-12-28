@@ -429,11 +429,19 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     manualUnderground = on;
     $('ugBtn').classList.toggle('on', on);
   };
+  // See-through buildings on / off: the button, and C
+  const toggleSeeThrough = () => {
+    chunks.seeThrough = transitLayer.seeThrough = !chunks.seeThrough;
+    $('seeBtn').classList.toggle('on', chunks.seeThrough);
+    $('seeBtn').setAttribute('aria-pressed', String(chunks.seeThrough));
+  };
+  $('seeBtn').addEventListener('click', toggleSeeThrough);
   $('ugBtn').addEventListener('click', () => setUnderground(!manualUnderground));
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'PageDown') setUnderground(true);
     else if (e.key === 'PageUp') setUnderground(false);
+    else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) toggleSeeThrough();
   });
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();

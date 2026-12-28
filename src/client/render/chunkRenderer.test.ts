@@ -92,6 +92,37 @@ describe('ChunkRenderer: 地面を何コマかに分けて描く', () => {
     expect([cover(128, 128), cover(128, 131), cover(126, 126), cover(128, 130)]).toEqual(['partly', 'partly', 'full', 'none']);
   });
 
+  it('建物の透過を切り替えると、近くの絵だけを描き直す。元に戻すと、前の絵をそのまま使う。遠くの表示は描き直さない', () => {
+    const r = new ChunkRenderer(map);
+    const v = viewAt(128, 128);
+    settle(r, v);
+    const n = r.chunksVisible;
+    drawn.mockClear();
+    r.seeThrough = true;
+    settle(r, v);
+    expect(drawn).toHaveBeenCalledTimes(n * cells);
+    expect(r.container.children.length).toBe(n); // the solid pictures are taken away once the faded ones are ready
+    drawn.mockClear();
+    r.seeThrough = false;
+    settle(r, v);
+    expect(drawn).not.toHaveBeenCalled();
+    const far = { ...v, zoom: 0.1 };
+    settle(r, far);
+    drawn.mockClear();
+    r.seeThrough = true;
+    settle(r, far);
+    expect(drawn).not.toHaveBeenCalled();
+    // A change marks both looks, also the one that is not shown now
+    r.markDirty(128, 128);
+    clock.now += 1000;
+    settle(r, v);
+    for (let k = 0; k < 400; k++) {
+      r.update(v);
+      clock.now += 8;
+    }
+    expect(drawn).toHaveBeenCalledTimes(cells);
+  });
+
   it('変わった区画は、描き終わるまで古い絵のまま。途中でまた変わったら、もう一度描く', () => {
     const r = new ChunkRenderer(map);
     const v = viewAt(128, 128);
