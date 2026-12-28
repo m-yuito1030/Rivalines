@@ -8,6 +8,40 @@ import { buildingSpriteRect, facilitySpriteFrame } from './buildingSprites';
 import { hash2 } from './terrainDraw';
 import type { View } from './chunkRenderer';
 
+/** How far in front of a bus stop a building's front tile may be and still reach over the stop (tall buildings, wide facilities) */
+const STOP_REACH = 12;
+/** How far a bus stop (its sign, the people, the waiting bar) rises above the top corner of its tile, in px */
+const STOP_RISE = 32;
+
+/** Part of a building's or facility's sprite: the source rectangle, and where its top left corner goes in the world */
+interface Crop {
+  img: HTMLImageElement;
+  sx: number;
+  sy: number;
+  w: number;
+  h: number;
+  sc: number;
+  x: number;
+  y: number;
+  z: number;
+  /** The tile and the building it was made for (it is not drawn once the building has changed). null = a facility */
+  tile: number | null;
+  b: number;
+}
+
+/** The part of a sprite inside a world rectangle, in whole source pixels. null = they do not overlap */
+export function cropSprite(
+  sp: { sx: number; sy: number; w: number; h: number; sc: number; x: number; y: number },
+  clip: { x0: number; y0: number; x1: number; y1: number },
+): { sx: number; sy: number; w: number; h: number; x: number; y: number } | null {
+  const x0 = Math.max(0, Math.floor((clip.x0 - sp.x) / sp.sc));
+  const y0 = Math.max(0, Math.floor((clip.y0 - sp.y) / sp.sc));
+  const x1 = Math.min(sp.w, Math.ceil((clip.x1 - sp.x) / sp.sc));
+  const y1 = Math.min(sp.h, Math.ceil((clip.y1 - sp.y) / sp.sc));
+  if (x1 <= x0 || y1 <= y0) return null;
+  return { sx: sp.sx + x0, sy: sp.sy + y0, w: x1 - x0, h: y1 - y0, x: sp.x + x0 * sp.sc, y: sp.y + y0 * sp.sc };
+}
+
 /**
  * Front buildings: stations, depots, large facilities, and vehicles are drawn on a layer separate from town buildings, so as-is they would cover even the buildings in front of them.
  * Only the buildings in front of those (town buildings and sprite facilities) are redrawn on an upper layer so the front/back order is right.
@@ -32,6 +66,7 @@ export class FrontOverlay {
     this.hideFrom(0);
     this.staticFront = [];
     this.staticFacs = [];
+    this.stopCrops = [];
     this.vehTiles.length = 0;
   }
 
@@ -39,6 +74,8 @@ export class FrontOverlay {
   private staticFront: number[] = [];
   /** Likewise, sprite facilities in front of stations, depots, and large facilities (so station roofs and the like do not cover them) */
   private staticFacs: Facility[] = [];
+  /** The parts of buildings and facilities that hide a bus stop behind them */
+  private stopCrops: Crop[] = [];
   /** Tiles where a vehicle was drawn in the current frame (with duplicates) */
   private vehTiles: number[] = [];
   /** For each tile, the list of "buildings in front" (for vehicles; rebuilt every few seconds) */
@@ -106,7 +143,14 @@ export class FrontOverlay {
         }
       }
     };
+    const crops: Crop[] = [];
     for (const s of this.transit.stops.values()) {
+      if (s.kind === 'road') {
+        if (!inView((s.x - s.y) * 32, (s.x + s.y) * 16)) continue;
+        this.cropsOverStop(s.x, s.y, spriteAt, crops);
+        yield;
+        continue;
+      }
       if (s.waypoint || s.kind !== 'rail') continue;
       scan(s.station ? allStationTiles(s) : [[s.x, s.y]]);
       yield;
@@ -125,6 +169,37 @@ export class FrontOverlay {
     }
     this.staticFront = [...out];
     this.staticFacs = [...outFacs];
+    this.stopCrops = crops;
+  }
+
+  /**
+   * The parts of the buildings in front of a bus stop that cover it. Only the part over the stop is redrawn, not the whole building:
+   * bus stops are all over a town, and a whole building on this upper layer would cut off the vehicles and stops in front of that building.
+   */
+  private cropsOverStop(x: number, y: number, spriteAt: Map<number, Facility>, out: Crop[]): void {
+    const m = this.map;
+    const px = (x - y) * 32;
+    const py = (x + y) * 16 - m.surfaceLevel(x, y) * LEVEL_PX;
+    const clip = { x0: px - 32, y0: py - STOP_RISE, x1: px + 32, y1: py + 32 };
+    const add = (sp: Pick<Crop, 'img' | 'sx' | 'sy' | 'w' | 'h' | 'sc' | 'x' | 'y'>, z: number, tile: number | null, b: number) => {
+      const c = cropSprite(sp, clip);
+      if (c) out.push({ ...c, img: sp.img, sc: sp.sc, z, tile, b });
+    };
+    // A building is in front when its front tile (the largest x and y) is on the near side in both directions
+    for (let ty = y; ty <= Math.min(m.size - 1, y + STOP_REACH); ty++) {
+      for (let tx = x; tx <= Math.min(m.size - 1, x + STOP_REACH); tx++) {
+        const k = m.idx(tx, ty);
+        const ox = (tx - ty) * 32;
+        const oy = (tx + ty) * 16 - m.levelAt(tx, ty) * LEVEL_PX;
+        const f = spriteAt.get(k);
+        const fr = f && facilitySpriteFrame(f);
+        if (fr) add({ ...fr, x: Math.round(ox + fr.dx), y: Math.round(oy + fr.dy) }, tx + ty, null, 0);
+        const b = m.building.get(k);
+        if (!b || b === FACILITY_TILE || m.construction.get(k)) continue;
+        const r = buildingSpriteRect(b, hash2(tx, ty, m.seed + 17));
+        if (r) add({ ...r, x: ox - r.cx * r.sc, y: oy + r.foot - r.cy * r.sc }, tx + ty, k, b);
+      }
+    }
   }
 
   /** The sprite facilities by their front tile (the site tile with the largest x+y), rebuilt only when the facility list changes */
@@ -186,7 +261,7 @@ export class FrontOverlay {
       const tx = k % m.size;
       const ty = Math.floor(k / m.size);
       const b = m.building.get(k);
-      if (!b) continue;
+      if (!b || m.construction.get(k)) continue; // a construction site has no finished building to redraw
       const r = buildingSpriteRect(b, hash2(tx, ty, m.seed + 17));
       if (!r) continue;
       const lvl = m.levelAt(tx, ty);
@@ -237,6 +312,27 @@ export class FrontOverlay {
       sp.scale.set(fr.sc);
       sp.position.set(Math.round((ax - ay) * 32 + fr.dx), Math.round((ax + ay) * 16 - lvl * LEVEL_PX + fr.dy));
       sp.zIndex = ax + ay;
+    }
+    for (const c of this.stopCrops) {
+      if (c.tile !== null && (m.building.get(c.tile) !== c.b || m.construction.get(c.tile))) continue;
+      const fk = `${c.img.src}|${c.sx}|${c.sy}|${c.w}|${c.h}`;
+      let tex = this.frameTex.get(fk);
+      if (!tex) {
+        tex = new Texture({ source: Texture.from(c.img).source, frame: new Rectangle(c.sx, c.sy, c.w, c.h) });
+        this.frameTex.set(fk, tex);
+      }
+      let sp = this.sprites[n];
+      if (!sp) {
+        sp = new Sprite();
+        this.container.addChild(sp);
+        this.sprites.push(sp);
+      }
+      n++;
+      sp.visible = true;
+      sp.texture = tex;
+      sp.scale.set(c.sc);
+      sp.position.set(c.x, c.y);
+      sp.zIndex = c.z;
     }
     this.hideFrom(n);
   }
