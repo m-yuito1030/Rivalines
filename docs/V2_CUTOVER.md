@@ -5,13 +5,13 @@
 **VPS には自宅から入れない。VPS の操作は、すべてユーザーが VPS の画面で打つ。** コマンドを出す側は、どの端末で打つかを必ず書く。
 
 - VPS の作業フォルダは `~/rivalines`(以下 `$R`)。Compose のプロジェクト名は `rivalines`。
-- 以下の `<V2タグ>` は v2 のタグ(版を上げる PR をマージして付けたもの)、`<いまのv1の版>` は手順 3 で控える値に読み替える。
+- 以下の `v2.0.0` は v2 のタグ(コミット 439b7a6)。`<いまのv1の版>` は手順 3 で控える値に読み替える。
 - コマンドは、特に書かない限り `cd ~/rivalines` のあとに打つ。
 
 ## 0. 進め方の約束
 - 日時: 当日 19:00 開始。停止(サイトが開かない時間)は 10〜20 分を見込む。
 - 開始の判断(Go / No-Go)は 17:00。次の 4 つがそろっていなければ、延期する。
-  1. 版を上げる PR がマージされ、`<V2タグ>` が付いている。
+  1. 版を上げる PR がマージされ、`v2.0.0` が付いている(付与済み)。
   2. メールの事前確認(2 章)で、自分のアドレスに試しメールが届いた。
   3. `.env` が 3 章のとおり整っている。
   4. 直前の控え(バックアップ)が取れて、中身が読める。
@@ -21,7 +21,7 @@
 ## 1. 前日までに(私=開発側、ユーザー=VPS 側)
 開発側(Claude):
 - 版を上げる PR(`package.json`、`CHANGELOG.md`、`src/shared/releaseNews.ts` の 9 言語)を出して、CI が緑でマージする。
-- `<V2タグ>` を付ける(ユーザーの許可を取ってから)。
+- v2.0.0 のタグは付与済み。
 - `npm run check` が通ることを確かめる。
 - この手順書を最新にする(版・日時の穴埋め)。
 
@@ -51,7 +51,7 @@ v2 は新規登録にメールが必須なので、メールが届かないと�
 
     git clone --depth 1 -b develop-v2 https://github.com/m-yuito1030/Rivalines.git ~/rivalines-mail-try
 
-(タグが付いたあとなら `-b <V2タグ>` にする。)
+(タグが付いたあとなら `-b v2.0.0` にする。)
 
 2-3. 試し用の送信コンテナを起動する。署名の鍵は、本番の Compose が使う名前のボリュームに入れる(切り替え後も同じ鍵を使うので、DNS に入れた値がそのまま有効になる)。
 
@@ -143,7 +143,7 @@ DKIM の値が出ること、SPF が 1 行で `ip4:153.127.18.91` を含むこ�
 
 3-5. v2 のビルドを先に済ませて、停止の時間を短くする。v2 のコードを別のフォルダに取り出して、別のプロジェクト名でビルドする。動いているサイトには触らない(層のキャッシュだけが使い回される)。
 
-    git clone --depth 1 -b <V2タグ> https://github.com/m-yuito1030/Rivalines.git ~/rivalines-v2-build
+    git clone --depth 1 -b v2.0.0 https://github.com/m-yuito1030/Rivalines.git ~/rivalines-v2-build
     cd ~/rivalines-v2-build
     cp ~/rivalines/.env .env
     docker compose -p rivalines-prebuild -f docker-compose.vps.yml -f docker-compose.proxy.yml build
@@ -183,12 +183,12 @@ DKIM の値が出ること、SPF が 1 行で `ip4:153.127.18.91` を含むこ�
 4-3. v2 のコードにする。
 
     git fetch --tags
-    git checkout <V2タグ>
-    git describe --tags                                  # <V2タグ> が出ること
+    git checkout v2.0.0
+    git describe --tags                                  # v2.0.0 が出ること
 
 4-4. v2 を起動する。**proxy ファイルを必ず付ける**(抜くと、別の Caddy から見えなくなり 502 になる)。
 
-    LIVE_VERSION=<V2タグ> NEXT_VERSION=<V2タグ> docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
+    LIVE_VERSION=v2.0.0 NEXT_VERSION=v2.0.0 docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
     docker ps --format '{{.Names}} {{.Status}}' | grep rivalines-
 
 `rivalines-web`・`rivalines-server`・`rivalines-server-next`・`rivalines-mail`・`rivalines-v1-web`・`rivalines-v1-server` がすべて Up であること。「volume ... already exists but was not created by Docker Compose」という警告が、メールの鍵のボリュームについて出るのは、2 章で先に作ったためで、正常。
@@ -207,7 +207,7 @@ DKIM の値が出ること、SPF が 1 行で `ip4:153.127.18.91` を含むこ�
     curl -sI https://rivalines.com/v1/ | head -3
     curl -s -o /dev/null -w '%{http_code}\n' https://rivalines.com/
 
-- `/api/status` に v2 の版(`<V2タグ>`)が出ること。`mail` が有効、`captcha` が有効であること。
+- `/api/status` に v2 の版(`v2.0.0`)が出ること。`mail` が有効、`captcha` が有効であること。
 - `/v1/` が 200 か 301 で返ること。
 - `/` が 200 で返ること。502 が返るなら、`-f docker-compose.proxy.yml` の付け忘れを疑う(4-4 をやり直す)。
 
