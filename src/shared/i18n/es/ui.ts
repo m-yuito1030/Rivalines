@@ -170,6 +170,8 @@ export const ES_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Eliminar metro Arrastra para eliminar tus propias vías, estaciones y cocheras subterráneas en la zona. La superficie no se ve afectada.',
   'ui.seeBtn': '🏢 Edificios transparentes',
   'ui.seeBtn.title': 'También con la tecla C. Los edificios se atenúan para que veas las carreteras y vías que hay detrás.',
+  'ui.surfaceBtn': '⬆ Volver a la superficie',
+  'ui.surfaceBtn.title': 'También con la tecla PageUp.',
   'ui.ugBtn': '👁 Subsuelo',
   'ui.ugBtn.title': 'Pulsa PageDown para ver el subsuelo y PageUp para volver a la superficie. La ciudad se atenúa para que veas las vías, estaciones y trenes subterráneos.',
   'ui.subwayLegend': 'Colores de profundidad (superficial → profundo)',

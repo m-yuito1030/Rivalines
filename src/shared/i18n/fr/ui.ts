@@ -170,6 +170,8 @@ export const FR_UI: Catalog = {
   'ui.tool.subwaydel.title': "Retirer le métro Faites glisser pour supprimer vos voies, stations et dépôts souterrains de la zone. La surface n'est pas touchée.",
   'ui.seeBtn': '🏢 Bâtiments transparents',
   'ui.seeBtn.title': 'Aussi avec la touche C. Les bâtiments s’estompent pour laisser voir les routes et les voies derrière eux.',
+  'ui.surfaceBtn': '⬆ Retour à la surface',
+  'ui.surfaceBtn.title': 'Aussi avec la touche PageUp.',
   'ui.ugBtn': '👁 Souterrain',
   'ui.ugBtn.title': 'PageDown affiche le sous-sol et PageUp ramène à la surface. La ville s’estompe pour laisser apparaître les voies, les stations et les trains souterrains.',
   'ui.subwayLegend': 'Couleurs de profondeur (peu profond → profond)',

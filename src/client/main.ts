@@ -437,10 +437,16 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   };
   $('seeBtn').addEventListener('click', toggleSeeThrough);
   $('ugBtn').addEventListener('click', () => setUnderground(!manualUnderground));
+  // Back to the surface: the button shown only underground, and PageUp. A subway tool keeps the view underground, so it is put away too
+  const toSurface = () => {
+    setUnderground(false);
+    if (subwayToolOn) setTool('pan');
+  };
+  $('surfaceBtn').addEventListener('click', toSurface);
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'PageDown') setUnderground(true);
-    else if (e.key === 'PageUp') setUnderground(false);
+    else if (e.key === 'PageUp') toSurface();
     else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) toggleSeeThrough();
   });
   window.addEventListener('keydown', (e) => {
@@ -824,6 +830,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const routeRail = panel.building?.kind === 'rail';
     // Portals and rail routes need both worlds, so surface stations and trains are drawn for them too. Otherwise only the underground ones are
     underground.mode = !(subwayToolOn || routeRail || manualUnderground) ? 'off' : tools.tool === 'portal' || (routeRail && !subwayToolOn) ? 'ghost' : 'solid';
+    $('surfaceBtn').hidden = !(subwayToolOn || manualUnderground);
     constructionFx.g.visible = !underground.active;
     transitLayer.underground = underground.active;
     transitLayer.showAll = routeRail && !subwayToolOn;

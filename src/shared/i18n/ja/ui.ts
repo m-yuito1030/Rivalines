@@ -162,6 +162,8 @@ export const JA_UI: Catalog = {
   'ui.tool.subwaydel.title': '地下鉄の撤去 ドラッグした範囲の、自社の地下の線路・駅・車両基地を撤去します。地上のものには触りません。',
   'ui.seeBtn': '🏢 建物を透過',
   'ui.seeBtn.title': 'Cキーでも切り替えられます。建物が薄くなり、裏に隠れた道路や線路が見えます。',
+  'ui.surfaceBtn': '⬆ 地上に戻る',
+  'ui.surfaceBtn.title': 'PageUpキーでも戻れます。',
   'ui.ugBtn': '👁 地下表示',
   'ui.ugBtn.title': 'PageDownで地下、PageUpで地上に切り替えます。地下表示では地上の街が薄くなり、地下の線路や駅、電車が見やすくなります。',
   'ui.subwayLegend': '深さの色(浅い → 深い)',

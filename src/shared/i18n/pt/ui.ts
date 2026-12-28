@@ -170,6 +170,8 @@ export const PT_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Remover metrô Arraste para remover seu próprio trilho, estações e garagens subterrâneas na área. A superfície permanece intacta.',
   'ui.seeBtn': '🏢 Prédios transparentes',
   'ui.seeBtn.title': 'Também com a tecla C. Os prédios ficam mais claros para você ver as estradas e os trilhos atrás deles.',
+  'ui.surfaceBtn': '⬆ Voltar à superfície',
+  'ui.surfaceBtn.title': 'Também com a tecla PageUp.',
   'ui.ugBtn': '👁 Subsolo',
   'ui.ugBtn.title':
     'Use PageDown para ver o subsolo e PageUp para voltar à superfície. A cidade fica em segundo plano para destacar os trilhos, as estações e os trens subterrâneos.',

@@ -168,6 +168,8 @@ export const EN_UI: Catalog = {
   'ui.tool.subwaydel.title': 'Remove subway Drag to remove your own underground track, stations, and depots in the area. The surface is left alone.',
   'ui.seeBtn': '🏢 See-through buildings',
   'ui.seeBtn.title': 'You can also press C. Buildings fade so you can see the roads and tracks behind them.',
+  'ui.surfaceBtn': '⬆ Back to surface',
+  'ui.surfaceBtn.title': 'You can also press PageUp.',
   'ui.ugBtn': '👁 Underground',
   'ui.ugBtn.title':
     'Press PageDown to look underground or PageUp to return to the surface. The town fades into the background so you can see the tracks, stations and trains below.',
