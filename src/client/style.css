@@ -407,7 +407,7 @@ body.debug #stats { display: block; }
 .sublegend { display: flex; align-items: center; gap: 4px; }
 .sublegend i { display: inline-block; min-width: 18px; text-align: center; font-style: normal; color: #05101c; font-weight: 700; }
 
-/* The view switches (see-through buildings, underground): floating buttons above the minimap (so the toolbar stays as wide as before) */
+/* The view switches (see-through buildings, and back to the surface while underground): floating buttons above the minimap (so the toolbar stays as wide as before) */
 #viewBtns { position: absolute; right: 10px; bottom: 218px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 #viewBtns button { padding: 8px 12px; font-size: 13px; pointer-events: auto; cursor: pointer; }
 

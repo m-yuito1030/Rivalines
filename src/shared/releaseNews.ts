@@ -747,6 +747,22 @@ export const releases: ReleaseNote[] = [
       th: 'รถเมล์และรถไฟที่หมดเที่ยวแล้ว จะวิ่งกลับอู่เอง',
     },
   },
+  {
+    id: 47,
+    version: '2.0.1',
+    icon: '🚇',
+    text: {
+      ja: '「地下表示」のボタンを、「地下鉄」のメニューの中へ移しました。地下表示の間は、右下に「地上に戻る」が出ます。',
+      en: 'The “Underground” button has moved into the “Subway” menu. While you are underground, “Back to surface” appears in the bottom right.',
+      de: 'Die Schaltfläche „Untergrund“ befindet sich jetzt im U-Bahn-Menü. Im Untergrund erscheint unten rechts „Zur Oberfläche“.',
+      fr: 'Le bouton « Souterrain » se trouve maintenant dans le menu du métro. Quand vous êtes sous terre, « Retour à la surface » s’affiche en bas à droite.',
+      es: 'El botón "Subsuelo" está ahora en el menú del metro. Mientras ves el subsuelo, aparece "Volver a la superficie" abajo a la derecha.',
+      pt: 'O botão "Subsolo" agora fica no menu do metrô. Enquanto você vê o subsolo, "Voltar à superfície" aparece no canto inferior direito.',
+      'zh-TW': '「地下檢視」按鈕已移到地下鐵選單中。檢視地下時，右下角會顯示「回到地面」。',
+      ko: '‘지하 보기’ 버튼을 지하철 메뉴 안으로 옮겼습니다. 지하를 보는 동안에는 오른쪽 아래에 ‘지상으로 돌아가기’가 표시됩니다.',
+      th: 'ย้ายปุ่ม “ดูใต้ดิน” ไปไว้ในเมนูรถไฟใต้ดินแล้ว ขณะดูใต้ดิน ปุ่ม “กลับขึ้นพื้นดิน” จะแสดงที่มุมขวาล่าง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

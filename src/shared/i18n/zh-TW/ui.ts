@@ -161,6 +161,8 @@ export const ZHTW_UI: Catalog = {
   'ui.tool.subwaydel.title': '拖曳拆除自己的地下軌道、車站和機廠，不影響地面。',
   'ui.seeBtn': '🏢 建築透明',
   'ui.seeBtn.title': '也可以按 C 鍵切換。建築會變淡，讓您看到後方的道路和軌道。',
+  'ui.surfaceBtn': '⬆ 回到地面',
+  'ui.surfaceBtn.title': '也可以按 PageUp 鍵返回。',
   'ui.ugBtn': '👁 地下檢視',
   'ui.ugBtn.title': 'PageDown 切換到地下，PageUp 回到地面。地面變淡後可清楚看到地下的軌道、車站和列車。',
   'ui.subwayLegend': '深度顏色（淺 → 深）',
