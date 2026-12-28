@@ -218,7 +218,8 @@ export class Replicator {
     const last = c.lastVeh.get(m.id);
     // stuck is only ever compared with 20 on the screen: send it as 0 / 1 / ... up to 21, so that a vehicle waiting for a long time does not change every frame
     const next: VehMsg = { ...m, stuck: Math.min(m.stuck, 21) };
-    c.lastVeh.set(m.id, { ...next, path: undefined });
+    // The trail is copied: a train changes its own list as it moves, and compared with itself it would never look changed
+    c.lastVeh.set(m.id, { ...next, trail: [...next.trail], path: undefined });
     if (!last || full) return next;
     const out: VehDelta = { id: m.id };
     for (const k of Object.keys(next) as (keyof VehMsg)[]) {

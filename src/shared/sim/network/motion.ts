@@ -251,7 +251,8 @@ export class Motion {
   trainPoints(v: Vehicle): TrainPoint[] {
     const m = this.t.map;
     const pts: TrainPoint[] = [];
-    if (v.state === 'move' && v.pi < v.path.length - 1 && v.trail.length) {
+    // On screen a train is still gliding into the station when the word that it has arrived comes in: it is between two tiles as long as t > 0
+    if ((v.state === 'move' || v.t > 0) && v.pi < v.path.length - 1 && v.trail.length) {
       const h = v.trail[0];
       const n = v.path[v.pi + 1];
       const hx = m.xOf(h);
