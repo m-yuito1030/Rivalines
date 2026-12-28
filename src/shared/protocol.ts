@@ -216,6 +216,8 @@ export interface VehMsg {
   /** People who boarded / alighted at this stop */
   on: number;
   off: number;
+  /** Driving back to this depot (0 = in service) */
+  back: number;
   /** Attached only when the path changed (including the first time) */
   path?: number[];
 }

@@ -7,6 +7,7 @@ export class Dispatcher {
 
   /** Depart toward the next order (noroute if there is no path) */
   depart(v: Vehicle, route: Route, tick: number, advance: boolean): void {
+    if (v.back !== undefined) return this.departBack(v, route, tick);
     this.departInner(v, route, tick, advance, route.orders.length);
   }
 
@@ -84,6 +85,45 @@ export class Dispatcher {
     }
     v.path = Float64Array.of(v.trail[0]);
     this.blocked(v, tick, 10);
+  }
+
+  /**
+   * Set off for the depot. A train only does so when the track is free all the way, and reserves all of it whatever the signals say:
+   * it then never stops half way, where it could face a train that is coming out of the depot.
+   */
+  private departBack(v: Vehicle, route: Route, tick: number): void {
+    const under = v.state === 'move'; // the track or road ahead changed on the way
+    const d = this.t.depots.get(v.back!);
+    const path = d && this.pathBack(v, this.t.nodeOf(d));
+    if (!path || (v.mode === 'rail' && !this.t.signalsSys.reserveAll(v, path))) {
+      if (!path || under) return this.t.service.park(v, route, tick);
+      v.state = 'noroute';
+      v.retryAt = tick + 10;
+      return;
+    }
+    v.path = path;
+    v.resTo = path.length - 1;
+    v.pi = 0;
+    v.t = 0;
+    v.stuck = 0;
+    v.sf = 0.3;
+    v.state = 'move';
+    if (!under) v.backBy = tick + this.t.service.backTime(v, path);
+    if (path.length === 1) this.t.motion.arrive(v, route, tick);
+  }
+
+  /** The way to a depot. A train turns round if that is the only way, or by far the shorter one */
+  pathBack(v: Vehicle, to: number): Float64Array | null {
+    const p = this.t.planner;
+    if (v.mode !== 'rail') return p.route(v.path[Math.min(v.pi, v.path.length - 1)], to, false);
+    const ahead = () => p.railOnward(v.trail[1] ?? -1, v.trail[0], to);
+    const fwd = ahead();
+    if (v.trail.length < 2 || (fwd && fwd.length <= REVERSE_MIN_TILES)) return fwd;
+    v.trail.reverse();
+    const rev = ahead();
+    if (rev && (!fwd || rev.length * REVERSE_RATIO < fwd.length)) return rev;
+    v.trail.reverse();
+    return fwd;
   }
 
   departAir(v: Vehicle, dest: Stop, route: Route, tick: number): void {

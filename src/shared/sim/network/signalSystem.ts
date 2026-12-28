@@ -95,6 +95,13 @@ export class SignalSystem {
     return true;
   }
 
+  /** Reserve a whole path at once, or nothing if another train has any of it */
+  reserveAll(v: Vehicle, path: Float64Array): boolean {
+    for (const i of path) if ((this.t.reserved.get(i) ?? v.id) !== v.id) return false;
+    for (const i of path) this.t.reserved.set(i, v.id);
+    return true;
+  }
+
   /** Whether the signal is red (the block being entered is already reserved) */
   signalIsRed(idx: number): boolean {
     return this.t.reserved.has(idx);

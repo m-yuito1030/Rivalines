@@ -8,6 +8,8 @@ import type { Transit } from './transit';
 const REST_AFTER = 60 * MIN_TICKS;
 /** A train that finds no free track for this long, on a route that has more vehicles than it needs, is taken to the depot */
 const STRANDED_AFTER = 5 * MIN_TICKS;
+/** A train that finds the way to the depot taken waits this long at the platform, and is then put in the depot at once */
+const BACK_WAIT = 5 * MIN_TICKS;
 /** How often resting vehicles are looked at (ticks) */
 export const REST_EVERY = 10;
 
@@ -166,7 +168,7 @@ export class ServiceOps {
 
   /**
    * A vehicle on a simple timetable arrived at order v.order. Sets how long it stays.
-   * Returns true if it went to the depot (the vehicle is no longer on the line).
+   * Returns true if it went to the depot, or set off for it (the vehicle is no longer in service).
    */
   arrive(v: Vehicle, r: Route, tick: number, skipped: boolean): boolean {
     const s = r.svc!;
@@ -177,8 +179,8 @@ export class ServiceOps {
       // Take the next departure nobody has. One that is long past is given up, so a delay does not carry over to the next lap
       let trip = nextTrip(s, Math.max(s.claimed, ready - DAY_TICKS / 2));
       for (let next = nextTrip(s, trip); trip <= ready - (next - trip) / 2; next = nextTrip(s, trip)) trip = next;
-      const spare = this.t.vehicles.reduce((n, x) => n + (x.routeId === r.id ? 1 : 0), 0) > s.need;
-      if ((spare || trip - tick > REST_AFTER) && this.rest(v, r)) return true;
+      const spare = this.working(r) > s.need;
+      if ((spare || trip - tick > REST_AFTER) && this.goBack(v, r, tick, spare ? Infinity : trip - tick)) return true;
       s.claimed = trip;
       v.trip = trip;
       v.until = Math.max(ready, trip);
@@ -213,13 +215,58 @@ export class ServiceOps {
       .find(ok);
   }
 
-  /** Take a vehicle that stands at a stop (the first one, unless given) off the line. Passengers who want to go on wait at the stop */
-  private rest(v: Vehicle, r: Route, at = r.orders[v.order].stopId): boolean {
+  /** Vehicles of a route in service: on the line, and not on their way back to the depot */
+  private working(r: Route): number {
+    return this.t.vehicles.reduce((n, v) => n + (v.routeId === r.id && v.back === undefined ? 1 : 0), 0);
+  }
+
+  /**
+   * Send a vehicle at the first stop back to the depot, empty. `left` is how long until its next departure (ticks).
+   * It is put there at once when it cannot drive: aircraft, no way for it to get there, or no time to come out again.
+   */
+  private goBack(v: Vehicle, r: Route, tick: number, left: number): boolean {
     const d = this.depotFor(r);
-    const stop = this.t.stops.get(at);
+    const stop = this.t.stops.get(r.orders[v.order].stopId);
     if (!d || !stop || r.freight) return false;
+    const path = v.mode === 'air' ? null : this.t.dispatch.pathBack(v, this.t.nodeOf(d));
+    if (!path || left < BACK_WAIT + this.backTime(v, path) + this.lead(d, stop, modelOf(v.modelId))) return this.rest(v, r);
+    this.letOff(v, stop);
+    v.trip = undefined;
+    v.back = d.id;
+    v.backBy = tick + BACK_WAIT;
+    v.state = 'noroute';
+    this.t.dispatch.depart(v, r, tick, false);
+    return true;
+  }
+
+  /** The longest a vehicle may take to drive back along a path: after that it is put in the depot, so that it can come out in time */
+  backTime(v: Vehicle, path: Float64Array): number {
+    return (path.length / v.speed) * 1.5 + 5 * MIN_TICKS;
+  }
+
+  /** A vehicle that was driving back is in the depot now (or could not get any further). If the depots are gone, it goes back into service */
+  park(v: Vehicle, r: Route, tick: number): void {
+    const depot = v.back;
+    v.back = undefined;
+    v.backBy = undefined;
+    if (this.rest(v, r, undefined, depot)) return;
+    this.t.dispatch.depart(v, r, tick, false);
+  }
+
+  /** Everyone gets off. Those who want to go on wait at the stop */
+  private letOff(v: Vehicle, stop: Stop): void {
     const tbl = this.t.router.table(stop.id, this.t.version);
     for (const [to, n] of v.cargo) if (tbl.next.has(to)) this.t.flow.addWaiting(stop, to, n);
+    v.cargo.clear();
+    v.load = 0;
+  }
+
+  /** Take a vehicle that stands at a stop (the first one, unless given) off the line. Passengers who want to go on wait at the stop */
+  private rest(v: Vehicle, r: Route, at = r.orders[v.order].stopId, depot?: number): boolean {
+    const d = this.depotFor(r, depot);
+    const stop = this.t.stops.get(at);
+    if (!d || !stop || r.freight) return false;
+    this.letOff(v, stop);
     (r.rest ??= []).push({ id: v.id, modelId: v.modelId, cars: v.cars, depot: d.id, rested: v.rested });
     this.t.dropVehicles((x) => x === v);
     return true;
@@ -294,10 +341,14 @@ export class ServiceOps {
   step(tick: number): void {
     const busy = new Map<number, number>();
     this.stranded();
+    for (const v of this.t.vehicles.filter((v) => v.back !== undefined && tick >= (v.backBy ?? 0))) {
+      const r = this.t.routes.get(v.routeId);
+      if (r && !(r.owner && this.t.frozen.has(r.owner))) this.park(v, r, tick);
+    }
     for (const r of this.t.routes.values()) {
       if (!r.rest?.length || (r.owner && this.t.frozen.has(r.owner))) continue;
       for (const x of r.rest) x.rested = (x.rested ?? 0) + REST_EVERY;
-      if (!busy.size) for (const v of this.t.vehicles) busy.set(v.routeId, (busy.get(v.routeId) ?? 0) + 1);
+      if (!busy.size) for (const v of this.t.vehicles) if (v.back === undefined) busy.set(v.routeId, (busy.get(v.routeId) ?? 0) + 1);
       this.wake(r, r.rest[0], tick, busy.get(r.id) ?? 0);
     }
   }
@@ -308,12 +359,11 @@ export class ServiceOps {
    */
   private stranded(): void {
     const now = new Set<number>();
-    for (const v of this.t.vehicles.filter((v) => v.state === 'noroute' && v.mode === 'rail' && !v.hold && v.stuck >= STRANDED_AFTER)) {
+    for (const v of this.t.vehicles.filter((v) => v.state === 'noroute' && v.mode === 'rail' && !v.hold && v.back === undefined && v.stuck >= STRANDED_AFTER)) {
       const r = this.t.routes.get(v.routeId);
       if (!r || !(r.svc || r.orders.some((o) => o.kind === 'timed')) || (r.owner && this.t.frozen.has(r.owner))) continue;
-      const out = this.t.vehicles.reduce((n, x) => n + (x.routeId === r.id ? 1 : 0), 0);
       // One that has only just come out of the depot has nobody aboard and no last stop
-      if (r.svc && out > r.svc.need && this.rest(v, r, v.lastStop ?? r.orders[this.firstOrder(r)].stopId)) continue;
+      if (r.svc && this.working(r) > r.svc.need && this.rest(v, r, v.lastStop ?? r.orders[this.firstOrder(r)].stopId)) continue;
       r.late = Math.max(r.late, Math.min(v.stuck, DAY_TICKS / 2));
       now.add(r.id);
     }

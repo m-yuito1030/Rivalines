@@ -695,6 +695,7 @@ export const DE_PANELS: Catalog = {
   'ja:1日{n}本・始発 {first}・最終 {last}': '{n} am Tag, erste {first}, letzte {last}',
   'ja:この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます': 'Diese Linie hat keinen Fahrplan. Erstelle ihn oben mit „Nach diesem Fahrplan fahren“.',
   'ja:{n}台': '{n}',
+  'ja:車両基地へ回送中': 'Leerfahrt ins Depot',
   'ja:待機中の車両': 'Abgestellte Fahrzeuge der Linien',
   'ja:発車時刻が近づくと、必要な台数だけ自動で最初の停留所へ向かいます。待機中の運行費は半額です。':
     'Kurz vor der Abfahrt fahren so viele wie nötig von selbst zur ersten Haltestelle. Abgestellte Fahrzeuge kosten nur die Hälfte im Betrieb.',

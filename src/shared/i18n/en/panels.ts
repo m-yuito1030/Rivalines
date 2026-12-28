@@ -685,6 +685,7 @@ export const EN_PANELS: Catalog = {
   'ja:1日{n}本・始発 {first}・最終 {last}': '{n} a day, first {first}, last {last}',
   'ja:この路線には時刻表がありません。上の「このダイヤで運行する」を押すと作れます': 'This route has no timetable. Press "Run this timetable" above to create one.',
   'ja:{n}台': '{n}',
+  'ja:車両基地へ回送中': 'Returning to the depot, out of service',
   'ja:待機中の車両': 'Waiting vehicles',
   'ja:発車時刻が近づくと、必要な台数だけ自動で最初の停留所へ向かいます。待機中の運行費は半額です。':
     'As departure times approach, as many as needed head to the first stop on their own. Waiting vehicles cost half to run.',

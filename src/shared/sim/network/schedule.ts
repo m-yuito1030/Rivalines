@@ -46,7 +46,7 @@ export class Schedule {
       const n = route.orders.length;
       if (!route.orders.some((o, i) => o.stopId === stopId && !this.t.isWay(route, i)) || this.t.stops.get(stopId)?.waypoint) continue;
       for (const v of this.t.vehicles) {
-        if (v.routeId !== route.id || v.hold) continue;
+        if (v.routeId !== route.id || v.hold || v.back) continue; // one on its way to the depot takes nobody
         const cur = v.order;
         const target = route.orders[cur];
         if (!target) continue;
@@ -219,6 +219,7 @@ export class Schedule {
     const route = v && this.t.routes.get(v.routeId);
     if (!v || !route) return null;
     if (v.mode === 'air') return { legs: [], stops: [] };
+    if (v.back) return { legs: v.state === 'move' ? [Array.from(v.path)] : [], stops: [] }; // to the depot
     const n = route.orders.length;
     const legs: number[][] = [];
     const stops: number[] = [];

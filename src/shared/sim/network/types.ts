@@ -197,6 +197,9 @@ export interface Vehicle {
   hold: boolean;
   /** Told to go back to this vehicle center: it is parked there when it reaches its next station */
   home?: number;
+  /** Driving back to this depot between departures, empty (see ServiceOps.goBack), and when it gives up and is put there at once (absolute tick) */
+  back?: number;
+  backBy?: number;
   /** Rail: index of the last path tile already reserved as a block section */
   resTo: number;
   /** The stop it last stopped at (for fare distance) */
