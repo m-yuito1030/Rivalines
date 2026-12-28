@@ -749,7 +749,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 47,
-    version: null,
+    version: '2.0.1',
     icon: '🚇',
     text: {
       ja: '「地下表示」のボタンを、「地下鉄」のメニューの中へ移しました。地下表示の間は、右下に「地上に戻る」が出ます。',
