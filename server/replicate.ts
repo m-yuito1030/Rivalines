@@ -204,6 +204,7 @@ export class Replicator {
       until: v.state === 'load' ? Math.round(v.until) : 0,
       on: v.on ?? 0,
       off: v.off ?? 0,
+      back: v.back ?? 0,
     };
     if (c.paths.get(v.id) !== pid) {
       out.path = Array.from(v.path);
@@ -389,6 +390,7 @@ export class Replicator {
     for (const v of sim.transit.vehicles) {
       outN.set(v.routeId, (outN.get(v.routeId) ?? 0) + 1);
       if (v.stuck > 20) stopN.set(v.routeId, (stopN.get(v.routeId) ?? 0) + 1);
+      if (v.back !== undefined) continue; // empty, on its way to the depot
       const sum = load.get(v.routeId) ?? [0, 0];
       load.set(v.routeId, [sum[0] + v.load, sum[1] + v.cap]);
     }

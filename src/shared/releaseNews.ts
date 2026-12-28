@@ -731,6 +731,22 @@ export const releases: ReleaseNote[] = [
       th: 'ตอนนี้ทำให้อาคารโปร่งใสได้แล้ว กดปุ่มมุมขวาล่างหรือปุ่ม C เพื่อดูถนนและรางที่อยู่หลังอาคารใหญ่ ทำให้วางป้ายรถเมล์ได้ง่ายขึ้น',
     },
   },
+  {
+    id: 46,
+    version: null,
+    icon: '🚆',
+    text: {
+      ja: '運行を終えたバスと電車が、車両基地まで走って戻るようになりました。',
+      en: 'Buses and trains now drive back to the depot when they finish running.',
+      de: 'Busse und Züge fahren nach Betriebsschluss jetzt selbst ins Depot zurück.',
+      fr: 'Les bus et les trains rentrent maintenant au dépôt en roulant à la fin de leur service.',
+      es: 'Los autobuses y trenes ahora vuelven circulando a la cochera al terminar el servicio.',
+      pt: 'Os ônibus e trens agora voltam rodando para a garagem ao terminar o serviço.',
+      'zh-TW': '公車與列車結束行駛後，現在會自行開回車庫。',
+      ko: '운행을 마친 버스와 열차가 이제 차고까지 달려서 돌아갑니다.',
+      th: 'รถเมล์และรถไฟที่หมดเที่ยวแล้ว จะวิ่งกลับอู่เอง',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

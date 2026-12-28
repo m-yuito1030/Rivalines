@@ -177,6 +177,7 @@ export class Motion {
   }
 
   arrive(v: Vehicle, route: Route, tick: number): void {
+    if (v.back !== undefined) return this.t.service.park(v, route, tick);
     v.stuck = 0;
     const order = route.orders[v.order];
     const stop = this.t.stops.get(order.stopId);

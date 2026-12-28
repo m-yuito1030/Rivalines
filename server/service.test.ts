@@ -145,6 +145,68 @@ describe('simple timetable: running it', () => {
     expect(seen(1)).toEqual([[rid, other, n]]);
   });
 
+  /** Step until a vehicle of the route sets off for (or waits to go to) the depot */
+  const untilBack = (sim: Simulation, rid: number) => {
+    for (let k = 0; k < DAY_TICKS * 2; k++) {
+      sim.transit.step(++sim.tick);
+      const v = sim.transit.vehicles.find((x) => x.routeId === rid && x.back !== undefined);
+      if (v) return v;
+    }
+    throw new Error('no vehicle went back');
+  };
+
+  for (const kind of ['road', 'rail'] as const)
+    it(`drives back to the depot after the last departure, empty (${kind}), also after a save on the way`, () => {
+      const { sim, rid, depot, r } = setup(60, kind);
+      execute(sim, 1, { t: 'routeService', routeId: rid, interval: 120, first: 6 * 60, last: 22 * 60 });
+      const n = r.svc!.need;
+      const v = untilBack(sim, rid);
+      expect(v).toMatchObject({ back: depot, state: 'move', load: 0 });
+      expect(sim.transit.service.count(r)).toBe(n); // still one of the route's vehicles
+      expect(sim.transit.departures(r.orders[0].stopId, sim.tick).some((d) => d.vehicleId === v.id)).toBe(false);
+      sim.transit.step(++sim.tick);
+      sim.transit.restore(JSON.parse(JSON.stringify(sim.transit.save())));
+      const at = () => sim.transit.vehicles.find((x) => x.id === v.id);
+      let end = -1;
+      for (let k = 0; k < 60 * MIN_TICKS && at(); k++) {
+        end = at()!.path[at()!.pi];
+        sim.transit.step(++sim.tick);
+      }
+      expect(at()).toBeUndefined();
+      expect(Math.abs(sim.map.xOf(end) - 61)).toBeLessThanOrEqual(1); // it left the map at the depot
+      const now = sim.transit.routes.get(rid)!;
+      expect(now.rest!.some((x) => x.id === v.id && x.depot === depot)).toBe(true);
+    });
+
+  it('keeps a train at the platform while the way to the depot is taken, and puts it in the depot after a few minutes', () => {
+    const { sim, rid, r } = setup(60, 'rail');
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 120, first: 6 * 60, last: 22 * 60 });
+    run(sim, rid, 0.3);
+    const tile = 62 + 300 * 512;
+    sim.transit.reserved.set(tile, 9999); // another train
+    const v = untilBack(sim, rid);
+    expect(v.state).toBe('noroute');
+    const from = sim.tick;
+    while (sim.transit.vehicles.includes(v)) {
+      expect(v.state).toBe('noroute');
+      sim.transit.step(++sim.tick);
+    }
+    expect((sim.tick - from) / MIN_TICKS).toBeLessThan(7);
+    expect(r.rest).toHaveLength(1);
+    expect([...sim.transit.reserved.values()].filter((id) => id === v.id)).toEqual([]);
+  });
+
+  it('goes back into service when the depot is removed on the way and there is no other', () => {
+    const { sim, rid, depot, r } = setup(60);
+    execute(sim, 1, { t: 'routeService', routeId: rid, interval: 120, first: 6 * 60, last: 22 * 60 });
+    const v = untilBack(sim, rid);
+    execute(sim, 1, { t: 'tx', m: 'removeDepot', a: [depot] });
+    for (let k = 0; k < 60 * MIN_TICKS; k++) sim.transit.step(++sim.tick);
+    expect(v.back).toBeUndefined();
+    expect(sim.transit.vehicles).toContain(v);
+    expect(sim.transit.service.count(r)).toBe(r.svc!.need);
+  });
+
   it('works for trains', () => {
     const { sim, rid, r } = setup(60, 'rail');
     const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval: 120, first: 6 * 60, last: 22 * 60 });

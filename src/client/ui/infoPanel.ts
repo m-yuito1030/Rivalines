@@ -557,7 +557,8 @@ export class InfoPanel {
     const m = modelOf(v.modelId);
     const n = r?.orders.length ?? 0;
     const names: string[] = [];
-    if (r) {
+    if (v.back) names.push(esc(this.transit.depots.get(v.back)?.name ?? '-'));
+    else if (r) {
       for (let k = 0, i = v.order; k < n && names.length < 6; k++, i = (i + 1) % n) {
         const o = r.orders[i];
         const s = this.transit.stops.get(o.stopId);
@@ -565,14 +566,14 @@ export class InfoPanel {
         names.push(o.pass ? tr('({name}:通過)', { name: esc(s.name) }) : esc(s.name));
       }
     }
-    const state = v.hold ? tr('待機中') : v.state === 'move' ? tr('走行中') : v.state === 'load' ? tr('停車中') : tr('経路なし');
+    const state = v.back ? tr('車両基地へ回送中') : v.hold ? tr('待機中') : v.state === 'move' ? tr('走行中') : v.state === 'load' ? tr('停車中') : tr('経路なし');
     const pct = v.cap ? Math.round((v.load / v.cap) * 100) : 0;
     return [
       `<div class="ih"><b>${v.mode === 'rail' ? '🚆' : v.mode === 'air' ? '✈' : '🚌'} #${v.id} ${esc(r?.name ?? '')}</b><span><button data-close>✕</button></span></div>
       <div class="im">${esc(m.name)}${v.mode === 'rail' ? ` ${tr('{cars}両', { cars: v.cars })}` : ''} ${tr('・ {state} ・ 積載 {pct}%({v}/{cap}人)', { state, pct, v: Math.floor(v.load), cap: v.cap })}</div>
       <div class="im">${tr('この先: {names}', { names: names.length ? names.join(' → ') : '-' })}</div>
-      ${v.mode === 'rail' ? `<div class="im">${tr('閉塞:')} ${v.state !== 'move' ? '-' : v.resTo >= v.path.length - 1 ? tr('駅まで予約済み') : `${tr('前方 {v} タイルを予約済み', { v: Math.max(0, v.resTo - v.pi) })}${v.stuck > 20 ? ` ${tr('・')} <b>${tr('前方の信号が赤で待機中')}</b>` : ''}`}</div>` : ''}
-      <div class="im"><button data-follow="${v.id}">${this.followId === v.id ? tr('📍 追跡中(押して解除)') : tr('📍 追跡')}</button>${v.mode === 'rail' && r?.owner === net.id && [...this.transit.depots.values()].some((d) => d.center && d.owner === net.id) ? ` <button data-act="todepot" data-v="${v.id}">${tr('車庫に戻す')}</button>` : ''}</div>
+      ${v.mode === 'rail' && !v.back ? `<div class="im">${tr('閉塞:')} ${v.state !== 'move' ? '-' : v.resTo >= v.path.length - 1 ? tr('駅まで予約済み') : `${tr('前方 {v} タイルを予約済み', { v: Math.max(0, v.resTo - v.pi) })}${v.stuck > 20 ? ` ${tr('・')} <b>${tr('前方の信号が赤で待機中')}</b>` : ''}`}</div>` : ''}
+      <div class="im"><button data-follow="${v.id}">${this.followId === v.id ? tr('📍 追跡中(押して解除)') : tr('📍 追跡')}</button>${v.mode === 'rail' && !v.back && r?.owner === net.id && [...this.transit.depots.values()].some((d) => d.center && d.owner === net.id) ? ` <button data-act="todepot" data-v="${v.id}">${tr('車庫に戻す')}</button>` : ''}</div>
       <div class="im muted">${tr('進む経路を地図に矢印で表示しています(線が太い範囲が次の停車駅まで、細い範囲がその先の予定。緑の帯は予約済みの閉塞)')}</div>`,
     ];
   }
