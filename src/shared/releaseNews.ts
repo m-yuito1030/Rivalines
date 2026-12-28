@@ -300,7 +300,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 19,
-    version: null,
+    version: '2.0.0',
     icon: '🌳',
     text: {
       ja: '木の絵を、ドット絵にして描き直しました。針葉樹・広葉樹・桜・紅葉・枯れ木があり、草地の色も落ち着いた緑にそろえました。拡大しても、ドットがくっきり見えます。',
@@ -316,7 +316,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 20,
-    version: null,
+    version: '2.0.0',
     icon: '🚆',
     text: {
       ja: '線路の絵を描き直しました。茶色の砂利の帯に、枕木と2本の細いレールが、くっきりしたドットで並びます。',
@@ -332,7 +332,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 21,
-    version: null,
+    version: '2.0.0',
     icon: '🚉',
     text: {
       ja: '駅と電車の絵を描き直しました。駅は線路と草地の色を街の絵にそろえ、ホームの端に黄色い線を引きました。電車はくっきりしたドットで、落ち着いた色になりました。木の色も少し落ち着かせました。',
@@ -348,7 +348,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 22,
-    version: null,
+    version: '2.0.0',
     icon: '🌴',
     text: {
       ja: '新しい施設を4種類追加しました。駐車場、スーパー、リゾートホテル、スーパー温泉です。リゾートホテルは広い敷地が必要で、建設費も維持費も高い代わりに、売上が大きくなります。',
@@ -364,7 +364,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 23,
-    version: null,
+    version: '2.0.0',
     icon: '📊',
     text: {
       ja: '会社の評価を、会社ごとに計算するようにしました。人手と技能、運行の効率が加わり、使われていない停留所や車両があると下がります。',
@@ -380,7 +380,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 24,
-    version: null,
+    version: '2.0.0',
     icon: '🎓',
     text: {
       ja: '教育費が評価と売上に届くようになりました。従業員の熟練度が高いほど、評価の「人手と技能」と旅客需要が上がり、数か月で費用を回収できます。',
@@ -396,7 +396,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 25,
-    version: null,
+    version: '2.0.0',
     icon: '🚄',
     text: {
       ja: 'リニアが走るようになりました。「鉄道」の「高架(リニア用)」で、平らな土地に高架を架けます。家・道路・線路の上には架けられません。リニアは高架の上だけを走り、遠くへ運ぶほど運賃が高くなりますが、車両も維持費も高価です。',
@@ -413,7 +413,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 26,
-    version: null,
+    version: '2.0.0',
     icon: '♨️',
     text: {
       ja: 'リゾートホテルとスーパー温泉を近く(12タイル以内)に置くと、お互いの来場者が増えます。相手1つにつき1.25倍で、最大1.5倍です。',
@@ -429,7 +429,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 27,
-    version: null,
+    version: '2.0.0',
     icon: '🛤️',
     text: {
       ja: '線路の縦と横の直角の曲がりは、列車が通れなくなりました。線路は置けますが、経路には使われません。縦と斜め、横と斜めの曲がりは、これまでどおり通れます。',
@@ -445,7 +445,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 28,
-    version: null,
+    version: '2.0.0',
     icon: '🚉',
     text: {
       ja: 'リニアは、駅も車両基地も高架の上に置くようになりました。高架のいちばん高い平らな所に、1番線の駅と車両基地を置けます。地上の線路は、リニアの経路に使えません。',
@@ -461,7 +461,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 29,
-    version: null,
+    version: '2.0.0',
     icon: '🛤️',
     text: {
       ja: '線路の直角の曲がりを使う鉄道・地下鉄の路線は、作れなくなりました。斜めどうしの直角や、それより急な曲がりも、列車は通れません。斜めの線路をはさむと、ゆるやかにつなげます。',
@@ -477,7 +477,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 30,
-    version: null,
+    version: '2.0.0',
     icon: '🧰',
     text: {
       ja: '画面のデザインを一新しました。水色を基調にしたすっきりしたウィンドウと、読みやすい文字になりました。パソコンでは、道具が画面の下の中央に、会社の情報が右上に並びます。入口やマニュアルなどのページも同じデザインです。',
@@ -493,7 +493,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 31,
-    version: null,
+    version: '2.0.0',
     icon: '🧹',
     text: {
       ja: '撤去の操作を簡単にしました。撤去したいものをクリックするだけで、種類を選ばずに1つずつ撤去できます。まとめて撤去するときは、ドラッグで範囲を選びます。',
@@ -509,7 +509,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 32,
-    version: null,
+    version: '2.0.0',
     icon: '🚄',
     text: {
       ja: 'リニアの高架を、端から端まで同じ高さにしました。途中や端で地上に下りることはありません。すでに架けた高架も、自動で同じ高さになります。高架の端から続けてドラッグすると、まっすぐ延ばせます。撤去は1タイルずつになりました。',
@@ -525,7 +525,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 33,
-    version: null,
+    version: '2.0.0',
     icon: '🚉',
     text: {
       ja: '駅のホームと、ホームで待つ人が表示されない不具合を修正しました。リニアの高架に置いた車両基地が、すぐに消える不具合も修正しました。',
@@ -541,7 +541,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 34,
-    version: null,
+    version: '2.0.0',
     icon: '🗺',
     text: {
       ja: 'スマホで地図をすばやく動かし続けると、ページが強制終了することがある不具合を修正しました。',
@@ -557,7 +557,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 35,
-    version: null,
+    version: '2.0.0',
     icon: '🗺',
     text: {
       ja: 'スマホとタブレットでは、ミニマップを最初は表示しないようにしました。表示するには、設定の「ミニマップを表示する」をオンにします。',
@@ -573,7 +573,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 36,
-    version: null,
+    version: '2.0.0',
     icon: '🚄',
     text: {
       ja: 'リニアの高架が、道路や線路をまたげるようになりました。直角にまたぐ向きで架けてください。またぐ所には柱が立ちません。できている高架の下に、後から道路や線路を通すこともできます。1段低い土地へも、同じ高さのまま延ばせます。',
@@ -589,7 +589,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 37,
-    version: null,
+    version: '2.0.0',
     icon: '🕒',
     text: {
       ja: 'ダイヤの設定が簡単になりました。運行間隔と始発・最終を決めるだけで、必要な車両の台数と停留所ごとの時刻表が自動で決まります。最終のあと、車両は車両基地に戻り、待機しているあいだの運行費は半額になります。深夜の乗客が減り、朝と夕方の乗客が増えました。',
@@ -605,7 +605,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 38,
-    version: null,
+    version: '2.0.0',
     icon: '🗺',
     text: {
       ja: 'スマホで、「はじめかた」の説明に吹き出しが重なって読めない不具合と、画面下のメニューの右端に別のボタンがはみ出して見える不具合を修正しました。',
@@ -621,7 +621,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 39,
-    version: null,
+    version: '2.0.0',
     icon: '🏭',
     text: {
       ja: '車両基地の建物の描き方を見直しました。電車の車両基地は線路の行き止まりに、行き止まりの道路に置いたバスの車両基地は道路の端に建ち、線路や道路が建物の中まで続きます。道路の途中に置いたバスの車両基地は、入口を道路に向けて、道路と直角に建ちます。',
@@ -637,7 +637,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 40,
-    version: null,
+    version: '2.0.0',
     icon: '🕒',
     text: {
       ja: 'ダイヤの画面に「詳細」を追加しました。1本ごとの発車時刻、停留所ごとの発車時刻、時間帯ごとの運行間隔を設定できます。',
@@ -653,7 +653,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 41,
-    version: null,
+    version: '2.0.0',
     icon: '🏭',
     text: {
       ja: '電車の車両基地を、道具の「車両基地」で線路の上に置けるようにしました。まっすぐな所のほか、線路の端のマスにも置けます。リニアの車両基地も、高架の上に置けます。',
@@ -669,7 +669,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 42,
-    version: null,
+    version: '2.0.0',
     icon: '🏭',
     text: {
       ja: '車両基地をクリックすると、待機中の車両の台数を路線ごとに確認できるようになりました。',
@@ -685,7 +685,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 43,
-    version: null,
+    version: '2.0.0',
     icon: '🚄',
     text: {
       ja: '高架の線路は、リニアだけが走れるようになりました。ほかの電車は走れません。リニアも、高架ではない線路は走れません。',
@@ -701,7 +701,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 44,
-    version: null,
+    version: '2.0.0',
     icon: '🚄',
     text: {
       ja: '高架や橋の下と、道路や線路のわきの地面にも、草の模様が付くようになりました。',
@@ -717,7 +717,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 45,
-    version: null,
+    version: '2.0.0',
     icon: '🏢',
     text: {
       ja: '建物を透過できるようになりました。右下の「建物を透過」かCキーで切り替えると、大きな建物の裏にある道路や線路が見え、バス停などを置きやすくなります。',
@@ -733,7 +733,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 46,
-    version: null,
+    version: '2.0.0',
     icon: '🚆',
     text: {
       ja: '運行を終えたバスと電車が、車両基地まで走って戻るようになりました。',
