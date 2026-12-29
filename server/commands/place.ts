@@ -2,7 +2,7 @@ import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
 import { blockingRight } from '../../src/shared/sim/economy/auctions';
-import { placeAirport } from '../../src/shared/world/airports';
+import { airportAt, placeAirport } from '../../src/shared/world/airports';
 import { AIRPORT_DESIGNS, AIRPORT_NAMES, AIRPORT_SIZES, type AirportSize, airportFootprint } from '../../src/shared/world/airportLayout';
 import { planStation, subStationDigCost, validStationOptions } from '../../src/shared/world/stations';
 import { STATIONMALL_RANGE, nearRailStop } from '../../src/shared/world/facilities';
@@ -231,7 +231,15 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     }
     co.spend('build', price);
     const st = t.addStop(a.x, a.y, 'air');
-    return { ok: true, id: st?.id, msg: tr('空港({size})を建設しました({PRICES})', { size: tr(AIRPORT_NAMES[size].ja), PRICES: yen(price) }) };
+    // The hangar nearest to the terminal is ready for use from the start
+    const far = (k: number) => Math.abs(map.xOf(k) - a.x) + Math.abs(map.yOf(k) - a.y);
+    const hangar = [...(airportAt(map, map.idx(a.x, a.y))?.hangars ?? [])].sort((p, q) => far(p) - far(q))[0];
+    if (hangar !== undefined) t.addDepot(map.xOf(hangar), map.yOf(hangar), 'air');
+    return {
+      ok: true,
+      id: st?.id,
+      msg: tr('空港({size})を建設しました({PRICES})。格納庫をクリックすると、飛行機を購入できます', { size: tr(AIRPORT_NAMES[size].ja), PRICES: yen(price) }),
+    };
   }
   return fail(tr('不正な操作です'));
 }

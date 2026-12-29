@@ -566,7 +566,6 @@ export const ZHTW_PANELS: Catalog = {
   'ja:表示だけを換算します(ゲームの中は円で、為替の変動はありません)。レート: {date} 時点 / {source}':
     '僅換算顯示金額，遊戲內仍使用日圓，不受匯率波動影響。匯率日期：{date}／{source}',
   'ja:空港を置けません({w}×{h}の平らな空き地が必要です)': '機場需要 {w}×{h} 格的平坦空地。',
-  'ja:空港({size})を建設しました({PRICES})': '已建機場（{size}，{PRICES}）。',
   'ja:ハブ': '樞紐',
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} 格・造價 {cost}・跑道 {runways} 條・停機位 {stands} 個・小型 {small}／中型 {medium}／大型 {large}',
