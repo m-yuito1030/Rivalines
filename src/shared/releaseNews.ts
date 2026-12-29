@@ -813,7 +813,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 52,
-    version: null,
+    version: '2.1.0',
     icon: '🌐',
     text: {
       ja: 'テストワールドの公開を終了しました。メインワールドの会社やアカウントは、これまでどおりです。',
