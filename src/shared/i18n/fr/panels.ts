@@ -464,7 +464,10 @@ export const FR_PANELS: Catalog = {
   'ja:道路上をクリック(自動で停留所を設置)': 'Cliquez sur une route (un arrêt est posé automatiquement)',
   'ja:駅(または経由点)をクリック。線路上の何もない所は簡易駅になります。経由点は鉄道▾の📍で先に置く':
     "Cliquez sur une gare (ou un point de passage). Un endroit vide sur la voie devient une gare simple. Posez d'abord les points de passage avec 📍 sous Rail ▾.",
-  'ja:空港をクリック': 'Cliquez sur un aéroport',
+  'ja:下の一覧から空港を選ぶか、地図の空港をクリックします': 'Choisissez un aéroport dans la liste ci-dessous ou cliquez dessus sur la carte',
+  'ja:使える空港がありません。先に「空港」で空港を建ててください。': 'Aucun aéroport utilisable. Construisez-en d’abord un avec « Aéroport ».',
+  'ja:{n}タイル': '{n} cases',
+  'ja:地図を見る': 'Voir la carte',
   'ja:バス路線を作成': 'Créer une ligne de bus',
   'ja:＋🚌': '＋🚌',
   'ja:鉄道路線を作成': 'Créer une ligne ferroviaire',

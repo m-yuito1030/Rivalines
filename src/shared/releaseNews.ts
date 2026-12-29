@@ -764,7 +764,23 @@ export const releases: ReleaseNote[] = [
     },
   },
   {
-    id: 48,
+    id: 49,
+    version: '2.0.1',
+    icon: '✈',
+    text: {
+      ja: '航空路線を作るとき、空港を一覧から選べるようになりました。離れた空港を地図で探す必要はありません。「地図を見る」で場所も確かめられます。',
+      en: 'You can now choose airports from a list when making an air route, so there is no need to look for distant airports on the map. “View map” shows where each one is.',
+      de: 'Beim Anlegen einer Flugroute kannst du Flughäfen jetzt aus einer Liste wählen und musst entfernte Flughäfen nicht mehr auf der Karte suchen. „Karte ansehen“ zeigt, wo sie liegen.',
+      fr: 'Pour créer une ligne aérienne, vous pouvez maintenant choisir les aéroports dans une liste, sans les chercher sur la carte. « Voir la carte » montre où ils se trouvent.',
+      es: 'Al crear una ruta aérea, ahora puedes elegir los aeropuertos de una lista, sin buscarlos en el mapa. "Ver mapa" muestra dónde está cada uno.',
+      pt: 'Ao criar uma rota aérea, agora você pode escolher os aeroportos em uma lista, sem procurá-los no mapa. "Ver mapa" mostra onde cada um fica.',
+      'zh-TW': '建立航空路線時，現在可以從清單選擇機場，不必在地圖上尋找遠處的機場。按「查看地圖」可確認位置。',
+      ko: '항공 노선을 만들 때 이제 목록에서 공항을 고를 수 있어, 멀리 있는 공항을 지도에서 찾지 않아도 됩니다. ‘지도 보기’로 위치도 확인할 수 있습니다.',
+      th: 'เมื่อสร้างเส้นทางบิน เลือกสนามบินจากรายการได้แล้ว ไม่ต้องหาสนามบินไกล ๆ บนแผนที่ กด “ดูแผนที่” เพื่อดูตำแหน่งได้',
+    },
+  },
+  {
+    id: 50,
     version: null,
     icon: '✈',
     text: {

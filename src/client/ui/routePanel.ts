@@ -9,6 +9,7 @@ import { yen, type Company } from '../../shared/sim/economy/economy';
 import { TOLL_WARN } from '../../shared/sim/economy/analysis';
 import { net } from '../connection/net';
 import { fleetOf, loadOf } from '../../shared/sim/network/fleet';
+import { type AirportChoice, airportChoices } from './airportChoices';
 import type { Cmd } from '../../shared/protocol';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
@@ -34,7 +35,7 @@ const KIND_HINT: Record<Mode, string> = {
     return tr('駅(または経由点)をクリック。線路上の何もない所は簡易駅になります。経由点は鉄道▾の📍で先に置く');
   },
   get air() {
-    return tr('空港をクリック');
+    return tr('下の一覧から空港を選ぶか、地図の空港をクリックします');
   },
 };
 
@@ -75,6 +76,10 @@ export class RoutePanel {
   onClose: () => void = () => {};
   /** Open the timetable window on a route. Set by main */
   onTimetable: (routeId: number) => void = () => {};
+  /** The towns of the world (a guide to where an airport is). Set by main */
+  towns: () => readonly { name: string; x: number; y: number }[] = () => [];
+  /** Move the map to a tile. Set by main */
+  onSee: (x: number, y: number) => void = () => {};
 
   constructor(
     private el: HTMLElement,
@@ -160,6 +165,17 @@ export class RoutePanel {
     return esc(this.transit.stops.get(id)?.name ?? '?');
   }
 
+  /** Airports are far apart, so they can be chosen from a list too, without finding them on the map. `from` = the airport the distances are measured from */
+  private airportList(from: number | undefined): string {
+    const list = airportChoices(this.transit, this.towns(), net.id, from);
+    if (!list.length) return `<div class="muted">${tr('使える空港がありません。先に「空港」で空港を建ててください。')}</div>`;
+    const row = ({ stop, dist, near }: AirportChoice) => {
+      const sub = [near ? esc(near) + tr('付近') : '', dist ? tr('{n}タイル', { n: dist.toLocaleString() }) : ''].filter(Boolean).join(' ・ ');
+      return `<div><button data-act="airport" data-s="${stop.id}" ${stop.id === from ? 'disabled' : ''}>${esc(stop.name)}${sub ? `<em>${sub}</em>` : ''}</button><button data-act="see" data-s="${stop.id}">${tr('地図を見る')}</button></div>`;
+    };
+    return `<div class="airlist">${list.map(row).join('')}</div>`;
+  }
+
   private render(): void {
     this.seen = this.transit.version;
     this.seenBuild =
@@ -177,13 +193,13 @@ export class RoutePanel {
       const head = b.freight
         ? tr('貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします')
         : tr('{kind} {kind2}路線: {kind3}', { kind: MODE_ICON[b.kind], kind2: MODE_LABEL[b.kind], kind3: KIND_HINT[b.kind] });
-      html += `<div class="build">${head}<ol>${b.stops.map((id) => `<li>${this.stopName(id)}</li>`).join('')}</ol>
+      html += `<div class="build">${head}<ol>${b.stops.map((id) => `<li>${this.stopName(id)}</li>`).join('')}</ol>${b.kind === 'air' ? this.airportList(b.stops[b.stops.length - 1]) : ''}
         <button data-act="finish" ${b.stops.length < 2 ? 'disabled' : ''}>${tr('確定 (Enter)')}</button>
         <button data-act="cancel">${tr('キャンセル (Esc)')}</button></div>`;
     }
     if (this.inserting) {
       const r = t.routes.get(this.inserting.routeId);
-      html += `<div class="build">${tr('{name} の {index} 番に追加する停留所(経由点)をクリック', { name: r ? esc(r.name) : '', index: this.inserting.index + 1 })}<br><button data-act="cancel">${tr('キャンセル (Esc)')}</button></div>`;
+      html += `<div class="build">${tr('{name} の {index} 番に追加する停留所(経由点)をクリック', { name: r ? esc(r.name) : '', index: this.inserting.index + 1 })}${r?.mode === 'air' ? this.airportList(r.orders[this.inserting.index - 1]?.stopId) : '<br>'}<button data-act="cancel">${tr('キャンセル (Esc)')}</button></div>`;
     }
     if (t.routes.size === 0 && !this.building)
       html += `<div class="muted">${tr('上の ＋🚌 ＋🚆 ＋✈ で路線を作成します。バス停(B)・駅(K)・空港(P)は路線作成中にクリックしても設置されます。車両は車両基地(🏭)から購入します。')}</div>`;
@@ -420,7 +436,14 @@ export class RoutePanel {
       this.transit.version++;
     } else if (act === 'finish') this.finishBuild();
     else if (act === 'cancel') this.cancelBuild();
-    else if (act === 'addveh') {
+    else if (act === 'airport') {
+      const id = Number(b.dataset.s);
+      if (this.inserting) this.completeInsert(id);
+      else if (this.building?.kind === 'air') this.addToBuild(id);
+    } else if (act === 'see') {
+      const s = this.transit.stops.get(Number(b.dataset.s));
+      if (s) this.onSee(s.x, s.y);
+    } else if (act === 'addveh') {
       // Vehicles are bought from the nearest of the company's depots (the server validates and charges)
       const route = this.transit.routes.get(rid);
       if (!route) return;

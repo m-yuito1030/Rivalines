@@ -458,7 +458,10 @@ export const EN_PANELS: Catalog = {
   'ja:道路上をクリック(自動で停留所を設置)': 'Click on a road (a stop is placed automatically)',
   'ja:駅(または経由点)をクリック。線路上の何もない所は簡易駅になります。経由点は鉄道▾の📍で先に置く':
     'Click a station (or waypoint). An empty spot on the track becomes a simple station. Place waypoints beforehand with 📍 under Rail ▾.',
-  'ja:空港をクリック': 'Click an airport',
+  'ja:下の一覧から空港を選ぶか、地図の空港をクリックします': 'Choose an airport from the list below, or click one on the map',
+  'ja:使える空港がありません。先に「空港」で空港を建ててください。': 'There are no airports you can use. Build one with “Airport” first.',
+  'ja:{n}タイル': '{n} tiles',
+  'ja:地図を見る': 'View map',
   'ja:バス路線を作成': 'Create bus route',
   'ja:＋🚌': '＋🚌',
   'ja:鉄道路線を作成': 'Create rail route',
