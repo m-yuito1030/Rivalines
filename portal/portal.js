@@ -8,7 +8,7 @@
 
   const TEXT = {
     en: {
-      imgAlt: 'Rivalines: a pixel-art town with roads and houses',
+      imgAlt: 'Rivalines: a city of tall buildings with trains and maglevs running beside it',
       tag: 'Build transit. Grow cities. Outplay your rivals.',
       lang: 'Language',
       name: 'Name or email',
@@ -77,7 +77,7 @@
       captchaWait: 'Please complete the human check first.',
     },
     de: {
-      imgAlt: 'Rivalines: eine Pixelart-Stadt mit Straßen und Häusern',
+      imgAlt: 'Rivalines: eine Stadt mit Hochhäusern, an der Züge und Magnetschwebebahnen vorbeifahren',
       tag: 'Verkehrsnetze bauen. Städte wachsen lassen. Die Rivalen ausstechen.',
       lang: 'Sprache',
       name: 'Name oder E-Mail',
@@ -146,7 +146,7 @@
       captchaWait: 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
     },
     fr: {
-      imgAlt: 'Rivalines : une ville en pixel art avec des routes et des maisons',
+      imgAlt: 'Rivalines : une ville aux grands immeubles, longée par des trains et des trains à sustentation magnétique',
       tag: 'Construisez des réseaux. Faites grandir les villes. Battez vos rivaux.',
       lang: 'Langue',
       name: 'Nom ou e-mail',
@@ -215,7 +215,7 @@
       captchaWait: "Veuillez d'abord terminer la vérification humaine.",
     },
     es: {
-      imgAlt: 'Rivalines: una ciudad en pixel art con carreteras y casas',
+      imgAlt: 'Rivalines: una ciudad de rascacielos junto a la que circulan trenes y trenes maglev',
       tag: 'Construye redes de transporte. Haz crecer tus ciudades. Supera a tus rivales.',
       lang: 'Idioma',
       name: 'Nombre o correo electrónico',
@@ -284,7 +284,7 @@
       captchaWait: 'Completa primero la verificación humana.',
     },
     pt: {
-      imgAlt: 'Rivalines: uma cidade em pixel art com ruas e casas',
+      imgAlt: 'Rivalines: uma cidade de arranha-céus com trens e maglevs passando ao lado',
       tag: 'Construa redes de transporte. Faça suas cidades crescerem. Supere seus rivais.',
       lang: 'Idioma',
       name: 'Nome ou e-mail',
@@ -353,7 +353,7 @@
       captchaWait: 'Conclua primeiro a verificação de que você não é um robô.',
     },
     ja: {
-      imgAlt: 'Rivalines: 道路と家が並ぶ、ドット絵の街',
+      imgAlt: 'Rivalines: ビルが立ち並ぶ街のそばを、電車とリニアが走っています',
       tag: '路線を築き、街を育て、ライバル会社と競い合う。',
       lang: '言語',
       name: '名前またはメールアドレス',
@@ -424,7 +424,7 @@
     },
     'zh-TW': {
       lang: "語言",
-      imgAlt: "像素風格的 Rivalines 街景，有道路和房屋",
+      imgAlt: "Rivalines 的遊戲畫面：高樓林立的城市旁，有電車和磁浮列車行駛",
       tag: "串聯城鎮，打造比對手更便利的交通網。",
       name: '名稱或電子郵件',
       password: "密碼",
@@ -493,7 +493,7 @@
     },
     'ko': {
       lang: "언어",
-      imgAlt: "도로와 집이 있는 Rivalines 픽셀 마을",
+      imgAlt: "고층 빌딩이 늘어선 도시 옆을 전철과 자기부상열차가 달리는 Rivalines 게임 화면",
       tag: "교통망을 넓히고 도시를 키워 경쟁사를 앞서세요.",
       name: '이름 또는 이메일',
       password: "비밀번호",
@@ -562,7 +562,7 @@
     },
     'th': {
       lang: "ภาษา",
-      imgAlt: "เมืองพิกเซลใน Rivalines ที่มีถนนและบ้านเรือน",
+      imgAlt: "เมืองตึกสูงใน Rivalines ที่มีรถไฟและรถไฟแม่เหล็กวิ่งอยู่ข้างๆ",
       tag: "เชื่อมเส้นทาง สร้างเมืองให้เติบโต แซงหน้าคู่แข่ง",
       name: 'ชื่อหรืออีเมล',
       password: "รหัสผ่าน",
