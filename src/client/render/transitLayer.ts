@@ -1,9 +1,10 @@
 import { centerTile, centerTiles, sidingTiles } from '../../shared/world/vehicleCenter';
 import { type ShedPlace, shedPlace } from './depotShed';
 import { FrontOverlay } from './frontOverlay';
+import { viaductsInFront } from './viaductFront';
 import { FRAME_BUDGET } from './frameBudget';
 import { PerfStat } from './perfStat';
-import { StationSprites, stationSpritesReady } from './stationSprites';
+import { StationSprites, type UpperPart, stationSpritesReady } from './stationSprites';
 import { AlphaFilter, Container, Graphics, Sprite, Texture, type Renderer } from 'pixi.js';
 import { AIR_ALT, CAR_LEN, type Transit, WAIT_CAP, trainLen } from '../../shared/sim/network/transit';
 import type { TrainPoint } from '../../shared/sim/network/types';
@@ -14,7 +15,7 @@ import type { GameMap } from '../../shared/world/gameMap';
 import { CONN, DX8, DY8 } from '../../shared/world/directions';
 import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
 import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
-import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
+import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts, stationTiles } from '../../shared/world/stations';
 import { GHOST_BUILDING_ALPHA, type View } from './chunkRenderer';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
@@ -485,7 +486,10 @@ export class TransitLayer {
     // New designs (100+) are sprites. If not loaded, substitute the earlier drawing method
     const kitMode = isKitDesign(info.design) && stationSpritesReady();
     const { roof, palette, building } = designParts(isKitDesign(info.design) ? info.design % 100 : info.design);
-    if (kitMode) this.stations.add(info, lvl, selected, !!s.under);
+    // A viaduct in front hides part of the station: its deck is drawn again among the vehicles, and the roofs join them so that the deck comes over both
+    const decks = s.under ? [] : viaductsInFront(m, stationTiles(info));
+    for (const k of decks) if (!(m.span.get(k) && this.transit.blocksBridge(k))) this.frontDecks.add(k); // (redrawing would cover a platform or a depot)
+    if (kitMode) this.stations.add(info, lvl, selected, !!s.under, decks.length ? this.sortedRoofs : undefined);
     const col = selected ? 0xff9a2f : palette.roof;
     const ax = axis === 1 ? 1 : 0;
     const ay = axis === 1 ? 0 : 1;
@@ -684,7 +688,11 @@ export class TransitLayer {
   private drawInfraStops(view: View, highlight: Set<number>, roads: boolean): void {
     const m = this.map;
     const inView = this.inViewOf(view);
-    if (!roads) this.stations.begin();
+    if (!roads) {
+      this.stations.begin();
+      this.frontDecks.clear();
+      this.sortedRoofs = [];
+    }
     for (const s of this.transit.stops.values()) {
       if ((s.kind === 'road') !== roads) continue;
       const under = !!s.under;
@@ -899,6 +907,9 @@ export class TransitLayer {
 
   /** Bridge decks (tile indexes) with a vehicle passing below in the current frame: they are drawn again over it */
   private decks = new Set<number>();
+  /** Viaduct decks in front of stations, and the roofs of those stations: drawn among the vehicles in every frame */
+  private frontDecks = new Set<number>();
+  private sortedRoofs: UpperPart[] = [];
   private deckTex = new Map<number, { tex: Texture; ax: number; ay: number }>();
 
   /**
@@ -987,6 +998,9 @@ export class TransitLayer {
     const inView = (wx: number, wy: number) => wx > view.left - margin && wx < view.right + margin && wy > view.top - margin * 2 && wy < view.bottom + margin;
     this.spritesUsed = 0;
     this.decks.clear();
+    for (const k of this.frontDecks) this.decks.add(k);
+    // Over the trains in the station (up to one tile ahead), and below the decks
+    for (const r of this.sortedRoofs) this.putTex(r, r.x, r.y, r.lvl, 64 + 48, 0, r.scale);
     this.gfx = this.air;
     for (const v of this.transit.vehicles) {
       const route = this.transit.routes.get(v.routeId);

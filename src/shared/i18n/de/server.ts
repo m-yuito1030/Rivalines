@@ -260,4 +260,7 @@ export const DE_SERVER: Catalog = {
   'ja:高架の上の車両基地に置けるのは、リニアだけです': 'In einem Depot auf dem Viadukt können nur Magnetbahnen stehen.',
   'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Magnetbahnen fahren nur auf Viaduktgleisen (auch die Bahnhöfe müssen auf dem Viadukt stehen).',
   'ja:リニアの車両基地は、高架の上に置いてください': 'Setze das Magnetbahn-Depot auf den Viadukt.',
+  'ja:高架の上に2番線以上の駅を置くには、番線と同じ数の高架を、すき間なく並べて架けてください':
+    'Für einen Bahnhof mit zwei oder mehr Gleisen auf Viadukten baue so viele Viadukte lückenlos nebeneinander, wie der Bahnhof Gleise hat',
+  'ja:高さの違う高架にまたがる駅は造れません': 'Der Bahnhof stünde auf unterschiedlich hohen Viadukten',
 };

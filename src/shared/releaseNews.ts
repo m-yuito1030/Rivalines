@@ -795,6 +795,22 @@ export const releases: ReleaseNote[] = [
       th: 'สนามบินที่สร้างใหม่มีโรงเก็บเครื่องบินพร้อมใช้งานทันที คลิกโรงเก็บเครื่องบินเพื่อซื้อเครื่องบิน ค่าใช้จ่ายรวมอยู่ในราคาสนามบินแล้ว',
     },
   },
+  {
+    id: 51,
+    version: null,
+    icon: '🚄',
+    text: {
+      ja: '2番線以上のリニアの駅を、一度に置けるようになりました。番線と同じ数の高架を並べて架け、その上に置いてください。地上の駅の手前を通る高架も、正しく駅の手前に表示されるようになりました。',
+      en: 'You can now place maglev stations with two or more tracks in one go: build as many viaducts side by side as the station has tracks. Viaducts that pass in front of a ground station are now drawn in front of it.',
+      de: 'Magnetbahnhöfe mit zwei oder mehr Gleisen lassen sich jetzt auf einmal setzen: Baue so viele Viadukte nebeneinander, wie der Bahnhof Gleise hat. Viadukte vor einem Bahnhof am Boden werden jetzt auch davor dargestellt.',
+      fr: 'Vous pouvez maintenant poser en une fois une gare de maglev de deux voies ou plus : construisez côte à côte autant de viaducs que la gare a de voies. Un viaduc passant devant une gare au sol s’affiche désormais bien devant elle.',
+      es: 'Ya puedes colocar de una vez estaciones de maglev de dos o más vías: construye juntos tantos viaductos como vías tenga la estación. Los viaductos que pasan por delante de una estación en el suelo ahora se ven delante de ella.',
+      pt: 'Agora você pode colocar de uma só vez estações de maglev com duas ou mais vias: construa lado a lado tantos viadutos quantas forem as vias. Viadutos que passam na frente de uma estação no chão agora aparecem na frente dela.',
+      'zh-TW': '現在可以一次設置兩條以上軌道的磁浮車站：請並排架設與軌道數相同的高架。從地面車站前方經過的高架，現在也會正確顯示在車站前面。',
+      ko: '선로가 2개 이상인 자기부상열차 역을 한 번에 지을 수 있습니다. 선로 수만큼 고가를 나란히 놓아 주세요. 지상 역 앞을 지나는 고가도 이제 역 앞쪽에 올바르게 표시됩니다.',
+      th: 'วางสถานีรถไฟแม่เหล็กที่มีตั้งแต่ 2 รางได้ในครั้งเดียวแล้ว โดยสร้างทางยกระดับติดกันให้เท่ากับจำนวนราง ทางยกระดับที่ผ่านหน้าสถานีบนพื้นดินก็แสดงอยู่ด้านหน้าสถานีอย่างถูกต้องแล้ว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
