@@ -8,6 +8,7 @@ const el = (tag, props = {}, ...children) => {
 };
 const button = (label, onclick, className = '') => el('button', { type: 'button', textContent: label, onclick, className });
 const time = (at) => new Date(at).toLocaleString('ja-JP');
+const shortTime = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const minutes = (sec) => {
   const rounded = Math.round(sec / 60);
   return rounded >= 60 ? `${Math.floor(rounded / 60)}時間${rounded % 60}分` : `${rounded}分`;
@@ -36,7 +37,7 @@ const bars = (rows, description, limit = 14) => {
 };
 
 let key = sessionStorage.getItem('adminKey') ?? '';
-let current = 'overview';
+let current = 'dashboard';
 let shown = 0;
 
 function notice(text, error = false) {
@@ -105,45 +106,152 @@ function playerActions(id, name) {
   );
 }
 
+const ORDERS = {
+  online: ['接続中の人を先に', (a, b) => b.online - a.online || a.id - b.id],
+  newest: ['登録が新しい順', (a, b) => b.createdAt - a.createdAt],
+  recent: ['最後に遊んだ日時が新しい順', (a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0)],
+  // Those who stopped coming; accounts with no record of playing go last
+  away: ['最後に遊んだ日時が古い順', (a, b) => (a.lastAt || Infinity) - (b.lastAt || Infinity) || a.id - b.id],
+};
+
 const empty = (list, text) => (list.length ? list : [el('p', { className: 'sub', textContent: text })]);
 
+const dayLabel = (date) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`;
+const weekday = (date) => '日月火水木金土'[new Date(`${date}T00:00:00Z`).getUTCDay()];
+const sized = (e, prop, percent) => {
+  e.style[prop] = `${percent}%`;
+  return e;
+};
+/** A figure with how it differs from the seven days before (nothing to compare with while the record is short) */
+const compared = (label, now, before, show) => {
+  const diff = before === null ? 0 : now - before;
+  const same = show(Math.abs(diff)) === show(0);
+  const note = before === null ? '比べられる記録がまだありません' : same ? '前の7日間と同じ' : `${diff > 0 ? '▲' : '▼'} ${show(Math.abs(diff))}${diff > 0 ? '増' : '減'}(前は${show(before)})`;
+  return el('div', { className: 'card metric' }, text('dt', label), el('dd', {}, show(now), text('div', note, 'diff')));
+};
+
+async function serverState() {
+  const { data: s } = await api('overview');
+  const perf = s.perf ?? {};
+  const proc = s.process ?? {};
+  const load = ratio(s.online, s.maxOnline);
+  return [
+    panel('ワールドの状態',
+      text('p', `${s.env.label} ／ バージョン ${s.env.version} ／ 取得: ${time(Date.now())}`, 'sub'),
+      cards([
+        ['接続中', `${number(s.online)} / ${number(s.maxOnline)}人`],
+        ['接続枠の使用率', withUnit(load, '%')],
+        ['登録アカウント', withUnit(s.accounts, '件')],
+        ['未対応の通報', withUnit(s.reports, '件')],
+        ['速度制限', perf.throttled === true ? '作動中' : perf.throttled === false ? 'なし' : '未計測'],
+      ]),
+    ),
+    panel('サーバー処理',
+      cards([
+        ['シミュレーション', withUnit(perf.simMs, ' ms')],
+        ['クライアントへの配信', withUnit(perf.replMs, ' ms')],
+        ['ループ処理', withUnit(perf.loopMs, ' ms')],
+      ]),
+      text('p', '現在値です。履歴ではありません。最新値は「再読み込み」で取得します。', 'sub'),
+    ),
+    panel('サーバープロセス', cards([
+      ['CPU使用率', withUnit(proc.cpuPercent, '%')],
+      ['メモリ使用量（RSS）', bytesMiB(proc.memoryRssBytes)],
+      ['稼働時間', Number.isFinite(proc.uptimeSeconds) ? minutes(proc.uptimeSeconds) : '—'],
+    ]),
+      text('p', Number.isFinite(proc.cpuWindowSeconds)
+        ? `CPUは直前の計測から${proc.cpuWindowSeconds}秒間の平均です。1コアを100%とするため、複数コアを使うと100%を超えます。サーバー全体の使用率ではありません。`
+        : 'CPUは次回の計測後に表示されます。メモリはRivalinesのプロセスのみで、OS全体の使用率やディスク残量は対象外です。', 'sub'),
+    ),
+    panel('ゲーム内の規模', cards([['ゲーム内の日付', s.date], ['街', withUnit(s.towns, '件')], ['人口', withUnit(s.pop, '人')], ['車両', withUnit(s.vehicles, '台')]])),
+  ];
+}
+
+async function serverTraffic() {
+  const { msg, data } = await api('traffic');
+  if (!data?.hour || !data?.total) return [text('pre', msg)];
+  const { hour, total } = data;
+  const mb = (v) => withUnit(Number.isFinite(v) ? Math.round(v / 10000) / 100 : null, ' MB');
+  return [
+    panel('計測区間ごとの通信量',
+      dataTable(['計測区間', '経過秒', '送信', '受信'], [
+        ['現在の時間区間', number(hour.seconds), mb(hour.out?.bytes), mb(hour.in?.bytes)],
+        ['起動後の累計', number(total.seconds), mb(total.out?.bytes), mb(total.in?.bytes)],
+      ], '現在の時間区間は1時間ごとにリセットされます。'),
+    ),
+    panel('送信データの内訳', dataTable(
+      ['種類', '送信回数', '送信量'],
+      Object.entries(hour.byType ?? {}).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 12).map(([kind, v]) => [kind, number(v.msgs), mb(v.bytes)]),
+      '現在の時間区間の上位12種類です。',
+    )),
+  ];
+}
+
 const TABS = {
-  overview: [
-    'サーバー概要',
+  dashboard: [
+    'ダッシュボード',
     async () => {
-      const { data: s } = await api('overview');
-      const perf = s.perf ?? {};
-      const proc = s.process ?? {};
-      const load = ratio(s.online, s.maxOnline);
+      const { data: d } = await api('dashboard');
+      const { week, before, reach } = d;
+      const people = (n) => `${number(n)}人`;
+      const average = (n) => `${n.toFixed(1)}人`;
+      const share = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : '—');
+      const part = (n, of) => (of ? `${number(n)}人(${share(n, of)})` : '—');
+
+      const problems = [
+        d.reports.count && el('section', { className: 'card panel todo' },
+          el('div', {}, text('strong', `未対応の通報が${number(d.reports.count)}件あります`), text('div', `最も古い通報: ${time(d.reports.oldestAt)}`, 'sub')),
+          button('通報を確認する', () => open('reports'))),
+        d.throttled && el('section', { className: 'card panel todo' },
+          el('div', {}, text('strong', 'サーバーの処理が追いついていません'), text('div', 'ゲームの進む速さを落としています。', 'sub')),
+          button('サーバーの状態を確認する', () => open('overview'))),
+      ].filter(Boolean);
+
+      const max = Math.max(1, ...d.perDay.flatMap((x) => [x.players ?? 0, x.before ?? 0]));
+      const column = (n, className, label) =>
+        n === null ? null : sized(el('div', { className, title: `${label} ${people(n)}` }, className === 'now' ? text('b', n) : ''), 'height', (n / max) * 86);
+      const chart = el('div', { className: 'plot', role: 'img', ariaLabel: `1日ごとの遊んだ人数。${d.perDay.map((x) => `${dayLabel(x.date)} ${x.players ?? '記録なし'}`).join('、')}` },
+        ...d.perDay.map((x) => el('div', { className: 'day' }, ...[column(x.before, 'old', '前の7日間'), column(x.players, 'now', dayLabel(x.date))].filter(Boolean))));
+      const axis = el('div', { className: 'days' }, ...d.perDay.map((x) => text('span', `${Number(x.date.slice(8))}日(${weekday(x.date)})`)));
+
+      const step = (label, n, of) => el('div', { className: 'step' }, text('span', label),
+        el('div', {}, sized(el('i'), 'width', of ? (n / of) * 100 : 0)), el('strong', {}, people(n), text('small', ` ${share(n, of)}`)));
+      const lost = [
+        ['登録してから駅・停留所を作るまで', reach.signups - reach.stops, reach.signups],
+        ['駅・停留所を作ってから路線を作るまで', reach.stops - reach.routes, reach.stops],
+      ].sort((a, b) => b[1] - a[1])[0];
+
       return [
-        panel('ワールドの状態',
-          text('p', `${s.env.label} ／ バージョン ${s.env.version} ／ 取得: ${time(Date.now())}`, 'sub'),
-          cards([
-            ['接続中', `${number(s.online)} / ${number(s.maxOnline)}人`],
-            ['接続枠の使用率', withUnit(load, '%')],
-            ['登録アカウント', withUnit(s.accounts, '件')],
-            ['未対応の通報', withUnit(s.reports, '件')],
-            ['速度制限', perf.throttled === true ? '作動中' : perf.throttled === false ? 'なし' : '未計測'],
-          ]),
+        ...(problems.length ? problems : [text('p', '対応が必要なことはありません。', 'sub')]),
+        panel('直近7日間',
+          text('p', `${dayLabel(week.from)}〜${dayLabel(week.to)}。${before ? `前の7日間(${dayLabel(before.from)}〜${dayLabel(before.to)})と比べています。` : ''}${d.recordedFrom && d.recordedFrom > week.from ? `記録は${dayLabel(d.recordedFrom)}からです。` : ''}`, 'sub'),
+          el('dl', { className: 'metrics' },
+            compared('新規登録', week.signups, before && before.signups, people),
+            compared('1日に遊んだ人数(平均)', week.playersPerDay, before && before.playersPerDay, average),
+            compared('プレイ時間の合計', week.playSec, before && before.playSec, minutes)),
+          text('h3', '1日ごとの遊んだ人数'),
+          ...(d.perDay.some((x) => x.players !== null)
+            ? [el('div', { className: 'legend' }, el('span', {}, el('i', { className: 'now' }), '直近7日間'), el('span', {}, el('i', { className: 'old' }), '前の7日間の同じ曜日')), chart, axis]
+            : [text('p', '昨日までの記録がまだありません。明日から表示します。', 'sub')]),
+          text('p', `今日(${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}まで): 遊んだ人 ${people(d.today.players)} ／ 新規登録 ${people(d.today.signups)} ／ 接続中 ${people(d.online)}`, 'sub now-line'),
         ),
-        panel('サーバー処理',
-          cards([
-            ['シミュレーション', withUnit(perf.simMs, ' ms')],
-            ['クライアントへの配信', withUnit(perf.replMs, ' ms')],
-            ['ループ処理', withUnit(perf.loopMs, ' ms')],
-          ]),
-          text('p', '現在値です。履歴ではありません。最新値は「再読み込み」で取得します。', 'sub'),
+        panel('登録した人がどこまで進んだか',
+          text('p', `${dayLabel(reach.from)}から今日までに登録した${people(reach.signups)}(退会した人を除く)。同じ期間に、ページは${number(reach.visits)}回、登録画面は${number(reach.registerOpens)}回開かれました。`, 'sub'),
+          step('登録', reach.signups, reach.signups),
+          step('駅・停留所を作った', reach.stops, reach.signups),
+          step('路線を作った', reach.routes, reach.signups),
+          step('翌日以降にまた来た', reach.returned, reach.canReturn),
+          lost[1] > 0 ? text('p', `最も人が減っているのは、${lost[0]}の間です(${lost[2]}人中${lost[1]}人が作っていません)。`, 'find') : null,
+          dataTable(['登録した週', '登録', '駅・停留所を作った', '路線を作った', '翌日以降にまた来た'],
+            d.weeks.map((w, i) => [i ? `${dayLabel(w.from)}〜${dayLabel(w.to)}` : `今週(${dayLabel(w.from)}〜)`, people(w.signups), part(w.stops, w.signups), part(w.routes, w.signups), part(w.returned, w.canReturn)]),
+            '「翌日以降にまた来た」の割合は、昨日までに登録した人だけで計算しています。'),
         ),
-        panel('サーバープロセス', cards([
-          ['CPU使用率', withUnit(proc.cpuPercent, '%')],
-          ['メモリ使用量（RSS）', bytesMiB(proc.memoryRssBytes)],
-          ['稼働時間', Number.isFinite(proc.uptimeSeconds) ? minutes(proc.uptimeSeconds) : '—'],
-        ]),
-          text('p', Number.isFinite(proc.cpuWindowSeconds)
-            ? `CPUは直前の計測から${proc.cpuWindowSeconds}秒間の平均です。1コアを100%とするため、複数コアを使うと100%を超えます。サーバー全体の使用率ではありません。`
-            : 'CPUは次回の計測後に表示されます。メモリはRivalinesのプロセスのみで、OS全体の使用率やディスク残量は対象外です。', 'sub'),
-        ),
-        panel('ゲーム内の規模', cards([['ゲーム内の日付', s.date], ['街', withUnit(s.towns, '件')], ['人口', withUnit(s.pop, '人')], ['車両', withUnit(s.vehicles, '台')]])),
+        panel('最近登録した人',
+          d.newest.length
+            ? dataTable(['名前', '登録', '最後に遊んだ日時', 'プレイ時間', '駅・停留所', '路線'],
+              d.newest.map((a) => [a.name, shortTime(a.createdAt), a.online ? '接続中' : a.lastAt ? shortTime(a.lastAt) : '記録なし', a.playSec === null ? '記録なし' : minutes(a.playSec), number(a.stops), number(a.routes)]),
+              '駅・停留所と路線は、いま持っている数です。')
+            : text('p', '登録した人はまだいません。', 'sub')),
       ];
     },
   ],
@@ -173,11 +281,12 @@ const TABS = {
     async () => {
       const { data } = await api('accounts');
       const list = el('div');
+      const order = el('select', {}, ...Object.entries(ORDERS).map(([value, [textContent]]) => el('option', { value, textContent })));
       const search = el('input', { type: 'search', placeholder: '名前・会社名・#番号で探す' });
       const draw = () => {
         const q = search.value.trim().toLowerCase();
         const hit = data.filter((a) => !q || a.name.toLowerCase().includes(q) || a.company.toLowerCase().includes(q) || `#${a.id}` === q);
-        hit.sort((a, b) => b.online - a.online || a.id - b.id);
+        hit.sort(ORDERS[order.value][1]);
         const cards = hit.slice(0, 50).map((a) =>
           el(
             'details',
@@ -203,9 +312,9 @@ const TABS = {
         const more = hit.length > 50 ? el('p', { className: 'sub', textContent: `ほかに${hit.length - 50}人います。検索で絞ってください` }) : null;
         list.replaceChildren(...empty(cards, '該当するプレイヤーはいません'), ...(more ? [more] : []));
       };
-      search.oninput = draw;
+      search.oninput = order.onchange = draw;
       draw();
-      return [search, el('p'), list];
+      return [search, el('label', { className: 'period order' }, '並べ替え ', order), list];
     },
   ],
   chat: [
@@ -320,26 +429,11 @@ const TABS = {
       return [el('label', { className: 'period' }, '集計期間 ', period), output];
     },
   ],
-  traffic: [
-    '通信量',
+  overview: [
+    'サーバー',
     async () => {
-      const { msg, data } = await api('traffic');
-      if (!data?.hour || !data?.total) return [text('pre', msg)];
-      const { hour, total } = data;
-      const mb = (v) => withUnit(Number.isFinite(v) ? Math.round(v / 10000) / 100 : null, ' MB');
-      return [
-        panel('計測区間ごとの通信量',
-          dataTable(['計測区間', '経過秒', '送信', '受信'], [
-            ['現在の時間区間', number(hour.seconds), mb(hour.out?.bytes), mb(hour.in?.bytes)],
-            ['起動後の累計', number(total.seconds), mb(total.out?.bytes), mb(total.in?.bytes)],
-          ], '現在の時間区間は1時間ごとにリセットされます。'),
-        ),
-        panel('送信データの内訳', dataTable(
-          ['種類', '送信回数', '送信量'],
-          Object.entries(hour.byType ?? {}).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 12).map(([kind, v]) => [kind, number(v.msgs), mb(v.bytes)]),
-          '現在の時間区間の上位12種類です。',
-        )),
-      ];
+      const [state, traffic] = await Promise.all([serverState(), serverTraffic()]);
+      return [...state, ...traffic];
     },
   ],
 };

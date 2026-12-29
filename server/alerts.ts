@@ -73,3 +73,24 @@ export class Alerts {
     void this.send?.(`【お知らせ】${text}`);
   }
 }
+
+/**
+ * A notice about something that can happen many times in a row (sign-ups, reports). The first is sent at once; those that follow within
+ * `quietMs` are put together into one, so that a rush does not flood the channel.
+ */
+export function gathered(send: (count: number) => void, quietMs = 10 * 60_000): () => void {
+  let waiting = 0;
+  let quiet = false;
+  const flush = () => {
+    quiet = waiting > 0;
+    if (!quiet) return;
+    const n = waiting;
+    waiting = 0;
+    setTimeout(flush, quietMs).unref();
+    send(n);
+  };
+  return () => {
+    waiting++;
+    if (!quiet) flush();
+  };
+}
