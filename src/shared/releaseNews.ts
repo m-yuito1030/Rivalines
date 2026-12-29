@@ -811,6 +811,22 @@ export const releases: ReleaseNote[] = [
       th: 'วางสถานีรถไฟแม่เหล็กที่มีตั้งแต่ 2 รางได้ในครั้งเดียวแล้ว โดยสร้างทางยกระดับติดกันให้เท่ากับจำนวนราง ทางยกระดับที่ผ่านหน้าสถานีบนพื้นดินก็แสดงอยู่ด้านหน้าสถานีอย่างถูกต้องแล้ว',
     },
   },
+  {
+    id: 52,
+    version: null,
+    icon: '🌐',
+    text: {
+      ja: 'テストワールドの公開を終了しました。メインワールドの会社やアカウントは、これまでどおりです。',
+      en: 'The Test World has closed. Your account and your company in the Main World are unchanged.',
+      de: 'Die Testwelt ist geschlossen. Dein Konto und deine Firma in der Hauptwelt bleiben unverändert.',
+      fr: 'Le monde de test a fermé. Votre compte et votre entreprise dans le monde principal ne changent pas.',
+      es: 'El Mundo de Pruebas ha cerrado. Tu cuenta y tu empresa en el Mundo Principal no cambian.',
+      pt: 'O Mundo de Teste foi encerrado. Sua conta e sua empresa no Mundo Principal continuam iguais.',
+      'zh-TW': '測試世界已關閉。您的帳號與主世界的公司維持不變。',
+      ko: '테스트 월드 운영을 종료했습니다. 계정과 메인 월드의 회사는 그대로입니다.',
+      th: 'ปิดโลกทดสอบแล้ว บัญชีและบริษัทของคุณในโลกหลักยังคงเหมือนเดิม',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

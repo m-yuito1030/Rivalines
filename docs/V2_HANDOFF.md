@@ -4,8 +4,8 @@
 
 ## 1. いまの状態
 - 作業の枝は `develop-v2`。ふだんの `develop`・`main` とは別。PR の宛先も `develop-v2`。
-- 自宅のテストワールドに、`develop-v2` の最新が入っている(`scripts/home-test-deploy.sh origin/develop-v2`)。表示の版は `v1.8.4-22-g16a35dd`。
-- メインワールドは `v1.3.0` のまま。v2 は入っていない。メインワールドと VPS は、ユーザーの許可があるときだけ触る。
+- 自宅のメインワールドに、`develop-v2` の最新を入れて確かめる(`scripts/home-deploy.sh`)。テストワールドは 2026-12-29 になくした。
+- 公開サーバーでは v2 が動いている。公開サーバーは、ユーザーの許可があるときだけ触る。
 - 版番号は機能の PR では上げない。`CHANGELOG.md` の「未リリース」に1行、`src/shared/releaseNews.ts` に9言語の紹介文(いま id 22 まで)を足す。
 
 ## 2. できたこと
@@ -31,7 +31,7 @@
 - 機能ごとの、画面の重さ(描画の時間)の前後比較の記録が PR にない。V2_PLAN の約束なので、出す前にやる。
 
 ## 5. 作業のしかた
-- 手順: `develop-v2` から枝を切る → PR(宛先 `develop-v2`)→ CI が緑 → Squash and merge → `scripts/home-test-deploy.sh origin/develop-v2`。直接コミットしない。
+- 手順: `develop-v2` から枝を切る → PR(宛先 `develop-v2`)→ CI が緑 → Squash and merge → `scripts/home-deploy.sh`。直接コミットしない。
 - 作業用の場所: `/home/moro/projects/simulator-multi-v2`(worktree)。`node_modules` は `simulator-multi-busstop` のものを共有している。
 - Node は PATH にない。`PATH=/home/moro/tools/node-dl/node-v22.23.5-linux-x64/bin:$PATH` を付ける。
 - 手元のテストは、ホストが重いと街づくり系(`tiers.test.ts`・`construction.test.ts`・`towns.test.ts`・`smallWorld.test.ts`)がタイムアウトする。CI では通る。

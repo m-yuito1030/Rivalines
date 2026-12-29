@@ -1,8 +1,7 @@
-# Rivalines layout: run production (live) and the next version (next) side by side.
-#   web         ... the entrance (portal + /live/ + /next/). Published on :8092
-#   server      ... the production world (production code, placed at LIVE_SRC). Owner of the accounts
-#   server-next ... the next version's world (this repository's code). Its data may be wiped. It uses the live side's accounts read-only
-# Steps are in docs/ENVIRONMENTS.md. LIVE_SRC is the folder holding the production code (prepared by scripts/live-checkout.sh).
+# Rivalines at home: the place where a new version is checked before it goes to the public server (docker-compose.vps.yml).
+#   web    ... the entrance (portal + /live/). Published on :8092
+#   server ... the world, and the owner of the accounts
+# Put a version in with scripts/home-deploy.sh. See docs/ENVIRONMENTS.md
 # Every container's log has a limit, so it cannot fill the disk
 x-logging: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 services:
@@ -11,18 +10,18 @@ services:
       context: .
       target: gateway
       additional_contexts:
-        live: ${LIVE_SRC:-../rivalines-live}
+        live: .
     container_name: ${PROJECT:-simulator-multi}-web
     restart: unless-stopped
     logging: *log
-    depends_on: [server, server-next]
+    depends_on: [server]
     mem_limit: 256m
     pids_limit: 200
     security_opt: [no-new-privileges:true]
     ports:
       - "${GATEWAY_PORT:-8092}:80"
   server:
-    build: { context: "${LIVE_SRC:-../rivalines-live}", target: server }
+    build: { context: ., target: server }
     container_name: ${PROJECT:-simulator-multi}-server
     restart: unless-stopped
     logging: *log
@@ -45,44 +44,17 @@ services:
       PUBLIC_URL: "${PUBLIC_URL:-}"
       EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
-      INDUSTRY: "0" # industries and freight (docs/INDUSTRY.md). Off in the main world until the user decides
+      INDUSTRY: "${INDUSTRY:-0}" # industries and freight (docs/INDUSTRY.md). Off, like the public server. 1 in .env = try them here
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
-      SHARED_EXPORT_DIR: /shared # the public part of the accounts and the announcements, for the next world (no password hashes, no signing key)
       # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)
       ADMIN_UI_PORT: "8095"
       ADMIN_UI_HOST: "0.0.0.0" # inside the container; who can reach it is decided by `ports` below
     ports:
       - "${ADMIN_UI_BIND:-127.0.0.1}:${ADMIN_UI_HOST_PORT:-8093}:8095"
     volumes:
-      - multi-data:/data
-      - multi-shared:/shared
-  server-next:
-    build: { context: ., target: server }
-    container_name: ${PROJECT:-simulator-multi}-server-next
-    restart: unless-stopped
-    logging: *log
-    stop_grace_period: 30s
-    mem_limit: 3g
-    pids_limit: 200
-    security_opt: [no-new-privileges:true]
-    environment:
-      WORLD_SIZE: "4096" # the next version uses a fixed-size world (its data may be wiped). If an older save has a different size, a new world is made
-      WORLD_PREGEN: "1" # at startup, generate the towns of every region
-      AI_COMPANIES: "4" # computer-run companies that build bus routes between towns (0 = none)
-      INDUSTRY: "1" # industries and freight (docs/INDUSTRY.md): tried in the test world first
-      MAX_ONLINE: "30" # a world for testing, so fewer concurrent connections
-      ADMIN_KEY: "${NEXT_ADMIN_KEY:-}" # not the live key (empty = no admin API on the next world)
-      ENV_NAME: next
-      ENV_LABEL: テストワールド
-      APP_VERSION: "${NEXT_VERSION:-dev}"
-      # Use the live side's public account export read-only (/shared below is mounted read-only)
-      ACCOUNTS_FROM: /shared
-    volumes:
-      - next-data:/data
-      - multi-shared:/shared:ro
+      - v2-data:/data
 volumes:
-  multi-data: # the production world and accounts (never delete)
-  multi-shared: # written by the live server, read-only for the next server
-  next-data: # the next version's world (may be wiped)
+  # The world and accounts. The name has "v2" in it because "multi-data" holds the data of the old version (v1): never use that here (v2 would convert v1's accounts)
+  v2-data:

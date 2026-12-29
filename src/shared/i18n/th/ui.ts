@@ -236,8 +236,6 @@ export const TH_UI: Catalog = {
   'ui.startForm.t6': 'ข้อกำหนดการใช้บริการ',
   'ui.startForm.t7': 'นโยบายความเป็นส่วนตัว',
   'ui.startForm.t8': 'ใบอนุญาตและเครดิต',
-  'ui.switchWorld': '🌐 เลือกโลก',
-  'ui.switchWorld.title': 'เลือกโลกหลักหรือโลกทดสอบอีกครั้ง',
   'ui.menu.t7': 'คู่มือการเล่น',
   'ui.currency': 'สกุลเงิน',
   'ui.airport.size.H': 'ศูนย์กลาง',

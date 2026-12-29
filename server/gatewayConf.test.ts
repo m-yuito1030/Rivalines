@@ -10,7 +10,7 @@ describe('入口(gateway)の設定', () => {
     const trusted = [...conf.matchAll(/set_real_ip_from ([^;]+);/g)].map((m) => m[1]);
     for (const t of trusted) expect(t).toMatch(/^(10\.|172\.16\.|192\.168\.)/);
     // The operator API stays closed
-    expect(conf).toMatch(/location ~ \^\(\/live\|\/next\|\/v1\)\?\/api\/admin \{ return 404; \}/);
+    expect(conf).toMatch(/location ~ \^\(\/live\|\/v1\)\?\/api\/admin \{ return 404; \}/);
   });
   it('旧バージョン(/v1/)は別のサーバーに渡し、ログイン情報もデータの置き場も v2 と共有しない', () => {
     const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -23,6 +23,15 @@ describe('入口(gateway)の設定', () => {
     const v2 = read('docker-compose.vps.yml');
     expect(v2).toContain('- rivalines-v2-data:/data');
     expect(v2).not.toMatch(/- rivalines-(data|shared|next):/);
+  });
+  it('ワールドは1つだけ。/next/ は入口に戻す。自宅の環境でも、v1 のデータは開かない', () => {
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+    for (const f of ['docker-compose.yml', 'docker-compose.vps.yml']) expect(read(f), f).not.toMatch(/server-next|ENV_NAME: next|SHARED_EXPORT_DIR|v2-next/);
+    expect(read('docker-compose.yml')).toContain('- v2-data:/data');
+    expect(read('docker-compose.yml')).not.toContain('- multi-data:');
+    const conf = read('deploy/nginx.gateway.conf');
+    expect(conf).toContain('location /next/ { absolute_redirect off; return 302 /; }');
+    expect(conf).not.toContain('server-next');
   });
   it('メンテナンス中の合図のファイルがあるあいだは、どの入口も案内のページ(503)になる', () => {
     const conf = readFileSync(new URL('../deploy/nginx.gateway.conf', import.meta.url), 'utf8');
