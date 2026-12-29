@@ -42,7 +42,8 @@ const LOADERS: Record<LangCode, () => Promise<Locale>> = {
   th: async () => new (await import('../shared/i18n/th')).Th(),
 };
 const loaded = new Map<LangCode, Locale>();
-async function load(code: LangCode): Promise<Locale> {
+/** Get a language without switching the screen to it */
+export async function loadLocale(code: LangCode): Promise<Locale> {
   let l = loaded.get(code);
   if (!l) loaded.set(code, (l = await LOADERS[code]()));
   return l;
@@ -84,7 +85,7 @@ export function applyDom(root: ParentNode = document): void {
 /** Switch the language (save it, swap the screen, and notify the registered functions) */
 export async function setLang(code: string): Promise<void> {
   if (!isLangCode(code) || code === current.code) return;
-  const next = await load(code);
+  const next = await loadLocale(code);
   if (next.code === current.code) return;
   current = next;
   try {
@@ -166,7 +167,7 @@ function syncCurrencySelects(): void {
 
 /** Call once at startup (loads the language to show first) */
 export async function initI18n(): Promise<void> {
-  current = await load(detectLang(read(), navigator.languages ?? [navigator.language]));
+  current = await loadLocale(detectLang(read(), navigator.languages ?? [navigator.language]));
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(CURRENCY_SAVED);
