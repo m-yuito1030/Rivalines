@@ -765,7 +765,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 49,
-    version: null,
+    version: '2.0.1',
     icon: '✈',
     text: {
       ja: '航空路線を作るとき、空港を一覧から選べるようになりました。離れた空港を地図で探す必要はありません。「地図を見る」で場所も確かめられます。',
