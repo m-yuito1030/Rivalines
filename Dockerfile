@@ -10,8 +10,8 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/conf.d/security-headers.inc
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# The entrance (gateway): serves the portal (/), the production client (/live/), and the next version's client (/next/).
-# The production client is built from the production code (placed elsewhere; `live` in the compose additional_contexts).
+# The entrance (gateway): serves the portal (/) and the client of the main world (/live/).
+# The client is built from the production code (placed elsewhere; `live` in the compose additional_contexts).
 FROM node:22-alpine AS live-build
 WORKDIR /app
 COPY --from=live package.json package-lock.json ./
@@ -27,7 +27,6 @@ COPY public/ /usr/share/nginx/html/
 COPY portal/ /usr/share/nginx/html/
 COPY deploy/maintenance.html /usr/share/nginx/html/maintenance.html
 COPY --from=live-build /app/dist /usr/share/nginx/html/live
-COPY --from=build /app/dist /usr/share/nginx/html/next
 
 FROM node:22-alpine AS server
 WORKDIR /app

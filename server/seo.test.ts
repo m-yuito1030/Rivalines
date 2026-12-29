@@ -66,12 +66,10 @@ describe('検索エンジン対策(SEO)', () => {
     ]);
   });
 
-  it('ゲーム本体(/live/ と /next/)は、検索結果に出さない(X-Robots-Tag: noindex)。トップには付けない', () => {
+  it('ゲーム本体(/live/)は、検索結果に出さない(X-Robots-Tag: noindex)。トップには付けない', () => {
     const conf = read('deploy/nginx.gateway.conf');
-    for (const env of ['live', 'next']) {
-      const line = conf.split('\n').find((l) => l.includes(`location /${env}/ {`))!;
-      expect(line, env).toContain('X-Robots-Tag "noindex"');
-    }
+    const line = conf.split('\n').find((l) => l.includes('location /live/ {'))!;
+    expect(line).toContain('X-Robots-Tag "noindex"');
     const top = conf.split('\n').find((l) => l.trimStart().startsWith('location / {'))!;
     expect(top).not.toContain('noindex');
   });

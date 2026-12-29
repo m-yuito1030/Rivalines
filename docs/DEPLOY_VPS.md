@@ -40,22 +40,31 @@
 
 ## 5. 更新
 
-    git pull
-    docker compose -f docker-compose.vps.yml up -d --build
+先に、出す版を自宅のメインワールドで確かめる([ENVIRONMENTS.md](ENVIRONMENTS.md))。公開サーバーには、リリースのタグを出す。
+
+    bash scripts/backup.sh
+    git fetch --tags
+    git checkout v2.1.0                                                    # 出す版
+    LIVE_VERSION=v2.1.0 docker compose -f docker-compose.vps.yml up -d --build
 
 別の Caddy に HTTPS を任せている VPS(上の 4b)では、**`-f docker-compose.proxy.yml` も必ず付ける**。付けないと、作り直した入口の部品が Caddy の通り道から外れて、サイトが 502 になる。
 
-    docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
+    LIVE_VERSION=v2.1.0 docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
 
 サーバーは終了の合図を受けると世界を保存してから止まる。
 
-## 5b. 次期バージョンのお試し環境
-同じアドレスで、本稼働と次期バージョンの2つの世界に入れる。入口(`http://アドレス/`)でログインして、世界を選ぶ。直接開くなら、本稼働は `/live/`、次期バージョンは `/next/`。
+## 5b. テストワールドの片づけ
+2026-12-29 の決定で、テストワールドはなくした。新しい版は、自宅のメインワールドで確かめてから公開サーバーに出す([ENVIRONMENTS.md](ENVIRONMENTS.md))。`/next/` を開くと、入口に戻る。
 
-- 次期バージョンは世界の大きさを 4096×4096 に固定していて、データは消えてよい。同時接続は30人まで。メモリは 160MB ほど。最初の起動(全区画の街を作る)は20秒ほどかかる。以前の大きさの保存が残っているときは、大きさが違うので、新しい世界が作られる。
-- アカウントは本稼働のものをそのまま使う(次期バージョンでの登録・BAN・パスワード変更は、本稼働側に効く)。
-- 更新: `git pull` のあと `docker compose -f docker-compose.vps.yml up -d --build`。次期バージョンの世界だけ作り直す(データを消す)なら、`docker compose -f docker-compose.vps.yml stop server-next && docker volume rm rivalines_rivalines-v2-next && docker compose -f docker-compose.vps.yml up -d server-next`(volume 名は `docker volume ls` で確認)。
-- 本稼働と次期バージョンで版を分けたいとき: `scripts/live-checkout.sh v0.2.0` で本稼働のコードを `../rivalines-live` に取り出し、`.env` に `LIVE_SRC=../rivalines-live` と書く。書かなければ、両方とも今のコード(`git pull` した版)になる。詳しくは docs/ENVIRONMENTS.md。
+テストワールドがあった版(v2.0.1 まで)から更新したときは、起動のあとに1回だけ、残った部品を片づける。`docker compose up` は、設定から消えた部品を止めない。
+
+    docker rm -f rivalines-server-next
+
+データも消すとき(元に戻せない。メインワールドのデータは `rivalines_rivalines-v2-data` で、別のもの):
+
+    docker volume rm rivalines_rivalines-v2-next rivalines_rivalines-v2-shared
+
+前の版(v2.0.1)に戻すときは、その版のコードでいつもの起動コマンドを打てば、テストワールドも作り直される。
 
 ## 5c. 旧バージョン(v1)を `/v1/` に移し、v2 をメインにする
 当日の手順書(順番・確認・巻き戻しつき): [V2_CUTOVER.md](V2_CUTOVER.md)
@@ -148,7 +157,7 @@ v2 に切り替えたあとは使えない(`develop` は v1 なので、v2 の�
 ## メモ
 - 接続元の IP は、手前のプロキシ → nginx → サーバーの順に X-Forwarded-For で渡る(登録・ログインの回数制限に使う)。
 - アクセスログは残さない設定。IP アドレスは保存しない。
-- メモリ: 本稼働 server 2.8GB・次期 server 0.4GB(実際は 160MB ほど)・web 256MB・caddy 128MB。OS に約 500MB 残る。
+- メモリ: 本稼働 server 2.8GB・web 256MB・caddy 128MB。OS に約 500MB 残る。
 
 ## アカウントのメール(新規登録に必須)
 新規登録の確認コード、パスワードの再設定、アドレスの変更の知らせを、メールで送る。**送信は自前**(`mail` コンテナ。`deploy/mail`)で、外部のサービスの契約は要らない。お知らせは Discord に出し、メールでは送らない。届くメールが迷惑メールフォルダに入ることは許容する(確認コードの画面で、フォルダを見るよう案内している)。

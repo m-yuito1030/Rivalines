@@ -248,8 +248,6 @@ export const DE_UI: Catalog = {
   'ui.startForm.t6': 'Nutzungsbedingungen',
   'ui.startForm.t7': 'Datenschutzerklärung',
   'ui.startForm.t8': 'Lizenzen & Danksagungen',
-  'ui.switchWorld': '🌐 Weltauswahl',
-  'ui.switchWorld.title': 'Erneut zwischen der Hauptwelt und der Testwelt wählen',
   'ui.menu.t7': 'Handbuch',
   'ui.currency': 'Währung',
   'ui.airport.size.H': 'Hub',

@@ -234,20 +234,18 @@ const TABS = {
       const body = el('textarea', { required: true, maxLength: 500, rows: 4, placeholder: '本文(500文字まで)' });
       const titleEn = el('input', { maxLength: 80, placeholder: '英語のタイトル(省略すると、英語でも日本語が出ます)' });
       const bodyEn = el('textarea', { maxLength: 1000, rows: 3, placeholder: '英語の本文(タイトルと両方書いたときだけ使われます)' });
-      const target = el('select', {}, ...[['both', 'メインワールドとテストワールド'], ['live', 'メインワールドだけ'], ['next', 'テストワールドだけ']].map(([v, t]) => el('option', { value: v, textContent: t })));
       const force = el('input', { type: 'checkbox' });
-      const form = el('form', {}, title, body, titleEn, bodyEn, el('label', {}, '出す先: ', target), el('label', {}, force, ' 強制表示(全員の画面にいま出す。閉じるまで操作できない)'), el('button', { type: 'submit', textContent: 'お知らせを出す' }));
+      const form = el('form', {}, title, body, titleEn, bodyEn, el('label', {}, force, ' 強制表示(全員の画面にいま出す。閉じるまで操作できない)'), el('button', { type: 'submit', textContent: 'お知らせを出す' }));
       form.onsubmit = (e) => {
         e.preventDefault();
-        const where = target.selectedOptions[0].textContent;
-        if (confirm(`出す先: ${where}\n${force.checked ? '強制表示: する(遊んでいる全員の画面に、いま出ます)' : '強制表示: しない(メニューに表示されます)'}\nこのお知らせを出しますか`))
-          act('announce', title.value, body.value, { target: target.value, force: force.checked, titleEn: titleEn.value, bodyEn: bodyEn.value });
+        if (confirm(`${force.checked ? '強制表示: する(遊んでいる全員の画面に、いま出ます)' : '強制表示: しない(メニューに表示されます)'}\nこのお知らせを出しますか`))
+          act('announce', title.value, body.value, { target: 'both', force: force.checked, titleEn: titleEn.value, bodyEn: bodyEn.value });
       };
       const cards = data.map((a) =>
         el(
           'section',
           { className: 'card' },
-          el('div', { className: 'sub', textContent: `${time(a.at)} ・ ${{ live: 'メインワールド', next: 'テストワールド' }[a.target] ?? 'メインとテスト'}${a.force ? ' ・ 強制表示' : ''}` }),
+          el('div', { className: 'sub', textContent: `${time(a.at)}${a.force ? ' ・ 強制表示' : ''}` }),
           el('h2', { textContent: a.title }),
           el('p', { textContent: a.body }),
           button('消す', () => confirm(`お知らせ「${a.title}」を消しますか`) && act('unannounce', String(a.id)), 'danger'),

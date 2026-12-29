@@ -236,8 +236,6 @@ export const ZHTW_UI: Catalog = {
   'ui.startForm.t6': '服務條款',
   'ui.startForm.t7': '隱私權政策',
   'ui.startForm.t8': '授權與製作名單',
-  'ui.switchWorld': '🌐 選擇世界',
-  'ui.switchWorld.title': '重新選擇主世界或測試世界',
   'ui.menu.t7': '遊戲指南',
   'ui.currency': '貨幣',
   'ui.airport.size.H': '樞紐',
