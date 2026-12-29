@@ -4,6 +4,8 @@
  * Only the daily totals leave the server (see Usage.daily): no account names, no per-account figures. The webhook address is a secret
  * (anyone who has it can post to the channel), so it comes from the environment and is never logged.
  */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { morningText } from './usageSummary';
 import type { Usage } from './usage';
 
 /** Only real Discord webhook addresses are accepted */
@@ -55,30 +57,13 @@ export function hoursCsv(days: Days): string {
   );
 }
 
-const line = (d: Days[number]): string =>
-  `開いた ${d.visits} → 登録画面 ${d.registerOpens} → 登録 ${d.signups} → 最初の駅 ${d.firstStops} → 最初の路線 ${d.firstRoutes}(また来た ${d.returns}人)\n遊んだ ${d.players}人(${Math.round(d.playSec / 60)}分) / 同時に最大 ${d.peakOnline}人 / 観戦は最大 ${d.peakWatch}人`;
-
-const sourcesLine = (d: Days[number]): string => {
-  const list = Object.entries(d.sources).sort(([, x], [, y]) => y - x);
-  return list.length ? `来た場所: ${list.map(([t, n]) => `${t} ${n}`).join(' / ')}` : '来た場所: まだ記録がありません';
-};
-
-/** The message text: today and yesterday in a few lines (the files have the rest) */
-export function usageText(days: Days, now: Date): string {
-  const t = days[days.length - 1];
-  const at = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 16).replace('T', ' ');
-  if (!t) return `利用状況(日本時間 ${at} 現在): まだ記録がありません`;
-  const y = days.length > 1 ? days[days.length - 2] : undefined;
-  return [`利用状況(日本時間 ${at} 現在)`, `今日(${t.date})`, line(t), sourcesLine(t), ...(y ? [`昨日(${y.date})`, line(y)] : [])].join('\n');
-}
-
 export type Post = (url: string, init: { method: string; body: FormData; signal: AbortSignal }) => Promise<{ ok: boolean; status: number }>;
 
 /** Send one report. Returns whether Discord accepted it */
 export async function sendUsageReport(usage: Usage, url: string, post: Post = fetch as unknown as Post, now = new Date()): Promise<boolean> {
   const days = usage.daily();
   const form = new FormData();
-  form.set('payload_json', JSON.stringify({ content: usageText(days, now), allowed_mentions: { parse: [] } }));
+  form.set('payload_json', JSON.stringify({ content: morningText(days, usage.signups(), now.getTime()), allowed_mentions: { parse: [] } }));
   const csv = (text: string) => new Blob([text], { type: 'text/csv; charset=utf-8' });
   form.set('files[0]', csv(usageCsv(days)), 'usage.csv');
   form.set('files[1]', csv(sourcesCsv(days)), 'sources.csv');
@@ -97,26 +82,57 @@ export async function sendUsageReport(usage: Usage, url: string, post: Post = fe
   }
 }
 
-/** The hour (Japan time) at which the day's report is sent */
-const REPORT_HOUR = 22;
+/** The hour (Japan time) from which the day's report is sent. It covers the whole of the day before */
+const REPORT_HOUR = 8;
+/** Tries a day (one a minute) when Discord does not accept it */
+const MAX_TRIES = 10;
 
-/** Start sending once a day, at 22:00 Japan time. Does nothing without a valid address or when the record is off (the follower world) */
-export function startUsageReport(usage: Usage, url: string | undefined, checkEveryMs = 60_000, now: () => Date = () => new Date()): ReturnType<typeof setInterval> | null {
+/**
+ * Start sending once a day, from 8:00 Japan time. Does nothing without a valid address or when the record is off (the follower world).
+ * `sentFile` keeps the last day sent, so that a restart during the day does not send the report again.
+ */
+export function startUsageReport(
+  usage: Usage,
+  url: string | undefined,
+  sentFile: string,
+  checkEveryMs = 60_000,
+  now: () => Date = () => new Date(),
+  post?: Post,
+): ReturnType<typeof setInterval> | null {
   if (!usage.enabled || !url) return null;
   if (!isDiscordWebhook(url)) {
     console.warn('[usage] USAGE_WEBHOOK_URL が Discord の Webhook の形ではないので、送りません');
     return null;
   }
   let sentDay = '';
-  const t = setInterval(() => {
-    const jst = new Date(now().getTime() + 9 * 3600_000);
+  try {
+    sentDay = readFileSync(sentFile, 'utf8').trim();
+  } catch {
+    // never sent yet
+  }
+  let sending = false;
+  let tries = { day: '', n: 0 };
+  const check = async () => {
+    const at = now();
+    const jst = new Date(at.getTime() + 9 * 3600_000);
     const day = jst.toISOString().slice(0, 10);
-    if (jst.getUTCHours() >= REPORT_HOUR && sentDay !== day) {
-      sentDay = day;
-      void sendUsageReport(usage, url, undefined, now());
+    if (sending || jst.getUTCHours() < REPORT_HOUR || sentDay === day) return;
+    if (tries.day !== day) tries = { day, n: 0 };
+    if (tries.n >= MAX_TRIES) return;
+    tries.n++;
+    sending = true;
+    const ok = await sendUsageReport(usage, url, post, at);
+    sending = false;
+    if (!ok) return;
+    sentDay = day;
+    try {
+      writeFileSync(sentFile, day);
+    } catch (e) {
+      console.warn('[usage] 送信した日を保存できません:', (e as Error).message);
     }
-  }, checkEveryMs);
+  };
+  const t = setInterval(() => void check(), checkEveryMs);
   t.unref();
-  console.log(`[usage] 毎日 ${REPORT_HOUR}時(日本時間)に、利用の合計を Discord へ送ります`);
+  console.log(`[usage] 毎日 ${REPORT_HOUR}時(日本時間)に、前の日の利用の合計を Discord へ送ります`);
   return t;
 }

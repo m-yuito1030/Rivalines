@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Alerts } from './alerts';
+import { Alerts, gathered } from './alerts';
 import { DEFAULT_LIMITS, Watchdog, type Reading } from './watchdog';
 
 const T = Date.UTC(2026, 11, 13, 3, 0, 0);
@@ -103,5 +103,24 @@ describe('見張り', () => {
     const old = rig(f, T + 3 * 86_400_000);
     old.dog.tick({ ...ok, streamers: 0 }, T + 3 * 86_400_000 + 20 * MIN);
     expect(old.sent).toEqual([]);
+  });
+});
+
+describe('続けて起きることの知らせ', () => {
+  it('最初はすぐ送り、続いた分は10分ごとに1つにまとめる', () => {
+    vi.useFakeTimers();
+    const sent: number[] = [];
+    const tell = gathered((n) => sent.push(n));
+    tell();
+    expect(sent).toEqual([1]);
+    tell();
+    tell();
+    expect(sent).toEqual([1]);
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(sent).toEqual([1, 2]);
+    vi.advanceTimersByTime(20 * 60_000);
+    tell();
+    expect(sent).toEqual([1, 2, 1]);
+    vi.useRealTimers();
   });
 });

@@ -14,8 +14,8 @@ import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { Usage } from './usage';
 import { startUsageReport } from './usageReport';
-import { Alerts } from './alerts';
-import { startUsagePulse } from './usagePulse';
+import { Alerts, gathered } from './alerts';
+import { dashboard } from './usageSummary';
 import { Watchdog } from './watchdog';
 import { createAdminConsole } from './adminConsole';
 import { recordAdmin, type AdminSource } from './auditLog';
@@ -75,15 +75,16 @@ const folderLock = lockFolder(DATA);
 /** The operator's usage record (daily totals; per account the last time connected and time played). Only the live world records */
 const usage = new Usage(`${DATA}/usage.json`, !ACCOUNTS_FROM);
 /** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
-startUsageReport(usage, process.env.USAGE_WEBHOOK_URL);
-/** Every 5 minutes: today's totals and the change over the last 10 minutes (the counts are read when it runs) */
-startUsagePulse(usage, process.env.USAGE_WEBHOOK_URL, () => ({ online: clients.size, watching: watch.count }));
+startUsageReport(usage, process.env.USAGE_WEBHOOK_URL, `${DATA}/usage-report-sent`);
 /** Problem notices to the same Discord channel. Only the live world sends them (the next-version world is for trying things) */
 const alerts = usage.enabled ? Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL) : new Alerts(null);
 /** Encrypts the players' addresses. The key is kept out of the data folder (see emailVault.ts) */
 const vault = process.env.EMAIL_KEY && !ACCOUNTS_FROM ? new EmailVault(process.env.EMAIL_KEY) : undefined;
 const accounts = new Accounts(`${DATA}/accounts.json`, { followFrom: ACCOUNTS_FROM, exportTo: SHARED_EXPORT_DIR, exportDelayMs: 1000, vault });
 const reports = new Reports(`${DATA}/reports.json`);
+/** Told to the operator as they happen (counts only: no names, no reasons) */
+const tellSignup = gathered((n) => alerts.notice(`新しい登録が${n > 1 ? `${n}人` : ''}ありました(今日の登録は${usage.daily().at(-1)?.signups ?? n}人)。`));
+const tellReport = gathered((n) => alerts.notice(`通報が${n > 1 ? `${n}件` : ''}届きました。未対応の通報は${reports.all().length}件です。管理画面で確認してください。`));
 const chat = new Chat(`${DATA}/chat.db`);
 /** Announcements. The next-version world shows the live world's announcements (read-only) */
 const news = new Announcements(`${ACCOUNTS_FROM ?? DATA}/announcements.json`, !!ACCOUNTS_FROM, SHARED_EXPORT_DIR ? `${SHARED_EXPORT_DIR}/announcements.json` : undefined);
@@ -270,6 +271,7 @@ const server = createServer(async (req, res) => {
         const r = await accounts.register(name, password);
         if (!r.ok) return json(res, 400, { ok: false, reason: L.tr(r.reason) });
         usage.signup(r.account.id);
+        tellSignup();
         return json(res, 200, {
           ok: true,
           token: accounts.issueToken(r.account.id),
@@ -292,6 +294,7 @@ const server = createServer(async (req, res) => {
       if (!r.account) return json(res, r.status, r.body);
       registrations.tryTake();
       usage.signup(r.account.id);
+      tellSignup();
       return json(res, 200, { ok: true, token: accounts.issueToken(r.account.id), nextToken: accounts.issueNextToken(r.account.id), name: r.account.name });
     }
     if (req.method === 'POST' && (url === '/api/password' || url === '/api/leave')) {
@@ -494,6 +497,39 @@ async function adminLogged(from: AdminSource, action: string, who: string, text:
   recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
   return r;
 }
+/** Every account with its play record and what its company has now */
+function accountRows() {
+  const online = new Set([...clients].map((c) => c.id));
+  // What each company has now (one pass over the world, not one per account)
+  const have = new Map<number, { stops: number; routes: number; vehicles: number }>();
+  const mine = (id: number) => have.get(id) ?? have.set(id, { stops: 0, routes: 0, vehicles: 0 }).get(id)!;
+  for (const st of sim.transit.stops.values()) if (st.owner) mine(st.owner).stops++;
+  for (const r of sim.transit.routes.values()) if (r.owner) mine(r.owner).routes++;
+  for (const v of sim.transit.fleet()) {
+    const o = sim.transit.routes.get(v.routeId)?.owner;
+    if (o) mine(o).vehicles++;
+  }
+  return accounts.all().map((x) => {
+    const u = usage.player(x.id);
+    const h = have.get(x.id);
+    const co = sim.players.get(x.id);
+    return {
+      id: x.id,
+      name: x.name,
+      company: x.company ?? '',
+      bio: x.bio ?? '',
+      createdAt: x.createdAt,
+      banned: x.banned?.reason ?? null,
+      online: online.has(x.id),
+      lastAt: u?.lastAt ?? null,
+      playSec: u?.playSec ?? null,
+      cash: co ? Math.round(co.cash) : null,
+      stops: h?.stops ?? 0,
+      routes: h?.routes ?? 0,
+      vehicles: h?.vehicles ?? 0,
+    };
+  });
+}
 /** An operator action. `who` is a name or #ID */
 async function admin(action: string, who: string, text: string, opts: NoticeOptions = {}): Promise<{ ok: boolean; msg: string; data?: unknown }> {
   if (action === 'reports') return { ok: true, msg: `${reports.all().length}件`, data: reports.all() };
@@ -544,37 +580,22 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     return { ok: true, msg: `${days.length}日分`, data: { days, sum } };
   }
   if (action === 'accounts') {
-    const online = new Set([...clients].map((c) => c.id));
-    // What each company has now (one pass over the world, not one per account)
-    const have = new Map<number, { stops: number; routes: number; vehicles: number }>();
-    const mine = (id: number) => have.get(id) ?? have.set(id, { stops: 0, routes: 0, vehicles: 0 }).get(id)!;
-    for (const st of sim.transit.stops.values()) if (st.owner) mine(st.owner).stops++;
-    for (const r of sim.transit.routes.values()) if (r.owner) mine(r.owner).routes++;
-    for (const v of sim.transit.fleet()) {
-      const o = sim.transit.routes.get(v.routeId)?.owner;
-      if (o) mine(o).vehicles++;
-    }
-    const data = accounts.all().map((x) => {
-      const u = usage.player(x.id);
-      const h = have.get(x.id);
-      const co = sim.players.get(x.id);
-      return {
-        id: x.id,
-        name: x.name,
-        company: x.company ?? '',
-        bio: x.bio ?? '',
-        createdAt: x.createdAt,
-        banned: x.banned?.reason ?? null,
-        online: online.has(x.id),
-        lastAt: u?.lastAt ?? null,
-        playSec: u?.playSec ?? null,
-        cash: co ? Math.round(co.cash) : null,
-        stops: h?.stops ?? 0,
-        routes: h?.routes ?? 0,
-        vehicles: h?.vehicles ?? 0,
-      };
-    });
+    const data = accountRows();
     return { ok: true, msg: `${data.length}人`, data };
+  }
+  if (action === 'dashboard') {
+    const open = reports.all();
+    const newest = accountRows()
+      .sort((x, y) => y.createdAt - x.createdAt)
+      .slice(0, 8);
+    const data = {
+      ...dashboard(usage.daily(), usage.signups(), Date.now()),
+      online: clients.size,
+      throttled: sim.throttled,
+      reports: { count: open.length, oldestAt: open.length ? Math.min(...open.map((r) => r.at)) : null },
+      newest,
+    };
+    return { ok: true, msg: 'ok', data };
   }
   if (action === 'players')
     return { ok: true, msg: `登録${accounts.count}人 / オンライン${clients.size}人`, data: [...clients].map((c) => ({ id: c.id, name: accounts.byId(c.id)?.name })) };
@@ -800,6 +821,7 @@ server.on('upgrade', (req, socket, head) => {
         tokens -= 5;
         const t = typeof m.target === 'number' ? accounts.byId(m.target) : undefined;
         const why = t ? reports.add({ id: c.id, name: a.name }, { id: t.id, name: t.name }, m.reason) : '相手が見つかりません';
+        if (!why) tellReport();
         ws.send(
           JSON.stringify({
             type: 'res',

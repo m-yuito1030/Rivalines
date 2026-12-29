@@ -269,6 +269,11 @@ export class Usage {
     return { lastAt: since === undefined ? p.lastAt : now, playSec: p.playSec + extra, online: since !== undefined };
   }
 
+  /** Every account whose sign-up was recorded: when it signed up and first got to each step (no names or numbers) */
+  signups(): { signedAt: number; firstStopAt?: number; firstRouteAt?: number; returnedAt?: number }[] {
+    return [...this.players.values()].flatMap(({ signedAt, firstStopAt, firstRouteAt, returnedAt }) => (signedAt ? [{ signedAt, firstStopAt, firstRouteAt, returnedAt }] : []));
+  }
+
   /** An account was deleted */
   forget(id: number): void {
     if (this.players.delete(id)) this.dirty = true;
