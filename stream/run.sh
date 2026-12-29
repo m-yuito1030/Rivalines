@@ -27,6 +27,8 @@ rm -f /tmp/.X99-lock
 Xvfb :99 -screen 0 "${SIZE}x24" -nolisten tcp &
 sleep 2
 
+# Start from an empty profile every time: with one left over from before a restart, the page fix is not applied
+rm -rf /tmp/profile
 chromium --no-sandbox --kiosk --user-data-dir=/tmp/profile --no-first-run --noerrdialogs --disable-infobars \
   --window-position=0,0 --window-size="${SIZE/x/,}" --hide-scrollbars \
   --ignore-gpu-blocklist --use-angle="${ANGLE:-gl-egl}" --lang=ja \
@@ -62,5 +64,27 @@ ffmpeg -hide_banner -loglevel warning -nostats \
   -c:a aac -b:a 128k \
   "${out[@]}" 2>&1 | sed -u "$mask" &
 
-# Whichever stops first (screen, browser or encoder) ends the container
+# The browser can fail to open the page (a busy machine right after a boot) or stop drawing, and the video then goes on showing nothing.
+# Ends when the picture has been one flat colour for 2 minutes, or has not changed at all for 5 (the clock on it always moves)
+CHECK_EVERY="${CHECK_EVERY:-30}"
+watch_picture() {
+  local flat=0 still=0 last="" sum range
+  sleep "$CHECK_EVERY"
+  while sleep "$CHECK_EVERY"; do
+    ffmpeg -v error -y -f x11grab -draw_mouse 0 -video_size "$SIZE" -i :99 -frames:v 1 -vf format=gray -f rawvideo /tmp/frame.raw 2>/dev/null || : >/tmp/frame.raw
+    sum=$(md5sum </tmp/frame.raw)
+    # The difference between the brightest and the darkest of the points looked at
+    range=$(od -An -v -tu1 -w97 /tmp/frame.raw | awk '{ if (NR == 1 || $1 < lo) lo = $1; if ($1 > hi) hi = $1 } END { print hi - lo }')
+    if [ "$range" -lt 10 ]; then flat=$((flat + 1)); else flat=0; fi
+    if [ "$sum" = "$last" ]; then still=$((still + 1)); else still=0; fi
+    last=$sum
+    if [ "$flat" -ge 4 ] || [ "$still" -ge 10 ]; then
+      echo "画面が映っていないか、止まっているので、起動し直します"
+      return
+    fi
+  done
+}
+watch_picture &
+
+# Whichever stops first (screen, browser, encoder or the check above) ends the container
 wait -n
