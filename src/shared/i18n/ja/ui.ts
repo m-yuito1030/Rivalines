@@ -243,8 +243,6 @@ export const JA_UI: Catalog = {
   'ui.dd.terrain': '⛰ 地形 ▾',
   'ui.dd.facility': '🏟 施設 ▾',
   'ui.dd.menu': '☰ メニュー ▾',
-  'ui.switchWorld': '🌐 ワールド選択',
-  'ui.switchWorld.title': 'メインワールドとテストワールドを選び直します',
   'ui.menu.t7': 'マニュアル',
   'ui.currency': '通貨',
   'ui.airport.size.H': 'ハブ',

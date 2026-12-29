@@ -5,7 +5,7 @@ Goal: people searching for a browser railway / city-building / multiplayer game 
 ## What is in the code
 - **Pages to index:** `/` (English landing + login) and `/ja.html` (Japanese landing). Each has a title, a description (60-160 characters), a canonical URL, one `h1`, real text content (what the game is, features, how to start), a screenshot with `alt`, and structured data (JSON-LD `VideoGame`: free, multiplayer).
 - **Two languages:** the two pages point to each other with `hreflang` (`en` / `ja` / `x-default` = the English top). The sitemap lists both.
-- **The game itself is not indexed:** `/live/` and `/next/` are an application (a login screen and a canvas, no text). nginx sends `X-Robots-Tag: noindex` for them. They are **not** blocked in `robots.txt` on purpose: a page blocked there cannot be read, so its `noindex` would not be seen.
+- **The game itself is not indexed:** `/live/` is an application (a login screen and a canvas, no text). nginx sends `X-Robots-Tag: noindex` for it. It is **not** blocked in `robots.txt` on purpose: a page blocked there cannot be read, so its `noindex` would not be seen.
 - `public/robots.txt` and `public/sitemap.xml` are served from the root.
 - `server/seo.test.ts` checks all of this (CI fails if it is broken).
 - Avoid other games' names and trademarks in titles, descriptions and body text (the test checks this).

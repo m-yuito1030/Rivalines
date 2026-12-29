@@ -14,7 +14,7 @@
     <title>Rivalines – Free Multiplayer Railway &amp; City Builder Game</title>
     <meta name="description" content="Build roads, rails and bus routes, grow towns and compete with rival companies in a free multiplayer browser game. No download needed." />
     <link rel="canonical" href="https://rivalines.com/" />
-    <!-- Search engines: this page (English) and /ja.html (Japanese) are the pages to index. /live/ and /next/ are the game itself (noindex) -->
+    <!-- Search engines: this page (English) and /ja.html (Japanese) are the pages to index. /live/ is the game itself (noindex) -->
     <link rel="alternate" hreflang="en" href="https://rivalines.com/" />
     <link rel="alternate" hreflang="ja" href="https://rivalines.com/ja.html" />
     <link rel="alternate" hreflang="x-default" href="https://rivalines.com/" />
@@ -127,19 +127,13 @@
       </div>
 
       <section id="choose" hidden>
-        <p class="hello"><b id="who"></b><span data-i18n="hello">, which world do you want to play?</span></p>
+        <p class="hello"><b id="who"></b><span data-i18n="hello">, welcome!</span></p>
         <div class="cards">
           <article class="card" id="card-live">
-            <h2 data-i18n="liveTitle">Live</h2>
+            <h2 data-i18n="liveTitle">Main World</h2>
             <p class="desc" data-i18n="liveDesc">Play alongside other players and keep your company and progress between sessions.</p>
             <p class="stat" id="stat-live"></p>
-            <button type="button" class="primary" data-env="live" data-i18n="liveGo">Play live</button>
-          </article>
-          <article class="card next" id="card-next">
-            <h2><span data-i18n="nextTitle">Next version</span> <span class="beta" data-i18n="beta">Test</span></h2>
-            <p class="desc"><span data-i18n="nextDesc1">Try new features before release. </span><b data-i18n="nextDesc2">Data may be erased without notice</b><span data-i18n="nextDesc3"> (the Main World is not affected).</span></p>
-            <p class="stat" id="stat-next"></p>
-            <button type="button" data-env="next" data-i18n="nextGo">Try the next version</button>
+            <button type="button" class="primary" id="play" data-i18n="liveGo">Play in the Main World</button>
           </article>
         </div>
         <section id="streamBox" class="streambox">
@@ -148,7 +142,6 @@
           <p class="livenote" data-i18n="streamNote">The Twitch player is shown here, and Twitch receives your connection details.</p>
           <p class="community"><a href="https://discord.gg/bmAMxyrpF" target="_blank" rel="noopener noreferrer" data-i18n="discord">Join our Discord</a></p>
         </section>
-        <p class="muted" data-i18n="shared">Your account is shared, and your company data is separate for each world. You can choose again anytime from "Choose world" in the game.</p>
         <p><button type="button" id="logout" class="link" data-i18n="logout">Log out</button></p>
       </section>
 

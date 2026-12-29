@@ -1,11 +1,9 @@
-// Rivalines portal: log in, then choose whether to play production or the next version.
-// The login information (token) is saved under the same localStorage key as the game screen (so after choosing, you can enter as is).
+// Rivalines portal: log in, then enter the main world.
+// The login information (token) is saved under the same localStorage key as the game screen (so you can enter as is).
 // The language follows the same rule as the game: the saved choice (localStorage `rivalines-lang` or ?lang=) → the browser's languages → English.
 (() => {
   const SESSION = 'rivalines-v2-session'; // the same as in src/client/connection/net.ts
-  const LAST = 'rivalines-last-env';
   const LANG_KEY = 'rivalines-lang';
-  const ENVS = ['live', 'next'];
   const $ = (id) => document.getElementById(id);
 
   const TEXT = {
@@ -21,17 +19,10 @@
       privacy: 'Privacy Policy',
       manual: 'Manual',
       whatsnew: "What's New",
-      hello: ', which world do you want to play?',
+      hello: ', welcome!',
       liveTitle: 'Main World',
       liveDesc: 'Play alongside other players and keep your company and progress between sessions.',
       liveGo: 'Play in the Main World',
-      nextTitle: 'Test World',
-      beta: 'Test',
-      nextDesc1: 'Try new features before release. ',
-      nextDesc2: 'Data may be erased without notice',
-      nextDesc3: ' (the Main World is not affected).',
-      nextGo: 'Try the Test World',
-      shared: 'Your account is shared, and your company data is separate for each world. You can choose again anytime from "Choose world" in the game.',
       regTitle: 'Sign up',
       regLead: 'You don’t need to give your real name.',
       regName: 'Name (2–16 characters: A–Z, a–z, 0–9, _)',
@@ -98,17 +89,10 @@
       privacy: 'Datenschutzerklärung',
       manual: 'Handbuch',
       whatsnew: 'Neuigkeiten',
-      hello: ', welche Welt möchtest du spielen?',
+      hello: ', willkommen!',
       liveTitle: 'Main World',
       liveDesc: 'Spiele mit anderen und behalte deine Firma und deinen Fortschritt.',
       liveGo: 'In der Hauptwelt spielen',
-      nextTitle: 'Testwelt',
-      beta: 'Test',
-      nextDesc1: 'Probiere neue Funktionen vorab aus. ',
-      nextDesc2: 'Daten können ohne Vorankündigung gelöscht werden',
-      nextDesc3: ' (die Hauptwelt ist davon nicht betroffen).',
-      nextGo: 'Testwelt ausprobieren',
-      shared: 'Dein Konto gilt für beide Welten, die Firmendaten sind je Welt getrennt. Im Spiel kannst du jederzeit über „Welt wechseln“ neu wählen.',
       regTitle: 'Registrieren',
       regLead: 'Dein echter Name ist nicht nötig.',
       regName: 'Name (2–16 Zeichen: A–Z, a–z, 0–9, _)',
@@ -175,18 +159,10 @@
       privacy: 'Politique de confidentialité',
       manual: 'Manuel',
       whatsnew: 'Nouveautés',
-      hello: ', à quel monde voulez-vous jouer ?',
+      hello: ', bienvenue !',
       liveTitle: 'Monde principal',
       liveDesc: 'Jouez avec les autres et retrouvez votre entreprise et votre progression à chaque connexion.',
       liveGo: 'Jouer dans le monde principal',
-      nextTitle: 'Monde de test',
-      beta: 'Test',
-      nextDesc1: 'Essayez les nouveautés en avant-première. ',
-      nextDesc2: 'Les données peuvent être effacées sans préavis',
-      nextDesc3: " (le monde principal n'est pas touché).",
-      nextGo: 'Essayer le monde de test',
-      shared:
-        'Votre compte est commun, et les données de votre entreprise sont séparées pour chaque monde. Vous pouvez rechoisir à tout moment avec « Changer de monde » dans le jeu.',
       regTitle: "S'inscrire",
       regLead: 'Votre vrai nom n’est pas nécessaire.',
       regName: 'Nom (2 à 16 caractères : A–Z, a–z, 0–9, _)',
@@ -253,18 +229,10 @@
       privacy: 'Política de privacidad',
       manual: 'Manual',
       whatsnew: 'Novedades',
-      hello: ', ¿en qué mundo quieres jugar?',
+      hello: ', ¡te damos la bienvenida!',
       liveTitle: 'Mundo principal',
       liveDesc: 'Juega con otras personas y conserva tu empresa y tus avances entre partidas.',
       liveGo: 'Jugar en el Mundo principal',
-      nextTitle: 'Mundo de prueba',
-      beta: 'Prueba',
-      nextDesc1: 'Prueba las novedades antes de su lanzamiento. ',
-      nextDesc2: 'Los datos pueden borrarse sin previo aviso',
-      nextDesc3: ' (esto no afecta al Mundo principal).',
-      nextGo: 'Probar el Mundo de prueba',
-      shared:
-        'Tu cuenta es la misma en ambos mundos, pero los datos de tu empresa son independientes en cada uno. Puedes volver a elegir en cualquier momento desde "Elegir mundo" dentro del juego.',
       regTitle: 'Registrarse',
       regLead: 'No necesitas dar tu nombre real.',
       regName: 'Nombre (2–16 caracteres: A–Z, a–z, 0–9, _)',
@@ -331,18 +299,10 @@
       privacy: 'Política de Privacidade',
       manual: 'Manual',
       whatsnew: 'Novidades',
-      hello: ', em qual mundo você quer jogar?',
+      hello: ', boas-vindas!',
       liveTitle: 'Mundo Principal',
       liveDesc: 'Jogue com outras pessoas e mantenha sua empresa e seu progresso entre as partidas.',
       liveGo: 'Jogar no Mundo Principal',
-      nextTitle: 'Mundo de Teste',
-      beta: 'Teste',
-      nextDesc1: 'Experimente as novidades antes do lançamento. ',
-      nextDesc2: 'Os dados podem ser apagados sem aviso prévio',
-      nextDesc3: ' (o Mundo Principal não é afetado).',
-      nextGo: 'Testar o Mundo de Teste',
-      shared:
-        'Sua conta é a mesma nos dois mundos, mas os dados da sua empresa são separados em cada um. Você pode escolher de novo a qualquer momento em "Escolher mundo", dentro do jogo.',
       regTitle: 'Cadastrar-se',
       regLead: 'Não é necessário informar seu nome verdadeiro.',
       regName: 'Nome (2 a 16 caracteres: A–Z, a–z, 0–9, _)',
@@ -409,18 +369,10 @@
       privacy: 'プライバシーポリシー',
       manual: 'マニュアル',
       whatsnew: '更新情報',
-      hello: ' さん、プレイするワールドを選択してください。',
+      hello: ' さん、ようこそ。',
       liveTitle: 'メインワールド',
       liveDesc: 'みんなで遊ぶワールドです。会社や街のデータは保存され、次回も続きから遊べます。',
       liveGo: 'メインワールドでプレイ',
-      nextTitle: 'テストワールド',
-      beta: 'テスト',
-      nextDesc1: '開発中の新機能をひと足先に試せます。<br>',
-      nextDesc2: 'テストのため、予告なくデータをリセットする場合があります。',
-      nextDesc3: '<br>メインワールドのデータには影響しません。',
-      nextGo: 'テストワールドでプレイ',
-      shared:
-        'アカウントは両ワールドで共通ですが、会社のデータやゲームの進行状況はワールドごとに独立しています。<br>ワールドはゲーム内の「ワールド選択」から、いつでも切り替えられます。',
       regTitle: '新規登録',
       regLead: '登録に本名は必要ありません。',
       regName: '名前(半角英数字と「_」で2〜16文字)',
@@ -489,17 +441,10 @@
       privacy: "隱私權政策",
       manual: "遊戲指南",
       whatsnew: "更新資訊",
-      hello: "，想在哪個世界遊玩？",
+      hello: "，歡迎！",
       liveTitle: "主世界",
       liveDesc: "和其他玩家一起經營公司。下次登入時，可以接著上次的進度繼續玩。",
       liveGo: "進入主世界",
-      nextTitle: "測試世界",
-      beta: "測試",
-      nextDesc1: "搶先體驗新功能。",
-      nextDesc2: "資料可能會在未事先通知的情況下重設",
-      nextDesc3: "，不影響主世界。",
-      nextGo: "進入測試世界",
-      shared: "兩個世界共用同一個帳號，但公司資料各自獨立。隨時可從遊戲內的「選擇世界」切換。",
       regLead: '註冊不需要真實姓名。',
       regName: '使用者名稱（2～16 個字元：A–Z、a–z、0–9、_）',
       regPw: "密碼（至少 6 個字元）",
@@ -566,17 +511,10 @@
       privacy: "개인정보 처리방침",
       manual: "게임 설명서",
       whatsnew: "업데이트 소식",
-      hello: " 님, 어느 월드에서 플레이할까요?",
+      hello: " 님, 환영합니다!",
       liveTitle: "메인 월드",
       liveDesc: "다른 플레이어와 함께 회사를 운영하세요. 다음에도 이어서 플레이할 수 있습니다.",
       liveGo: "메인 월드 입장",
-      nextTitle: "테스트 월드",
-      beta: "테스트",
-      nextDesc1: "새 기능을 미리 체험하세요. ",
-      nextDesc2: "예고 없이 데이터가 초기화될 수 있습니다",
-      nextDesc3: ". 메인 월드에는 영향이 없습니다.",
-      nextGo: "테스트 월드 입장",
-      shared: "두 월드에서 같은 계정을 사용하지만 회사 정보는 따로 저장됩니다. 게임 내 ‘월드 선택’에서 언제든 바꿀 수 있습니다.",
       regLead: '실명은 필요 없습니다.',
       regName: '사용자 이름 (2~16자: A–Z, a–z, 0–9, _)',
       regPw: "비밀번호 (6자 이상)",
@@ -643,17 +581,10 @@
       privacy: "นโยบายความเป็นส่วนตัว",
       manual: "คู่มือการเล่น",
       whatsnew: "ข่าวอัปเดต",
-      hello: " คุณอยากเล่นในโลกไหน",
+      hello: " ยินดีต้อนรับ",
       liveTitle: "โลกหลัก",
       liveDesc: "บริหารบริษัทไปพร้อมกับผู้เล่นคนอื่น ระบบจะบันทึกความคืบหน้าให้คุณกลับมาเล่นต่อได้",
       liveGo: "เข้าโลกหลัก",
-      nextTitle: "โลกทดสอบ",
-      beta: "ทดสอบ",
-      nextDesc1: "ลองใช้ฟีเจอร์ใหม่ก่อนใคร ",
-      nextDesc2: "ข้อมูลอาจถูกรีเซ็ตโดยไม่แจ้งล่วงหน้า",
-      nextDesc3: " โดยไม่กระทบโลกหลัก",
-      nextGo: "เข้าโลกทดสอบ",
-      shared: "ทั้งสองโลกใช้บัญชีเดียวกัน แต่แยกข้อมูลบริษัทออกจากกัน สลับได้ทุกเมื่อที่เมนู “เลือกโลก” ในเกม",
       regLead: 'ไม่ต้องใช้ชื่อจริง',
       regName: 'ชื่อผู้ใช้ (2–16 ตัว: A–Z, a–z, 0–9, _)',
       regPw: "รหัสผ่าน (อย่างน้อย 6 ตัว)",
@@ -823,7 +754,7 @@
     $('liveNote').hidden = false;
   }
 
-  /** On the world-choosing screen (after login) the Twitch player is shown by itself, below the worlds; it loads only when scrolled near */
+  /** After login the Twitch player is shown by itself, below the world; it loads only when scrolled near */
   function showStream(on) {
     const box = $('streamFrame');
     if (!on) return void box.replaceChildren();
@@ -847,15 +778,13 @@
     showStream(!!s);
     if (s) {
       $('who').textContent = s.name;
-      const last = localStorage.getItem(LAST);
-      for (const e of ENVS) $('card-' + e).classList.toggle('last', e === last);
       refresh();
     }
   }
 
-  async function status(env) {
+  async function status() {
     try {
-      const r = await fetch(`/${env}/api/status`, { cache: 'no-store' });
+      const r = await fetch('/live/api/status', { cache: 'no-store' });
       return r.ok ? await r.json() : null;
     } catch {
       return null;
@@ -863,27 +792,20 @@
   }
 
   async function refresh() {
-    for (const env of ENVS) {
-      const el = $('stat-' + env);
-      if (!el.textContent) el.textContent = t('checking');
-      const s = await status(env);
-      el.textContent = '';
-      const badge = document.createElement('span');
-      if (!s) {
-        badge.className = 'ng';
-        badge.textContent = t('down');
-        el.appendChild(badge);
-        continue;
-      }
-      badge.className = 'ok';
-      badge.textContent = t('up');
-      el.appendChild(badge);
-      const info = [];
-      if (typeof s.online === 'number') info.push(t('online', s.online, s.maxOnline));
-      if (s.date) info.push(t('gameDate', s.date));
-      if (s.env && s.env.version && s.env.version !== 'dev') info.push(t('version', s.env.version));
-      if (info.length) el.appendChild(document.createTextNode(' ・ ' + info.join(' ・ ')));
-    }
+    const el = $('stat-live');
+    if (!el.textContent) el.textContent = t('checking');
+    const s = await status();
+    el.textContent = '';
+    const badge = document.createElement('span');
+    badge.className = s ? 'ok' : 'ng';
+    badge.textContent = t(s ? 'up' : 'down');
+    el.appendChild(badge);
+    if (!s) return;
+    const info = [];
+    if (typeof s.online === 'number') info.push(t('online', s.online, s.maxOnline));
+    if (s.date) info.push(t('gameDate', s.date));
+    if (s.env && s.env.version && s.env.version !== 'dev') info.push(t('version', s.env.version));
+    if (info.length) el.appendChild(document.createTextNode(' ・ ' + info.join(' ・ ')));
   }
 
   // The human check (Cloudflare Turnstile). It is on only when the server has the keys (its /api/status tells the public site key)
@@ -1038,7 +960,7 @@
   /** Whether the server signs people up by e-mail. Without it the address field stays hidden and a recovery code is given instead */
   let mailOn = false;
   async function useMail() {
-    const s = await status('live');
+    const s = await status();
     mailOn = !!(s && s.mail);
     $('regMailRow').hidden = $('regNoteMail').hidden = !mailOn;
     $('regNoteCode').hidden = mailOn;
@@ -1081,12 +1003,7 @@
     localStorage.removeItem(SESSION);
     show();
   });
-  for (const b of document.querySelectorAll('[data-env]')) {
-    b.addEventListener('click', () => {
-      localStorage.setItem(LAST, b.dataset.env);
-      location.href = `/${b.dataset.env}/`;
-    });
-  }
+  $('play').addEventListener('click', () => (location.href = '/live/'));
   setInterval(() => !$('choose').hidden && refresh(), 15000);
   // The link in a recovery mail opens this page: the game page has the form for the new password
   const reset = new URLSearchParams(location.search).get('reset');

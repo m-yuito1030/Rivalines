@@ -247,8 +247,6 @@ export const ES_UI: Catalog = {
   'ui.startForm.t6': 'Términos del servicio',
   'ui.startForm.t7': 'Política de privacidad',
   'ui.startForm.t8': 'Licencias y créditos',
-  'ui.switchWorld': '🌐 Selección de mundo',
-  'ui.switchWorld.title': 'Volver a elegir entre el Mundo Principal y el Mundo de Pruebas',
   'ui.menu.t7': 'Manual',
   'ui.currency': 'Moneda',
   'ui.airport.size.H': 'Hub',

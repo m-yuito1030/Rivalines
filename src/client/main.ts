@@ -780,7 +780,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       document.title = `Rivalines — ${s.env.label}`;
     })
     .catch(() => {});
-  $('switchWorld').addEventListener('click', () => (location.href = new URL('../', location.href).href));
 
   $('start').hidden = true;
   $('hud').hidden = false;

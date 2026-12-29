@@ -57,11 +57,11 @@ status_of() { # service key
   dc exec -T "$1" node -e "fetch('http://127.0.0.1:8091/api/status').then(r=>r.json()).then(s=>console.log(s['$2'])).catch(()=>process.exit(1))" 2>/dev/null
 }
 
-# Both worlds answer, and neither the main world nor its accounts were replaced by fresh ones (nobody can sign up or leave during the maintenance)
+# The main world answers, and neither it nor its accounts were replaced by fresh ones (nobody can sign up or leave during the maintenance)
 healthy() {
   local tick accounts _
   for _ in $(seq 60); do
-    if tick=$(status_of server tick) && status_of server-next tick >/dev/null; then
+    if tick=$(status_of server tick); then
       if [ "$tick" -lt "${LIVE_TICK:-0}" ]; then
         log "メインワールドの時間が巻き戻っています($tick < $LIVE_TICK)"
         return 1
@@ -140,7 +140,7 @@ run() {
   log "開始(終了予定 $(date -d "@$END" '+%H:%M'))"
   touch "$FLAG"
   # Stopping saves the worlds; the backup is then taken from data that no longer changes
-  dc stop server server-next
+  dc stop server
   BACKUP_DIR=$BACKUP_DIR bash "$REPO/scripts/backup.sh"
   update_code
   dc build

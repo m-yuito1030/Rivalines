@@ -39,8 +39,6 @@ button:disabled { background: #dbe5f0; color: #6b7c92; border-color: var(--line)
 .card .stat { margin: 0; color: var(--muted); font-size: 12px; }
 .card .stat .ok { color: var(--good); font-weight: 600; }
 .card .stat .ng { color: var(--bad); font-weight: 600; }
-.card.last { outline: 2px solid var(--accent); outline-offset: 1px; }
-.beta { font-size: 11px; font-weight: 600; vertical-align: middle; padding: 2px 9px; border-radius: 10px; background: #ffe7ad; color: #5f3f00; }
 .card button { margin-top: 6px; width: 100%; }
 .lang { margin: -12px 0 16px; text-align: right; }
 .lang select { padding: 5px 8px; font-size: 13px; }

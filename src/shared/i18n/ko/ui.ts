@@ -237,8 +237,6 @@ export const KO_UI: Catalog = {
   'ui.startForm.t6': '이용 약관',
   'ui.startForm.t7': '개인정보 처리방침',
   'ui.startForm.t8': '라이선스 및 제작진',
-  'ui.switchWorld': '🌐 월드 선택',
-  'ui.switchWorld.title': '메인 월드와 테스트 월드 중 다시 선택',
   'ui.menu.t7': '게임 설명서',
   'ui.currency': '통화',
   'ui.airport.size.H': '허브',
