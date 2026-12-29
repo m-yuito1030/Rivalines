@@ -830,7 +830,7 @@ export const releases: ReleaseNote[] = [
   {
     id: 53,
     version: '2.2.0',
-    icon: '📺',
+    icon: '🚄',
     text: {
       ja: 'YouTube と Twitch のライブ配信の画面を新しくしました。走っている車両の次の駅と路線図を、電車の案内画面のように、日本語・英語・中国語・韓国語で順番に表示します。',
       en: 'The YouTube and Twitch live streams have a new look. Like the display on a train, they show the next stop and a line map in Japanese, English, Chinese and Korean in turn.',
