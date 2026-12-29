@@ -781,7 +781,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 50,
-    version: null,
+    version: '2.1.0',
     icon: '✈',
     text: {
       ja: '空港を建てると、格納庫がすぐに使えるようになりました。格納庫をクリックすると、飛行機を購入できます。費用は空港の建設費に含まれます。',
@@ -797,7 +797,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 51,
-    version: null,
+    version: '2.1.0',
     icon: '🚄',
     text: {
       ja: '2番線以上のリニアの駅を、一度に置けるようになりました。番線と同じ数の高架を並べて架け、その上に置いてください。地上の駅の手前を通る高架も、正しく駅の手前に表示されるようになりました。',
