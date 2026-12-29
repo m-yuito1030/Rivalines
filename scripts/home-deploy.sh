@@ -21,9 +21,13 @@ export LIVE_VERSION
 dc() { docker compose -p "$PROJECT" "$@"; }
 # Build first: the world only stops for the restart itself
 dc build
-# A backup of the world that runs now (skipped when there is none yet)
+# A backup of the world that runs now. Skipped when there is none yet, or when it is so new that it has never been saved
 if docker inspect "$PROJECT-server" >/dev/null 2>&1; then
-  CONTAINER="$PROJECT-server" BACKUP_DIR="$HOME_DIR/backups" BACKUP_NAME="live-before-$LIVE_VERSION-$(date +%Y%m%d-%H%M%S)" bash scripts/backup.sh
+  if [ "$(docker exec "$PROJECT-server" sh -c 'test -e /data/world.sav || echo none' 2>/dev/null)" = none ]; then
+    echo "まだ保存されていない新しいワールドなので、控えは取りません"
+  else
+    CONTAINER="$PROJECT-server" BACKUP_DIR="$HOME_DIR/backups" BACKUP_NAME="live-before-$LIVE_VERSION-$(date +%Y%m%d-%H%M%S)" bash scripts/backup.sh
+  fi
 fi
 # --remove-orphans: also removes containers that are no longer in the compose file (their data volumes stay)
 dc up -d --remove-orphans
