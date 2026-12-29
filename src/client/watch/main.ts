@@ -22,6 +22,10 @@ import { tintOf } from '../render/dayTint';
 import { StopLabels } from '../app/stopLabels';
 import { $ } from '../app/dom';
 import { initI18n, lang, tr } from '../i18n';
+import { Telop } from './telop';
+
+/** The longest a cut waits for the new place to be drawn */
+const HOLD_MS = 3000;
 
 type Watch = Extract<ServerMsg, { type: 'watch' }>;
 
@@ -32,9 +36,9 @@ document.body.classList.toggle('stream', stream);
 document.title = `Rivalines – ${tr('いまのプレイ画面')}`;
 $('nowTitle').textContent = tr('いまのプレイ画面');
 $('whoTitle').textContent = tr('見る会社');
-$('barNote').textContent = stream
-  ? tr('Rivalines はブラウザで無料で遊べます → {url}', { url: location.host })
-  : tr('見るだけのページです。ログインすると、自分の会社を作って遊べます');
+/** On the stream, a train-style display in several languages takes the place of the caption and the bar */
+const telop = stream ? await Telop.create(location.host) : null;
+if (!stream) $('barNote').textContent = tr('見るだけのページです。ログインすると、自分の会社を作って遊べます');
 const play = $<HTMLAnchorElement>('play');
 play.textContent = tr('ゲームを始める');
 // With the entrance (/live/ or /next/) you log in one level up; a single-world setup has its login form on the game page
@@ -94,13 +98,20 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   let state: Watch | null = null;
   /** Cut straight to the next spot (instead of gliding) when the camera changes what it looks at */
   let cut = true;
+  /** Whether something has been shown yet, and how long the present cut has been held back (ms) */
+  let started = false;
+  let heldMs = 0;
   let shown = '';
   let tinted = '';
 
-  const caption = (s: Watch) => {
+  const caption = (s: Watch, newShot: boolean) => {
     const company = s.companies.find((c) => c.id === s.shot.company);
     $('nowColor').hidden = !company;
     if (company) $('nowColor').style.background = `#${company.color.toString(16).padStart(6, '0')}`;
+    if (telop) {
+      const vehicle = s.shot.vehicle === null ? undefined : sim.transit.vehicles.find((v) => v.id === s.shot.vehicle);
+      return telop.show({ ...s, vehicle, route: vehicle && sim.transit.routes.get(vehicle.routeId), stopOf: (id) => sim.transit.stops.get(id) }, newShot);
+    }
     $('nowName').querySelector('b')!.textContent = company?.name ?? s.shot.town ?? '';
     $('nowSub').textContent = s.shot.route ? tr('「{name}」を追いかけています', { name: s.shot.route }) : '';
     $('nowState').textContent = s.players > 0 ? tr('いま{n}人がプレイ中です', { n: s.players }) : tr('いまはコンピューターの会社が動いています');
@@ -138,20 +149,37 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     );
   };
 
+  /** Where the camera has to be to show a tile in the middle of the free part of the picture */
+  const aimAt = (p: { x: number; y: number }) => {
+    const w = Camera.tileToWorld(p.x + 0.5, p.y + 0.5);
+    const lift = map.inBounds(Math.floor(p.x), Math.floor(p.y)) ? map.levelAt(Math.floor(p.x), Math.floor(p.y)) * LEVEL_PX : 0;
+    return { x: w.x, y: w.y - lift + (telop ? telop.height / 2 / camera.zoom : 0) };
+  };
   app.ticker.add((t) => {
     sim.transit.smoothMirror();
+    let soon: { x: number; y: number } | null = null;
     if (state) {
       const v = state.shot.vehicle === null ? undefined : sim.transit.vehicles.find((x) => x.id === state!.shot.vehicle);
       const p = v ? (v.mode === 'air' ? sim.transit.planePos(v) : sim.transit.position(v)) : state.shot;
-      const w = Camera.tileToWorld(p.x + 0.5, p.y + 0.5);
-      const lift = map.inBounds(Math.floor(p.x), Math.floor(p.y)) ? map.levelAt(Math.floor(p.x), Math.floor(p.y)) * LEVEL_PX : 0;
-      const k = cut ? 1 : Math.min(1, t.deltaMS / 120);
-      camera.x += (w.x - camera.x) * k;
-      camera.y += (w.y - lift - camera.y) * k;
-      cut = false;
+      const w = aimAt(p);
+      if (cut && started && heldMs < HOLD_MS && !(heldMs > 0 && chunks.aheadCount === 0)) {
+        // The new place is not drawn yet: stay here a little longer rather than show an empty map
+        heldMs += t.deltaMS;
+        soon = w;
+      } else {
+        const k = cut ? 1 : Math.min(1, t.deltaMS / 120);
+        camera.x += (w.x - camera.x) * k;
+        camera.y += (w.y - camera.y) * k;
+        cut = false;
+        started = true;
+        heldMs = 0;
+      }
     }
     const view = camera.update(0);
-    chunks.update(view);
+    // The next place is drawn while this one is still shown, so that the cut does not land on an empty map
+    const next = soon ?? (state?.next ? aimAt(state.next) : null);
+    const move = (dx: number, dy: number) => ({ ...view, left: view.left + dx, right: view.right + dx, top: view.top + dy, bottom: view.bottom + dy });
+    chunks.update(view, next ? move(next.x - camera.x, next.y - camera.y) : undefined);
     const { width, height } = app.screen;
     const d = sim.date;
     // Redraw the overlay only when it changes
@@ -190,14 +218,17 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   return (m) => {
     if (m.type !== 'watch') return mirror.apply(m);
     const before = state?.shot;
-    if (!before || before.vehicle !== m.shot.vehicle || (m.shot.vehicle === null && (before.x !== m.shot.x || before.y !== m.shot.y))) cut = true;
+    const newShot = !before || before.vehicle !== m.shot.vehicle || (m.shot.vehicle === null && (before.x !== m.shot.x || before.y !== m.shot.y));
+    if (newShot) cut = true;
     state = m;
     sim.tick = m.tick;
     say('');
-    caption(m);
+    caption(m, newShot);
     list(m);
     const d = sim.date;
-    $('wClock').textContent = `${d.year}/${d.month}/${d.day} ${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
+    const clock = `${d.year}/${d.month}/${d.day} ${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
+    if (telop) telop.clock = clock;
+    else $('wClock').textContent = clock;
   };
 }
 

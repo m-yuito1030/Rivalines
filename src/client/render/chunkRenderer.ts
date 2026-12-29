@@ -49,6 +49,16 @@ interface Entry {
   dirty: boolean;
 }
 
+/** A chunk some view needs */
+interface Want {
+  key: string;
+  lod: number;
+  cx: number;
+  cy: number;
+  res: number;
+  dist: number;
+}
+
 /** The one chunk being drawn. Drawing it takes longer than a frame may, so it goes on cell by cell over several frames */
 interface Job {
   key: string;
@@ -83,7 +93,7 @@ export function lodForZoom(zoom: number): number {
 export class ChunkRenderer {
   readonly container = new Container();
   private cache = new Map<string, Entry>();
-  private pending: { key: string; lod: number; cx: number; cy: number; res: number; dist: number }[] = [];
+  private pending: Want[] = [];
   private bytes = 0;
   private frame = 0;
   private dirtyAt = 0;
@@ -100,6 +110,8 @@ export class ChunkRenderer {
   /** Buildings are drawn see-through, so that the roads and tracks behind them can be seen. Such chunks are kept apart in the cache (the key ends in g) */
   seeThrough = false;
   pendingCount = 0;
+  /** Chunks of the view ahead that are not drawn yet */
+  aheadCount = 0;
 
   private maxCacheBytes: number;
   private hiResZoom: number;
@@ -127,9 +139,8 @@ export class ChunkRenderer {
     return pickResolution(view, this.lowMem, this.hiResZoom);
   }
 
-  /** Call every frame. Ensure the visible chunks exist and tidy away the unneeded ones */
-  update(view: View): void {
-    this.frame++;
+  /** The chunks whose picture touches a view, with their distance from its middle */
+  private chunksIn(view: View): Want[] {
     const lod = lodForZoom(view.zoom);
     const step = LOD_STEPS[lod];
     const res = this.resFor(view); // texture resolution (saves memory)
@@ -152,9 +163,7 @@ export class ChunkRenderer {
 
     const cxm = (view.left + view.right) / 2;
     const cym = (view.top + view.bottom) / 2;
-    const visible = new Set<string>();
-    const dirty: Entry[] = [];
-    this.pending = [];
+    const out: Want[] = [];
     for (let cy = y0; cy <= y1; cy++) {
       for (let cx = x0; cx <= x1; cx++) {
         // Intersection test between the chunk's sprite rectangle and the view
@@ -164,23 +173,52 @@ export class ChunkRenderer {
         const st = oy - MARGIN_TOP * step;
         if (sl > view.right || sl + CANVAS_W * step < view.left) continue;
         if (st > view.bottom || st + CANVAS_H * step < view.top) continue;
-        const key = `${lod}:${res}:${cx}:${cy}${look}`;
-        visible.add(key);
-        const e = this.cache.get(key);
-        if (e) {
-          e.lastUsed = this.frame;
-          // Enlarged a lot on screen: keep the pixels hard. Shrunk, 1:1 or slightly enlarged: smooth (the art is smooth 2x art), so it does not shimmer or look blocky
-          const mode = (step / res) * view.zoom > 1.4 ? 'nearest' : 'linear';
-          if (e.sprite.texture.source.scaleMode !== mode) e.sprite.texture.source.scaleMode = mode;
-          if (!e.sprite.parent) this.container.addChild(e.sprite);
-          if (e.dirty) dirty.push(e);
-        } else {
-          const dx = sl + (CANVAS_W * step) / 2 - cxm;
-          const dy = st + (CANVAS_H * step) / 2 - cym;
-          this.pending.push({ key, lod, cx, cy, res, dist: dx * dx + dy * dy });
-        }
+        const dx = sl + (CANVAS_W * step) / 2 - cxm;
+        const dy = st + (CANVAS_H * step) / 2 - cym;
+        out.push({ key: `${lod}:${res}:${cx}:${cy}${look}`, lod, cx, cy, res, dist: dx * dx + dy * dy });
       }
     }
+    return out;
+  }
+
+  /**
+   * Call every frame. Ensure the visible chunks exist and tidy away the unneeded ones.
+   * ahead: a view that will be shown soon. Its chunks are drawn in the time that is left, once the present view is complete
+   */
+  update(view: View, ahead?: View): void {
+    this.frame++;
+    const lod = lodForZoom(view.zoom);
+    const step = LOD_STEPS[lod];
+    const res = this.resFor(view);
+    const look = this.seeThrough && lod === 0 ? 'g' : '';
+    const visible = new Set<string>();
+    const dirty: Entry[] = [];
+    this.pending = [];
+    for (const want of this.chunksIn(view)) {
+      visible.add(want.key);
+      const e = this.cache.get(want.key);
+      if (e) {
+        e.lastUsed = this.frame;
+        // Enlarged a lot on screen: keep the pixels hard. Shrunk, 1:1 or slightly enlarged: smooth (the art is smooth 2x art), so it does not shimmer or look blocky
+        const mode = (step / res) * view.zoom > 1.4 ? 'nearest' : 'linear';
+        if (e.sprite.texture.source.scaleMode !== mode) e.sprite.texture.source.scaleMode = mode;
+        if (!e.sprite.parent) this.container.addChild(e.sprite);
+        if (e.dirty) dirty.push(e);
+      } else this.pending.push(want);
+    }
+    const wanted = new Set(visible);
+    const later: Want[] = [];
+    for (const want of ahead ? this.chunksIn(ahead) : []) {
+      if (wanted.has(want.key)) continue;
+      wanted.add(want.key);
+      const e = this.cache.get(want.key);
+      if (!e) later.push(want);
+      else {
+        e.lastUsed = this.frame;
+        if (e.dirty) dirty.push(e);
+      }
+    }
+    this.aheadCount = later.length;
     this.chunksVisible = visible.size;
     this.pendingCount = this.pending.length;
 
@@ -193,11 +231,12 @@ export class ChunkRenderer {
     }
     // Build nearest first, within the time budget. Mostly blank screen (start, jump to a far place): there is no motion to keep smooth yet, so fill it faster
     this.pending.sort((a, b) => a.dist - b.dist);
+    later.sort((a, b) => a.dist - b.dist);
     const blank = this.covered || !visible.size ? 0 : this.pending.length / visible.size;
     const now = performance.now();
     const gap = now - this.lastAt;
     this.lastAt = now;
-    this.work(visible, dirty, chunkBudget(Math.min(gap, this.lastGap), blank)); // the shorter of two gaps: a single stall does not count as a slow device
+    this.work(wanted, dirty, [...this.pending, ...later], chunkBudget(Math.min(gap, this.lastGap), blank)); // the shorter of two gaps: a single stall does not count as a slow device
     this.lastGap = gap;
 
     // Keep the old sprites until the new LOD is complete, then remove the invisible ones
@@ -208,20 +247,20 @@ export class ChunkRenderer {
         if (!visible.has(e.key) && e.sprite.parent) this.container.removeChild(e.sprite);
       }
     }
-    this.evict(visible);
+    this.evict(wanted);
   }
 
   /** Draw for up to budgetMs: go on with the chunk begun in an earlier frame, then take the next ones */
-  private work(visible: Set<string>, dirty: Entry[], budgetMs: number): void {
+  private work(wanted: Set<string>, dirty: Entry[], list: Want[], budgetMs: number): void {
     const t0 = performance.now();
-    if (this.job && !visible.has(this.job.key)) this.dropJob(); // it left the screen, or the zoom changed the resolution
+    if (this.job && !wanted.has(this.job.key)) this.dropJob(); // it left the screen, or the zoom changed the resolution
     let next = 0;
     do {
       if (!this.job) {
         // In a growing world some chunk in view changes all the time, so at most one is redrawn every DIRTY_GAP_MS
-        while (next < this.pending.length && this.cache.has(this.pending[next].key)) next++;
-        const redraw = t0 - this.dirtyAt >= (this.pending[next] ? DIRTY_GAP_BLANK_MS : DIRTY_GAP_MS) ? dirty.find((e) => e.dirty) : undefined;
-        const target = redraw ?? this.pending[next];
+        while (next < list.length && this.cache.has(list[next].key)) next++;
+        const redraw = t0 - this.dirtyAt >= (list[next] ? DIRTY_GAP_BLANK_MS : DIRTY_GAP_MS) ? dirty.find((e) => e.dirty) : undefined;
+        const target = redraw ?? list[next];
         if (!target) return;
         this.job = this.startJob(target);
       }
@@ -425,9 +464,9 @@ export class ChunkRenderer {
     this.bytes = 0;
   }
 
-  private evict(visible: Set<string>): void {
+  private evict(wanted: Set<string>): void {
     if (this.bytes <= this.maxCacheBytes) return;
-    const candidates = [...this.cache.values()].filter((e) => !visible.has(e.key)).sort((a, b) => a.lastUsed - b.lastUsed);
+    const candidates = [...this.cache.values()].filter((e) => !wanted.has(e.key)).sort((a, b) => a.lastUsed - b.lastUsed);
     for (const e of candidates) {
       if (this.bytes <= this.maxCacheBytes * 0.8) break;
       if (e.sprite.parent) this.container.removeChild(e.sprite);

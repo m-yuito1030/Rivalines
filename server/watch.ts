@@ -7,13 +7,12 @@ import type { WebSocket } from 'ws';
 import { aiProfile } from '../src/shared/sim/economy/aiCompanies';
 import type { Simulation } from '../src/shared/sim/simulation';
 import type { ServerMsg, WatchCompany, WatchShot } from '../src/shared/protocol';
+import { AHEAD_MS, SHOT_MS } from '../src/shared/watch';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import type { Accounts } from './accounts';
 import { messageLimit } from './limits';
 import type { Client, Replicator } from './replicate';
 
-/** How long the camera stays on one vehicle */
-export const SHOT_MS = 20_000;
 /** Half the side (tiles) of the area sent around the camera */
 const RADIUS = 40;
 /** Max companies listed on the watch page */
@@ -35,6 +34,8 @@ export class WatchHub {
   private streamSockets = new Set<WebSocket>();
   /** One camera per choice, shared by everyone who made it (key 0 = no choice) */
   private shots = new Map<number, Shot>();
+  /** What each camera shows next, once it is decided */
+  private nexts = new Map<number, Shot>();
 
   constructor(
     private sim: Simulation,
@@ -98,6 +99,8 @@ export class WatchHub {
     for (const w of list) {
       const s = this.shotFor(w.pick);
       this.repl.setView(w.client, s.x - RADIUS, s.y - RADIUS, s.x + RADIUS, s.y + RADIUS);
+      const n = this.nextFor(w.pick);
+      this.repl.setAhead(w.client, n && { x0: n.x - RADIUS, y0: n.y - RADIUS, x1: n.x + RADIUS, y1: n.y + RADIUS });
     }
   }
 
@@ -106,7 +109,8 @@ export class WatchHub {
     const companies = this.companies();
     for (const w of list) {
       const { since: _, ...shot } = this.shotFor(w.pick);
-      this.send(w, { type: 'watch', tick: this.sim.tick, shot, pick: w.pick, companies, players });
+      const n = this.nextFor(w.pick);
+      this.send(w, { type: 'watch', tick: this.sim.tick, shot, next: n && { x: n.x, y: n.y }, pick: w.pick, companies, players });
     }
   }
 
@@ -127,14 +131,32 @@ export class WatchHub {
   shotFor(pick: number | null): Shot {
     const key = pick ?? 0;
     const prev = this.shots.get(key);
-    if (prev && this.now() - prev.since < SHOT_MS) {
-      if (prev.vehicle === null) return prev;
-      const v = this.sim.transit.vehicles.find((x) => x.id === prev.vehicle);
-      if (v) return Object.assign(prev, this.spot(v));
-    }
-    const next = this.choose(pick, prev?.vehicle ?? null);
+    if (prev && this.now() - prev.since < SHOT_MS && this.follow(prev)) return prev;
+    const planned = this.nexts.get(key);
+    this.nexts.delete(key);
+    const next = planned && this.follow(planned) ? { ...planned, since: this.now() } : this.choose(pick, prev?.vehicle ?? null);
     this.shots.set(key, next);
     return next;
+  }
+
+  /** Where the camera for a choice cuts to next. null until shortly before the cut */
+  private nextFor(pick: number | null): Shot | null {
+    const key = pick ?? 0;
+    const shot = this.shotFor(pick);
+    if (this.now() - shot.since < SHOT_MS - AHEAD_MS) return null;
+    const planned = this.nexts.get(key);
+    if (planned && this.follow(planned)) return planned;
+    const next = this.choose(pick, shot.vehicle);
+    this.nexts.set(key, next);
+    return next;
+  }
+
+  /** Move a shot to where its vehicle is now. false = the vehicle is gone */
+  private follow(shot: Shot): boolean {
+    if (shot.vehicle === null) return true;
+    const v = this.sim.transit.vehicles.find((x) => x.id === shot.vehicle);
+    if (v) Object.assign(shot, this.spot(v));
+    return !!v;
   }
 
   private choose(pick: number | null, last: number | null): Shot {

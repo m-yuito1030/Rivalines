@@ -92,6 +92,22 @@ describe('ChunkRenderer: 地面を何コマかに分けて描く', () => {
     expect([cover(128, 128), cover(128, 131), cover(126, 126), cover(128, 130)]).toEqual(['partly', 'partly', 'full', 'none']);
   });
 
+  it('次に映す場所を先に描いておくと、そこへ移ったときに空白がない。今の場所を描くほうが先', () => {
+    const r = new ChunkRenderer(map);
+    const here = viewAt(64, 64);
+    const there = viewAt(200, 200);
+    r.update(here, there);
+    for (let n = 0; r.pendingCount > 0 || r.aheadCount > 0; n++) {
+      if (r.pendingCount > 0) expect(r.aheadCount).toBeGreaterThan(0);
+      r.update(here, there);
+      expect(n).toBeLessThan(5000);
+    }
+    drawn.mockClear();
+    r.update(there);
+    expect(r.pendingCount).toBe(0);
+    expect(drawn).not.toHaveBeenCalled();
+  });
+
   it('建物の透過を切り替えると、近くの絵だけを描き直す。元に戻すと、前の絵をそのまま使う。遠くの表示は描き直さない', () => {
     const r = new ChunkRenderer(map);
     const v = viewAt(128, 128);

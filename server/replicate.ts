@@ -32,13 +32,23 @@ function sameValue(a: unknown, b: unknown): boolean {
   return ka.length === Object.keys(b).length && ka.every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
 }
 
+/** A rectangle of tiles */
+export interface Area {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 export interface Client {
   ws: WebSocket;
   /** Watching without an account: gets only what is drawn on the map, and changes nothing in the world */
   watcher?: boolean;
   id: number;
   name: string;
-  view: { x0: number; y0: number; x1: number; y1: number };
+  view: Area;
+  /** A place it will look at soon: its chunks are sent beforehand (watchers only) */
+  ahead?: Area;
   /** Chunks already sent */
   sent: Set<number>;
   /** Vehicles whose path was sent: id -> path identity */
@@ -109,12 +119,21 @@ export class Replicator {
   }
 
   setView(c: Client, x0: number, y0: number, x1: number, y1: number): void {
+    c.view = this.area(x0, y0, x1, y1);
+  }
+
+  setAhead(c: Client, a: Area | null): void {
+    c.ahead = a ? this.area(a.x0, a.y0, a.x1, a.y1) : undefined;
+  }
+
+  /** The part of the map sent for a view: limited in size, with a margin */
+  private area(x0: number, y0: number, x1: number, y1: number): Area {
     const cx = (x0 + x1) / 2;
     const cy = (y1 + y0) / 2;
     const hw = Math.min(MAX_VIEW, Math.max(8, x1 - x0)) / 2;
     const hh = Math.min(MAX_VIEW, Math.max(8, y1 - y0)) / 2;
     const S = this.sim.map.size;
-    c.view = {
+    return {
       x0: Math.max(0, Math.floor(cx - hw - MARGIN)),
       y0: Math.max(0, Math.floor(cy - hh - MARGIN)),
       x1: Math.min(S - 1, Math.ceil(cx + hw + MARGIN)),
@@ -265,14 +284,16 @@ export class Replicator {
       if (c.sent.size > MAX_SENT_CHUNKS) c.sent.clear(); // keep the sent-set from growing forever (forgetting only means resending when the chunk is seen again)
       let budget = CHUNKS_PER_FRAME;
       const cw = Math.ceil(sim.map.size / CHUNK);
-      for (let cy = y0 >> CHUNK_SHIFT; cy <= y1 >> CHUNK_SHIFT; cy++) {
-        for (let cx = x0 >> CHUNK_SHIFT; cx <= x1 >> CHUNK_SHIFT; cx++) {
-          if (cx >= cw || cy >= cw) continue;
-          const key = this.chunkKey(cx, cy);
-          if (c.sent.has(key)) continue;
-          if (budget-- <= 0) continue;
-          c.sent.add(key);
-          this.send(c, this.chunkMsg(cx, cy));
+      for (const a of c.ahead ? [c.view, c.ahead] : [c.view]) {
+        for (let cy = a.y0 >> CHUNK_SHIFT; cy <= a.y1 >> CHUNK_SHIFT; cy++) {
+          for (let cx = a.x0 >> CHUNK_SHIFT; cx <= a.x1 >> CHUNK_SHIFT; cx++) {
+            if (cx >= cw || cy >= cw) continue;
+            const key = this.chunkKey(cx, cy);
+            if (c.sent.has(key)) continue;
+            if (budget-- <= 0) continue;
+            c.sent.add(key);
+            this.send(c, this.chunkMsg(cx, cy));
+          }
         }
       }
       const tiles: TileRec[] = [];

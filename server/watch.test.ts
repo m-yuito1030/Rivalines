@@ -7,7 +7,8 @@ import type { ServerMsg } from '../src/shared/protocol';
 import { execute } from './commands/index';
 import { Accounts } from './accounts';
 import { Replicator } from './replicate';
-import { SHOT_MS, WatchHub } from './watch';
+import { AHEAD_MS, SHOT_MS } from '../src/shared/watch';
+import { WatchHub } from './watch';
 
 const world = () => {
   const map = new GameMap(128, 1, new Uint8Array(128 * 128).fill(SEA_LEVEL + 20));
@@ -83,6 +84,29 @@ describe('観戦(ログインなし)', () => {
     const bus = busFor(sim, 1);
     t = SHOT_MS + 1;
     expect(hub.shotFor(null).vehicle).toBe(bus);
+  });
+
+  it('次に映す場所を先に決め、その地図を先に送る。切り替わると、そこを映す', () => {
+    const sim = world();
+    busFor(sim, 1);
+    let t = 0;
+    const { hub, repl } = hubOf(sim, 5, () => t);
+    const s = socket();
+    hub.add(s.ws, { size: 128, seed: 1 }, 'test', 0);
+    expect(lastWatch(s.got).next).toBeNull();
+    t = SHOT_MS - AHEAD_MS;
+    hub.aim();
+    hub.report();
+    const { next } = lastWatch(s.got);
+    expect(next).not.toBeNull();
+    expect(hub.clients()[0].ahead).toBeDefined();
+    repl.frame(hub.clients());
+    t = SHOT_MS;
+    hub.aim();
+    hub.report();
+    expect(lastWatch(s.got).shot).toMatchObject(next!);
+    expect(lastWatch(s.got).next).toBeNull();
+    expect(hub.clients()[0].ahead).toBeUndefined();
   });
 
   it('お金や乗客数は送らず、世界も変えない', () => {
