@@ -67,6 +67,7 @@ body.stream #now, body.stream #who, body.stream #bar { display: none; }
 @keyframes lcd-blink { 60% { opacity: 0.25; } }
 /* The number of people playing, at the top right */
 #lcdOnline { position: fixed; right: 16px; top: 16px; display: flex; align-items: baseline; gap: 8px; padding: 6px 16px; background: #17202be6; color: #fff; border-radius: 8px; font-family: 'Noto Sans CJK JP', var(--font); font-size: 20px; font-weight: 500; white-space: nowrap; }
+#lcdOnline[hidden] { display: none; }
 #lcdOnline:lang(zh) { font-family: 'Noto Sans CJK TC', var(--font); }
 #lcdOnline:lang(ko) { font-family: 'Noto Sans CJK KR', var(--font); }
 #lcdOnline::before { content: ''; align-self: center; width: 11px; height: 11px; border-radius: 50%; background: #3ddc7a; }

@@ -176,6 +176,7 @@ export class Telop {
     root.dataset.page = page;
     root.lang = l.tag; // picks the right shapes for Chinese characters
     for (const k of ['company', 'route', 'phase', 'no', 'status'] as const) el[k].textContent = v[k];
+    this.online.hidden = v.players === 0; // "0 online" all night would only look lonely
     this.online.lang = l.tag;
     const [before, after] = ONLINE[page];
     [before, String(v.players), after].forEach((text, i) => (this.online.children[i].textContent = text));
