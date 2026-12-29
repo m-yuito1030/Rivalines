@@ -272,4 +272,7 @@ export const ES_SERVER: Catalog = {
   'ja:高架の上の車両基地に置けるのは、リニアだけです': 'En una cochera sobre el viaducto solo se pueden guardar maglev.',
   'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Los maglev solo circulan por vías en viaducto (coloca también las estaciones sobre el viaducto).',
   'ja:リニアの車両基地は、高架の上に置いてください': 'Coloca la cochera del maglev sobre el viaducto.',
+  'ja:高架の上に2番線以上の駅を置くには、番線と同じ数の高架を、すき間なく並べて架けてください':
+    'Para colocar una estación de dos o más vías en alto, construye juntos, sin huecos, tantos viaductos como vías tenga la estación',
+  'ja:高さの違う高架にまたがる駅は造れません': 'La estación quedaría sobre viaductos de distinta altura',
 };

@@ -316,7 +316,7 @@ export function planViaduct(map: GameMap, x0: number, y0: number, x1: number, y1
     if (map.surfaceBuildingAt(k) || map.air.get(k) || map.hasSpan(k)) return no('途中に建物・空港・橋があります', tiles, L);
     const below = (map.road.get(k) & 15) | map.rail.get(k);
     if (below) {
-      if (blocked?.(k)) return no('駅・停留所・車両基地の上には高架を架けられません', tiles, L);
+      if (blocked?.(k)) return no('駅・停留所・車両基地の上には高架を架けられません。リニアの駅は、先に高架を架けてから、その上に置いてください', tiles, L);
       if (below & (CONN(d) | CONN(opposite(d)))) return no('途中の線路や道路に対して、直角にまたぐ向きで高架を架けてください', tiles, L);
       if (i === 0 || i === n) return no('高架の端は、線路や道路のない所にしてください', tiles, L);
       crossed.push(k);

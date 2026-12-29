@@ -100,6 +100,25 @@ describe('高架(リニア用)', () => {
     m.height[41 * 96 + 60] = 0;
     expect(planViaduct(m, 55, 41, 65, 41).reason).toMatch(/陸地/);
   });
+  it('並べた高架の上に、番線と同じ数の駅を一度に置ける。足りない・高さが違うときは断る', () => {
+    const m = flat();
+    for (const y of [20, 21]) expect(buildViaduct(m, 10, y, 40, y).ok).toBe(true);
+    const at = (x: number, y: number, tracks: number, axis: 0 | 1 = 1) => new Transit(m).addStation(x, y, { axis, len: 4, tracks, design: 100 });
+    expect(at(15, 20, 3).reason).toMatch(/番線と同じ数の高架/);
+    expect(at(15, 19, 2).reason).toMatch(/番線と同じ数の高架/); // the first tile is on the ground
+    expect(at(38, 20, 1).reason).toMatch(/高架と地上/);
+    expect(at(20, 20, 2, 0).stop).toBeUndefined(); // across the viaducts
+    const t = new Transit(m);
+    const s = t.addStation(15, 20, { axis: 1, len: 4, tracks: 2, design: 100 }).stop!;
+    expect(t.stopValid(s)).toBe(true);
+    expect(t.docks(s)).toHaveLength(2);
+    for (const y of [20, 21]) expect(t.planner.route(m.idx(10, y), m.idx(40, y), true)).toHaveLength(31);
+    // A viaduct beside it on higher land is one level higher
+    for (let x = 0; x < 96; x++) for (const y of [30, 31]) m.height[y * 96 + x] = H + (y - 30) * 16;
+    for (const y of [30, 31]) expect(buildViaduct(m, 10, y, 40, y).ok).toBe(true);
+    expect(m.surfaceLevel(15, 31)).toBe(m.surfaceLevel(15, 30) + 1);
+    expect(at(15, 30, 2).reason).toMatch(/高さの違う高架/);
+  });
   it('他社の道路と線路をまたぐ。持ち主は別々のままで、高架だけを撤去できる', () => {
     const m = flat();
     const io = (owner: number, more = {}) => ({ afford: () => true, pay: () => true, msg: () => {}, owner, ...more });
@@ -170,6 +189,22 @@ describe('高架(リニア用)', () => {
     expect(t.vehicles).toContain(v);
     expect(t.depots.has(d.id)).toBe(true);
   });
+  it('2番線の駅どうしの間を、リニアが両方の番線で走る', () => {
+    const m = flat();
+    for (const y of [20, 21]) buildViaduct(m, 9, y, 49, y);
+    const t = new Transit(m);
+    const st = { axis: 1 as const, len: 3, tracks: 2, design: 100 };
+    const r = t.addRoute([t.addStation(14, 20, st).stop!.id, t.addStation(44, 20, st).stop!.id])!;
+    expect(t.linearFits(r)).toBeUndefined();
+    const trains = [20, 21].map((y) => t.buyVehicle(t.addDepot(9, y, 'rail').depot!.id, r.id, 'lm01', 8, 0).vehicle!);
+    const east = [0, 0];
+    for (let k = 1; k < 9000; k++) {
+      t.step(k);
+      trains.forEach((v, i) => (east[i] = Math.max(east[i], v.trail[0] % 96)));
+    }
+    for (const x of east) expect(x).toBeGreaterThanOrEqual(44);
+    expect(trains.map((v) => m.yOf(v.trail[0])).sort()).toEqual([20, 21]);
+  });
   it('走っているリニアの下に線路を通しても、リニアは止まらず、消えない', () => {
     const m = flat();
     buildViaduct(m, 9, 20, 49, 20);
@@ -213,7 +248,7 @@ describe('高架(リニア用)', () => {
     const st = { axis: 1 as const, len: 3, tracks: 1, design: 0 };
     const a = t.addStation(9, 20, st).stop!;
     const b = t.addStation(38, 20, st).stop!;
-    expect(t.addStation(30, 20, { ...st, tracks: 2 }).reason).toMatch(/1番線/);
+    expect(t.addStation(30, 20, { ...st, tracks: 2 }).reason).toMatch(/番線と同じ数の高架/);
     const viaductRoute = t.addRoute([a.id, b.id])!;
     const c = t.addStop(5, 30, 'rail')!;
     const e = t.addStop(57, 30, 'rail')!;

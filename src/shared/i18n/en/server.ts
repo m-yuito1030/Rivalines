@@ -265,4 +265,7 @@ export const EN_SERVER: Catalog = {
   'ja:高架の上の車両基地に置けるのは、リニアだけです': 'Only maglevs can be kept in a depot on a viaduct.',
   'ja:リニアは高架の線路だけを走れます(駅も高架の上に置いてください)': 'Maglevs can only run on viaduct track (put the stations on the viaduct too).',
   'ja:リニアの車両基地は、高架の上に置いてください': 'Put the maglev depot on the viaduct.',
+  'ja:高架の上に2番線以上の駅を置くには、番線と同じ数の高架を、すき間なく並べて架けてください':
+    'To place a station with two or more tracks on viaducts, build as many viaducts side by side, without gaps, as the station has tracks',
+  'ja:高さの違う高架にまたがる駅は造れません': 'The station would stand on viaducts of different heights',
 };

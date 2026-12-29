@@ -105,6 +105,17 @@ function cell(design: number, axis: 0 | 1, piece: string, layer: 0 | 1): { img: 
   return { img, sx: (pi * 2 + layer) * SRC, sy: Math.floor(d / 4) * SRC };
 }
 
+/** The roof, shelter or footbridge over one tile of a station: its texture, the anchor (the top corner of the tile), and where it goes */
+export interface UpperPart {
+  tex: Texture;
+  ax: number;
+  ay: number;
+  x: number;
+  y: number;
+  lvl: number;
+  scale: number;
+}
+
 /** Arrange the in-game station sprites into two layers: the ground (under trains) and the upper parts (over trains) */
 export class StationSprites {
   readonly ground = new Container();
@@ -143,12 +154,19 @@ export class StationSprites {
     return t;
   }
 
-  /** Place the sprites for one station. lvl is the station's level; if selected, the ground is tinted orange. under: drawn without grass */
-  add(info: StationInfo, lvl: number, selected: boolean, under = false): void {
+  /**
+   * Place the sprites for one station. lvl is the station's level; if selected, the ground is tinted orange. under: drawn without grass.
+   * With `upper`, the upper parts are not placed but handed over, for the caller to draw them among the vehicles by depth.
+   */
+  add(info: StationInfo, lvl: number, selected: boolean, under = false, upper?: UpperPart[]): void {
     for (const c of stationLayout(info)) {
       for (const layer of [0, 1] as const) {
         const src = cell(info.design, info.axis, c.piece, layer);
         if (!src) continue;
+        if (layer === 1 && upper) {
+          upper.push({ tex: this.texture(src, under), ax: 0.5, ay: GROUND_TOP / TILE, x: c.x, y: c.y, lvl, scale: 1 / SC });
+          continue;
+        }
         const list = this.pool[layer];
         let sp = list[this.used[layer]];
         if (!sp) {
