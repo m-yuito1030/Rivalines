@@ -1,0 +1,3 @@
+/* On this virtual screen, Chromium draws only the part of the map that the display does not cover, and draws it in the wrong place:
+   the top of the picture stays empty. A display that is not quite opaque hides nothing, so the whole map is drawn. The eye sees no difference */
+#lcd { opacity: 0.999 !important; }
