@@ -827,6 +827,22 @@ export const releases: ReleaseNote[] = [
       th: 'ปิดโลกทดสอบแล้ว บัญชีและบริษัทของคุณในโลกหลักยังคงเหมือนเดิม',
     },
   },
+  {
+    id: 53,
+    version: '2.2.0',
+    icon: '🚄',
+    text: {
+      ja: 'YouTube と Twitch のライブ配信の画面を新しくしました。走っている車両の次の駅と路線図を、電車の案内画面のように、日本語・英語・中国語・韓国語で順番に表示します。',
+      en: 'The YouTube and Twitch live streams have a new look. Like the display on a train, they show the next stop and a line map in Japanese, English, Chinese and Korean in turn.',
+      de: 'Die Livestreams auf YouTube und Twitch sehen neu aus: Wie die Anzeige in einem Zug zeigen sie den nächsten Halt und den Linienplan abwechselnd auf Japanisch, Englisch, Chinesisch und Koreanisch.',
+      fr: 'Les diffusions en direct sur YouTube et Twitch font peau neuve : comme l’écran d’un train, elles affichent le prochain arrêt et le plan de la ligne, tour à tour en japonais, anglais, chinois et coréen.',
+      es: 'Los directos de YouTube y Twitch estrenan imagen: como la pantalla de un tren, muestran la próxima parada y el plano de la línea en japonés, inglés, chino y coreano, por turnos.',
+      pt: 'As transmissões ao vivo no YouTube e na Twitch estão de cara nova: como o painel de um trem, mostram a próxima parada e o mapa da linha em japonês, inglês, chinês e coreano, alternadamente.',
+      'zh-TW': 'YouTube 與 Twitch 的直播畫面全新改版。如同電車上的顯示螢幕，以日文、英文、中文及韓文輪流顯示行駛中車輛的下一站與路線圖。',
+      ko: 'YouTube와 Twitch 생방송 화면이 새로워졌습니다. 전철 안내 화면처럼 운행 중인 차량의 다음 역과 노선도를 일본어, 영어, 중국어, 한국어로 번갈아 보여 줍니다.',
+      th: 'หน้าจอถ่ายทอดสดบน YouTube และ Twitch เปลี่ยนโฉมใหม่ แสดงสถานีถัดไปและแผนผังเส้นทางเหมือนจอบนรถไฟ สลับกันเป็นภาษาญี่ปุ่น อังกฤษ จีน และเกาหลี',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
