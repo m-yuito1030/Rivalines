@@ -666,6 +666,13 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   );
   $('diaBtn').addEventListener('click', () => diaPanel.toggle());
   panel.onTimetable = (id) => diaPanel.openFor(id);
+  panel.towns = () => map.towns;
+  panel.onSee = (x, y) => {
+    camera.centerOnTile(x, y);
+    // On phones the panel covers the lower part of the screen: put the place in the middle of what is left above it
+    const box = $('routes').getBoundingClientRect();
+    if (box.width >= innerWidth * 0.9) camera.y += (innerHeight - box.top) / 2 / camera.zoom;
+  };
   const listPanel = new ListPanel(
     $('list-modal'),
     $('listBody'),

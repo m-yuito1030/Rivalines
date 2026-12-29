@@ -34,6 +34,11 @@ body.debug #stats { display: block; }
 #routes .muted { color: var(--muted); margin: 6px 0; }
 #routes .build { background: #fff; padding: 6px; margin-bottom: 6px; }
 #routes ol { margin: 4px 0 6px 18px; padding: 0; }
+#routes .airlist { max-height: 200px; overflow: auto; margin: 4px 0 6px; }
+#routes .airlist div { display: flex; gap: 2px; margin-bottom: 2px; }
+#routes .airlist button { flex: none; }
+#routes .airlist button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+#routes .airlist em { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
 #routes .route { border-top: 1px solid var(--line); padding: 6px 0; }
 #routes .rh { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
 #routes .rh i { width: 12px; height: 12px; display: inline-block; }
