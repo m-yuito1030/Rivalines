@@ -11,5 +11,6 @@ RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.li
 RUN mkdir -p /etc/chromium/policies/managed && echo '{"TranslateEnabled":false}' > /etc/chromium/policies/managed/stream.json
 RUN useradd --create-home streamer
 COPY run.sh /usr/local/bin/run.sh
+COPY page-fix /opt/page-fix
 USER streamer
 CMD ["bash", "/usr/local/bin/run.sh"]
