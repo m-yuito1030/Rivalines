@@ -170,7 +170,7 @@ export const FR_SERVER: Catalog = {
   'ja:信号: {d}の列車用(一方向)': 'Signal : pour les trains en direction du {d} (sens unique)',
   'ja:資金が足りません(空港 {PRICES})': 'Fonds insuffisants (aéroport {PRICES}).',
   'ja:空港を置けません({w}×{h}の平らな空き地が必要です)': 'Impossible de poser un aéroport (il faut une zone plate et libre de {w}×{h}).',
-  'ja:空港({size})を建設しました({PRICES})': 'Aéroport ({size}) construit ({PRICES}).',
+  'ja:空港({size})を建設しました({PRICES})。格納庫をクリックすると、飛行機を購入できます': 'Aéroport ({size}) construit ({PRICES}). Cliquez sur le hangar pour acheter des avions.',
   'ja:路線は1社{MAX_ROUTES_PER_PLAYER}本までです': "Chaque entreprise peut avoir jusqu'à {MAX_ROUTES_PER_PLAYER} lignes.",
   'ja:停留所の指定が正しくありません': "Sélection d'arrêts invalide.",
   'ja:線路が直角に曲がっている所があるため、この停留所の間は路線にできません。斜めの線路をはさんで、ゆるやかにつないでください':

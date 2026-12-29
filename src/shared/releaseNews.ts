@@ -763,6 +763,22 @@ export const releases: ReleaseNote[] = [
       th: 'ย้ายปุ่ม “ดูใต้ดิน” ไปไว้ในเมนูรถไฟใต้ดินแล้ว ขณะดูใต้ดิน ปุ่ม “กลับขึ้นพื้นดิน” จะแสดงที่มุมขวาล่าง',
     },
   },
+  {
+    id: 48,
+    version: null,
+    icon: '✈',
+    text: {
+      ja: '空港を建てると、格納庫がすぐに使えるようになりました。格納庫をクリックすると、飛行機を購入できます。費用は空港の建設費に含まれます。',
+      en: 'New airports now come with a hangar ready to use. Click the hangar to buy aircraft. Its cost is included in the price of the airport.',
+      de: 'Neue Flughäfen haben jetzt gleich einen nutzbaren Hangar. Klicke auf den Hangar, um Flugzeuge zu kaufen. Die Kosten sind im Preis des Flughafens enthalten.',
+      fr: 'Les nouveaux aéroports disposent maintenant d’un hangar prêt à l’emploi. Cliquez sur le hangar pour acheter des avions. Son coût est compris dans le prix de l’aéroport.',
+      es: 'Los aeropuertos nuevos ahora incluyen un hangar listo para usar. Haz clic en el hangar para comprar aviones. Su coste está incluido en el precio del aeropuerto.',
+      pt: 'Os novos aeroportos agora já vêm com um hangar pronto para uso. Clique no hangar para comprar aviões. O custo está incluído no preço do aeroporto.',
+      'zh-TW': '新建的機場現在附有可立即使用的機棚。點選機棚即可購買飛機，費用已包含在機場的建設費中。',
+      ko: '이제 공항을 지으면 격납고를 바로 사용할 수 있습니다. 격납고를 클릭하면 비행기를 구매할 수 있으며, 비용은 공항 건설비에 포함됩니다.',
+      th: 'สนามบินที่สร้างใหม่มีโรงเก็บเครื่องบินพร้อมใช้งานทันที คลิกโรงเก็บเครื่องบินเพื่อซื้อเครื่องบิน ค่าใช้จ่ายรวมอยู่ในราคาสนามบินแล้ว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

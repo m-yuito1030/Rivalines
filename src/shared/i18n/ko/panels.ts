@@ -572,7 +572,6 @@ export const KO_PANELS: Catalog = {
   'ja:表示だけを換算します(ゲームの中は円で、為替の変動はありません)。レート: {date} 時点 / {source}':
     '표시 금액만 환산합니다. 게임은 엔화 기준이며 환율 변동은 없습니다. 기준일: {date} / {source}',
   'ja:空港を置けません({w}×{h}の平らな空き地が必要です)': '공항에는 {w}×{h}칸의 평평한 빈터가 필요합니다.',
-  'ja:空港({size})を建設しました({PRICES})': '공항 건설 완료({size}, {PRICES}).',
   'ja:ハブ': '허브',
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h}칸 · 비용 {cost} · 활주로 {runways}개 · 주기장 {stands}곳 · 소형 {small} / 중형 {medium} / 대형 {large}',

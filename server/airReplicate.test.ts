@@ -37,17 +37,16 @@ describe('飛行機の経路が、サーバーから画面へ正しく届く', (
     expect(b.ok, b.msg).toBe(true);
     const ap = airportAt(map, map.idx(40, 100))!;
     expect(ap.size).toBe('M');
-    const hangar = ap.hangars[0];
-    const depot = execute(sim, 1, { t: 'place', tool: 'depot', x: hangar % size, y: Math.floor(hangar / size) });
-    expect(depot.ok, depot.msg).toBe(true);
+    const depot = [...sim.transit.depots.values()].find((d) => ap.hangars.includes(d.idx))!; // it came with the airport
+    expect(depot.kind).toBe('air');
     const route = execute(sim, 1, { t: 'routeCreate', stops: [a.id!, b.id!] });
     expect(route.ok, route.msg).toBe(true);
     for (let i = 0; i < 3; i++) {
-      const r = execute(sim, 1, { t: 'buyVehicle', depotId: depot.id!, routeId: route.id!, modelId: 'air-s', cars: 1 });
+      const r = execute(sim, 1, { t: 'buyVehicle', depotId: depot.id, routeId: route.id!, modelId: 'air-s', cars: 1 });
       expect(r.ok, r.msg).toBe(true);
     }
     // A medium aircraft cannot use the small airport
-    const big = execute(sim, 1, { t: 'buyVehicle', depotId: depot.id!, routeId: route.id!, modelId: 'air-m', cars: 1 });
+    const big = execute(sim, 1, { t: 'buyVehicle', depotId: depot.id, routeId: route.id!, modelId: 'air-m', cars: 1 });
     expect(big.ok).toBe(false);
 
     // Server → screen
