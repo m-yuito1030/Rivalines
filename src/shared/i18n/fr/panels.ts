@@ -596,7 +596,6 @@ export const FR_PANELS: Catalog = {
   'ja:表示だけを換算します(ゲームの中は円で、為替の変動はありません)。レート: {date} 時点 / {source}':
     "Seul l'affichage est converti (le jeu lui-même est en yens : les taux de change ne font donc jamais varier votre argent). Taux au {date} / {source}",
   'ja:空港を置けません({w}×{h}の平らな空き地が必要です)': 'Impossible de poser un aéroport (il faut une zone plate et libre de {w}×{h}).',
-  'ja:空港({size})を建設しました({PRICES})': 'Aéroport ({size}) construit ({PRICES}).',
   'ja:ハブ': 'Hub',
   'ja:{w}×{h} タイル ・ 建設費 {cost} ・ 滑走路 {runways}本 ・ 駐機場 {stands}か所 ・ 小型機{small}/中型機{medium}/大型機{large}':
     '{w}×{h} cases · coût {cost} · {runways} piste(s) · {stands} postes de stationnement · petits {small} / moyens {medium} / gros {large} appareils',

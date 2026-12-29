@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { airportAt } from '../src/shared/world/airports';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
 import { SEA_LEVEL } from '../src/shared/world/constants';
@@ -226,8 +225,7 @@ describe('simple timetable: running it', () => {
     };
     const a = place({ tool: 'airport', x: 40, y: 100, air: { size: 'M', axis: 'x' } });
     const b = place({ tool: 'airport', x: 200, y: 100, air: { size: 'M', axis: 'x' } });
-    const hangar = airportAt(sim.map, sim.map.idx(40, 100))!.hangars[0];
-    place({ tool: 'depot', x: hangar % 512, y: Math.floor(hangar / 512) });
+    expect([...sim.transit.depots.values()].filter((d) => d.kind === 'air')).toHaveLength(2); // each airport comes with one hangar
     const rid = execute(sim, 1, { t: 'routeCreate', stops: [a, b] }).id!;
     const r = sim.transit.routes.get(rid)!;
     const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval: 180, first: 6 * 60, last: 21 * 60 });
