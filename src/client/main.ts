@@ -3,7 +3,7 @@ import { StopLabels } from './app/stopLabels';
 import { initMusic } from './audio/musicUi';
 import { startIcons } from './ui/icons';
 import './ui/icons.css';
-import { tintOf } from './render/dayTint';
+import { BACKGROUND, Daylight } from './render/dayTint';
 import { $, isTouch } from './app/dom';
 import { initAuth } from './app/auth';
 import { initI18n, locale, onLangChange, tr } from './i18n';
@@ -22,7 +22,7 @@ import { Toolbar } from './app/toolbar';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
 import { Sheet } from './app/sheet';
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
 import { BASE, net } from './connection/net';
 import { Mirror } from './connection/mirror';
@@ -89,7 +89,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await loadStationSprites();
   await loadAirportSprites();
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
+  await app.init({ resizeTo: window, background: BACKGROUND, antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
 
   const chunks = new ChunkRenderer(map, { lowMem: isTouch, renderer: app.renderer });
@@ -97,13 +97,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const worldRoot = new Container();
   worldRoot.addChild(chunks.container);
   app.stage.addChild(worldRoot);
-  // Day/night tint (a multiply overlay). Above the world, below the labels/HUD. It follows the in-game time sent by the server (there is no switch)
-  const tintLayer = new Graphics();
-  tintLayer.blendMode = 'multiply';
-  app.stage.addChild(tintLayer);
-  let lastTint = -1;
-  let lastW = 0;
-  let lastH = 0;
   const labels = new Container();
   app.stage.addChild(labels);
 
@@ -270,6 +263,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   worldRoot.addChildAt(underground.backdrop, 0);
   worldRoot.addChildAt(underground.tracks, 2);
   worldRoot.addChild(tools.overlay);
+  // Day and night follow the in-game time sent by the server (there is no switch)
+  const daylight = new Daylight(app.renderer, transitLayer, [chunks.container, constructionFx.g, tools.overlay]);
 
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), map, (tx, ty) => camera.centerOnTile(tx, ty));
   let discAt = 0;
@@ -802,15 +797,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     {
       const d0 = sim.date;
       // It always follows the server's in-game time, except underground: there it is the same day and night (otherwise the subway view goes dark at night)
-      const color = underground.active ? 0xffffff : tintOf(d0.hour + d0.minute / 60);
-      const w0 = app.screen.width;
-      const h0 = app.screen.height;
-      if (color !== lastTint || w0 !== lastW || h0 !== lastH) {
-        lastTint = color;
-        lastW = w0;
-        lastH = h0;
-        tintLayer.clear().rect(0, 0, w0, h0).fill(color);
-      }
+      daylight.update(underground.active ? null : d0.hour + d0.minute / 60);
     }
     transitLayer.draw(view, new Set(panel.building?.stops ?? []));
     constructionFx.draw(view, performance.now());

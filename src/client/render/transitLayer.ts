@@ -16,6 +16,7 @@ import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
 import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts } from '../../shared/world/stations';
 import type { View } from './chunkRenderer';
+import { BEAM_SCALE, GLOW_SCALE, type LampShape, lampNose, lampShape, lampSpots, lampTextures } from './vehicleLamps';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
 
@@ -141,6 +142,17 @@ export class TransitLayer {
       this.air,
       this.routeG,
     );
+  }
+
+  private daylight = 0xffffff;
+  private lamps = 0;
+
+  /** Colour of the light at this time of day, and how brightly the vehicle lamps are lit (0..1). The vehicles are tinted one by one, because their lamps are not */
+  setDaylight(tint: number, lamps: number): void {
+    this.lamps = lamps;
+    if (tint === this.daylight) return;
+    this.daylight = tint;
+    for (const c of this.g.children) if (c !== this.veh) c.tint = tint;
   }
 
   /**
@@ -889,8 +901,36 @@ export class TransitLayer {
     sp.texture = e.tex;
     sp.anchor.set(e.ax, e.ay);
     sp.scale.set(scale);
+    sp.tint = this.daylight;
+    sp.alpha = 1;
     sp.position.set(this.wx(u, v), this.wy(u, v, lvl) - lift);
     sp.zIndex = (u + v) * 64 + zBias;
+  }
+
+  /** One light at (u,v), z px above the ground */
+  private putLight(tex: Texture, u: number, v: number, lvl: number, z: number, zIndex: number, scale: number): void {
+    const sp = this.nextSprite();
+    sp.texture = tex;
+    sp.anchor.set(0.5);
+    sp.scale.set(scale);
+    sp.tint = 0xffffff;
+    sp.alpha = this.lamps;
+    sp.position.set(this.wx(u, v), this.wy(u, v, lvl) - z);
+    sp.zIndex = zIndex;
+  }
+
+  /** The lamps of a vehicle (or of one car of a train) whose sprite was just placed at (u,v,lvl) facing di */
+  private putLamps(shape: LampShape, u: number, v: number, lvl: number, di: number, front: boolean, back: boolean, zBias = 0): void {
+    if (this.lamps <= 0 || !(front || back)) return;
+    const { beams, white, red } = lampTextures();
+    const z = (u + v) * 64 + zBias;
+    if (front) {
+      const [nu, nv] = lampNose(shape, di);
+      this.putLight(beams[di], u + nu, v + nv, lvl, 0, z - 1, BEAM_SCALE); // on the ground: above the shadow, below the body
+      this.front.addVehicleTile(u + nu * 2, v + nv * 2); // a building in front of the lit ground hides it
+      for (const [a, b] of lampSpots(shape, di, 1)) this.putLight(white, u + a, v + b, lvl, shape.z, z + 1, GLOW_SCALE);
+    }
+    if (back) for (const [a, b] of lampSpots(shape, di, -1)) this.putLight(red, u + a, v + b, lvl, shape.z, z + 1, GLOW_SCALE * 0.8);
   }
 
   /** Bridge decks (tile indexes) with a vehicle passing below in the current frame: they are drawn again over it */
@@ -1054,6 +1094,7 @@ export class TransitLayer {
       this.putTex(fr, cu, cv, lvl, 0, 0, BUS_SCALE * fr.sc);
       this.put(`pip|${route.color}`, () => this.box(0, 0, 0, 1, 0, 0.07, 0.07, 2.5, route.color, 9.5), cu, cv, lvl, 2);
     } else this.put(`b|${route.color}|${di}`, () => this.drawBusAt(0, 0, 0, DIRS[di][0], DIRS[di][1], route.color), cu, cv, lvl);
+    this.putLamps(lampShape('bus', modelOf(v.modelId).sprite ?? 0), cu, cv, lvl, di, true, true);
     if (v.stuck > 20) this.putStuck(cu, cv, lvl, fr ? 6 : 0); // for a sprite bus, put it above the roof
   }
 
@@ -1113,7 +1154,7 @@ export class TransitLayer {
     if (!inView(this.wx(pts[0][0] + 0.5, pts[0][1] + 0.5), this.wy(pts[0][0] + 0.5, pts[0][1] + 0.5, 0))) return;
     const cars = v.cars ?? model.defaultCars;
     const centers: TrainPoint[] = pts.map(([x, y, under, over]) => [x + 0.5, y + 0.5, under, over]);
-    this.drawCars(model, cars, centers, m, inView);
+    this.drawCars(model, cars, centers, m, inView, true);
     if (v.stuck > 20) {
       const h = centers[0];
       const tx = Math.floor(h[0]);
@@ -1122,8 +1163,15 @@ export class TransitLayer {
     }
   }
 
-  /** Draw the cars of a train along a polyline of tile centres (head first; the third value says whether the point is in the subway) */
-  private drawCars(model: import('../../shared/data/models').VehicleModel, cars: number, centers: TrainPoint[], m: GameMap, inView: (x: number, y: number) => boolean): void {
+  /** Draw the cars of a train along a polyline of tile centres (head first; the third value says whether the point is in the subway). lit: its lamps are on at night (off for a parked train) */
+  private drawCars(
+    model: import('../../shared/data/models').VehicleModel,
+    cars: number,
+    centers: TrainPoint[],
+    m: GameMap,
+    inView: (x: number, y: number) => boolean,
+    lit: boolean,
+  ): void {
     for (let k = 0; k < cars; k++) {
       const p = this.pointAt(centers, (k + 0.5) * CAR_LEN);
       const tx = Math.floor(p.x);
@@ -1143,6 +1191,11 @@ export class TransitLayer {
         this.put(`sh|car|${di}`, () => this.shadow(0, 0, 0, DIRS[di][0], DIRS[di][1], CAR_LEN * 1.05, 0.2), p.x, p.y, lvl, bias - 2);
         this.putTex(fr, p.x, p.y, lvl, bias, 0, fr.sc);
       } else this.put(`c|${model.id}|${role}|${di}`, () => this.drawCarAt(0, 0, 0, DIRS[di][0], DIRS[di][1], model, role), p.x, p.y, lvl, bias);
+      if (lit && (isHead || k === cars - 1)) {
+        // The last car is the lead car's sprite turned round: its outer end is the nose of that sprite
+        const s = lampShape('rail', model.sprite ?? -1);
+        this.putLamps(isRear ? { ...s, nose: s.tail, tail: s.nose } : s, p.x, p.y, lvl, di, isHead, k === cars - 1, bias);
+      }
     }
   }
 
@@ -1295,7 +1348,7 @@ export class TransitLayer {
           if (sv.slot === undefined || sv.slot >= d.center.tracks) continue;
           const tiles = sidingTiles(d.x, d.y, d.center, sv.slot).slice(-trainLen(sv.cars));
           const cars = tiles.map(([x, y]): TrainPoint => [x + 0.5, y + 0.5, !!d.under]);
-          this.drawCars(modelOf(sv.modelId), sv.cars, cars, m, inView);
+          this.drawCars(modelOf(sv.modelId), sv.cars, cars, m, inView, false);
         }
         continue;
       }
@@ -1318,7 +1371,7 @@ export class TransitLayer {
           const head = n - used - len;
           used += len;
           if (head < 0) return;
-          this.drawCars(model, sv.cars, c.slice(head, head + len), m, inView);
+          this.drawCars(model, sv.cars, c.slice(head, head + len), m, inView, false);
           return;
         }
         const t = n - 1 - Math.floor(j / 2);

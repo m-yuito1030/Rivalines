@@ -1,5 +1,5 @@
 /** The watch page: shows the world as it is being played, without logging in. The server decides where the camera looks (server/watch.ts) */
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Text } from 'pixi.js';
 import '../ui/theme.css';
 import './watch.css';
 import { Simulation } from '../../shared/sim/simulation';
@@ -18,7 +18,7 @@ import { loadBuildingSprites } from '../render/buildingSprites';
 import { loadVehicleSprites } from '../render/vehicleSprites';
 import { loadStationSprites } from '../render/stationSprites';
 import { loadAirportSprites } from '../render/airportSprites';
-import { tintOf } from '../render/dayTint';
+import { BACKGROUND, Daylight } from '../render/dayTint';
 import { StopLabels } from '../app/stopLabels';
 import { $ } from '../app/dom';
 import { initI18n, lang, tr } from '../i18n';
@@ -67,7 +67,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   );
   const mirror = new Mirror(map, sim);
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
+  await app.init({ resizeTo: window, background: BACKGROUND, antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
   $('game').append(app.canvas);
   if (stream) app.ticker.maxFPS = 30; // the video is 30 frames a second
 
@@ -75,15 +75,14 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const world = new Container();
   world.addChild(chunks.container);
-  const tint = new Graphics();
-  tint.blendMode = 'multiply';
   const labels = new Container();
-  app.stage.addChild(world, tint, labels);
+  app.stage.addChild(world, labels);
   const transitLayer = new TransitLayer(map, sim.transit, app.renderer);
   // For tools/perf-watch: lets a measuring script read the drawing times
   (window as unknown as { __perf?: unknown }).__perf = transitLayer.perf;
   const construction = new ConstructionFx(map);
   world.addChild(transitLayer.g, construction.g);
+  const daylight = new Daylight(app.renderer, transitLayer, [chunks.container, construction.g]);
   // The camera follows by itself; the visitor may only zoom
   const camera = new Camera(world, app.canvas, map.size);
   camera.leftPans = false;
@@ -95,7 +94,6 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   /** Cut straight to the next spot (instead of gliding) when the camera changes what it looks at */
   let cut = true;
   let shown = '';
-  let tinted = '';
 
   const caption = (s: Watch) => {
     const company = s.companies.find((c) => c.id === s.shot.company);
@@ -154,13 +152,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     chunks.update(view);
     const { width, height } = app.screen;
     const d = sim.date;
-    // Redraw the overlay only when it changes
-    const color = tintOf(d.hour + d.minute / 60);
-    const look = `${color}:${width}:${height}`;
-    if (look !== tinted) {
-      tinted = look;
-      tint.clear().rect(0, 0, width, height).fill(color);
-    }
+    daylight.update(d.hour + d.minute / 60);
     transitLayer.draw(view, new Set());
     construction.draw(view, performance.now());
     for (const town of map.towns) {
