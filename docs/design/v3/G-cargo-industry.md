@@ -89,7 +89,7 @@
 - 運賃の売上: G-4 は `onFare` に5番目の引数 `freight?: boolean` を足し、呼び出し元と受け手の型を合わせるだけにする(00-interfaces の5.2)。`industries.ts:213` だけが `true` を渡し、`motion.ts:153`・`passengerFlow.ts:196` は渡さない(`false` と同じ)。受け手の `simulation.ts:214` は引数を受け取るだけで、売上の分類は今のまま(`fare-road` など)にする。テストの `industry.test.ts:186・295` の受け手も型を合わせる。受け手で分類を `freight-road`・`freight-rail`(00-interfaces の2.2)に分けるのは、束 E の E4(R-07)が行う(G-4 の前提に E1 の `CAT_CLASS` がないため。00-interfaces の10章 E-4)。
 - 触るファイル: `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`(車種の一覧と台数)・`routing.ts`(駅だけの貨物の路線の経路)、`server/commands/route.ts`、路線の画面。
 
-`trainOps.ts` の順番(00-interfaces の5.3): 束 I の PR 2(踏切の数行と、v2 の予約の不具合の直し)を先に取り込み、G-4 はその上に載せる。`fleet.ts` は G-4 が先、束 E の R-35 があと。`transit.ts` の `onFare` は G-4 が引数を足してから束 E の E4。どの PR にも「`trainOps.ts`(または `fleet.ts`・`onFare`)を触る」と書く。
+ファイルの順番(00-interfaces の5.3): `trainOps.ts` は束 G だけが触る(束 I は `transit.ts` の包みと `releaseAll` で `resync` を呼び、`trainOps.ts` は触らない)。束 E の E5 は G-4 のあとに触る。`transit.ts`・`motion.ts` は束 I の PR 2・3 も触るので、G-4 は束 I の PR 3 のあとに載せる(`motion.ts` は PR 2 のあと)。`passengerFlow.ts` は束 I の PR 4 のあと。`fleet.ts` は G-4 が先、束 E の R-35 があと。`transit.ts` の `onFare` は G-4 が引数を足してから束 E の E4。どの PR にも「`trainOps.ts`(または `fleet.ts`・`onFare`)を触る」と書く。
 
 ## 6. 産業への出資(G-5、R-49)
 企画書24。プレイヤーは産業を建てず、今ある産業にお金を出して大きくする。
@@ -166,7 +166,7 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
 | G-1 | 2(種類の一般化、`CHAINS`、セーブ v2)と R-67。鉄の流れの動きは変えない | `industry/*.ts`(`chains.ts` は新規)、`network/types.ts`、`network/fares.ts`、`docs/INDUSTRY.md` | なし |
 | G-2 | 3(食品・木材の産業の置き場所と生産、今のワールドへの置き方) | `industry/placement.ts`・`config.ts`・`industries.ts`、`world/bigTerrain.ts`(`bigHeight` の「川を入れない」引数) | G-1 |
 | G-3 | 4(`cargoDelivered`、`townSupply`、`consumeWood`、`got30`) | `industry/industries.ts`、`simulation.ts`(`bus` を渡す数行) | G-2、`sim.bus`(00-interfaces の1.1)。`towns.ts` の行は H の PR |
-| G-4 | 5(貨物列車、`onFare` の引数を足して型を合わせるだけ。分類を分けるのは E4) | `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`・`routing.ts`、`motion.ts`・`passengerFlow.ts`(引数だけ)、`server/commands/route.ts`、路線の画面 | G-1、束 I の PR 2 のあと |
+| G-4 | 5(貨物列車、`onFare` の引数を足して型を合わせるだけ。分類を分けるのは E4) | `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`・`routing.ts`、`motion.ts`・`passengerFlow.ts`(引数だけ)、`server/commands/route.ts`、路線の画面 | G-1、束 I の PR 3 のあと(`transit.ts`・`motion.ts` の順番。`trainOps.ts` は I が触らないので関係しない)、`passengerFlow.ts` は I の PR 4 のあと |
 | G-5 | 6(産業への出資、`daily`、`investStage`) | `industry/*.ts`、`simulation.ts`(1行)、`server/commands/`、`protocol/industry.ts`、産業の窓 | G-2、束 E の E1(`CAT_CLASS`)と D6 のあと、束 A の明細、`sim.isProtected`(束 H の H3)。11の6 |
 | G-6 | 8(AI 会社の貨物の路線) | `server/ai.ts`・`ai.test.ts`、`industry/chains.ts`(`freightLegs`) | G-2。G-4 は要らない(AI は貨物バスだけ) |
 
@@ -194,7 +194,7 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
 - 束 C: R-08 の産業の絵(8種と、出資の段階の設備)と、貨物列車の絵。G は絵がなくても動く形で先に進める。
 - 束 E: `CAT_CLASS` の `freight-road`・`freight-rail`・`invest`。`onFare` は G-4 が5番目の引数 `freight` を足して型を合わせ、受け手の `simulation.ts:214` で `freight-road`・`freight-rail` に分けるのは E4。`fleet.ts` は G-4 が先。
 - 束 H: `cargoDelivered` を街の記録に、`townSupply` を成長と `isDeclining` に、`consumeWood` を `growTown` に。`towns.ts` は H が触る。木材の乱数は別の流れにする。`sim.isProtected` は H3 で入る。
-- 束 I: `trainOps.ts` は I の PR 2 が先。
+- 束 I: `trainOps.ts` は触らない(G だけが触る)。`transit.ts`・`motion.ts` は I の PR 2・3、`passengerFlow.ts` は I の PR 4 が先(00-interfaces 5.3)。
 - 束 J: 目標6・7・10 は `cargoDelivered` と `CHAINS`、目標14 は `investStage`(出来事)と `industryFunders(industryId)`(読み込んだときの判定と表示。会社が消えたら `funders` から外す)。
 
 ## 15. 決めていないこと(仮のまま進めるもの)
