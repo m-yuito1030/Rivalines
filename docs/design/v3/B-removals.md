@@ -48,7 +48,7 @@
 | コンサル | `CONSULT.fee`(100万円) | `Company.consult` がある会社 |
 
 - 受付中の競売(`lots`)は取り消す。入札額はまだ払われていない(締め切りで払う)ので、返金は要らない。
-- 知らせは、知らせる項目が1つでもある会社に作る。返金が0でも、束 C の古い駅の置き換えだけがあった会社や、束 J の達成済みだけがあった会社にも作る。項目が何もない会社には作らない。
+- 知らせは、知らせる項目が1つでもある会社に作る。返金が0でも、束 C の古い駅の置き換えだけがあった会社や、束 J の達成済みだけがあった会社、束 E の研修・資産の項目だけがあった会社にも作る。項目が何もない会社には作らない。
 - 削除済みの会社の分は払わない(会社がないため)。今のサーバーはすべて `multi: true` で、1人用のセーブはない。
 
 ### 3.3 お金の扱い
@@ -63,7 +63,7 @@
 
 ### 3.4 知らせ
 - 使い分けは 00-interfaces.md の3章のとおり。v3 への更新のお知らせは、つないでいない会社にも残す必要があるので `Company.notices` に持つ。
-- `Company.notices: CompanyNotice[]` を足す(会社のセーブに入る)。型の名前は、画面の短い通知(束 D の notify)と紛れないよう `CompanyNotice` にする。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[], goals?: number[], stations?: number }`。`goals` は束 J がまとめて達成済みにした目標の番号の一覧(J-goals-balance.md の12章)、`stations` は束 C が置き換えた古い駅の数。B1 で型に3つとも用意し、B は `refunds` だけを埋める。束 J が達成済みにした目標の項目を、束 C が古い駅の置き換えの項目を、同じ知らせに足す。
+- `Company.notices: CompanyNotice[]` を足す(会社のセーブに入る)。型の名前は、画面の短い通知(束 D の notify)と紛れないよう `CompanyNotice` にする。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[], goals?: number[], stations?: number, training?: number, assetFix?: { before: number; after: number } }`。`goals` は束 J がまとめて達成済みにした目標の番号の一覧(J-goals-balance.md の12章)、`stations` は束 C が置き換えた古い駅の数。`training` は束 E が受け継がなかった研修の段階(1〜5。段階0の会社には付けない)、`assetFix` は束 E の建設費の二重計上の直しで純資産が下がった会社の、更新の前と後の純資産(E-staff-money.md の2章・3章)。B1 で型にすべて用意し、B は `refunds` だけを埋める。束 J が達成済みにした目標の項目を、束 C が古い駅の置き換えの項目を、束 E が研修と資産の項目を、同じ知らせに足す。
 - 束 J の設計書にある `v3Notice` は、この `Company.notices` の `kind: 'v3-upgrade'` の知らせのこと。
 - `Company.notices` は、更新のお知らせのほか、つないでいない間に起きた出来事(事故・達成・公募の結果など)も入れる共通の置き場所になる。つないでいる会社への出来事は `frame.ev` で送り、`notices` とは二重に入れない(3章)。
 - サーバーは、会社がログインしたときと、つながっている間に知らせが増えたときに、未読の知らせを送る(`protocol.ts` に `notices` を足す)。
@@ -136,7 +136,7 @@
 7. 更新の後の1日の締めで、`subsidiary` に値が入らず、`assetValue` に子会社の評価が入らない。
 8. 削除された会社の分は払われない(`acquiredBy`・`right.owner` が今いない会社を指すとき)。
 9. `loadWorld` が 1.2 の順番(records を有効にする → 更新 → 保存 → `drain()` → つなぎを受け付ける)で動く。保存の前に落ちたとして古いセーブから読み直しても、返金と明細(`refund_rival`・`refund_rights`・`refund_consult`)が二重にならない。明細は返金1件につき1件で、`note` に名前が入る。
-9b. 返金が0で、束 C の古い駅の置き換え(または束 J の達成済み)だけがある会社にも、`v3-upgrade` の知らせが1件できる。項目のない会社にはできない。
+9b. 返金が0で、束 C の古い駅の置き換え(または束 J の達成済み、束 E の研修・資産の項目)だけがある会社にも、`v3-upgrade` の知らせが1件できる。項目のない会社にはできない。
 10. 知らせる項目がある会社にだけ知らせができる。`notice-ack` で消え、保存して読み直しても戻らない。
 11. 競合会社が持っていた施設が物件になる。プレイヤーの施設、路線、街は変わらない(数と中身を比べる)。
 12. `acquired` なのに `acquiredBy` がない競合会社は、誰にも払われず、ほかの返金は変わらない。
