@@ -843,6 +843,22 @@ export const releases: ReleaseNote[] = [
       th: 'หน้าจอถ่ายทอดสดบน YouTube และ Twitch เปลี่ยนโฉมใหม่ แสดงสถานีถัดไปและแผนผังเส้นทางเหมือนจอบนรถไฟ สลับกันเป็นภาษาญี่ปุ่น อังกฤษ จีน และเกาหลี',
     },
   },
+  {
+    id: 56,
+    version: null,
+    icon: '🏭',
+    text: {
+      ja: '鉄鉱山・製鋼所・工場ができました。貨物バスで、鉄鉱石を製鋼所へ、鋼材を工場へ、商品を街へ運べます。商品が届いた街は、成長が速くなります。',
+      en: 'Iron ore mines, steel mills and factories are here. Use freight buses to carry iron ore to steel mills, steel to factories, and goods to towns. Towns that receive goods grow faster.',
+      de: 'Es gibt jetzt Eisenerzminen, Stahlwerke und Fabriken. Mit Güterbussen bringst du Eisenerz zum Stahlwerk, Stahl zur Fabrik und Waren in die Städte. Städte, die Waren bekommen, wachsen schneller.',
+      fr: 'Mines de fer, aciéries et usines font leur arrivée. Avec les bus de fret, transportez le minerai de fer vers les aciéries, l’acier vers les usines et les marchandises vers les villes. Les villes qui reçoivent des marchandises grandissent plus vite.',
+      es: 'Llegan las minas de hierro, las acerías y las fábricas. Con los autobuses de carga, lleva mineral de hierro a las acerías, acero a las fábricas y mercancías a las ciudades. Las ciudades que reciben mercancías crecen más rápido.',
+      pt: 'Chegaram as minas de ferro, as siderúrgicas e as fábricas. Com os ônibus de carga, leve minério de ferro às siderúrgicas, aço às fábricas e mercadorias às cidades. As cidades que recebem mercadorias crescem mais rápido.',
+      'zh-TW': '鐵礦場、煉鋼廠與工廠登場了。可用貨運巴士把鐵礦石運到煉鋼廠、把鋼材運到工廠、把商品運到城鎮。收到商品的城鎮會成長得更快。',
+      ko: '철광산, 제철소, 공장이 생겼습니다. 화물 버스로 철광석을 제철소로, 강재를 공장으로, 상품을 도시로 운반할 수 있습니다. 상품을 받은 도시는 더 빨리 성장합니다.',
+      th: 'มีเหมืองแร่เหล็ก โรงถลุงเหล็ก และโรงงานแล้ว ใช้รถบัสขนส่งสินค้าขนแร่เหล็กไปโรงถลุงเหล็ก ขนเหล็กกล้าไปโรงงาน และขนสินค้าไปยังเมือง เมืองที่ได้รับสินค้าจะเติบโตเร็วขึ้น',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

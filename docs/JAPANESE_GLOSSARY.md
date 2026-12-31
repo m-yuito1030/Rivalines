@@ -36,7 +36,7 @@
 | Vehicle | 車両 | — | |
 | Demolish | 撤去 | — | |
 
-## 産業・貨物(`INDUSTRY=1` のときだけ。docs/INDUSTRY.md)
+## 産業・貨物(docs/INDUSTRY.md)
 | 英語 | 日本語(統一表記) | 使わない表記 | 備考 |
 |---|---|---|---|
 | Industry | 産業 | — | 鉄鉱山・製鋼所・工場の総称 |

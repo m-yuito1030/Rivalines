@@ -33,7 +33,6 @@
 ## 設定(環境変数)
 - `PROJECT` … compose のプロジェクト名(既定 `simulator-multi`。別の名前にすると、別のワールドを立てられる)
 - `GATEWAY_PORT` … 公開するポート(既定 8092)
-- `INDUSTRY` … 産業([INDUSTRY.md](INDUSTRY.md))。既定は 0 で、公開サーバーと同じ。自宅で試すときは `.env` に `INDUSTRY=1` と書く
 - `LIVE_VERSION` … 画面に出す版(`scripts/home-deploy.sh` が入れる)
 
 ## 注意

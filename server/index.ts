@@ -38,8 +38,6 @@ const PORT = Number(process.env.PORT ?? 8091);
 const DATA = process.env.DATA_DIR ?? './data';
 const SIZE = Number(process.env.WORLD_SIZE ?? 65535);
 const SEED = Number(process.env.WORLD_SEED ?? 20260401);
-/** Industry (docs/INDUSTRY.md): 1 = on. Off by default; the next world's compose turns it on */
-const INDUSTRY = process.env.INDUSTRY === '1';
 /** Max concurrent connections (there is no cap on the number of accounts). The old name MAX_USERS is also accepted */
 const MAX_ONLINE = Number(process.env.MAX_ONLINE ?? process.env.MAX_USERS ?? 100);
 /** Server-wide cap on new registrations per hour (a safety valve against bots mass-registering) */
@@ -105,12 +103,12 @@ async function loadWorld(): Promise<Simulation> {
     if (d.header.size === SIZE && d.header.seed === SEED) {
       applyLayers(map, d);
       console.log(`[world] セーブから再開 tick=${d.header.sim.tick}`);
-      return new Simulation(map, d.header.sim, { multi: true, industry: INDUSTRY });
+      return new Simulation(map, d.header.sim, { multi: true, industry: true });
     }
     renameSync(SAVE_FILE, `${SAVE_FILE}.before`); // another size or seed was asked for. The last such world is kept
   }
   console.log(`[world] 新規ワールド ${SIZE}² seed ${SEED}`);
-  return new Simulation(map, undefined, { multi: true, industry: INDUSTRY });
+  return new Simulation(map, undefined, { multi: true, industry: true });
 }
 
 const sim = await loadWorld();
