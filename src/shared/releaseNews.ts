@@ -859,6 +859,22 @@ export const releases: ReleaseNote[] = [
       th: 'มีเหมืองแร่เหล็ก โรงถลุงเหล็ก และโรงงานแล้ว ใช้รถบัสขนส่งสินค้าขนแร่เหล็กไปโรงถลุงเหล็ก ขนเหล็กกล้าไปโรงงาน และขนสินค้าไปยังเมือง เมืองที่ได้รับสินค้าจะเติบโตเร็วขึ้น',
     },
   },
+  {
+    id: 57,
+    version: null,
+    icon: '📰',
+    text: {
+      ja: '旧バージョン(v1)の提供を終了しました。旧バージョンのアドレス(/v1/)を開くと、今のバージョンに切り替わります。旧バージョンのアカウントと会社は、今のバージョンには引き継げません。',
+      en: 'The old version (v1) has been retired. Its address (/v1/) now takes you to the current version. Accounts and companies from the old version can’t be carried over.',
+      de: 'Die alte Version (v1) wurde eingestellt. Ihre Adresse (/v1/) führt jetzt zur aktuellen Version. Konten und Unternehmen aus der alten Version können nicht übernommen werden.',
+      fr: 'L’ancienne version (v1) n’est plus disponible. Son adresse (/v1/) mène désormais à la version actuelle. Les comptes et les entreprises de l’ancienne version ne peuvent pas être transférés.',
+      es: 'La versión anterior (v1) ya no está disponible. Su dirección (/v1/) ahora lleva a la versión actual. Las cuentas y empresas de la versión anterior no se pueden transferir.',
+      pt: 'A versão antiga (v1) foi encerrada. O endereço dela (/v1/) agora leva à versão atual. As contas e empresas da versão antiga não podem ser transferidas.',
+      'zh-TW': '舊版（v1）已停止提供。開啟舊版的網址（/v1/）時，會切換到目前的版本。舊版的帳號與公司無法移轉到目前的版本。',
+      ko: '이전 버전(v1) 제공을 종료했습니다. 이전 버전 주소(/v1/)를 열면 현재 버전으로 전환됩니다. 이전 버전의 계정과 회사는 현재 버전으로 옮길 수 없습니다.',
+      th: 'เลิกให้บริการเวอร์ชันเก่า (v1) แล้ว เมื่อเปิดที่อยู่ของเวอร์ชันเก่า (/v1/) จะเปลี่ยนไปยังเวอร์ชันปัจจุบัน บัญชีและบริษัทจากเวอร์ชันเก่าไม่สามารถย้ายมายังเวอร์ชันปัจจุบันได้',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {

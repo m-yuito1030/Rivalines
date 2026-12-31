@@ -10,11 +10,15 @@ describe('入口(gateway)の設定', () => {
     const trusted = [...conf.matchAll(/set_real_ip_from ([^;]+);/g)].map((m) => m[1]);
     for (const t of trusted) expect(t).toMatch(/^(10\.|172\.16\.|192\.168\.)/);
     // The operator API stays closed
-    expect(conf).toMatch(/location ~ \^\(\/live\|\/v1\)\?\/api\/admin \{ return 404; \}/);
+    expect(conf).toMatch(/location ~ \^\(\/live\)\?\/api\/admin \{ return 404; \}/);
   });
-  it('旧バージョン(/v1/)は別のサーバーに渡し、ログイン情報もデータの置き場も v2 と共有しない', () => {
+  it('旧バージョン(/v1/)は v3 で廃止した。/v1 より下はすべて入口に戻し、v1 のサーバーにはつながない。ログイン情報もデータの置き場も v1 と共有しない', () => {
     const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-    expect(read('deploy/nginx.gateway.conf')).toMatch(/location \/v1\/ \{ rewrite \^\/v1\(\/\.\*\)\$ \$1 break; proxy_pass \$v1_up;/);
+    const conf = read('deploy/nginx.gateway.conf');
+    expect(conf).toContain('location ^~ /v1 { absolute_redirect off; return 301 /; }');
+    expect(conf).not.toMatch(/v1_up|rivalines-v1/);
+    expect(read('docker-compose.vps.yml')).not.toMatch(/rivalines-link|\blink\b/);
+    expect(read('portal/index.html')).not.toContain('/v1/');
     // Same domain = same browser storage: the login key must be v2's own, and the same in the portal and the game
     const key = (p: string) => /const SESSION = '([^']+)'/.exec(read(p))![1];
     expect(key('portal/portal.js')).toBe(key('src/client/connection/net.ts'));

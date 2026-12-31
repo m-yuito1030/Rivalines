@@ -67,6 +67,8 @@
 前の版(v2.0.1)に戻すときは、その版のコードでいつもの起動コマンドを打てば、テストワールドも作り直される。
 
 ## 5c. 旧バージョン(v1)を `/v1/` に移し、v2 をメインにする
+v3 で v1 は廃止する(5d)。この節は v2 のときの記録。
+
 当日の手順書(順番・確認・巻き戻しつき): [V2_CUTOVER.md](V2_CUTOVER.md)
 2026-12-25 の決定: v1 はもう更新しない。ドメインは同じまま、`/` を v2、`/v1/` を v1 にする。v2 のログイン画面の「旧バージョンで遊ぶ」から v1 に入れる。
 
@@ -102,6 +104,26 @@
 - バックアップは2つ要る。v1 は `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`。
 - v1 の新規登録を止めるときは、`.env` に `V1_REGISTER_PER_HOUR=0`。
 - 前のアドレス `/live/` は v2 のメインワールドになる。
+
+## 5d. 旧バージョン(v1)の廃止(v3.0.0 の公開のとき)
+2026-12-31 の決定: v1 は v3.0.0 の公開と一緒に止める。v3 のコードには `docker-compose.v1.yml` がなく、入口は `/v1` より下をすべて `/` に移す。v1 のデータは控えを取ってから消す。
+
+**v3 に更新する前に、まだ v2 のコードがある状態で行う(ユーザーの許可を取ってから)。** 打つのはすべて VPS(`ubuntu@ik1-407-35587`)。
+
+1. v1 の控えを取る: `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`
+2. 控えを手元に持ってくる(手元の端末で): `scp 'ubuntu@ik1-407-35587:backups-v1/*' ~/backups/rivalines-v1/`。持ってきたファイルが開けるか(`tar tzf`)を確かめてから次へ進む。
+3. v1 のデータの名前を控える: `grep ^V1_DATA_VOLUME .env`
+4. v1 を止める: `docker compose -p rivalines-v1 -f docker-compose.v1.yml down`(`-v` は付けない。v1 のデータは外部のボリュームなので、`-v` でも消えないが、念のため)
+5. v3 に更新する(5 のいつもの起動コマンド。proxy のファイルも付ける)。`/v1/` を開いて `/` に移ることを確かめる。
+6. 片付ける(元に戻せない。2 の控えが手元にあることを確かめてから):
+   - `docker volume rm <3 の名前>`
+   - `docker network rm rivalines-link`
+   - `docker image ls | grep rivalines-v1` で出たイメージを `docker image rm` で消す
+   - `git worktree remove ../rivalines-v1`(フォルダがあれば)
+   - `.env` から `V1_` で始まる行を消す
+   - VPS の `$HOME/backups-v1` を消す(控えは手元にある)
+
+元に戻すとき(6 の前だけ): v2 のコードに戻し、いつもの起動コマンドで v2 を起動してから、`docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d` で v1 を起動する。
 
 ## 6. バックアップ(毎日)
 

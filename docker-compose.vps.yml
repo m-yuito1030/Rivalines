@@ -40,7 +40,6 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - ./deploy/maintenance-state:/var/maintenance:ro # the file "on" in it switches the maintenance page on
-    networks: [default, link]
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8092}:80"
     # The production world (owner of the accounts). The service name `server` is referenced by the entrance config, so do not change it
@@ -102,9 +101,6 @@ services:
     logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
 networks:
   mail:
-  link: # to the old version of the site (docker-compose.v1.yml). Made once by hand: docs/DEPLOY_VPS.md
-    external: true
-    name: rivalines-link
 # v2 starts with its own data. The volumes without "v2" in the name belong to the old version: never use them here (v2 would convert v1's accounts)
 volumes:
   rivalines-v2-data:
