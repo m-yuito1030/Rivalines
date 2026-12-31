@@ -110,7 +110,7 @@ v2 からの不具合を v3 で直す。
 - 更新日は、ワールドに1つの `v3Money`(v3 で初めて読んだ日の番号)として、束 B の済んだ印と一緒に持つ。古さの倍率の `max(repairedAt, 更新日)` に使う。2回目以降の読み込みでは、値が残っているので散らし直さない。会社ごとのまとめ払いの印(`Company.v3Lump`)とは別のもの(5章)。
 - 建設費の二重計上の直しの差分は、済んだ印 `v3Assets`(`SimState.upgrades`)で1度だけ行う(2章)。
 - `Facility.buyer`・`selling` はなくす(R-34)。古いセーブで残っていたら、読んだときにその場で済ませる。
-- `Company.training`・`trainingPending`・`staffBudget.hire`・`staffBudget.edu` は読み捨てる(`hire` は `autoHire` を決めるのに使ってから捨てる)。研修の段階は受け継がず、払ったお金も返さない。読み捨てたことは、束 B の v3 への更新のお知らせで伝える(ユーザー決定)。`staffBudget.ad` は残す。
+- `Company.training`・`trainingPending`・`staffBudget.hire`・`staffBudget.edu` は読み捨てる(`hire` は `autoHire` を決めるのに使ってから捨てる)。研修の段階は受け継がず、払ったお金も返さない。読み捨てたことは、束 B の v3 への更新のお知らせ(`CompanyNotice` の項目 `training`。受け継がなかった段階、段階0の会社には付けない)で伝える(ユーザー決定)。`staffBudget.ad` は残す。
 
 ## 4. 採用と研修(R-31・R-32)
 
@@ -268,8 +268,8 @@ v2 からの不具合を v3 で直す。
 - 車両
   - 停留所を出るたびに、`(1 − cond) × 2%`(仮)の確率で故障し、その停留所に10分止まる。
   - 判定は出発のときだけにする(毎 tick の処理は増やさない)。乱数は、乗客の乱数とは別の決まった流れを使う。
-  - 遅れは束 I の `addWait(stopId, 'breakdown', ticks)` で記録する。
-- 駅・停留所: 束 I の停留所の魅力に `cond` を掛ける。
+  - 遅れは束 I の `addWait(stopId, 'breakdown', ticks, routeId)` で記録する。`reason` の型 `WaitReason`(`'crossing' | 'congestion' | 'signal' | 'accident' | 'breakdown'` など)は束 I が決める(00-interfaces 5.2)。発車の処理の中で、車両の `v.wr` を0に戻したあとに呼ぶ。
+- 駅・停留所: 束 I の `registerStopAttr(fn: (stopId) => number)` で、停留所の `cond` を返す関数を渡す。束 I が魅力の「状態」の倍率として掛ける(00-interfaces 5.2)。登録は `Simulation` のコンストラクタの決まった場所(A4)で行う。`registerStopAttr` は束 I の PR 7(R-41)で入るので、E5 が先に出るときは停留所の `cond` を返す関数だけを用意し、登録の1行は PR 7 で足してもらう(E5 は PR 7 を待たない)。
 - 施設: 来客の売上(`walkRate` の支払いと `Company.visits`)に `cond` を掛ける。
 
 ### 修繕積立金
@@ -332,11 +332,11 @@ v2 からの不具合を v3 で直す。
 | E2 | R-34(物件の売買、`facilityTraded`) | `listings.ts`、`server/commands/finance.ts`、`simulation.ts`(`removePlayer`) | E1、B2(同じ `finance.ts`) |
 | E3 | R-33(区切り、`moneyRates.ts`、来客の見込みの分割、施設の記録のなめらかにする処理を締めの2番に移し `f.lastDayIncome` を写す、更新日のまとめ払い) | 新規 `moneyRates.ts`、`economy.ts`、`simulation.ts`、`facilityVisitors.ts`、`development.ts`、`serviceOps.ts` | E1 |
 | E4 | R-07(貨物の運賃の分類) | `economy.ts`、`simulation.ts` | E3、G-4(`onFare` の5番目の引数) |
-| E5 | R-35(修繕・積立金・先延ばし・故障) | `economy.ts`、`moneyRates.ts`、`network/types.ts`、`world/facilities.ts`、`motion.ts`(出発のときの故障)、`serviceOps.ts`・`trainOps.ts`(引き継ぎ)、`fleet.ts`、`server/structSync.ts`・`facilitySync.ts` | E3、G-4(`fleet.ts`)、束 I の `addWait` と停留所の魅力、A の明細 |
+| E5 | R-35(修繕・積立金・先延ばし・故障) | `economy.ts`、`moneyRates.ts`、`network/types.ts`、`world/facilities.ts`、`motion.ts`(出発のときの故障)、`serviceOps.ts`・`trainOps.ts`(引き継ぎ)、`fleet.ts`、`server/structSync.ts`・`facilitySync.ts` | E3、束 G の G-4(`fleet.ts`・`trainOps.ts`・`motion.ts`)、束 I の PR 6(`addWait`、`motion.ts`)、A の明細 |
 | E6 | 画面(採用・研修・売買・貨物の売上・修繕と積立金) | 束 D の新しい経営の画面 | R-21、E1〜E5 |
 
 - `economy.ts` を触る順は 00-interfaces 5.3: B2〜B4 → E1 → E のほかの PR → D6 → G-5 → H7 → J → A3。
-- `motion.ts`・`trainOps.ts` は束 I・G も触るので、E5 の前に開いている PR を確かめる。
+- `trainOps.ts` は束 G の G-4 のあとに触る(束 I は `trainOps.ts` を触らない)。`motion.ts` は束 I の PR 1〜6 と G-4 のあと(00-interfaces 5.3)。E5 の前に開いている PR を確かめる。
 
 ## 13. テストの計画(PT・IT)
 
