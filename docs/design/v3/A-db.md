@@ -213,6 +213,7 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
   - `ACCOUNT_USAGE`: アカウントがある間は残す(PM の判断)
   - `FINANCIAL_REPORT`: 消さない
   - `TOWN_NEWS`・`TOWN_DAY`・`MONEY_ENTRY`: 180日
+  - `ANNOUNCEMENT`: 180日(3.3。表示は最新30件だけ)
 - アカウントを消したときは、期限にかかわらず消す(3.4)。
 - 掃除は、今の `history.sweep()` と `chat.purge()` を `open.ts` の1つの掃除にまとめる。今と同じく1日に1回、少しずつ消す。
 
@@ -240,6 +241,7 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
 - `usage.ts` の `Day` の時間ごとの値(24個の配列)と入口ごとの数(入口の数が決まっていない)は、子のテーブルにすると行が増えるだけで、集計にも使わない。そのため JSON の列にする(項目18)。
 - 小さな値は、今ある `META` に入れる。`usage-report-sent` は `USAGE_REPORT_SENT_DAY` にする。`accounts.nextid` は 3.2 のとおり、`META.next_id` がすでに正なので移さない。
 - 列の名前はアッパースネークケースにする。実装のときに、今のファイルの項目と1対1で決める。
+- 本社のアイコン(プロフィールの絵)の列 `ACCOUNT.ICON` は、束 D が `schema.ts` に手順を足して作る(7章)。今のファイルにはない値なので、A3 で移す物はない。
 
 6列がなかった行の値(企画書25の決まり。項目25)
 - 作成者・更新者: 分かればそのアカウントにする(通報は通報した人、利用の集計はそのアカウント)。分からなければ `SYSTEM` にする。運営の操作の記録は `OPERATOR` にする。
@@ -258,9 +260,11 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
 経営の画面で古い決算を見る(項目19)
 - 通信を足す。
   - 画面からの問い合わせ: `{ type: 'fiscalHistory'; req: number; before: number }`。`before` は期の番号で、これより古い期を返す。
-  - 答え: `{ type: 'fiscalHistory'; req: number; rows: FiscalReport[] }`。自社の分だけ、1回に10期まで返す。
+  - 答え: 今の通信の答えと同じ `{ type: 'res'; req: number; res: CmdResult }` で返す(束 J の `goals-of` と同じ形)。行は `res.data` に `{ rows: FiscalReport[] }` として入れる。自社の分だけ、1回に10期まで返す。
+  - 問い合わせの回数の上限と、上限を超えたときの答えは、3.4 の「グラフの期間」と同じにする。数えるのは `fiscalHistory` だけで、`companyHistory` とは別に数える。
 - `world.sav` の10期分は、そのまま残す。ゲームの計算と、DB がないときの表示に使う。
 - 経営の画面の決算の表は、まず `world.sav` の10期を出す。「前の期」を押すと、DB から10期ずつ出す。古い期を見られる範囲は、DB にある分すべて(`FINANCIAL_REPORT` は消さない)。
+- 「前の期」を押したあと10秒は、このボタンを押せなくする。
 
 通報の動き(項目24、ユーザー決定)
 - 対応済みにしても行は消さず、`HANDLED_AT`・`HANDLED_BY`・`HANDLED_HOW` を入れる。
@@ -371,12 +375,16 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
 グラフの期間(株価と1日ごとの収支。項目28)
 - 通信を足す。型は `src/shared/protocol/history.ts`(新規)に置き、`protocol.ts` には束 A の区切りの中で1行ずつ足す(00-interfaces.md 7章)。
   - 画面からの問い合わせ: `{ type: 'companyHistory'; req: number; days: 30 | 90 | 180 }`。
-  - 答え: `{ type: 'companyHistory'; req: number; rows: { day: number; stock: number; revenue: number; cost: number }[] }`。
+  - 答え: 今の通信の答えと同じ `{ type: 'res'; req: number; res: CmdResult }` で返す(束 J の `goals-of` と同じ形)。行は `res.data` に `{ rows: { day: number; stock: number; revenue: number; cost: number }[] }` として入れる。
 - `days` は、日の範囲(ゲームの日で、今日から何日前まで)とする。行の数ではない。その会社がつないでいなかった日は行がないので、行の数は `days` より少なくなることがある。
 - 返すのは自社の分だけで、1回の答えは180行まで(数 KB)。
-- 問い合わせの回数の上限は、1つの接続につき10秒に1回にする。超えた問い合わせには、答えずに捨てる。古い決算の `fiscalHistory`(3.3)も同じ上限で数える。
+- 問い合わせの回数の上限
+  - 問い合わせの種類ごとに、1つの接続につき10秒に1回にする。`companyHistory` と、古い決算の `fiscalHistory`(3.3)は別々に数える。
+  - 上限を超えた問い合わせも捨てずに、空の答えと理由を返す。答えは `{ ok: false, msg: 'limit', data: { rows: [] } }` とする。画面は描いている内容をそのまま残す。
+  - DB がないときや行がないときは、`{ ok: true, data: { rows: [] } }` を返す。
 - サーバーは `COMPANY_DAY` から `WORLD_ID` と `COMPANY_ID` で引く。主キーが `(WORLD_ID, COMPANY_ID, GAME_DAY)` なので、索引は足さない。
 - 画面(`financePanel.ts`)は期間の切り替えを出し、押したときだけ問い合わせる。
+  - 押したあと10秒は、期間の切り替えを押せなくする。サーバーの上限と同じ長さにして、上限の答えが返らないようにする。
   - 答えが来るまでは、今の `stockHistory`(60日)・`history`(30日)で描く。
   - DB がない、または答えがないときも、同じく今の値で描く。
   - 束 D の R-21 が経営の画面を作り直すときは、この切り替えをそのまま移してもらう。
@@ -417,7 +425,7 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
 - `synchronous=FULL` にすると、ディスクを待つ回数が増える。次の2つを、変更の前後で測って PR に書く(`server/loadtest.ts` を使う)。
   - まとめ書きの回数(PT-A-18)
   - 1日の締めのトランザクションにかかる時間
-- 通信で増えるのは、`companyHistory`・`fiscalHistory` の問い合わせだけ。押したときだけ送り、上限は10秒に1回。毎 tick の差分には何も足さない。
+- 通信で増えるのは、`companyHistory`・`fiscalHistory` の問い合わせだけ。押したときだけ送り、上限は種類ごとに10秒に1回。毎 tick の差分には何も足さない。
 - 通信量の計測をなくすので、送るたびの計測の処理は減る。
 
 ## 5. 9言語の文
@@ -458,13 +466,14 @@ PT(単体テスト)
 | PT-A-22 | 運営の操作の記録が、1年より古い物から消える。パスワード・鍵が書かれない(今のテストを写す) |
 | PT-A-23 | お知らせの `target === 'next'` の物は移らない |
 | PT-A-24 | `USAGE_REPORT_SENT_DAY` がその日なら、再起動しても朝のまとめを送り直さない |
-| PT-A-25 | 決算のある日の `DayClose.fiscal` で、`FINANCIAL_REPORT` に1行増える。`fiscalHistory` で11期目より古い期が読める |
+| PT-A-25 | 決算のある日の `DayClose.fiscal` で、`FINANCIAL_REPORT` に1行増える。`fiscalHistory` で11期目より古い期が読める。答えは `{ type: 'res', req, res }` の形で、10秒以内の2回目は `{ ok: false, msg: 'limit' }` と空の行が返る |
 | PT-A-26 | `sim.records.enabled` が false なら、`push` しても何も残らない。true のとき、4種の出来事がまとめ書きで各テーブルに入る。50,000件を超えると古い物から捨て、ログが出る |
 | PT-A-27 | `COMPANY_DAY` の現金と純資産が、`DayClose.companies` の値と同じ |
 | PT-A-28 | 起動の順番: 更新で出た返金の明細が、つなぎを受け付ける前に DB に入る。保存のあとで落としても、次の起動で返金が二重にならない |
 | PT-A-29 | アカウントを消すと、`GOAL_ACHIEVEMENT`・`SCENARIO_COMPLETION`・`MONEY_ENTRY`・`FINANCIAL_REPORT`・`ACCOUNT_USAGE` の行も消える |
-| PT-A-30 | `companyHistory` が 30・90・180 日の範囲の行を返し、他社の行を返さない。10秒に2回目の問い合わせは捨てる。DB がないときは空の答えになる |
+| PT-A-30 | `companyHistory` が 30・90・180 日の範囲の行を返し、他社の行を返さない。答えは `{ type: 'res', req, res }` の形。同じ接続から10秒以内に2回目の `companyHistory` を送ると、捨てられずに `{ ok: false, msg: 'limit' }` と空の行が返る。その間も `fiscalHistory` は別に数えるので答えが返る。DB がないときは `{ ok: true }` と空の行が返る |
 | PT-A-31 | `usage.lastDay(id)` が `lastAt` から日の番号を返す |
+| PT-A-32 | 経営の画面で、期間の切り替えを押したあと10秒は切り替えを押せず、「前の期」を押したあと10秒は「前の期」を押せない。上限の答えが来ても、描いているグラフと表は変わらない |
 
 IT(結合テスト)
 | ID | 内容 |
@@ -500,9 +509,14 @@ IT(結合テスト)
 | `server/index.ts` | B・K・H | 上の順番 |
 | `src/shared/sim/simulation.ts` | ほとんどの束 | A4 は `records`・`bus`・`ledger`・`DayClose` の場所を作るだけ。各束は6章の自分の番に呼び出しを足す |
 | `src/shared/protocol.ts` | D(持ち主)と全束 | 型は `protocol/history.ts` に書き、`protocol.ts` には束 A の区切りに1行ずつ足す。PR に「通信を変えた」と書く |
-| `financePanel.ts` | D(R-21 で作り直す) | 期間の切り替えと「前の期」だけを足す。R-21 にそのまま移してもらう |
+| `financePanel.ts` | D(R-21 で作り直す) | 期間の切り替えと「前の期」だけを足す。R-21 にそのまま移してもらう。束 D の D4 より後に取り込むときは、下の「D4 との順番」のとおり |
+| `server/db/schema.ts` の `ACCOUNT` | D(D5) | 本社のアイコンの列 `ACCOUNT.ICON` は、束 D が `schema.ts` に手順を足して作る。束 A は作らず、移す値もない |
 | `src/client/main.ts` | D | 613行(`onFiscalClose`)と775行(`next` の分岐)だけ |
 | `server/db/schema.ts` | 全束(持ち主は A) | 手順は足すだけ。番号は取り込む直前に付け直す |
+
+D4 との順番
+- 束 D の D4 より後に取り込むときは、A3・A4(グラフの期間の切り替えと「前の期」)は、経営のお金のタブ(`ui/mgmt/`)に足す。D4 で経営の画面は `ui/mgmt/` に移るので、`financePanel.ts` には足さない。
+- D4 より前に取り込むときは、`financePanel.ts` に足し、D4 で移してもらう。
 
 - `economy.ts` は触らない。決算は `DayClose.fiscal` で受ける(項目3)。
 - ほかの束への約束
