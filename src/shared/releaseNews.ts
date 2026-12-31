@@ -845,7 +845,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 54,
-    version: null,
+    version: '2.3.0',
     icon: '🚦',
     text: {
       ja: '線路の信号のデザインを変更しました。どの向きに置いても、赤と青のどちらが点いているかを見分けやすくなりました。',
@@ -861,7 +861,7 @@ export const releases: ReleaseNote[] = [
   },
   {
     id: 55,
-    version: null,
+    version: '2.3.0',
     icon: '🎵',
     text: {
       ja: 'YouTube と Twitch のライブ配信で、ゲームの曲が流れるようになりました。大きな街の風景や、会社の車両数と街の人口のランキングも映します。',
