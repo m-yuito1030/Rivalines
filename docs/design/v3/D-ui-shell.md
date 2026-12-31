@@ -145,6 +145,7 @@ registerMapToggle({ id, label, icon, order, get: () => boolean, set: (on: boolea
   2. `ToolDef`(`{ tool, label, title, icon, key? }`)を `registerToolRow` で段に足す。
   3. 地図を押したときの動きは、今の道具と同じく `tools.ts` の道具ごとの分岐に足す(この PR は道具を足す束が出す)。
 - 地図の表示の切り替え(束 I の車両の遅れの表示、束 J の過疎地の印など)は `registerMapToggle` で足す。状態は端末に覚える(`rv.map.<id>`)。切り替えは、パソコンもスマホも「その他」の中に置く(ユーザー決定 2027-01-01)。決まったボタン配置(下の帯・右上・「その他」の項目)は変えず、「その他」の一覧の最後に切り替えの欄として並べる。
+  - 入・切は端末に覚えるだけで、サーバーには保存しない。サーバーのデータが要る切り替え(束 I の遅延の表示)は、登録する束が `set` の中でサーバーに知らせる(束 I は `setDelayOverlay { on }`。入のままつなぎ直したときも送り直す)。サーバーはその接続にだけデータを送る(00-interfaces 10章 I の3b)。束 J の過疎地の印は、すでに送られている街の `served` で描くので、サーバーには知らせない。
 
 ### 4.4 知らせ(00-interfaces 3章)
 ```ts
@@ -292,7 +293,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 置ける場所の判定は、施設と同じ関数(`planFacility` の場所の判定の部分)を共用する。`surfaceBuildingAt` 用のマスの集合 `STRUCTURE_TILE` を `structures` から作る。
 - セーブ: `map.structures` を `world.sav` に入れる。古いセーブにはないので空の配列として読む。
 - 会社に持たせるもの: `hqFreeUsed: boolean`(最初の事務所を無料で建てたか。古いセーブではないので false)と、`hqAsset: number`(本社に払った額。00-interfaces 2.2)。
-- 送り方: `map.structuresVer` が変わったときだけ全部を送る(数が少ないため差分にしない)。`server/replicate.ts` の `Client` に今の `facVer` と同じ形で `structuresVer` を足す(`structVer` は路線・停留所の版としてすでにあるので使わない)。新しいメッセージ `{ type: 'structures'; ver: number; list: Structure[] }` を送る。このメッセージは、今の `struct`・`structd`(路線・停留所の構造)とは別物。画面の `main.ts` はこれを受け取って地図の `structures` を置き換え、変わったマスのチャンクを描き直す(束 C の 4.3)。観戦ページ(`watch/main.ts`)も同じメッセージを受け取る(本社と名所が映るため)。
+- 送り方: 地図の側の版 `map.structureVer` が変わったときだけ全部を送る(数が少ないため差分にしない)。`server/replicate.ts` の `Client` に、その接続に送った版として今の `facVer` と同じ形で `structuresVer` を足す(`structVer` は路線・停留所の版としてすでにあるので使わない)。版の名前は 00-interfaces 4.1 の PM 決定に合わせた。新しいメッセージ `{ type: 'structures'; ver: number; list: Structure[] }` を送る。このメッセージは、今の `struct`・`structd`(路線・停留所の構造)とは別物。画面の `main.ts` はこれを受け取って地図の `structures` を置き換え、`ver` を `map.structureVer` に入れ、変わったマスのチャンクを描き直す(束 C の 4.3)。観戦ページ(`watch/main.ts`)も同じメッセージを受け取る(本社と名所が映るため)。
 - 会社が消えたとき(`removePlayer`): その会社の本社を消す(大型建設事業は束 J の決まりで残す)。
 
 ### 10.2 決まり(`src/shared/world/hq.ts`)
@@ -332,7 +333,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 絵は束 C の R-64。看板の会社の色はチャンクに焼き込み、会社の色が変わったら、その会社の本社のチャンクを描き直す(00-interfaces 4.3)。絵が届くまでは、読み込みに失敗したときと同じ代わりの描き方で出す。
 
 ## 11. 通信と性能
-- 通信の形の変更(PR に「通信を変えた」と書く): `PlayerInfo.icon`、`profile` の `icon`、`Cmd` の `hq`、`ServerMsg` の `structures`(版は `structuresVer`)、会社の `hqFreeUsed`・`hqAsset`。どれも任意の項目にし、古い画面とサーバーの組み合わせでも読める形にする。版の照合は束 K の R-53 の仕組みに従う。
+- 通信の形の変更(PR に「通信を変えた」と書く): `PlayerInfo.icon`、`profile` の `icon`、`Cmd` の `hq`、`ServerMsg` の `structures`(`ver` は `map.structureVer` の値。`Client` の送った版は `structuresVer`)、会社の `hqFreeUsed`・`hqAsset`。どれも任意の項目にし、古い画面とサーバーの組み合わせでも読める形にする。版の照合は束 K の R-53 の仕組みに従う。
 - `misc` で毎回送る `players` に `icon` が1つ増えるだけ。`structures` は版が変わったときだけ送る。毎 tick の処理は増やさない。
 - 全画面の窓は開いているタブの欄だけを、値だけ直すので、今より軽くなる。描き直しの間隔は今の値のまま。
 - 小窓とスマホの帯は DOM だけで描き、地図の描画(Pixi)の負荷は変えない。RENDER_BUDGET の数字を PR の前後で測る。
