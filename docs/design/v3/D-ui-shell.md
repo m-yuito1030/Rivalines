@@ -144,7 +144,7 @@ registerMapToggle({ id, label, icon, order, get: () => boolean, set: (on: boolea
   1. `tools.ts` の `Tool` の型に名前を足す。範囲をドラッグする道具なら `RECT`、新しく建てる道具(会社の評価が最低のときに使えない)なら `BUILD` の表にも足す。
   2. `ToolDef`(`{ tool, label, title, icon, key? }`)を `registerToolRow` で段に足す。
   3. 地図を押したときの動きは、今の道具と同じく `tools.ts` の道具ごとの分岐に足す(この PR は道具を足す束が出す)。
-- 地図の表示の切り替え(束 I の車両の遅れの表示、束 J の過疎地の印など)は `registerMapToggle` で足す。パソコンは帯の「一覧」の右に「表示」の小窓、スマホは「その他」の下の段に出す。状態は端末に覚える(`rv.map.<id>`)。
+- 地図の表示の切り替え(束 I の車両の遅れの表示、束 J の過疎地の印など)は `registerMapToggle` で足す。状態は端末に覚える(`rv.map.<id>`)。切り替えを置く場所(パソコン・スマホ)は確認中。決まったらここに書く。
 
 ### 4.4 知らせ(00-interfaces 3章)
 ```ts
@@ -291,13 +291,13 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 置ける場所の判定は、施設と同じ関数(`planFacility` の場所の判定の部分)を共用する。`surfaceBuildingAt` 用のマスの集合 `STRUCTURE_TILE` を `structures` から作る。
 - セーブ: `map.structures` を `world.sav` に入れる。古いセーブにはないので空の配列として読む。
 - 会社に持たせるもの: `hqFreeUsed: boolean`(最初の事務所を無料で建てたか。古いセーブではないので false)と、`hqAsset: number`(本社に払った額。00-interfaces 2.2)。
-- 送り方: `map.structureVer` が変わったときだけ全部を送る(数が少ないため差分にしない)。`server/replicate.ts` に今の `facVer` と同じ形で `structVer` を足し、新しいメッセージ `{ type: 'structures'; ver: number; list: Structure[] }` を送る。画面の `main.ts` はこれを受け取って地図の `structures` を置き換え、変わったマスのチャンクを描き直す(束 C の 4.3)。観戦ページ(`watch/main.ts`)も同じメッセージを受け取る(本社と名所が映るため)。
+- 送り方: `map.structuresVer` が変わったときだけ全部を送る(数が少ないため差分にしない)。`server/replicate.ts` の `Client` に今の `facVer` と同じ形で `structuresVer` を足す(`structVer` は路線・停留所の版としてすでにあるので使わない)。新しいメッセージ `{ type: 'structures'; ver: number; list: Structure[] }` を送る。このメッセージは、今の `struct`・`structd`(路線・停留所の構造)とは別物。画面の `main.ts` はこれを受け取って地図の `structures` を置き換え、変わったマスのチャンクを描き直す(束 C の 4.3)。観戦ページ(`watch/main.ts`)も同じメッセージを受け取る(本社と名所が映るため)。
 - 会社が消えたとき(`removePlayer`): その会社の本社を消す(大型建設事業は束 J の決まりで残す)。
 
 ### 10.2 決まり(`src/shared/world/hq.ts`)
 - 1社に1つ。2×2。平らな空き地で、道路・線路・施設・ほかの `structures` と重ならないこと。
 - 選べる段階: 純資産が 1億円以上で中層、10億円以上で高層、100億円以上で超高層。事務所は条件なし。数字は `HQ_TIERS` の表で持つ(仮)。
-- 値段: 事務所1,500万円(最初の1つは無料)、中層9,000万円、高層9億円、超高層90億円(`HQ_PRICE`、仮)。国策の倍率と開業支援の割引は掛けない(値段は見た目の段階の決まった額のため。`payExact` で払う)。
+- 値段: 事務所1,500万円(最初の1つは無料)、中層9,000万円、高層9億円、超高層90億円(`HQ_PRICE`、仮)。国策の倍率と開業支援の割引は掛けない(値段は見た目の段階の決まった額のため。`payExact` で払う。2027-01-01 PM 判断)。
 - 建て替え: 同じ場所で別の段階・デザインにする。新しいデザインの値段を払う。
 - 移転: 今のデザインのまま別の場所に建てる。今のデザインの値段を払い、前の本社は消す。純資産がその段階を下回っていても、今のデザインのまま移転できる。
 - 資産が減っても、建っている本社はそのまま。
@@ -310,6 +310,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 建て替え・移転では、古い本社の分を `hqAsset` から外す(その分だけ純資産は減る)。外した分は、週間ランキングの純資産の伸びからは `shiftBase` で消す(00-interfaces 12章)。
 - 明細(1件ずつ): 建てる `hq_build`、建て替え `hq_rebuild`、移転 `hq_move`。`Company.detail` で書く。最初の無料の事務所は 0円の `hq_build` を書く。
 - economy.ts を触るのは、00-interfaces 5.3 の順番の D6 の番(束 E のほかの PR のあと、束 G の G-5 の前)。
+- 倍率を掛けない払い方 `payExact` は D6 で economy.ts に作る。束 J の大型建設事業はそれを使う。
 
 ### 10.4 コマンドと画面
 ```ts
@@ -318,7 +319,11 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 | { t: 'hq'; op: 'rebuild'; tier: HqTier; design: 0 | 1 | 2 }
 | { t: 'hq'; op: 'move'; x: number; y: number }
 ```
-- `server/commands/hq.ts` で判定する。断る理由は文で返す(「もう本社があります」「純資産が足りません」「ここには建てられません」など。文言は仮)。
+- `server/commands/hq.ts` で判定する。断るときは、JAPANESE_RULES の「起きたことと次にすること」に合わせ、理由と必要な額を入れた文で返す。仮の案:
+  - 「本社はすでにあります。場所を変えるときは移転してください」
+  - 「中層を建てるには純資産1億円以上が必要です」
+  - 「現金が足りません。建てるには9,000万円が必要です」
+  - 「ここには建てられません。2×2の平らな空き地を選んでください」
 - 施設の小窓の最後の段に「本社」。押すと本社の画面(試作 A の「本社」)が開く。本社がなければデザインを選んで地図で場所を選ぶ。あれば、建て替え・移転を選ぶ。
 - 地図で場所を選ぶときは 2×2 の影を出し、置けない場所は赤い枠と理由を出す(今の施設を置くときと同じ部品)。
 - 会社のプロフィールの窓と経営の概要からも開ける。
@@ -326,7 +331,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 絵は束 C の R-64。看板の会社の色はチャンクに焼き込み、会社の色が変わったら、その会社の本社のチャンクを描き直す(00-interfaces 4.3)。絵が届くまでは、読み込みに失敗したときと同じ代わりの描き方で出す。
 
 ## 11. 通信と性能
-- 通信の形の変更(PR に「通信を変えた」と書く): `PlayerInfo.icon`、`profile` の `icon`、`Cmd` の `hq`、`ServerMsg` の `structures`、会社の `hqFreeUsed`・`hqAsset`。どれも任意の項目にし、古い画面とサーバーの組み合わせでも読める形にする。版の照合は束 K の R-53 の仕組みに従う。
+- 通信の形の変更(PR に「通信を変えた」と書く): `PlayerInfo.icon`、`profile` の `icon`、`Cmd` の `hq`、`ServerMsg` の `structures`(版は `structuresVer`)、会社の `hqFreeUsed`・`hqAsset`。どれも任意の項目にし、古い画面とサーバーの組み合わせでも読める形にする。版の照合は束 K の R-53 の仕組みに従う。
 - `misc` で毎回送る `players` に `icon` が1つ増えるだけ。`structures` は版が変わったときだけ送る。毎 tick の処理は増やさない。
 - 全画面の窓は開いているタブの欄だけを、値だけ直すので、今より軽くなる。描き直しの間隔は今の値のまま。
 - 小窓とスマホの帯は DOM だけで描き、地図の描画(Pixi)の負荷は変えない。RENDER_BUDGET の数字を PR の前後で測る。
@@ -373,6 +378,7 @@ IT(結合、Playwright)
 | D5 | プロフィールの絵とプロフィールの窓(R-44) | D4、束 C の R-63(絵がなくても丸で動く) | `ui/profile/`、`protocol.ts`、`accountStore.ts`、`chatPanel.ts`、`playersWindow.ts` |
 | D6 | 本社(R-45)と `structures.ts` | D2、D5、束 A の R-56(明細の区分)、束 E の E1(`CAT_CLASS`)と00-interfaces 5.3 の economy.ts の順番、束 C の R-64(絵がなくても代わりの描き方で動く) | `shared/world/structures.ts`・`hq.ts`、`protocol/hq.ts`、`server/commands/hq.ts`、`server/replicate.ts`、`economy.ts`、`ui/hq/`、`main.ts`・`watch/main.ts` |
 
+- D2〜D4 のあいだ、帯の「経営」・右上の現金・F キーは今の `financePanel` を開く。
 - D2 は、帯と小窓だけを先に出すと「メニュー」がなくなって D4 までのあいだ開けない画面が出るため、スマホと一緒に1つの PR にし、今の画面は「その他」に仮に置く(以前の案の D2 と D3 を1つにした)。
 - D1 を先に取り込めば、ほかの束(E・I・J・K など)は D2〜D4 を待たずに、差し込み口を使って画面を作れる。
 - D2 は `index.html` と `style.css` を大きく変えるので、ほかの束はこの PR の間、`index.html` の下の帯に触らない。
