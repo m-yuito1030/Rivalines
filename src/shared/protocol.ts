@@ -283,6 +283,14 @@ export interface WatchShot {
   company: number | null;
   route: string | null;
   town: string | null;
+  /** A slow look across a town from further away, instead of following a vehicle */
+  wide?: boolean;
+}
+
+/** One of the biggest towns, for the stream's ranking */
+export interface WatchTown {
+  name: string;
+  pop: number;
 }
 
 /** Changes to a list of objects with ids. up: the changed fields of an object (all of them when it is new), and the names of the fields it no longer has */
@@ -303,7 +311,16 @@ export type ServerMsg =
   /** First message to a watcher (no account) */
   | { type: 'watchinit'; world: { size: number; seed: number }; version: string }
   /** About once a second to a watcher. next = where the camera cuts to soon (null = not decided yet). players = people playing now (0 = the world is standing still) */
-  | { type: 'watch'; tick: number; shot: WatchShot; next: { x: number; y: number } | null; pick: number | null; companies: WatchCompany[]; players: number }
+  | {
+      type: 'watch';
+      tick: number;
+      shot: WatchShot;
+      next: { x: number; y: number; wide?: boolean } | null;
+      pick: number | null;
+      companies: WatchCompany[];
+      towns?: WatchTown[];
+      players: number;
+    }
   | { type: 'chat'; msg: ChatMsg }
   /** On connect, the recent messages (newest last) */
   | { type: 'chatlog'; list: ChatMsg[] }

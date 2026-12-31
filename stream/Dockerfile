@@ -7,6 +7,8 @@ RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.li
     chromium xvfb xauth ffmpeg curl ca-certificates fonts-noto-cjk fonts-noto-core \
     libgl1-mesa-dri libegl1 intel-media-va-driver-non-free \
   && rm -rf /var/lib/apt/lists/*
+# Takes the music from the browser to ffmpeg
+RUN apt-get update && apt-get install -y --no-install-recommends pulseaudio && rm -rf /var/lib/apt/lists/*
 # No "translate this page?" bubble in the video
 RUN mkdir -p /etc/chromium/policies/managed && echo '{"TranslateEnabled":false}' > /etc/chromium/policies/managed/stream.json
 RUN useradd --create-home streamer

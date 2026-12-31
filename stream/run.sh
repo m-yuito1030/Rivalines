@@ -27,12 +27,22 @@ rm -f /tmp/.X99-lock
 Xvfb :99 -screen 0 "${SIZE}x24" -nolisten tcp &
 sleep 2
 
+# A sound card that exists only in software: the browser plays the game's music into it, and ffmpeg records it from there
+export XDG_RUNTIME_DIR=/tmp/run
+rm -rf "$XDG_RUNTIME_DIR"
+mkdir -m 700 "$XDG_RUNTIME_DIR"
+pulseaudio -n --daemonize=no --exit-idle-time=-1 \
+  -L module-native-protocol-unix -L "module-null-sink sink_name=stream rate=44100" 2>/dev/null & # it complains about the missing system bus
+for _ in $(seq 40); do pactl info >/dev/null 2>&1 && break || sleep 0.5; done
+pactl info >/dev/null 2>&1 || { echo "音を出す準備ができませんでした。起動し直します" >&2; exit 1; }
+
 # Start from an empty profile every time: with one left over from before a restart, the page fix is not applied
 rm -rf /tmp/profile
 chromium --no-sandbox --kiosk --user-data-dir=/tmp/profile --no-first-run --noerrdialogs --disable-infobars \
   --window-position=0,0 --window-size="${SIZE/x/,}" --hide-scrollbars \
   --ignore-gpu-blocklist --use-angle="${ANGLE:-gl-egl}" --lang=ja \
   --disable-features=DisableLoadExtensionCommandLineSwitch --load-extension=/opt/page-fix \
+  --autoplay-policy=no-user-gesture-required \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   "${SITE}watch.html?stream=1&lang=ja" >/tmp/chromium.log 2>&1 &
 sleep 10
@@ -54,14 +64,15 @@ mask="s|no-key|****|g"
 [ -n "$YT" ] && mask="$mask;s|${YT}|****|g"
 [ -n "$TW" ] && mask="$mask;s|${TW}|****|g"
 
-# The services need a sound track, so a silent one is added. The video is compressed by the graphics chip (VAAPI).
+# The sound is the page's music (silence while it plays none). No filter that looks far ahead (such as loudnorm) belongs here:
+# the picture would wait for it and drop to a few frames a second. The video is compressed by the graphics chip (VAAPI).
 # The key is masked in the log
 ffmpeg -hide_banner -loglevel warning -nostats \
   -vaapi_device /dev/dri/renderD128 \
   -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "$SIZE" -i :99 \
-  -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
+  -thread_queue_size 512 -f pulse -ac 2 -ar 44100 -i stream.monitor \
   -vf format=nv12,hwupload -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
-  -c:a aac -b:a 128k \
+  -af aresample=async=1000 -c:a aac -b:a 160k \
   "${out[@]}" 2>&1 | sed -u "$mask" &
 
 # The browser can fail to open the page (a busy machine right after a boot) or stop drawing, and the video then goes on showing nothing.

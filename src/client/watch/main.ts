@@ -22,10 +22,18 @@ import { tintOf } from '../render/dayTint';
 import { StopLabels } from '../app/stopLabels';
 import { $ } from '../app/dom';
 import { initI18n, lang, tr } from '../i18n';
+import { SHOT_MS, PAN_TILES } from '../../shared/watch';
+import { StreamExtras } from './extras';
+import { playStreamMusic } from './streamMusic';
 import { Telop } from './telop';
 
 /** The longest a cut waits for the new place to be drawn */
 const HOLD_MS = 3000;
+/** How close the stream's camera is. All of them use the same sharpness of the map (1.15 and up, see chunkRenderer), so a cut does not redraw it */
+const ZOOM = { wide: 1.15, road: 1.95, rail: 1.6, air: 1.3 } as const;
+/** How much of the night's darkness the stream keeps: a small, compressed video turns black where a screen is still readable */
+const NIGHT = 0.55;
+const softened = (color: number): number => [16, 8, 0].reduce((out, b) => out | (Math.round(255 - (255 - ((color >> b) & 255)) * NIGHT) << b), 0);
 
 type Watch = Extract<ServerMsg, { type: 'watch' }>;
 
@@ -38,6 +46,8 @@ $('nowTitle').textContent = tr('いまのプレイ画面');
 $('whoTitle').textContent = tr('見る会社');
 /** On the stream, a train-style display in several languages takes the place of the caption and the bar */
 const telop = stream ? await Telop.create(location.host) : null;
+const extras = stream ? new StreamExtras() : null;
+if (extras) void playStreamMusic((title) => (extras.tune = title)).catch((e) => console.error('music', e)); // the picture goes on without it
 if (!stream) $('barNote').textContent = tr('見るだけのページです。ログインすると、自分の会社を作って遊べます');
 const play = $<HTMLAnchorElement>('play');
 play.textContent = tr('ゲームを始める');
@@ -98,6 +108,10 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   let state: Watch | null = null;
   /** Cut straight to the next spot (instead of gliding) when the camera changes what it looks at */
   let cut = true;
+  /** When the present shot began to be shown */
+  let shotAt = 0;
+  /** The words for the new shot, kept back until its picture is shown */
+  let words: (() => void) | null = null;
   /** Whether something has been shown yet, and how long the present cut has been held back (ms) */
   let started = false;
   let heldMs = 0;
@@ -110,6 +124,8 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     if (company) $('nowColor').style.background = `#${company.color.toString(16).padStart(6, '0')}`;
     if (telop) {
       const vehicle = s.shot.vehicle === null ? undefined : sim.transit.vehicles.find((v) => v.id === s.shot.vehicle);
+      if (newShot) extras?.shot(!!s.shot.wide);
+      extras?.draw(s, telop);
       return telop.show({ ...s, vehicle, route: vehicle && sim.transit.routes.get(vehicle.routeId), stopOf: (id) => sim.transit.stops.get(id) }, newShot);
     }
     $('nowName').querySelector('b')!.textContent = company?.name ?? s.shot.town ?? '';
@@ -150,23 +166,36 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   };
 
   /** Where the camera has to be to show a tile in the middle of the free part of the picture */
-  const aimAt = (p: { x: number; y: number }) => {
+  const aimAt = (p: { x: number; y: number }, zoom = camera.zoom) => {
     const w = Camera.tileToWorld(p.x + 0.5, p.y + 0.5);
     const lift = map.inBounds(Math.floor(p.x), Math.floor(p.y)) ? map.levelAt(Math.floor(p.x), Math.floor(p.y)) * LEVEL_PX : 0;
-    return { x: w.x, y: w.y - lift + (telop ? telop.height / 2 / camera.zoom : 0) };
+    return { x: w.x, y: w.y - lift + (telop ? telop.height / 2 / zoom : 0) };
   };
   app.ticker.add((t) => {
     sim.transit.smoothMirror();
     let soon: { x: number; y: number } | null = null;
     if (state) {
       const v = state.shot.vehicle === null ? undefined : sim.transit.vehicles.find((x) => x.id === state!.shot.vehicle);
-      const p = v ? (v.mode === 'air' ? sim.transit.planePos(v) : sim.transit.position(v)) : state.shot;
-      const w = aimAt(p);
+      let p: { x: number; y: number } = v ? (v.mode === 'air' ? sim.transit.planePos(v) : sim.transit.position(v)) : state.shot;
+      const waiting = cut && started;
+      if (stream && state.shot.wide) {
+        // Across the screen from left to right (x up, y down the map), through the middle of the town
+        const d = (waiting ? 0 : Math.min(1, (performance.now() - shotAt) / SHOT_MS)) - 0.5;
+        p = { x: p.x + (d * PAN_TILES) / 2, y: p.y - (d * PAN_TILES) / 2 };
+      }
+      const zoom = stream ? ZOOM[v ? v.mode : 'wide'] : camera.zoom;
+      const w = aimAt(p, zoom);
       if (cut && started && heldMs < HOLD_MS && !(heldMs > 0 && chunks.aheadCount === 0)) {
         // The new place is not drawn yet: stay here a little longer rather than show an empty map
-        heldMs += t.deltaMS;
+        heldMs += t.elapsedMS; // the real time: deltaMS is capped, and a slow computer would hold on for much longer
         soon = w;
       } else {
+        if (cut) {
+          camera.zoom = zoom;
+          shotAt = performance.now();
+          words?.();
+          words = null;
+        }
         const k = cut ? 1 : Math.min(1, t.deltaMS / 120);
         camera.x += (w.x - camera.x) * k;
         camera.y += (w.y - camera.y) * k;
@@ -177,13 +206,16 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     }
     const view = camera.update(0);
     // The next place is drawn while this one is still shown, so that the cut does not land on an empty map
-    const next = soon ?? (state?.next ? aimAt(state.next) : null);
-    const move = (dx: number, dy: number) => ({ ...view, left: view.left + dx, right: view.right + dx, top: view.top + dy, bottom: view.bottom + dy });
-    chunks.update(view, next ? move(next.x - camera.x, next.y - camera.y) : undefined);
+    const next = soon ?? (state?.next ? aimAt(state.next, stream ? ZOOM.wide : camera.zoom) : null);
+    // The stream's next picture may be from further away, so the widest one is made ready
+    const grow = stream ? camera.zoom / ZOOM.wide : 1;
+    const w2 = ((view.right - view.left) / 2) * grow;
+    const h2 = ((view.bottom - view.top) / 2) * grow;
+    chunks.update(view, next ? { ...view, left: next.x - w2, right: next.x + w2, top: next.y - h2, bottom: next.y + h2 } : undefined);
     const { width, height } = app.screen;
     const d = sim.date;
     // Redraw the overlay only when it changes
-    const color = tintOf(d.hour + d.minute / 60);
+    const color = stream ? softened(tintOf(d.hour + d.minute / 60)) : tintOf(d.hour + d.minute / 60);
     const look = `${color}:${width}:${height}`;
     if (look !== tinted) {
       tinted = look;
@@ -223,7 +255,8 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     state = m;
     sim.tick = m.tick;
     say('');
-    caption(m, newShot);
+    if (newShot || words) words = () => caption(m, true);
+    else caption(m, false);
     list(m);
     const d = sim.date;
     const clock = `${d.year}/${d.month}/${d.day} ${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;

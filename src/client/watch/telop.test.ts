@@ -85,6 +85,12 @@ describe('line map', () => {
       stopOf: stops(2),
     };
     expect(telopView(s, 'en', LOCALES.en)).toMatchObject({ company: 'Shirasagi Holdings', route: 'Rail 11', phase: 'Next', name: 'Aohama', no: '02', between: true });
+    const town = { x: 0, y: 0, vehicle: null, company: null, route: null, town: '大原', wide: true };
+    expect(telopView({ ...s, shot: town, vehicle: undefined, route: undefined, towns: [{ name: '大原', pop: 12345 }] }, 'en', LOCALES.en)).toMatchObject({
+      name: 'Ōhara',
+      pop: '12,345',
+      stops: [],
+    });
     expect(telopView({ ...s, vehicle: { ...s.vehicle, back: 3 } }, 'ja', LOCALES.ja)).toMatchObject({ phase: '', name: '回送', stops: [] });
   });
 });

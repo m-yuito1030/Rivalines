@@ -74,6 +74,33 @@ describe('検索エンジン対策(SEO)', () => {
     expect(top).not.toContain('noindex');
   });
 
+  it('存在しない URL は 404 を返す(トップを 200 で返さない)。404 のページは検索に出さず、どの深さの URL でも表示が崩れない', () => {
+    const conf = read('deploy/nginx.gateway.conf');
+    expect(conf).toContain('error_page 404 /404.html;');
+    expect(conf).toContain('location / { try_files $uri =404;');
+    expect(conf).toContain('location = / { try_files /index.html =404;');
+    const page = read('public/404.html');
+    expect(page).toContain('<meta name="robots" content="noindex">');
+    // Shown at any address, so relative links would break
+    expect(page).not.toMatch(/(?:href|src)="(?!\/|https:)/);
+  });
+
+  it('マニュアルと更新情報にも共有カードがあり、題・説明・URL がページのものと同じ', () => {
+    for (const f of ['manual.html', 'manual.en.html', 'whatsnew.html', 'whatsnew.en.html']) {
+      const html = read(`public/${f}`);
+      const og = (k: string) => attr(html, new RegExp(`<meta property="og:${k}" content="([^"]+)"`));
+      expect(og('title'), f).toBe(attr(html, /<title>([^<]+)<\/title>/));
+      expect(og('description'), f).toBe(attr(html, /<meta name="description" content="([^"]+)"/));
+      expect(og('url'), f).toBe(`https://rivalines.com/${f}`);
+      expect(og('image'), f).toBe('https://rivalines.com/og.png');
+    }
+  });
+
+  it('トップに、検索結果に出るサイト名(WebSite)の情報がある', () => {
+    const blocks = [...portal.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks.find((b) => b['@type'] === 'WebSite')).toMatchObject({ name: 'Rivalines', url: 'https://rivalines.com/' });
+  });
+
   it('トップの本文に、遊べること・特長(静的な文)があり、JavaScript なしでも検索エンジンが読める', () => {
     const body = portal.slice(portal.indexOf('<body'));
     for (const w of ['multiplayer', 'roads', 'free', 'browser']) expect(body.toLowerCase()).toContain(w);
