@@ -843,6 +843,22 @@ export const releases: ReleaseNote[] = [
       th: 'หน้าจอถ่ายทอดสดบน YouTube และ Twitch เปลี่ยนโฉมใหม่ แสดงสถานีถัดไปและแผนผังเส้นทางเหมือนจอบนรถไฟ สลับกันเป็นภาษาญี่ปุ่น อังกฤษ จีน และเกาหลี',
     },
   },
+  {
+    id: 54,
+    version: null,
+    icon: '🚦',
+    text: {
+      ja: '線路の信号のデザインを変更しました。どの向きに置いても、赤と青のどちらが点いているかを見分けやすくなりました。',
+      en: 'Rail signals have a new design. Whichever way a signal faces, it is now easier to tell whether it shows red or green.',
+      de: 'Die Signale an den Gleisen sehen neu aus. In jeder Richtung ist jetzt leichter zu erkennen, ob sie Rot oder Grün zeigen.',
+      fr: 'Les signaux ferroviaires ont un nouveau design. Quelle que soit leur orientation, on voit mieux s’ils sont au rouge ou au vert.',
+      es: 'Las señales de las vías tienen un nuevo diseño. Miren hacia donde miren, ahora es más fácil ver si están en rojo o en verde.',
+      pt: 'Os sinais ferroviários têm um novo visual. Em qualquer direção, agora é mais fácil ver se estão vermelhos ou verdes.',
+      'zh-TW': '鐵路號誌換上了新設計。無論朝向哪個方向，都更容易分辨亮的是紅燈還是綠燈。',
+      ko: '선로 신호기의 디자인을 변경했습니다. 어느 방향으로 놓아도 빨간불인지 초록불인지 더 쉽게 구분할 수 있습니다.',
+      th: 'เปลี่ยนดีไซน์สัญญาณรถไฟใหม่ ไม่ว่าจะหันไปทางไหน ก็ดูออกง่ายขึ้นว่าเป็นไฟแดงหรือไฟเขียว',
+    },
+  },
 ];
 
 export function editions(preview: boolean) {
