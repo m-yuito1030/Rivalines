@@ -109,6 +109,29 @@ describe('観戦(ログインなし)', () => {
     expect(hub.clients()[0].ahead).toBeUndefined();
   });
 
+  it('車両を3台映したら、大きな街を1回映す。会社を選んだ人には街を挟まない', () => {
+    const sim = world();
+    const bus = busFor(sim, 1);
+    sim.map.towns.push({ id: 1, name: '大原', x: 40, y: 40, pop: 5000, houses: 0, roads: [], nextGrowth: 1e9, pax: 0 });
+    let t = 0;
+    const { hub } = hubOf(sim, 5, () => t);
+    const seen = (pick: number | null) => Array.from({ length: 5 }, () => ((t += SHOT_MS + 1), hub.shotFor(pick).town));
+    expect(seen(null)).toEqual([null, null, null, '大原', null]);
+    expect(hub.shotFor(null)).toMatchObject({ vehicle: bus });
+    expect(seen(1)).toEqual([null, null, null, null, null]);
+  });
+
+  it('建物の多い所を走る車両を選ぶ', () => {
+    const sim = world();
+    const bus = busFor(sim, 1);
+    const v = sim.transit.vehicles[0];
+    const field = { ...v, id: bus + 1, path: Float64Array.from({ length: 40 }, (_, i) => sim.map.idx(20 + i, 20)), pi: 0, t: 0 };
+    const city = { ...v, id: bus + 2, path: Float64Array.from({ length: 40 }, (_, i) => sim.map.idx(20 + i, 70)), pi: 0, t: 0 };
+    for (let x = 10; x < 70; x++) for (let y = 62; y < 79; y++) if (y !== 70) sim.map.building.set(sim.map.idx(x, y), 1);
+    sim.transit.vehicles.splice(0, 1, field, city);
+    expect(hubOf(sim).hub.shotFor(null).vehicle).toBe(city.id);
+  });
+
   it('お金や乗客数は送らず、世界も変えない', () => {
     const sim = world();
     busFor(sim, 1);

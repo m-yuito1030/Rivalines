@@ -6,7 +6,7 @@
 import type { WebSocket } from 'ws';
 import { aiProfile } from '../src/shared/sim/economy/aiCompanies';
 import type { Simulation } from '../src/shared/sim/simulation';
-import type { ServerMsg, WatchCompany, WatchShot } from '../src/shared/protocol';
+import type { ServerMsg, WatchCompany, WatchShot, WatchTown } from '../src/shared/protocol';
 import { AHEAD_MS, SHOT_MS } from '../src/shared/watch';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import type { Accounts } from './accounts';
@@ -17,6 +17,14 @@ import type { Client, Replicator } from './replicate';
 const RADIUS = 40;
 /** Max companies listed on the watch page */
 const LISTED = 30;
+/** Vehicles compared when the camera looks for its next one (picked at random, so that it stays cheap in a big world) */
+const CANDIDATES = 40;
+/** After this many vehicles the camera shows a town once */
+const VEHICLES_PER_TOWN = 3;
+/** Towns the camera takes turns to show, the biggest first (the stream ranks the first of them) */
+const SIGHTS = 12;
+/** Half the side (tiles) of the area looked at to tell how lively a place is */
+const NEAR = 9;
 
 interface Watcher {
   client: Client;
@@ -36,6 +44,11 @@ export class WatchHub {
   private shots = new Map<number, Shot>();
   /** What each camera shows next, once it is decided */
   private nexts = new Map<number, Shot>();
+  /** Vehicles shown since the last town, and the towns shown lately */
+  private sinceTown = 0;
+  private seenTowns: number[] = [];
+  /** Routes shown lately: other ones come first */
+  private seenRoutes: number[] = [];
 
   constructor(
     private sim: Simulation,
@@ -107,10 +120,11 @@ export class WatchHub {
   /** Tell watchers what they are looking at and who is in the world. About once a second */
   report(list: Iterable<Watcher> = this.watchers.values(), players = 0): void {
     const companies = this.companies();
+    const towns: WatchTown[] = this.biggest(SIGHTS).map((t) => ({ name: t.name, pop: t.pop }));
     for (const w of list) {
       const { since: _, ...shot } = this.shotFor(w.pick);
       const n = this.nextFor(w.pick);
-      this.send(w, { type: 'watch', tick: this.sim.tick, shot, next: n && { x: n.x, y: n.y }, pick: w.pick, companies, players });
+      this.send(w, { type: 'watch', tick: this.sim.tick, shot, next: n && { x: n.x, y: n.y, ...(n.wide ? { wide: true } : {}) }, pick: w.pick, companies, towns, players });
     }
   }
 
@@ -159,10 +173,75 @@ export class WatchHub {
     return !!v;
   }
 
+  private biggest(n: number) {
+    return [...this.sim.map.towns].sort((a, b) => b.pop - a.pop).slice(0, n);
+  }
+
+  /** How built-up a place is (0..1) */
+  private built(x: number, y: number): number {
+    const m = this.sim.map;
+    let n = 0;
+    let all = 0;
+    for (let dy = -NEAR; dy <= NEAR; dy += 2)
+      for (let dx = -NEAR; dx <= NEAR; dx += 2) {
+        all++;
+        if (m.inBounds(x + dx, y + dy) && m.building.get(m.idx(x + dx, y + dy))) n++;
+      }
+    return n / all;
+  }
+
+  /** How much there is to see while following a vehicle: buildings where it is and where it will be, other vehicles, a stop just ahead */
+  private interest(v: Vehicle, others: readonly { x: number; y: number }[]): number {
+    const m = this.sim.map;
+    const at = this.spot(v);
+    let built = this.built(at.x, at.y);
+    if (v.mode !== 'air' && v.path.length) {
+      const last = v.path.length - 1;
+      const later = [10, 20].map((k) => v.path[Math.min(last, v.pi + k)]);
+      built = (built + later.reduce((a, i) => a + this.built(m.xOf(i), m.yOf(i)), 0)) / 3;
+    }
+    const near = others.filter((o) => Math.abs(o.x - at.x) < 12 && Math.abs(o.y - at.y) < 12).length;
+    let score = Math.min(1, built * 2.5) + Math.min(5, near) * 0.12;
+    if (v.mode === 'air') score += 0.35;
+    else if (v.state === 'move' && v.path.length - v.pi < 25) score += 0.2;
+    if (v.mode === 'rail') score += 0.15 + Math.min(10, v.cars) * 0.03;
+    if (v.back !== undefined || v.hold || v.stuck > 50) score -= 0.5;
+    if (this.seenRoutes.includes(v.routeId)) score -= 0.4;
+    return score;
+  }
+
+  /** The vehicle most worth following out of a random few. A little chance keeps it from always being the same ones */
+  private best(vehicles: Vehicle[]): Vehicle {
+    const pool = [...vehicles];
+    const few: Vehicle[] = [];
+    while (pool.length && few.length < CANDIDATES) few.push(...pool.splice(Math.floor(this.random() * pool.length), 1));
+    const spots = new Map(few.map((v) => [v, this.spot(v)]));
+    const scored = few.map((v) => ({
+      v,
+      s:
+        this.interest(
+          v,
+          [...spots].filter(([o]) => o !== v).map(([, p]) => p),
+        ) +
+        this.random() * 0.4,
+    }));
+    return scored.reduce((a, b) => (b.s > a.s ? b : a)).v;
+  }
+
+  /** A big town that has not been shown lately */
+  private sight(since: number): Shot | null {
+    const towns = this.biggest(SIGHTS);
+    const fresh = towns.filter((t) => !this.seenTowns.includes(t.id));
+    const from = fresh.length ? fresh : towns;
+    if (!from.length) return null;
+    const town = from[Math.floor(this.random() * from.length)];
+    this.seenTowns = [...this.seenTowns, town.id].slice(-Math.floor(SIGHTS / 2));
+    return { x: town.x, y: town.y, vehicle: null, company: null, route: null, town: town.name, wide: true, since };
+  }
+
   private choose(pick: number | null, last: number | null): Shot {
     const t = this.sim.transit;
     const since = this.now();
-    const any = <T>(l: T[]): T => l[Math.floor(this.random() * l.length)];
     let vehicles = t.vehicles.filter((v) => {
       const o = this.ownerOf(v);
       return o !== undefined && v.state !== 'noroute' && (pick === null || o === pick);
@@ -171,18 +250,23 @@ export class WatchHub {
     const active = vehicles.filter((v) => this.sim.online.has(this.ownerOf(v)!));
     if (active.length) vehicles = active;
     if (vehicles.length > 1) vehicles = vehicles.filter((v) => v.id !== last);
+    if (pick === null && this.sinceTown >= VEHICLES_PER_TOWN) {
+      this.sinceTown = 0;
+      const sight = this.sight(since);
+      if (sight) return sight;
+    }
     if (vehicles.length) {
-      const v = any(vehicles);
+      if (pick === null) this.sinceTown++;
+      const v = this.best(vehicles);
+      this.seenRoutes = [...this.seenRoutes, v.routeId].slice(-6);
       return { ...this.spot(v), vehicle: v.id, company: this.ownerOf(v)!, route: t.routes.get(v.routeId)!.name, town: null, since };
     }
     // No vehicle to follow: a stop of the chosen company, or one of the biggest towns
     const stops = [...t.routes.values()].filter((r) => r.owner === pick).flatMap((r) => r.orders.map((o) => t.stops.get(o.stopId)));
     const stop = pick !== null ? stops.find((s) => !!s) : undefined;
     if (stop) return { x: stop.x, y: stop.y, vehicle: null, company: pick, route: null, town: null, since };
-    const towns = [...this.sim.map.towns].sort((a, b) => b.pop - a.pop).slice(0, 8);
-    const town = towns.length ? any(towns) : null;
     const mid = Math.floor(this.sim.map.size / 2);
-    return { x: town?.x ?? mid, y: town?.y ?? mid, vehicle: null, company: null, route: null, town: town?.name ?? null, since };
+    return this.sight(since) ?? { x: mid, y: mid, vehicle: null, company: null, route: null, town: null, since };
   }
 
   /** Companies that have vehicles, the ones playing now first */

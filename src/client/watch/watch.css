@@ -34,7 +34,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1a2b; }
 /* The picture for a video stream: nothing to click, and a display like the one above a train's doors (telop.ts) */
 body.stream { cursor: none; }
 body.stream #now, body.stream #who, body.stream #bar { display: none; }
-#lcd { position: fixed; left: 0; right: 0; bottom: 0; background: #f7f9fa; color: #14202c; font-family: 'Noto Sans CJK JP', var(--font); overflow: hidden; }
+/* Not quite opaque: where the map is covered completely, Chromium may draw only the rest of it, in the wrong place */
+#lcd { opacity: 0.999; position: fixed; left: 0; right: 0; bottom: 0; background: #f7f9fa; color: #14202c; font-family: 'Noto Sans CJK JP', var(--font); overflow: hidden; }
 #lcd:lang(zh), #lcd [lang]:lang(zh) { font-family: 'Noto Sans CJK TC', var(--font); }
 #lcd:lang(ko), #lcd [lang]:lang(ko) { font-family: 'Noto Sans CJK KR', var(--font); }
 #lcd [lang]:lang(th) { font-family: 'Noto Sans Thai', var(--font); }
@@ -54,6 +55,11 @@ body.stream #now, body.stream #who, body.stream #bar { display: none; }
 .lcd-line { position: relative; display: flex; height: 96px; padding: 0 24px; }
 .lcd-line::before { content: ''; position: absolute; left: 0; right: 0; top: 56px; height: 18px; background: var(--line-color); }
 .lcd-line:empty::before { opacity: 0.35; visibility: visible; }
+/* A town instead of a vehicle: its population in place of the line */
+.lcd-line.town { align-items: center; justify-content: center; gap: 16px; }
+.lcd-line.town::before { display: none; }
+.lcd-line.town small { font-size: 26px; }
+.lcd-line.town b { font-size: 46px; font-variant-numeric: tabular-nums; }
 .lcd-line div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .lcd-line span { height: 48px; line-height: 50px; font-size: 23px; font-weight: 600; white-space: nowrap; }
 .lcd-line i { display: grid; place-items: center; min-width: 34px; height: 34px; box-sizing: border-box; background: #fff; border: 3px solid #14202c; border-radius: 17px; font-size: 15px; font-weight: 700; font-style: normal; }
@@ -73,6 +79,21 @@ body.stream #now, body.stream #who, body.stream #bar { display: none; }
 #lcdOnline::before { content: ''; align-self: center; width: 11px; height: 11px; border-radius: 50%; background: #3ddc7a; }
 #lcdOnline b { font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #lcdOnline span:empty { display: none; }
+/* The tune now playing and the rankings, at the top left */
+#lcdMusic, #lcdBoard { position: fixed; left: 16px; box-sizing: border-box; background: #17202be6; color: #fff; border-radius: 8px; font-family: 'Noto Sans CJK JP', var(--font); }
+#lcdMusic { top: 16px; padding: 5px 14px; font-size: 18px; white-space: nowrap; }
+#lcdMusic[hidden] { display: none; }
+#lcdBoard { top: 64px; width: 350px; padding: 12px 16px; }
+#lcdBoard[hidden] { display: none; }
+#lcdBoard:lang(zh) { font-family: 'Noto Sans CJK TC', var(--font); }
+#lcdBoard:lang(ko) { font-family: 'Noto Sans CJK KR', var(--font); }
+#lcdBoard h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+#lcdBoard p { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 0; border-top: 1px solid #fff3; font-size: 19px; }
+#lcdBoard b { flex: none; width: 18px; font-variant-numeric: tabular-nums; }
+#lcdBoard i { flex: none; width: 13px; height: 13px; border-radius: 3px; }
+#lcdBoard i[hidden] { display: none; }
+#lcdBoard span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lcdBoard em { flex: none; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lcd-foot { display: flex; justify-content: space-between; align-items: center; gap: 24px; height: 38px; padding: 0 24px; background: #dde4ea; font-size: 18px; white-space: nowrap; }
 @media (max-width: 700px) {
   #now { width: calc(100vw - 16px); }
