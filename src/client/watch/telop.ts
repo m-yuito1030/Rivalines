@@ -2,7 +2,7 @@
  * The telop of the video stream, made like the display above the doors of a train in Japan: the next station in large letters with its number,
  * the line with its stations below, and the texts changing from language to language. Everything is drawn here with CSS; it copies no railway's design.
  */
-import type { WatchCompany, WatchShot } from '../../shared/protocol';
+import type { WatchCompany, WatchShot, WatchTown } from '../../shared/protocol';
 import { LANG_CODES } from '../../shared/i18n/meta';
 import type { LangCode, Locale } from '../../shared/i18n/locale';
 import type { Route, Stop, Vehicle } from '../../shared/sim/network/types';
@@ -33,8 +33,12 @@ export const ONLINE: Record<Page, [string, string]> = {
   ko: ['접속 중', '명'],
 };
 
+/** In front of the population of the town shown */
+export const POPULATION: Record<Page, string> = { ja: '人口', kana: 'じんこう', en: 'Population', 'zh-TW': '人口', ko: '인구' };
+
 export interface TelopState {
   shot: WatchShot;
+  towns?: readonly WatchTown[];
   companies: readonly WatchCompany[];
   players: number;
   vehicle?: Vehicle;
@@ -48,6 +52,8 @@ export interface TelopView {
   phase: string;
   name: string;
   no: string;
+  /** The population of the town shown ('' = a vehicle is shown) */
+  pop: string;
   /** How many people are playing now */
   players: number;
   status: string;
@@ -72,6 +78,7 @@ export function telopView(s: TelopState, page: Page, l: Locale): TelopView {
     phase: back ? '' : map ? PHASES[map.phase][page] : '',
     name: back ? PHASES.back[page] : (at?.name ?? (s.shot.town ? townLabel(s.shot.town, page) : '')),
     no: at?.no ?? '',
+    pop: s.shot.vehicle === null ? (s.towns?.find((t) => t.name === s.shot.town)?.pop.toLocaleString('en-US') ?? '') : '',
     players: s.players,
     status: s.players > 0 ? '' : l.tr('いまはコンピューターの会社が動いています'),
     stops: map ? map.stops.map((x) => ({ id: x.id, ...stationLabel(x.name, page) })) : [],
@@ -141,6 +148,12 @@ export class Telop {
     this.el.clock.textContent = text;
   }
 
+  /** The language shown now */
+  get now(): { page: Page; locale: Locale } {
+    const page = PAGES[this.page];
+    return { page, locale: this.locales.get(langOf(page))! };
+  }
+
   /** Take the newest state. A new shot (`cut`) starts again from Japanese */
   show(s: TelopState, cut: boolean): void {
     this.state = s;
@@ -196,6 +209,14 @@ export class Telop {
         return d;
       }),
     );
+    el.line.classList.toggle('town', !!v.pop);
+    if (v.pop) {
+      const label = document.createElement('small');
+      label.textContent = POPULATION[page];
+      const n = document.createElement('b');
+      n.textContent = v.pop;
+      return el.line.replaceChildren(label, n);
+    }
     for (const d of el.line.children) squeeze(d.firstElementChild as HTMLElement, d.clientWidth - 10);
   }
 }
