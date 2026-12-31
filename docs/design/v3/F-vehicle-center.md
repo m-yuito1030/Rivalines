@@ -93,7 +93,7 @@ interface CenterSitePlan {
 - 分類が `build` なので、整地と撤去の額が資産(`infra`)に入るかは、束 E の `CAT_CLASS`(00-interfaces.md 2.1)の `build` の扱いに従う。束 F は独自の扱いを足さない。
 - 返事の文: 「車両センターを建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})」。整地と撤去が0円のときは今と同じ文にする。
 - 会社の評価で車両基地を建設費の半額に数える所(`economy.ts` 614行)は、今と同じく `centerCost` だけを数える。`economy.ts` は触らない(00-interfaces.md 5.3)。
-- メモ: `economy.ts` 615行付近で `centerCost × 0.5` を資産に足しているのが、`spend('build')` の `infra` と二重に数えている疑いがある(v2 からの既存の問題で、束 F の範囲外)。束 E と確かめる。
+- メモ: `economy.ts` 615行付近で `centerCost × 0.5` を資産に足しているのが、`spend('build')` の `infra` と二重に数えている(v2 からの既存の不具合で、束 F の範囲外)。束 E で直す(ユーザー決定 2027-01-01。E-staff-money.md の2章)。束 F の車両センターの建設と番線の追加の払いは、束 E の直しで `infra` に入れない形になる。
 
 ### 5.4 街への影響(束 H との約束)
 - 人口は `removeBuilding` が引くので、ふつうの撤去の道具と同じになる。
