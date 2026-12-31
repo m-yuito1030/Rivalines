@@ -1,6 +1,6 @@
 # v3 の設計: 束 E 従業員とお金
 
-2027-01-01 作成、同日 [00-interfaces.md](00-interfaces.md)(束をまたぐ約束)の10章「束 E」と11章のユーザー決定に合わせて直した。食い違ったときは 00-interfaces.md が正本。
+2027-01-01 作成、同日 [00-interfaces.md](00-interfaces.md)(束をまたぐ約束)の10章「束 E」と11章のユーザー決定に合わせて直した。同日のユーザー決定で、車両基地・車両センター・施設の建設費の二重計上の直し(2章)を足した。食い違ったときは 00-interfaces.md が正本。
 対象は要件 R-31、R-32、R-34、R-33、R-07、R-35(企画書 17・4・9・27)。数字に「仮」と書いたものは、早送りの試験で調整する。画面の文は実装のときに [JAPANESE_RULES.md](../../JAPANESE_RULES.md) の手順で決める。この文書の文言は仮。
 
 ## 1. 今の仕組み(コードで確かめたこと)
@@ -26,7 +26,7 @@
 
 - E1 で `CAT_CLASS`(分類ごとの `day`・`fiscal`・`asset` の印)を economy.ts に入れる。印の型は 00-interfaces 2.1 の値をすべて持つ: `day` は `'rev' | 'cost'`、`fiscal` は `'rev' | 'running' | 'upkeep' | 'nonop' | 'special'`、`asset` は `'infra' | 'hq'`(どれも省略できる)。
 - `infra` への足し込みは、`spend` の中の決め打ちをやめ、`pay` の側で `CAT_CLASS[cat].asset === 'infra'` のときに行う。`payExact`(倍率を掛けない払い方)で払った大型建設事業も `infra` に入る。`hq` は `hqAsset` に足す(00-interfaces 2.2)。1日の損益(`today` と `history`)、決算、週間ランキングの利益(`profitTotalOf`)、`infra`、`assetValue` を、すべてこの表から計算する。
-  - 今の全分類で、v2 と v3 が同じ入力で同じ値になることを PT で確かめる(00-interfaces 2.1 の表)。
+  - 今の全分類で、v2 と v3 が同じ入力で同じ値になることを PT で確かめる(00-interfaces 2.1 の表)。ただし、車両基地・車両センター・番線の追加・施設の建設の払いの `infra` だけは例外で、v3 では `infra` に入らない(下の「二重計上を直す」)。
 - 束 E が足す分類
   - `repair`: day=cost、fiscal=upkeep。決算の費用に修繕費が入る。
   - `reserve`: どの印も付けない振替。現金が減り、`Company.reserve`(積立金の残高)が増える。
@@ -37,6 +37,43 @@
   - 束 E が書く種類は、00-interfaces 2.3 の表で担当 E のもの。
   - 1件ずつ: `hire`、`training`、`property_buy`、`property_sell`、`major_repair`(メモに「積立金から」か「現金から」)、`rebuild_vehicle`、`rebuild_structure`、`loan_borrow`、`loan_repay`、`gift_in`、`gift_out`、`corporate_tax`、`dividend`、`gov_levy`、`gov_redistribution`。
   - 締めで合計: `daily_*` と `reserve_in`。
+
+### 車両基地・車両センター・施設の建設費の二重計上を直す(ユーザー決定 2027-01-01)
+
+v2 からの不具合を v3 で直す。
+
+今の仕組み
+- 車両基地(`server/commands/place.ts` の `depot`)、車両センター(`server/commands/fleet.ts` の `buildCenter`)、番線の追加(同 `centerTracks`)、施設(`place.ts` の施設の建設)は、`spend('build', …)` で払う。`pay` の中で `build` は `infra` に足される(economy.ts:294)。
+- 同じ物を `assetValue`(economy.ts:607-617)が、車両基地は `PRICES.depot*` の0.5倍、車両センターは `centerCost` の0.5倍、施設は `facilityValue` の0.7倍で足している。
+- そのため、建てると純資産が建設費の0.5倍ほど増える(現金 −C、`infra` +C、評価 +0.5C)。施設は約0.63倍(評価額が建設費の0.9倍のため)。
+
+直し方
+- 数えるのは `assetValue` の評価額の側だけにする。理由は次の2つ。
+  - 施設は売り買いでき、買った施設は `acquire` で払うので `infra` に入っていない。`infra` の側で数えると、買った施設が純資産から消える。
+  - 撤去・売却したとき、`assetValue` からは外れるが、`infra` からは物ごとに外せない。
+- 上の4か所の払いは `infra` に入れない。`spend`・`pay` に省略できる引数 `opts?: { infra?: false }` を足し、この4か所だけ `{ infra: false }` で払う。分類は `build` のままなので、1日の損益・`history`・決算・週間ランキングの利益は今までと同じ。`CAT_CLASS` の `build` の印(`asset: 'infra'`)も変えない(この引数だけが例外)。
+- 施設のグレードアップ・改装・デザイン変更(`server/commands/business.ts`)は、`facilityBuildCost` を変えず評価額が増えないので、今までどおり `infra` に入れる(二重にならない)。
+- 束 F の整地・撤去(`terraform`・`demolish`)も今までどおり `infra` に入れる。
+- AI 会社も同じコマンドで建てるので、同じように直る。
+- 直したあと、車両基地を建てると純資産は建設費の0.5倍だけ減り、施設は約0.37倍だけ減る(建設費のうち評価額にならない分)。
+
+更新のときの差分
+- 古いセーブの `infra` には、今持っている物の建設費の減価償却の残りが入っている。更新のときに1度だけ、その分を `infra` から引く。
+- 物ごとに建てた日も払った額も残っていないので、次の見込みで決める(乱数を使わない)。
+  - 減価の割合 `r = infra ÷ total.build`(`total.build` が0なら差分は0)。
+  - 今持っている物の建設費 `S` = 車両基地の `PRICES.depot*` + 車両センターの `centerCost` + 自社の施設の `facilityBuildCost` の合計。
+  - 買った施設は見分けられないので、`S` から `total.acquire` を引く(引きすぎて純資産を下げすぎない側に倒す)。
+  - 差分 `D = min(infra, round(r × max(0, S − total.acquire)))`。`infra -= D`。
+- 行う場所は束 B の `applyV3Upgrade` の段階の1つにし、済んだ印 `v3Assets`(`SimState.upgrades`、行った日の番号)を立てる。印があれば2回目は行わない。新しいワールドは印を立てるだけ。
+- 週間ランキングの純資産の伸びには数えない: 束 B と同じく、更新の前後の `netWorth(assetValue(...))` の差を `Weekly.shiftBase(id, dNw)` で消す。
+- `D > 0` の会社には、束 B の更新のお知らせ(`CompanyNotice` の `kind: 'v3-upgrade'`)に項目 `assetFix: { before, after }`(更新の前と後の純資産)を足して伝える。返金が0でも、この項目だけでお知らせを作る。文は実装のときに JAPANESE_RULES の手順で決める(例: 「車両基地・施設の資産の数え方を直したため、純資産が○円から○円になりました」)。
+- 明細は書かない(現金は動かないため)。
+
+ほかへの影響
+- 融資の上限: `maxLoan` は `1,000万円 + 純資産 × 0.5`(信用の倍率を掛け、上限5億円)なので、上限は `D × 0.5 ×` 信用の倍率だけ下がる。すでに上限を超えて借りている会社も、返済を求めない。新しく借りられないだけにする(今の `borrow` の判定のまま)。
+- 信用と株価: 次の1日の締めから、下がった純資産で動く(借入の割合が上がり、株価の目標が下がる。どちらもなめらかにするので一度には動かない)。
+- ランキング: 週間ランキングは上のとおり影響しない。純資産の順位(`rankedOnline`)と、政府の会社の区分け(大企業への課税)は、下がった純資産で決まる。
+- 自宅の v2 のワールドの控えで、会社ごとの `D` と、純資産が何%下がるかを実装の PR で数えて書く。大きく下がる会社が多ければ PM に相談する。
 
 ## 3. 新しく持つデータ
 
@@ -71,6 +108,7 @@
   - こうすると、最初の大規模修繕は更新から1年後〜1周期後のあいだに散らばる。
 - 古さの倍率は、`max(repairedAt, 更新日)` から数える。散らした分だけ修繕費が更新した日から上がることはない(企画書10「更新しただけで損をしない」)。
 - 更新日は、ワールドに1つの `v3Money`(v3 で初めて読んだ日の番号)として、束 B の済んだ印と一緒に持つ。古さの倍率の `max(repairedAt, 更新日)` に使う。2回目以降の読み込みでは、値が残っているので散らし直さない。会社ごとのまとめ払いの印(`Company.v3Lump`)とは別のもの(5章)。
+- 建設費の二重計上の直しの差分は、済んだ印 `v3Assets`(`SimState.upgrades`)で1度だけ行う(2章)。
 - `Facility.buyer`・`selling` はなくす(R-34)。古いセーブで残っていたら、読んだときにその場で済ませる。
 - `Company.training`・`trainingPending`・`staffBudget.hire`・`staffBudget.edu` は読み捨てる(`hire` は `autoHire` を決めるのに使ってから捨てる)。研修の段階は受け継がず、払ったお金も返さない。読み捨てたことは、束 B の v3 への更新のお知らせで伝える(ユーザー決定)。`staffBudget.ad` は残す。
 
@@ -290,7 +328,7 @@
 
 | PR | 内容 | 主に触るファイル | 待つもの |
 |---|---|---|---|
-| E1 | `CAT_CLASS`、`Company.detail`・`ledger`、R-31・R-32(採用・自動の採用・研修、会社の評価の重み、AI 会社の採用と研修) | `economy.ts`、`staff.ts`、`rating.ts`、`simulation.ts`(`staffQuality`)、`server/commands/finance.ts`、`server/ai.ts` | 束 B の B2〜B4 |
+| E1 | `CAT_CLASS`、`Company.detail`・`ledger`、建設費の二重計上の直しと更新のときの差分(2章)、R-31・R-32(採用・自動の採用・研修、会社の評価の重み、AI 会社の採用と研修) | `economy.ts`、`staff.ts`、`rating.ts`、`simulation.ts`(`staffQuality`)、`server/commands/finance.ts`・`place.ts`・`fleet.ts`、`v3Upgrade.ts`、`server/ai.ts` | 束 B の B2〜B4 |
 | E2 | R-34(物件の売買、`facilityTraded`) | `listings.ts`、`server/commands/finance.ts`、`simulation.ts`(`removePlayer`) | E1、B2(同じ `finance.ts`) |
 | E3 | R-33(区切り、`moneyRates.ts`、来客の見込みの分割、施設の記録のなめらかにする処理を締めの2番に移し `f.lastDayIncome` を写す、更新日のまとめ払い) | 新規 `moneyRates.ts`、`economy.ts`、`simulation.ts`、`facilityVisitors.ts`、`development.ts`、`serviceOps.ts` | E1 |
 | E4 | R-07(貨物の運賃の分類) | `economy.ts`、`simulation.ts` | E3、G-4(`onFare` の5番目の引数) |
@@ -303,7 +341,17 @@
 ## 13. テストの計画(PT・IT)
 
 単体(PT)
-- 分類: 今の全分類で、v2 と v3 の `today`・`history`・決算・`infra` が同じ入力で同じ値になる。
+- 分類: 今の全分類で、v2 と v3 の `today`・`history`・決算・`infra` が同じ入力で同じ値になる。車両基地・車両センター・番線の追加・施設の建設の `infra` だけは例外(下の「建設費の二重計上」で確かめる)。
+- 建設費の二重計上(直す前後の値の検算。国策の倍率1、新しい会社への追い風なし、施設の売上0)
+  - 鉄道の車両基地(15万円): 直す前は純資産が +75,000円、直したあとは −75,000円。`infra` は直す前 +150,000円、直したあと 0円。
+  - 車両センター(8両×2番線、地上。`centerCost` = 200,000 + 2 × 120,000 = 440,000円): 直す前 +220,000円、直したあと −220,000円。番線を1本足す(120,000円)と、直す前 +60,000円、直したあと −60,000円。
+  - 施設(スタジアム 600万円、`facilityValue` = 540万円): 直す前 +3,780,000円、直したあと −2,220,000円。
+  - 国策の倍率 1.2 のとき: 車両基地を建てて現金は 180,000円減り、`infra` は増えない。
+  - グレードアップ・改装・デザイン変更、束 F の整地・撤去は、今までどおり `infra` に入る。
+  - 更新のときの差分: `infra` 3,000万円、`total.build` 5,000万円(r = 0.6)、鉄道の車両基地1つ(15万円)、上の車両センター1つ(44万円)、スタジアム1つ(600万円)、`total.acquire` 0円のとき、`D = round(0.6 × 6,590,000) = 3,954,000円`、`infra` は 26,046,000円になる。`total.acquire` が 700万円なら `D = 0`。`total.build` が0なら `D = 0`。`D` は `infra` を超えない。
+  - 差分は1度だけ: 印 `v3Assets` があれば、読み直しても `infra` は変わらない。新しいワールドでは何も引かない。
+  - `D > 0` の会社にだけ、お知らせに `assetFix` が入る。`D = 0` で、ほかの項目もない会社にはお知らせを作らない。
+  - 週間ランキングの純資産の伸びは、更新の前後で変わらない(`shiftBase`)。融資の上限は `D × 0.5 ×` 信用の倍率だけ下がり、上限を超えて借りている会社に返済は起きない。
 - 採用
   - 応募者より多い人数は断る。
   - 現金が足りなければ断る。
