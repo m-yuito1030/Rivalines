@@ -24,7 +24,8 @@
 
 ## 2. お金の分類と帳簿(00-interfaces 2章)
 
-- E1 で `CAT_CLASS`(分類ごとの `day`・`fiscal`・`asset` の印)を economy.ts に入れる。1日の損益(`today` と `history`)、決算、週間ランキングの利益(`profitTotalOf`)、`infra`、`assetValue` を、すべてこの表から計算する。
+- E1 で `CAT_CLASS`(分類ごとの `day`・`fiscal`・`asset` の印)を economy.ts に入れる。印の型は 00-interfaces 2.1 の値をすべて持つ: `day` は `'rev' | 'cost'`、`fiscal` は `'rev' | 'running' | 'upkeep' | 'nonop' | 'special'`、`asset` は `'infra' | 'hq'`(どれも省略できる)。
+- `infra` への足し込みは、`spend` の中の決め打ちをやめ、`pay` の側で `CAT_CLASS[cat].asset === 'infra'` のときに行う。`payExact`(倍率を掛けない払い方)で払った大型建設事業も `infra` に入る。`hq` は `hqAsset` に足す(00-interfaces 2.2)。1日の損益(`today` と `history`)、決算、週間ランキングの利益(`profitTotalOf`)、`infra`、`assetValue` を、すべてこの表から計算する。
   - 今の全分類で、v2 と v3 が同じ入力で同じ値になることを PT で確かめる(00-interfaces 2.1 の表)。
 - 束 E が足す分類
   - `repair`: day=cost、fiscal=upkeep。決算の費用に修繕費が入る。
@@ -48,6 +49,7 @@
 | `reserve` | number | 修繕積立金の残高 | 0 |
 | `reserveRate` | number | 1日に積み立てる額 | 0 |
 | `repairs` | `RepairDue[]` | 大規模修繕の予定(時期が30日以内のもの)と、先延ばし中の物 | [] |
+| `v3Lump` | number | 更新日のまとめ払いの割合。払ったら消す(5章) | v3 で初めて読んだときに書く |
 
 設備と車両に足す(駅・停留所・空港の `Stop`、車両基地・車両センターの `Depot`、`Facility`、`Vehicle`、`Route.rest` の休んでいる車両)。
 
@@ -58,7 +60,7 @@
 | `cond` | 調子(0〜1)。先延ばしにすると下がる。省略は1 |
 | `deferred` | 先延ばし中の印 |
 
-`Facility` には、別に `walkRate`(周りの人口から来る客の、1日あたりの売上の見込み。5章)を足す。
+`Facility` には、別に `walkRate`(周りの人口から来る客の、1日あたりの売上の見込み)と `lastDayIncome`(前の日1日分の売上)を足す(5章)。
 
 本社と大型建設事業は `map.structures` に持つので、修繕の対象に入らない(00-interfaces 4.1)。
 
@@ -68,7 +70,7 @@
   - `built = repairedAt = 更新日 − floor(h × (周期の日数 − 365))` とする。周期は駅・施設などが15年、車両が10年(仮)。
   - こうすると、最初の大規模修繕は更新から1年後〜1周期後のあいだに散らばる。
 - 古さの倍率は、`max(repairedAt, 更新日)` から数える。散らした分だけ修繕費が更新した日から上がることはない(企画書10「更新しただけで損をしない」)。
-- 更新日は束 B の済んだ印に `v3Money`(その日の番号)を足して持つ。2回目以降の読み込みでは、値が残っているので散らし直さない。
+- 更新日は、ワールドに1つの `v3Money`(v3 で初めて読んだ日の番号)として、束 B の済んだ印と一緒に持つ。古さの倍率の `max(repairedAt, 更新日)` に使う。2回目以降の読み込みでは、値が残っているので散らし直さない。会社ごとのまとめ払いの印(`Company.v3Lump`)とは別のもの(5章)。
 - `Facility.buyer`・`selling` はなくす(R-34)。古いセーブで残っていたら、読んだときにその場で済ませる。
 - `Company.training`・`trainingPending`・`staffBudget.hire`・`staffBudget.edu` は読み捨てる(`hire` は `autoHire` を決めるのに使ってから捨てる)。研修の段階は受け継がず、払ったお金も返さない。読み捨てたことは、束 B の v3 への更新のお知らせで伝える(ユーザー決定)。`staffBudget.ad` は残す。
 
@@ -156,14 +158,18 @@
   - 値段を変えた施設: 変えたときにその施設だけ作り直す。
   - 古いセーブで `walkRate` がない施設: 読んだときに作る。
 - 施設ごとの記録
-  - `f.dayIncome` には、区切りの支払いのたびに足す。`f.income` は締めで今と同じ式でなめらかにする。どちらも持ち主には関係しない施設の値なので、売買しても続けて使う。
+  - `f.dayIncome` には、区切りの支払いのたびに足す。どちらも持ち主には関係しない施設の値なので、売買しても続けて使う。
+  - 今は、`f.income` をなめらかにして `f.dayIncome` を0に戻す処理が、`FIRST_OWNER` の会社の `endOfDay` の中にだけある(economy.ts 368〜373行)。E3 でこれを締めの2番(来客の見込みの確定)に移し、全部の施設に1回だけ行う。
+  - そのとき、`f.dayIncome` を0に戻す直前に `f.lastDayIncome = f.dayIncome` と写す。前の日1日分の施設の売上で、束 J の目標5(施設を黒字にする)が `facilityDailyCost(f)` と比べて使う。`lastDayIncome` はセーブに入れ、観戦ページへの送信では隠す(9章)。
   - `sim.facilityEarn` にも区切りの支払いを足す。売買のときは、その施設の分を消す(前の持ち主の売上が新しい持ち主の浮き文字に出ないように)。
 - 駅から来た客の売上(`Company.visits`)と運賃は、今までどおりその場で入る。`Company.visits` にも `cond` を掛ける。
 
 ### 更新日のまとめ払い
 - 公開サーバーの更新の日は、1日の途中で v3 に変わる。v2 は締めで1日分をまとめて払っていたので、前の締めから読み込んだ時刻までの分が、どこでも払われない。
-- 済んだ印 `v3Money` がないセーブを読んだとき、各会社に「前の締めから読み込んだ時刻まで」の割合 `(tick − 前の締めの tick) / TICKS_PER_DAY` を覚えさせる。その会社の最初の区切りで、1日の額にその割合を掛けた分を1回だけ払い、`v3Money` を立てる。
-- 新しいワールドの最初の日と、v3 で途中から入った会社は、まとめ払いをしない(作ったときに `v3Money` を立てる)。
+- ワールドの印 `v3Money`(3章)がないセーブを読んだとき、`v3Money` を今日にするのと同じ処理の中で、各会社に `Company.v3Lump`(数。「前の締めから読み込んだ時刻まで」の割合 `(tick − 前の締めの tick) / TICKS_PER_DAY`)を書く。
+- その会社の最初の区切りで、1日の額に `v3Lump` を掛けた分を1回だけ払い、`v3Lump` を消す。
+- `v3Lump` はセーブに入れる。最初の区切りより前に保存して読み直しても、`v3Money` がすでにあるので割合を書き直さず、残っている `v3Lump` で1回だけ払う。払ったあとは消えているので、二重に払わない。
+- 新しいワールドの最初の日と、v3 で途中から入った会社は、まとめ払いをしない(`v3Lump` を書かない)。
 
 ### 守ること(企画書10)
 - 区切りの処理は、会社1社につき、覚えた値の割り算と `pay`/`earn` が数回だけにする。車両と施設は数え直さない。
@@ -253,7 +259,7 @@
   - 意味を変える: `train`
 - 会社の情報(毎秒送る `company`)に、`applicants`・`autoHire`・`reserve`・`reserveRate`・`repairs`・次の1時間の応募者の増え方を足す。`training`・`trainingPending` は送らない。
 - 古い画面から `budget-hire` などが届いたときは、断って理由を返す(版の確かめ R-53 で画面は読み込み直されるが、その間のため)。
-- `built`・`repairedAt`・`cond`・`deferred` は、観戦ページへの送信で隠す項目に入れる(`server/structSync.ts` の `PRIVATE`。施設は `facilitySync.ts` の同じ扱い)。配信の量を増やさないため。
+- `built`・`repairedAt`・`cond`・`deferred`・`lastDayIncome` は、観戦ページへの送信で隠す項目に入れる(`server/structSync.ts` の `PRIVATE`。施設は `facilitySync.ts` の同じ扱い)。配信の量を増やさないため。
 - セーブは項目を足すだけで、形の版は上げない(省略できる項目なので)。
 
 ## 10. 画面(束 D の経営のタブに載せる)
@@ -286,7 +292,7 @@
 |---|---|---|---|
 | E1 | `CAT_CLASS`、`Company.detail`・`ledger`、R-31・R-32(採用・自動の採用・研修、会社の評価の重み、AI 会社の採用と研修) | `economy.ts`、`staff.ts`、`rating.ts`、`simulation.ts`(`staffQuality`)、`server/commands/finance.ts`、`server/ai.ts` | 束 B の B2〜B4 |
 | E2 | R-34(物件の売買、`facilityTraded`) | `listings.ts`、`server/commands/finance.ts`、`simulation.ts`(`removePlayer`) | E1、B2(同じ `finance.ts`) |
-| E3 | R-33(区切り、`moneyRates.ts`、来客の見込みの分割、更新日のまとめ払い) | 新規 `moneyRates.ts`、`economy.ts`、`simulation.ts`、`facilityVisitors.ts`、`development.ts`、`serviceOps.ts` | E1 |
+| E3 | R-33(区切り、`moneyRates.ts`、来客の見込みの分割、施設の記録のなめらかにする処理を締めの2番に移し `f.lastDayIncome` を写す、更新日のまとめ払い) | 新規 `moneyRates.ts`、`economy.ts`、`simulation.ts`、`facilityVisitors.ts`、`development.ts`、`serviceOps.ts` | E1 |
 | E4 | R-07(貨物の運賃の分類) | `economy.ts`、`simulation.ts` | E3、G-4(`onFare` の5番目の引数) |
 | E5 | R-35(修繕・積立金・先延ばし・故障) | `economy.ts`、`moneyRates.ts`、`network/types.ts`、`world/facilities.ts`、`motion.ts`(出発のときの故障)、`serviceOps.ts`・`trainOps.ts`(引き継ぎ)、`fleet.ts`、`server/structSync.ts`・`facilitySync.ts` | E3、G-4(`fleet.ts`)、束 I の `addWait` と停留所の魅力、A の明細 |
 | E6 | 画面(採用・研修・売買・貨物の売上・修繕と積立金) | 束 D の新しい経営の画面 | R-21、E1〜E5 |
@@ -319,7 +325,9 @@
   - 国策の倍率は次の日の国策のものになる。
 - 更新日のまとめ払い
   - 1回だけ払い、割合が正しい。
+  - 最初の区切りより前に保存して読み直しても、1回だけ払う。
   - 新しいワールドと途中から入った会社には払わない。
+- 施設の記録: 締めで `f.lastDayIncome` に前の日の売上が写り、`f.dayIncome` が0に戻る。全部の施設で1日1回だけ。
 - 物件
   - 買った直後の区切りで、来客の売上と維持費が買った会社に入る。
   - 売った直後の区切りでは、売った会社に入らない。
