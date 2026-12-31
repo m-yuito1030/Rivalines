@@ -12,7 +12,7 @@
 
 なくさないもの
 - 実際に走る AI 会社、物件の売買(`listings.ts`)、通行料の協定、施設の広告(`AD_TYPES` の `rival` は「近くの他の施設」の倍率で、競合会社とは関係ない)
-- 過去のリリースノート(`releaseNews.ts`)と、過去のニュースの記事。履歴なので消さない
+- 過去のリリースノート(`releaseNews.ts`)と、過去のニュースの記事。履歴なので消さない案で書いている(ユーザーに確認中。5節)
 
 ## 2. 今の作り
 | もの | 置き場所 | セーブ |
@@ -32,42 +32,43 @@
 新しいファイル `src/shared/sim/upgrade/v3Upgrade.ts` に置く。束 J(更新時の目標の達成済み)も同じ入口を使う。
 
 ### 3.1 いつ、何回
-- 古いセーブを読み込んだあと、最初の tick より前に `applyV3Upgrade(sim, restore)` を1度呼ぶ。`Simulation` のコンストラクタの restore の最後。
-- 済んだ印は `SimState.upgrades: { v3?: number }`(行った日の通し番号)として world.sav に入れる。印があれば何もしない。
-- 返金と印は同じメモリ上の状態にあり、同じセーブで書かれる。保存の前に落ちたら、古いセーブからもう一度行うだけなので、二重には払わない。
-- 新しいワールド(restore なし)は、印を立てるだけ。
+- 呼ぶ場所は `server/index.ts` の `loadWorld`(セーブから `new Simulation(...)` を作る所)だけにする。`Simulation` のコンストラクタでは呼ばない。画面側(`app/auth.ts`・`watch/main.ts`)も restore で `Simulation` を作り、テストの多くは `upgrades` のない状態を渡すため。
+- 済んだ印は、返金の種類ごとに分ける: `SimState.upgrades: { v3Rivals?: number; v3Rights?: number; v3Consult?: number; v3Goals?: number }`(行った日の通し番号)。world.sav に入れる。印が1つだけだと、B1 だけ入った版で起動した時点で印が立ち、あとから入る B2〜B4 と束 J の達成済みが走らなくなる。
+- 各段階は、自分の印がなければ行い、行ったら印を立てる。どの版のセーブから更新しても、残りの段階だけが1度ずつ行われる。B1 の段階では返金の段階がまだないので、印は1つも立たない。
+- 新しいワールド(restore なし)は、すべての印を立てるだけ。
+- 返金と印は同じメモリ上の状態にある。`loadWorld` は更新の直後、つなぎ(WebSocket)を受け付ける前に world.sav を1回保存する。保存の前に落ちたら、古いセーブからもう一度行うだけなので二重には払わない。お金の動きの明細(3.3)は、この保存のあとで流す。
 
 ### 3.2 返金の中身
 会社ごとに次を足し合わせる。オンラインかどうかは問わない。AI 会社も同じ扱い。
 
 | 理由 | 額 | 元の値 |
 |---|---|---|
-| 買収した競合会社 | `acquirePrice(r)`(更新の時点の企業価値 × 1.15、千円単位で丸め) | `restore.rivals` の `acquired && acquiredBy === id`。1人用は `acquiredBy` がないので自社 |
+| 買収した競合会社 | `acquirePrice(r)`(更新の時点の企業価値 × 1.15、千円単位で丸め) | `restore.rivals` の `acquired && acquiredBy === id`。`acquired` なのに `acquiredBy` がないもの(マルチになる前の古い形)は、誰にも払わず、件数をログに残す |
 | 独占権 | `right.paid` の全額 | `restore.auctions.rights` の `owner === id` |
 | コンサル | `CONSULT.fee`(100万円) | `Company.consult` がある会社 |
 
 - 受付中の競売(`lots`)は取り消す。入札額はまだ払われていない(締め切りで払う)ので、返金は要らない。
 - 返金額が0の会社には、知らせを作らない。
-- 削除済みの会社の分は払わない(会社がないため)。
+- 削除済みの会社の分は払わない(会社がないため)。今のサーバーはすべて `multi: true` で、1人用のセーブはない。
 
 ### 3.3 お金の扱い
 - `Company` に `refund(amount)` を足す。`cash` を増やし、`total.refund` と `today.refund` に記録する。
 - `refund` は `REVENUE_CATS` に入れない。だから利益(`profitTotalOf`)、1日の売上、決算の法人税、週間ランキングの利益には入らない。
-- 経営の「お金」のタブには「返金(v3 への更新)」の1行として出す(束 D の R-21 が出し方を決める。区分の名前は `CAT_LABEL.refund`)。
+- 今の経営の画面(`financePanel.ts:120-124` の売上と費用の表)は `REVENUE_CATS`・`COST_CATS` だけを並べるので、`refund` は出ない。束 D の R-21 までは、表の下に `total.refund` が0でないときだけ「返金(v3 への更新)」の1行を足す。R-21 の「お金」のタブでは、売上・費用とは別の「特別な入金」として出す(出し方は束 D)。区分の名前は `CAT_LABEL.refund`。
 - 週間ランキングの純資産: 更新の前と後で、会社ごとに `netWorth(assetValue(...))` を測り、その差を `Weekly` の基準値(`base.nw`)に足す。これで、今週の伸びは返金と子会社の評価がなくなった分の影響を受けない。`Weekly` に `shiftBase(id, dNw)` を足す。
 - 株価と信用の計算は、次の1日の締めから新しい純資産で動く。子会社の評価(×0.7)が消えて、返金(×1.15)が入るので、純資産は増える方向にしか動かない。
-- お金の動きの明細(R-56、束 A)には、理由ごとに1行ずつ書く。束 A が先に入っていなければ、`sim.onMoneyDetail?.()` のフックだけ用意しておき、後から束 A がつなぐ。
+- お金の動きの明細(R-56、束 A の `MONEY_ENTRY`)には、理由ごとに1行ずつ書く。`MONEY_ENTRY` は数秒ごとに DB に書かれ、world.sav には入らない(束 A の設計 #392 の3.4)。保存の前に落ちると、更新をやり直したときに明細が二重になる。だから 3.1 のとおり、更新の直後に world.sav を保存してから明細を流す。束 A が先に入っていなければ、`sim.onMoneyDetail?.()` のフックだけ用意しておき、後から束 A がつなぐ。
 
 ### 3.4 知らせ
-- `Company.notices: Notice[]` を足す(会社のセーブに入る)。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[] }`。束 J が `goals` の項目を同じ知らせに足す。
+- `Company.notices: CompanyNotice[]` を足す(会社のセーブに入る)。型の名前は、画面の短い通知(束 D の notify)と紛れないよう `CompanyNotice` にする。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[] }`。束 J が `goals` の項目を同じ知らせに足す。
 - サーバーは、会社がログインしたときと、つながっている間に知らせが増えたときに、未読の知らせを送る(`protocol.ts` に `notices` を足す)。
-- 画面で閉じると `notice-ack` を送り、サーバーはその知らせを消す。知らせの画面は試作A の「v3 への更新のお知らせ」。画面の組み込みは束 D と相談して、この束では最小の窓(`src/client/ui/noticeModal.ts`)を作る。
+- 画面で閉じると `notice-ack` を送り、サーバーはその知らせを消す。知らせの画面は試作A の「v3 への更新のお知らせ」。画面は新しく作らず、束 D の notify(#393 の4.4、`shell/notice.ts`)を使って出す。
 - ニュースの「自社」にも1件残す(返金の合計)。場所はない。
 
 ### 3.5 なくすセーブの項目
 - 更新のあとのセーブには `rivals`・`rivalRng`・`auctions` を書かない。読み込みでは、更新に使ったあと捨てる。
 - `rivalRng` は競合会社のためだけの乱数の流れで、ほかの乱数(街・公共施設)とは別。消しても、ほかの動きは変わらない。
-- 古いセーブの競合会社が持つ施設(`owner: 'city'` かつ `ownerId` あり)は、`ownerId` を外して物件(売りに出ている施設)にする。`listedDay` は更新の日にする。28日買い手がなければ今の決まりどおり取り壊される。今のワールドで何件あるかは、実装の PR で公開中のワールドの控えを数えて PR に書く。多ければ PM に相談する。
+- 古いセーブの競合会社が持つ施設(`owner: 'city'` かつ `ownerId` あり)は、`ownerId` を外して物件(売りに出ている施設)にする。`listedDay` は更新の日にする。28日買い手がなければ今の決まりどおり取り壊される。自宅の v2 のワールドの控え(2026-12-31 18:53)では、施設165件のうち0件だった(競合会社20社、買収・独占権・入札・コンサルの契約もすべて0)。公開中のワールドの控えは、実装の PR で同じように数えて PR に書く。多ければ PM に相談する。
 
 ## 4. コードの変更
 | ファイル | 変更 |
@@ -76,27 +77,34 @@
 | `economy/auctions.ts`・`.test.ts` | 削除。`Right`・`Lot` の型だけ `v3Upgrade.ts` に残す(古いセーブを読むため) |
 | `economy/consultTerms.ts` | `CONSULT` は返金額のためだけに `v3Upgrade.ts` へ移し、削除 |
 | `economy/consult.ts` | `advice.ts` に名前を変える。`consultTips` → `adviceTips`。`rival` の助言と `rivals` の引数を外す。`ConsultInput` → `AdviceInput` |
-| `economy/economy.ts` | `subsidiary`・`acquire`・`consult` を `REVENUE_CATS`・`COST_CATS` から外す。ただし `CAT_LABEL` と古い `total` の値は残す(過去の決算を読めるように)。`endOfDay` と `assetValue` から `rivals` の引数を外す。`consult` の項目と契約の処理を外す。`refund()`・`notices` を足す |
+| `economy/economy.ts` | `subsidiary`(売上)と `acquire`(費用)は分類に残す。`acquire` は物件の購入で使い続け(`server/commands/finance.ts:83`、`server/ai.ts:635`、`forSalePanel.ts:54`)、`subsidiary` は外すと `profitTotalOf` の累計と週間ランキング・`replicate.ts:505` が動くため。どちらも、これから値が増えないだけにする。`consult` は今も `COST_CATS` になく `CAT_LABEL` にだけあるので、`CAT_LABEL` に残す(過去の `total.consult` を読めるように)。`endOfDay` と `assetValue` から `rivals` の引数と子会社の利益・評価を外す。`Company.consult` と契約の処理を外す。`refund()`・`notices` を足す |
 | `economy/weekly.ts` | `rivals` の引数を外す。`shiftBase` を足す |
 | `economy/ranking.ts` | `CompanyRow.subsidiary` を外す |
 | `sim/simulation.ts` | `rivals`・`rivalRng`・`auctions`・`auctionDay`・`stepRivals` を外す。会社を消すときの競合会社と独占権の後始末を外す。restore の最後で `applyV3Upgrade` を呼ぶ |
 | `facility/cityBusiness.ts` | `_rivals` の引数を外す |
-| `server/commands/finance.ts` | `consult-on`・`consult-off`・`rival-buy`・`rival-sell` を外す。古い画面から来たら「この機能は終了しました」で断る |
-| `server/commands/business.ts` | 入札を外す(同じく断る) |
+| `server/commands/finance.ts` | `consult-on`・`consult-off`・`rival-buy`・`rival-sell` を外す。古い画面から来たら、新しい文は作らず今の「不正な操作です」で断る |
+| `server/commands/business.ts` | 入札を外す(同じく「不正な操作です」で断る) |
 | `server/commands/place.ts` | `blockingRight` の確認を外す |
 | `server/replicate.ts`・`economyApi.ts` | `rivals`・`auctions` を送らない。`acquirePrice` の再輸出を外す。`notices` を送る |
 | `src/shared/protocol.ts` | 上の操作、入札、`rivals`・`auctions` を外す。`notices` と `notice-ack` を足す。PR に「通信を変えた」と書く。束 D の R-21 より先に取り込む |
 | `src/client/ui/auctionPanel.ts`・`consultPanel.ts` | 削除。助言は `advicePanel.ts`(料金なし、契約のボタンなし)として、今のコンサルと同じ入口に置く。束 J が目標の画面の「おすすめ」のタブへ移す |
-| `src/client/ui/financePanel.ts` | 買収の表を外す |
+| `src/client/ui/financePanel.ts` | 買収の表を外す。R-21 までの返金の1行(3.3) |
+| `src/client/ui/rankingPanel.ts` | 70行の「競合会社は経営画面(F)から買収できます…」の文を外す |
+| `src/client/style.css` | 313〜337行の `#auction-modal`・`#consult-modal` を外す。束 D の持ち物なので、その行だけを消し、PR に書く |
+| `docs/ARCHITECTURE.md` | 競合会社・競売・コンサルの説明を外す |
 | `src/client/main.ts` | 競売・コンサルの窓とボタン、ランキングに競合会社を混ぜる処理を外す。呼び出しの数行だけ変え、PR に書く |
 | `src/client/connection/mirror.ts`・`watch/main.ts`・`app/auth.ts` | `rivals`・`auctions` を外す |
 | `index.html` | `auction-modal`・`consult-modal`・`consultBtn` を外す |
+| `server/index.ts` | `loadWorld` で `applyV3Upgrade` を呼び、つなぎを受け付ける前に1回保存する(3.1) |
 
 ## 5. 文
 - 9言語(`src/shared/i18n/*/panels.ts`・`server.ts`)から、使わなくなったキーを消す。`server/i18n.test.ts` が、どの言語にも同じキーがあることを確かめる。
-- マニュアル(`public/manual.html`・`manual.en.html`。競合会社・独占権・コンサル・買収・子会社に触れる行は約24行)から説明を外す。`server/manual.test.ts` に「なくした機能の言葉が出ない」を足す。
+- マニュアル(`public/manual.html`・`manual.en.html`。競合会社・独占権・コンサル・買収・子会社に触れる行は約24行。410行の「ランキングや競売を有利に」と518行の独占権の確認を含む)から説明を外す。`server/manual.test.ts` に「なくした機能の言葉が出ない」を足す。
+- 入口のページ `public/ja.html` の67行「ランキング・競売・提携・チャット」から競売を外す(ほかの言語の入口も同じ行を直す)。
+- 利用規約(`public/terms.html:29`、`terms.en.html:30`)の「競り」の記述は、直すかどうかをユーザーに確認中。案1は「競り」を外す(規約の変更として告知する)。案2は、禁止事項の例なので残す。
+- 企画書8の「ニュースから外す」の読み方も、ユーザーに確認中。案1は、過去のニュースの記事とリリースノートは履歴として残し、これからの記事に出さないだけにする(1節の書き方)。案2は、過去の記事からも消す。
 - `docs/JAPANESE_GLOSSARY.md` の競売・独占権・コンサルの項目に「v3 で廃止」と書く。
-- 新しい文は、返金の知らせ、断るときの文(「この機能は終了しました」)、`CAT_LABEL.refund`。どれも JAPANESE_RULES の手順で決め、確認の記録を `docs/japanese-review/` に残す。
+- 新しい文は、返金の知らせと `CAT_LABEL.refund` だけ。断るときは今の「不正な操作です」を使う。新しい文は JAPANESE_RULES の手順で決め、確認の記録を `docs/japanese-review/` に残す。
 
 ## 6. 性能
 - 毎日の `stepRivals`(20社)と `auctionDay` がなくなる。毎 tick の処理は増えない。
@@ -108,14 +116,18 @@
 2. 独占権を2つ持つ会社に、`paid` の合計が払われる。受付中の競売は消え、誰にも払われない。
 3. コンサルと契約中の会社に100万円が払われ、契約はなくなる。
 4. 印のあるセーブを読むと、何も払われない。更新したあと保存して読み直しても、二重に払われない。
-5. 返金で、`profitTotalOf` と決算の法人税が変わらない。週間ランキングの今週の純資産の伸びが、更新の前と同じ。
-6. 返金のある会社にだけ知らせができる。`notice-ack` で消え、保存して読み直しても戻らない。
-7. 競合会社が持っていた施設が物件になる。プレイヤーの施設、路線、街は変わらない(数と中身を比べる)。
-8. 1人用(`multi` でない)のセーブでも、自社に返金される。
-9. どの街にも、ほかの会社の独占権に関係なく施設を建てられる(`place.ts` のテスト)。
-10. 古い画面から `rival-buy`・`consult-on`・入札が来ても、断るだけで落ちない。
-11. `adviceTips` が `rival` を出さず、ほかの助言は今と同じ(`consult.test.ts` を `advice.test.ts` に移す)。
-12. 9言語のキーがそろっている。マニュアルになくした機能の言葉がない。
+5. 途中の段階のセーブ(例: `v3Rivals` だけ立っている)から更新すると、残りの段階(独占権・コンサル)だけが1度ずつ払われ、競合会社の分は払われない。
+6. 返金で、`profitTotalOf` と決算の法人税が変わらない。週間ランキングの今週の伸び(純資産・旅客・利益の3つ)と、`standings`・`winners` の順位が、更新の前と後で同じ。
+7. 更新の後の1日の締めで、`subsidiary` に値が入らず、`assetValue` に子会社の評価が入らない。
+8. 削除された会社の分は払われない(`acquiredBy`・`right.owner` が今いない会社を指すとき)。
+9. `loadWorld` が更新の直後、つなぎを受け付ける前に world.sav を保存する。その保存の前に落ちたとして古いセーブから読み直しても、返金とお金の動きの明細が二重にならない。
+10. 返金のある会社にだけ知らせができる。`notice-ack` で消え、保存して読み直しても戻らない。
+11. 競合会社が持っていた施設が物件になる。プレイヤーの施設、路線、街は変わらない(数と中身を比べる)。
+12. `acquired` なのに `acquiredBy` がない競合会社は、誰にも払われず、ほかの返金は変わらない。
+13. どの街にも、ほかの会社の独占権に関係なく施設を建てられる(`place.ts` のテスト)。
+14. 古い画面から `rival-buy`・`consult-on`・入札が来ても、「不正な操作です」で断るだけで落ちない。
+15. `adviceTips` が `rival` を出さず、ほかの助言は今と同じ(`consult.test.ts` を `advice.test.ts` に移す)。
+16. 9言語のキーがそろっている。マニュアルになくした機能の言葉がない。
 
 ## 8. 結合で確かめること(IT)
 - 公開中のワールドの控えを v3 で読み込み、会社ごとの返金額の一覧を出し、手で計算した額と合う(束 L の R-57)。
@@ -123,14 +135,15 @@
 - 束 J の目標の達成済みが同じ知らせに入る(束 J の IT)。
 
 ## 9. PR の分け方と順番
-1. B1: `v3Upgrade.ts`、`Company.refund`・`notices`、`Weekly.shiftBase`、知らせの通信と最小の窓。この時点では返金するものがない(土台だけ)
+1. B1: `v3Upgrade.ts`(段階ごとの印の仕組み)、`loadWorld` からの呼び出しと直後の保存、`Company.refund`・`notices`、`Weekly.shiftBase`、知らせの通信。この時点では返金する段階がなく、印は立たない(土台だけ)
 2. B2(R-15): 競合会社と買収をなくし、B1 に返金を足す
 3. B3(R-16): 競売と独占権をなくし、返金を足す
 4. B4(R-17): コンサルをなくし、助言を `advicePanel.ts` に。返金を足す
 5. B5(R-18 の文): 9言語・マニュアル・用語集
 
 - B2〜B4 は `protocol.ts`・`economy.ts`・`simulation.ts`・`main.ts` を順に触るので、同時に作らず順に出す。B1 の後なら、B5 は並行できる。
-- 束 D の R-21(経営の画面)は B4 の後に始める。束 E の R-33(`economy.ts`)は B2 の後。
+- 束 D の R-21(経営の画面)は B4 の後に始める。
+- `economy.ts` は B2〜B4 → E1 の順に触る(束 E の設計 #394 とそろえる)。束 E は B4 の後に `economy.ts` を触り始める。
 - 各 PR に古いセーブを読むテストを付ける(R-57)。
 
 ## 10. 決めておくこと・危ないこと
