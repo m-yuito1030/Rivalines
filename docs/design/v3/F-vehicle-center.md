@@ -78,8 +78,9 @@ interface CenterSitePlan {
    - そのため `add` を「計画」と「実行」に分ける: `planAdd(x, y, shape)` → `{ plan, cost }`、`commit(x, y, shape, plan)`。`fleet.ts` は `planAdd` → 支払いの確認 → `commit` → 支払いの順にする。命令は1つの tick の中で続けて動くので、計画と実行の間に地図は変わらない。
 3. 撤去: `buildings` の各マスで `removeBuilding`。人口は `removeBuilding` が引く。
 4. 整地: `levelTiles` の各マスで `setLevel(map, x, y, level)`。
-5. 線路: 今の `layCenterTrack`。
+5. 線路: 今の `layCenterTrack`。線路を敷く処理は、束 I が足す「線路を置く共通の処理」を通す。その処理が道路と交わって踏切ができたときに `sim.bus` の `crossingAdded`(`{ x, y }`、00-interfaces.md 5.1)を出すので、車両センターの線路でも踏切の一覧が作り直される。`layCenterTrack` の中で直接 `connectRail` を呼ばないようにする(束 I の PR のあとで、その口に置き換える)。今の断る条件では車両センターの範囲に道路は入らないが、範囲のすぐ外の道路と出入口の線路がつながる場合に備えて、同じ口を通す。
 6. `touchNetworkTiles` に、範囲と撤去で空いたマスを渡す。
+7. 撤去した建物ごとに `sim.bus` の `buildingDemolished`(`{ townId, x, y, pop, cause: 'center' }`、00-interfaces.md 5.1)を出す。`removeBuilding` を、引いた人口・街の ID・基準のマス(付属マスから移し替えたあとの x,y)を返す形(`{ townId, x, y, pop } | null`、消せなかったときは null)に変え、その値をそのまま `buildingDemolished` に渡す(呼ぶ前に同じ式で計算すると、式が2か所に分かれてずれるため)。今の呼び出し元は返り値を真偽として使っているだけなので、`!== null` で読めば動きは変わらない。街に属さない建物(`map.owner` が0、`townId` が0)は人口を引かないので、`buildingDemolished` を出さない。`Transit` は `bus` を受け取って持つ(00-interfaces.md 1.1。`bus` のないテストでは `NULL_BUS`)。
 
 `addTrack` も同じ形にする: 増やす番線 k のマスは、今の `ownTiles`(`centerOps.ts` 64行)と同じく `sidingTiles(k)` だけで計画する。番線 k の梯子の起点は、番線 k−1 の `sidingTiles` の先頭のマスで、すでに線路があるため。費用は `trackCost` + 撤去 + 整地。命令 `centerTracks` も計画→確認→実行の順にする。
 
@@ -87,13 +88,16 @@ interface CenterSitePlan {
 
 ### 5.3 費用
 - 撤去の単価 `CENTER_DEMOLISH = 10_000`(仮)は `vehicleCenter.ts` に置く(`economy.ts` の `PRICES` は触らない)。整地は `PRICES.terraform`(800円)を、企画書20どおり「1マス1段」で掛ける。
-- 支払いの種類は今と同じ `build`。束 A の R-56(お金の動きの明細)ができたら、内訳を「建設」「整地」「撤去」の3行で書けるよう、`co.spend` を3回に分けて呼ぶ(合計は同じ)。
+- 支払いの分類は、建設費・整地・撤去のどれも今と同じ `build`(00-interfaces.md 2.3)。`co.spend('build', 合計)` を1回呼ぶ。
+- 明細は、整地と撤去を `Company.detail('terraform', 整地の額)`・`Company.detail('demolish', 撤去の額)` で1件ずつ書く(00-interfaces.md 1.3・2.3)。0円のときは書かない。建設費の分は、今の建設と同じ扱い(明細の種類を足さない)。
+- 分類が `build` なので、整地と撤去の額が資産(`infra`)に入るかは、束 E の `CAT_CLASS`(00-interfaces.md 2.1)の `build` の扱いに従う。束 F は独自の扱いを足さない。
 - 返事の文: 「車両センターを建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})」。整地と撤去が0円のときは今と同じ文にする。
-- 会社の評価で建物を半額に数える所(`economy.ts` 614行)は、今と同じく建設費だけを数える(整地と撤去は資産にしない)。
+- 会社の評価で車両基地を建設費の半額に数える所(`economy.ts` 614行)は、今と同じく `centerCost` だけを数える。`economy.ts` は触らない(00-interfaces.md 5.3)。
+- メモ: `economy.ts` 615行付近で `centerCost × 0.5` を資産に足しているのが、`spend('build')` の `infra` と二重に数えている疑いがある(v2 からの既存の問題で、束 F の範囲外)。束 E と確かめる。
 
 ### 5.4 街への影響(束 H との約束)
 - 人口は `removeBuilding` が引くので、ふつうの撤去の道具と同じになる。
-- 企画書20は、この人口の減り方を「会社が建てたもので減った人口」として扱うとしている。TOWN_GROWTH_DESIGN の衰退は「運ばれていない日数」で決まり、人口の減り方では決まらないので、束 F では何も足さない。撤去と衰退を区別する方法は、束 H で設計する(束 F は口を作らない)。
+- 企画書20は、この人口の減り方を「会社が建てたもので減った人口」として扱うとしている。束 F は撤去した建物ごとに `buildingDemolished`(`cause: 'center'`)を出すだけで、人口の扱い(衰退やニュースで区別する方法、最低人口を下回ってよいか)は束 H が受けて決める(00-interfaces.md 10章 H の5)。
 - 束 H への注意: 大きな車両センターで多くの建物を撤去すると、街の人口が今の段階の最低人口を下回ることがある(衰退の下げ止まりは段階の最低人口だが、撤去はそれを見ない)。
 
 ## 6. 画面(`centerPicker.ts`・`index.html`・`main.ts`)
@@ -130,17 +134,22 @@ interface CenterSitePlan {
 14. 整地も撤去も0円のとき、返事の文が今と同じ。
 15. 同じ地図で `planCenterSite` を画面側とサーバー側から呼ぶと、同じ計画(撤去するマス・段数・費用)になる。
 16. 地下鉄の出入口のマスや、斜めの線路の角と交差する所では断られる(`canConnectRail` と同じ判定)。
+17. 撤去した建物ごとに `buildingDemolished` が1回ずつ出て、`pop` の合計が街の人口の減りと同じ(`new SimBus()` を渡して受け取る)。2×2・3×3 の建物は1回。街に属さない建物では出ない。
+18. 整地と撤去の明細が `terraform`・`demolish` で1件ずつ書かれ、合計が払った額と同じ。0円のときは書かれない(`Company.ledger` を差し替えて受け取る)。
+19. 車両センターの出入口の線路が道路と交わったときに `crossingAdded` が出る。このテストは束 I の線路を置く口ができてから書けるので、束 I の PR が先なら束 F の PR 2 で、PR 2 が先なら束 I の PR で足す。
 画面(IT・ST): 道具の画面で左右を変えると範囲の表示が鏡写しになる。撤去と整地のマスが色で分かる。内訳の合計が実際に払った額と同じ。スマホでも押せる。
 
 ## 9. PR の分け方
 1. `feature/v3-center-side`: R-43(左右)。`vehicleCenter.ts`・`centerOps.ts`・`transitLayer.ts`・`transit.ts`・`protocol.ts`(`buildCenter` の型)・`centerPicker.ts`・`index.html`(ボタン1つ)・i18n・テスト5・6・8・11・12。
-2. `feature/v3-center-clear`: R-42(撤去と整地)。1のあと。`vehicleCenter.ts`・`centerOps.ts`・`rails.ts`(建物を除いた判定が要るとき)・`fleet.ts`・`centerPicker.ts`・`tools.ts`(`centerTool` の型と `drawCenterPreview`)・`main.ts`(数行)・`index.html`(内訳の行・つくりかた・道具の説明)・i18n・テスト1〜4・7・9・10・13〜16。
+2. `feature/v3-center-clear`: R-42(撤去と整地)。1のあと。`vehicleCenter.ts`・`centerOps.ts`・`rails.ts`(建物を除いた判定が要るとき)・`roads.ts`(`removeBuilding` の返り値)・`fleet.ts`・`centerPicker.ts`・`tools.ts`(`centerTool` の型と `drawCenterPreview`)・`main.ts`(数行)・`index.html`(内訳の行・つくりかた・道具の説明)・i18n・テスト1〜4・7・9・10・13〜18(19は束 I が先のときだけ)。
 
 要件表(V3_REQUIREMENTS.md 93行)は R-43 が R-42 に依存すると書いているが、この設計では左右を先に出す。PR 本文に書き、要件表の依存を直す(R-42 が R-43 のあと)。
 
 どちらも CHANGELOG の未リリースに1行足す。触るファイルが重なる所:
 - 束 D: `main.ts`・`index.html`・`protocol.ts`・`tools.ts`(束 D の R-22 が道具の画面を作り直す)。PR 2 の `tools.ts` の変更は、R-22 の前か後かを束 D と順番を合わせる。
-- 束 E の R-35、束 G の R-06: `fleet.ts`。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
+- 束 G の R-06(G-4)、束 E の R-35: `fleet.ts`。00-interfaces.md 5.3 の順番(G-4 が先、E の R-35 があと)の間に入らないよう、束 F の PR 2 は G-4 の前か、R-35 のあとに出す。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
+- 束 I: 線路を置く共通の処理(`crossingAdded` を出す)。PR 2 が先に出るときは `connectRail` のまま出し、束 I の PR で `layCenterTrack` も置き換えてもらう。
+- `sim.bus` と `Company.detail` は束 A(A4)・束 E(E1)が作る。PR 2 はそのあと。
 
 ## 10. 決めたこと(仮)と、気をつけること
 - 自社の施設・売りに出ている施設・産業の敷地も断る(2027-01-01 ユーザー決定、5.1)。
