@@ -44,7 +44,6 @@ services:
       PUBLIC_URL: "${PUBLIC_URL:-}"
       EMAIL_KEY: "${EMAIL_KEY:-}" # encrypts the stored addresses. Never change it, and keep a copy apart from the data
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
-      INDUSTRY: "${INDUSTRY:-0}" # industries and freight (docs/INDUSTRY.md). Off, like the public server. 1 in .env = try them here
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"

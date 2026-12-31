@@ -61,7 +61,6 @@ services:
       ADMIN_KEY: "${ADMIN_KEY:?.env に ADMIN_KEY=長いランダムな文字列 を書いてください}"
       USAGE_WEBHOOK_URL: "${USAGE_WEBHOOK_URL:-}" # Discord webhook for the usage totals (a secret; empty = not sent)
       AI_COMPANIES: "${LIVE_AI_COMPANIES:-4}" # computer-run companies in the main world (0 = none)
-      INDUSTRY: "0" # industries and freight (docs/INDUSTRY.md). Off in the main world
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
