@@ -50,14 +50,17 @@ interface Town {
 interface SimState {
   /** 会社ごとの最後にログインした日(日の番号)(R-11、00-interfaces の8章) */
   lastLogin?: [number, number][];
+  /** 木材で建てる住宅の乱数の状態(12節)。pubRng と同じ扱い */
+  woodRng?: number;
 }
 ```
 
 - `log`・`dayPax`・`dayCargo`・`lastServed`・`decline`・`razed` は画面に送らない(10節)。
 - 古いセーブを読んだとき(`Simulation` の読み込み):
   - `tier` が無い街は、その時点の `tierOfPop(pop)` を `tier` に書き込んで固定する(段階が人口だけで勝手に変わらないように)。
-  - `everServed` は、読み込んだ時点の `pax > 0` で決める。`decline` は `{ streak: 0, budget: 0, noticed: false }` で作る。
+  - `everServed` は、読み込んだ時点の `pax > 0` で決める。`pax` は届いた商品でも増える(industries.ts:230)ので、貨物だけが届いていた街も「便が通った」側に入る。貨物も運んだ実績なので、このずれは許す。`decline` は `{ streak: 0, budget: 0, noticed: false }` で作る。
   - `mul`・`log`・`lastServed` は作らない(初めて要るときに作る)。
+  - `woodRng` が無いときは、`makeRng(map.seed ^ 0x3c6ef372)` の初めの状態から始める。
   - `lastLogin` が無いときは、サーバーが `server/usage.ts` の `lastAt` から日の番号を求めて `setLastLogin` で入れる(00-interfaces の10章 H-8)。
 - 新しく生まれた街は `everServed = false`、`decline` は初めての締めで作る。
 - `log` は1つの街に60個の数。街が数千あっても数百KB で、セーブの大きさへの影響は小さい。
@@ -135,6 +138,11 @@ interface SimState {
 ### 撤去で減った人口(企画書20)
 - `sim.bus` の `buildingDemolished { townId, pop, cause: 'center' }` を受け、`razed += pop` を足す。
 - 会社が建てたもので減った人口は、寂れとは別に扱う。寂れの下限の確かめは `pop + razed` で行い、撤去で最低人口を下回ってもよい(会社が自分で壊したため)。段階は下げない。
+
+### 問い合わせの関数(00-interfaces の5.2)
+- `townOfTile(x, y): number`(0 は街なし): 停留所のマスならその `Stop.townId`、建物のマスなら `map.owner`、空き地なら5節の街の位置の索引で、範囲(`townRadius`)に入る街のうち中心にいちばん近い街。どれにも入らなければ0。
+- `servedBy(townId, days = 30): number[]`: その街の `lastServed` のうち、最後の日が `今日 - days` より後の会社の番号を、番号の小さい順に返す。
+- `isDeclining(town)`: 上の「寂れの判定」のとおり。
 
 ## 7. R-12 ニュースから街へ移動
 - `TownNews` に `townId?: number`・`x?: number`・`y?: number`(移動する先のマス)を足し、`kind` に `tier`(上がった段階を `n` に)・`decline`・`redevStart`・`redevDone` を足す。束 I の `accident`(踏切事故)も同じ形で入る。
@@ -215,7 +223,8 @@ interface SimState {
 
 ## 12. 束 G から受けるもの(食品と木材)
 - 食品: 6節の `isDeclining` の中で `townSupply(townId, 'food')` を読み、寂れ始めるまでの日数を延ばし、減り方を半分にする。
-- 木材: `growTown` で建物を1つ建てたあと、`consumeWood(town)` が true なら、住宅をもう1つ建てる `tryPlaceHouse` を呼ぶ。この1回はゲーム全体の乱数(`this.rng`)を使わず、木材用の別の流れ(`makeRng(map.seed ^ 定数)` から作り、セーブの扱いは今の `pubRng` と同じ)を使う。木材の無いワールドで街の育ち方が変わらないようにするため。
+- 木材: `growTown` で建物を1つ建てたあと、`consumeWood(town)` が true なら、住宅をもう1つ建てる `tryPlaceHouse` を呼ぶ。この1回はゲーム全体の乱数(`this.rng`)を使わず、木材用の別の流れ `woodRng` を使う。木材の無いワールドで街の育ち方が変わらないようにするため。
+  - 作り方とセーブは今の `pubRng`(simulation.ts:55・212・263・404)と同じにする: コンストラクタで `makeRng(map.seed ^ 0x3c6ef372)` から作り、`state()` で `woodRng: this.woodRng.getState()` を書き、読み込みで `restore.woodRng` があれば `setState` する。無ければ初めの状態のまま(2節)。
 - `towns.ts` に食品・木材の行を足すのは H の PR(00-interfaces の5.3)。G は関数を用意するだけ。
 
 ## 13. 処理の重さ(企画書10)
@@ -231,7 +240,7 @@ interface SimState {
 ## 15. テスト(PT・IT で使う項目)
 単体(早送りのテスト。`towns.test.ts` などに足す)
 - R-09: 倍率が30日かけて上がり、毎日、建物から数え直した人口と `pop` の差が1人以内。段階を上げた日に人口が跳ねない。`mul` の無い古い街の人口が読む前と同じ。
-- R-10: 同じワールドで、運び続けた村は街に上がり、運ばない村は上がらない。30日分の記録がそろうまで上がらない。区画に首都があると首都に上がらない。1日に区画で1つまで。範囲が30日かけて広がる。広がった範囲で、ほかの街の範囲とプレイヤーの物の上に建てない。
+- R-10: 同じワールドで、運び続けた村は街に上がり、運ばない村は上がらない。同じ段階・同じ人口の街で、貨物を届けた街は上がり、届けない街は上がらない。30日分の記録がそろうまで上がらない。区画に首都があると首都に上がらない。1日に区画で1つまで。範囲が30日かけて広がる。広がった範囲で、ほかの街の範囲とプレイヤーの物の上に建てない。
 - R-04・R-05 との比べ: 同じ段階・同じ人口の街で、食品を届けた街は寂れ始めるまでの日数が長い。木材を届けた街は30日に建つ住宅が多い。
 - R-11: 運ばないと30日後から減る。運ばれた日で `streak` が0に戻る。守られている会社がつないでいない日は数えない。最後のログインから14日を過ぎると数える。停留所をすべてなくした街は数える。下限で止まる(村から上がったばかりの街は `floor`)。1日に人口の1%より多く減らない(たまってから壊す)。一度も便が来ていない街は減らない。乗り降りできる範囲の建物を先に壊さない。寂れのニュースは1度だけ。寂れている間は建たない。
 - 撤去: 車両センターの撤去で減った人口は寂れに数えず、最低人口を下回ってもよい。
