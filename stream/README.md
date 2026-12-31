@@ -7,6 +7,14 @@
 - 配信する世界のサーバーに、観戦ページがあること
 - docker と、映像の圧縮ができる GPU(Intel の内蔵 GPU で可。`/dev/dri/renderD128`)
 
+## 音楽と権利の表示
+ゲームの曲(自作のジャズ)を順番に流し、曲名を左上に表示する。楽器の音源は表示が必要な素材なので、YouTube の概要欄と Twitch のパネルに次の文を載せる。
+
+```
+Music: original tunes from Rivalines
+Instrument samples: FluidR3_GM by Frank Wen (CC BY 3.0) https://creativecommons.org/licenses/by/3.0/us/ (pitch, length and loudness changed)
+```
+
 ## 開始
 サーバーの端末で:
 
