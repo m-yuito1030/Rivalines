@@ -140,15 +140,15 @@ interface CenterSitePlan {
 
 ## 9. PR の分け方
 1. `feature/v3-center-side`: R-43(左右)。`vehicleCenter.ts`・`centerOps.ts`・`transitLayer.ts`・`transit.ts`・`protocol.ts`(`buildCenter` の型)・`centerPicker.ts`・`index.html`(ボタン1つ)・i18n・テスト5・6・8・11・12。
-2. `feature/v3-center-clear`: R-42(撤去と整地)。1のあと。`vehicleCenter.ts`・`centerOps.ts`・`rails.ts`(建物を除いた判定が要るとき)・`fleet.ts`・`centerPicker.ts`・`tools.ts`(`centerTool` の型と `drawCenterPreview`)・`main.ts`(数行)・`index.html`(内訳の行・つくりかた・道具の説明)・i18n・テスト1〜4・7・9・10・13〜16。
+2. `feature/v3-center-clear`: R-42(撤去と整地)。1のあと。`vehicleCenter.ts`・`centerOps.ts`・`rails.ts`(建物を除いた判定が要るとき)・`fleet.ts`・`centerPicker.ts`・`tools.ts`(`centerTool` の型と `drawCenterPreview`)・`main.ts`(数行)・`index.html`(内訳の行・つくりかた・道具の説明)・i18n・テスト1〜4・7・9・10・13〜19。
 
 要件表(V3_REQUIREMENTS.md 93行)は R-43 が R-42 に依存すると書いているが、この設計では左右を先に出す。PR 本文に書き、要件表の依存を直す(R-42 が R-43 のあと)。
+
+どちらも CHANGELOG の未リリースに1行足す。触るファイルが重なる所:
+- 束 D: `main.ts`・`index.html`・`protocol.ts`・`tools.ts`(束 D の R-22 が道具の画面を作り直す)。PR 2 の `tools.ts` の変更は、R-22 の前か後かを束 D と順番を合わせる。
 - 束 G の R-06(G-4)、束 E の R-35: `fleet.ts`。00-interfaces.md 5.3 の順番(G-4 が先、E の R-35 があと)の間に入らないよう、束 F の PR 2 は G-4 の前か、R-35 のあとに出す。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
 - 束 I: 線路を置く共通の処理(`crossingAdded` を出す)。PR 2 が先に出るときは `connectRail` のまま出し、束 I の PR で `layCenterTrack` も置き換えてもらう。
 - `sim.bus` と `Company.detail` は束 A(A4)・束 E(E1)が作る。PR 2 はそのあと。
-どちらも CHANGELOG の未リリースに1行足す。触るファイルが重なる所:
-- 束 D: `main.ts`・`index.html`・`protocol.ts`・`tools.ts`(束 D の R-22 が道具の画面を作り直す)。PR 2 の `tools.ts` の変更は、R-22 の前か後かを束 D と順番を合わせる。
-- 束 E の R-35、束 G の R-06: `fleet.ts`。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
 
 ## 10. 決めたこと(仮)と、気をつけること
 - 自社の施設・売りに出ている施設・産業の敷地も断る(2027-01-01 ユーザー決定、5.1)。
