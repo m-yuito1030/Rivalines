@@ -119,7 +119,7 @@ gov: {
 | 16 | 自社が運んでいる街が首都(段階4)に上がる | 8と同じ | 同上 | 称号 |
 
 - 目標3で資金支援と売却を除くのは、他社からの送金や物件の売却だけで黒字にできないようにするため(営業の黒字を見る目標なので)。
-- 目標14 の「出資したすべての会社」は、束 G の設計の `Industry.funders`(段階ごとの出資者)を読む(`investStage` の `companyId` はその段階を完成させた会社)。
+- 目標14 の「出資したすべての会社」は、束 G の設計の `Industry.funders`(段階ごとの出資者)を読む。G が用意する `industryFunders()` を使ってもよい(`investStage` の `companyId` はその段階を完成させた会社)。
 - 判定の関数は `judge(input: GoalInput, state: GoalsState): number[]`(新しく達成した目標の番号)。入力をそろえる部分と分けて、早送りなしで単体テストできるようにする。
 - 一度達成した目標は消えない。条件を満たさなくなっても取り消さない。
 - AI 会社は判定しない。
@@ -317,7 +317,7 @@ interface Tender {
 ## 12. ほかの束へのお願い
 - E: `endOfDay` で `f.dayIncome` を0に戻す直前の値を `f.lastDayIncome` に写す(目標5 のため。4.2)。PM から E に依頼済み。
 - B: 更新のお知らせ `CompanyNotice` の `v3-upgrade` に `goals: number[]` を足す場所を用意する(B の設計にある「束 J が goals の項目を足す」のとおり)。
-- G: なし(目標14 は G の設計の `Industry.funders` を読むだけ)。
+- G: なし(目標14 は `Industry.funders` を読むだけ。G が用意する `industryFunders()` を使ってもよい)。
 
 ## 13. PM に確かめたいこと
 なし(はじめの版の6点は、決定と 00-interfaces で決まった。4は6.3、5は5章、6は4.4 に書いた)。
