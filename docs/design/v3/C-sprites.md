@@ -55,7 +55,13 @@
 企画書14では、夜の暗さを「画面に色を重ねる」から「地図と乗り物の絵に色を付ける」に変える。枝 `feature/vehicle-night-lights`(a9fd52d)が途中まで作ってある。
 
 - 最初の PR では、この枝の `Daylight`(色の付け方)だけを develop-v3 に載せ替える。ライトの部分(`lampLevel`、`vehicleLamps.ts` と、それを呼ぶ `transitLayer.ts` の行)は切り離し、ライトそのものは企画書11の7(R-25 の後半)で入れる。
-- 色を付ける層の決まり: 地図の世界を入れる Container(`worldRoot` の中の地図と乗り物の部分)にまとめて1つの色を付ける。ラベル・HUD・`tools.overlay` はその外に置く。あとから足す層は、この Container の中に入れるだけで色が付き、付け忘れが起きない。中に入れてはいけない層(ラベルなど)は、`dayTint.ts` に一覧を書き、テストで確かめる(5章)。
+- pixi v8 では、親の Container に付けた `tint` は子にも掛かり、子の1つだけを外すことはできない。乗り物の層(`transitLayer` の `veh`)には、夜に色を付けないライトの Sprite が入る(R-25 の後半)ので、乗り物を含む Container にまとめて色を付けることはしない。枝 a9fd52d の `Daylight` と同じく、次のように分ける。
+  - 地図の土台: `worldRoot` の下に新しい子の Container `dayGround` を作り、`underground.backdrop`・`chunks.container`・`underground.tracks` をこの順に入れる。今の `worldRoot.addChildAt(underground.backdrop, 0)` と `worldRoot.addChildAt(underground.tracks, 2)`(`main.ts` 268・269行)は、`dayGround.addChildAt(…, 0)` と `dayGround.addChildAt(…, 2)` に替える(番号の意味は今と同じで、チャンクの下に背景、上に地下鉄の線路)。`dayGround` は `worldRoot` の 0 番に置き、そのあとに `transitLayer.g`・`constructionFx.g`・`tools.overlay` が今の順で続く。`dayGround` には Container ごとに色を付ける。
+  - `transitLayer.g`: `transitLayer.setDaylight(tint, lamps)` で、`g` の子のうち `veh` 以外に色を付ける(枝と同じ)。`veh` の中の乗り物の Sprite は、出すときに1つずつ `tint` に同じ色を入れる。ライトの Sprite には色を付けない。
+  - `constructionFx.g`: `Daylight` の部品の一覧に入れて、直接色を付ける。
+  - `tools.overlay`(建てるときの予定地の表示)は暗くしない(PM の判断)。枝 a9fd52d は暗くしていたので、ここを変える。予定地は夜でも見やすいほうがよいため。
+  - ラベル・HUD は今と同じく `worldRoot` の外で、色を付けない。
+  - あとから足す層の決まり: 地図の土台の層は `dayGround` に入れる。`transitLayer.g` の子に足す層は `setDaylight` で自動で色が付く。それ以外の場所に足す層は、`Daylight` の部品の一覧に登録する。付け忘れはテストで見つける(5章)。
 - 地下鉄の画面では白(色を付けない)。今の `main.ts` の `underground.active ? 0xffffff` と同じ。
 - 観戦ページ(`watch/main.ts`)も同じ付け方にする。
 - 確かめ方: 0時・6時・12時・18時に時刻を固定して、スクリーンショットを取る Playwright のスクリプトを `tools/perf-watch/` に足す。新しいアトラスの PR はこれを貼る。
@@ -75,6 +81,14 @@
 - どれも変わるのは日の単位なので、チャンクに描いて変わったときだけ描き直すほうが、別の層に毎回描くより軽い。
 - チャンクの外にはみ出して描く物(背の高い本社・展望タワー・産業の煙突など)は、`frontOverlay.ts` の前後の計算に入れ、車両や建物との重なりを今の建物と同じにする。
 - 工事中の印は 00-interfaces.md の4.2 の表(`Structure.state`・`District.state`・束 G の工事の印)を読む。今の `map.construction` は使わない。
+
+### 2.5 チャンクの描画の引数(束 M との約束)
+`ChunkRenderer` の作るときの引数 `opts`(今は `{ lowMem, renderer }`)に、次の2つを足す。足すのは束 M(配信の負荷)で、束 C の試作(PR 2)はこの引数を前提にする。
+
+- `maxCacheMB?: number`: チャンクのテクスチャに使うメモリの上限(MB)。渡したときは、`lowMem` から決まる値より優先する。
+- `resolution?: number`: 渡すと `pickResolution` を使わず、チャンクの解像度をこの倍率に固定する。遠くの段(LOD が 0 より大きいとき)は今のまま `lodCellColor` で塗る。
+
+どちらも渡さないときは今と同じ動き。試作の測定では、`resolution` で解像度を固定して前後を比べる(3.1 の「解像度を決めてから測る」)。
 
 ## 3. 物ごとの設計
 
@@ -106,7 +120,7 @@
 解像度
 - アトラスは2倍で作る。チャンクの解像度が 2・1.5・1・0.5倍のどれでも、同じアトラスを縮めて描く(スマホの 1.5倍を含む)。
 - 遠くの段(LOD が 0 より大きいとき)は、今と同じく `lodCellColor` の塗りを使い、絵は使わない。
-- 試作の測定の前に、試作の段階で使う解像度の決まりを固めてから測る(途中で変えると数字を比べられない)。
+- 試作の測定の前に、試作の段階で使う解像度の決まりを固めてから測る(途中で変えると数字を比べられない)。解像度は 2.5 の `resolution` で固定して測る。
 
 試作の範囲と、本番に進む条件
 - 試作は、道路(直線・曲がり・T字・十字・坂・一方通行)、線路(直線・斜め・分岐・坂)、平地と崖2段・砂浜・雪だけを描き、開発用の切り替え(URL の `?ground3d=1`)で今の描き方と切り替えられるようにする。
@@ -197,7 +211,7 @@
 - 古い駅の置き換え: 0〜99 の駅を持つセーブを `transitStore.restore` で読むと、すべて100〜179 になり、番線・ホームの長さ・向きが変わらないこと。2回読んでも1回分しか変わらないこと(`v3Stations`)。`CompanyNotice` に項目が1つ足されること。
 - 新しい駅の番号: `planStation`・`planSubStation`・`validStationOptions` が 0〜99 を断るか 100 以上に直すこと。AI 会社が建てる駅が100以上であること。
 - 産業の絵の選び方: 同じ産業の番号と種なら、再起動しても同じ絵になること。
-- 夜の色付けの層: 色を付ける Container の中に地図・乗り物・産業・本社・`transitLayer` の各層があり、ラベル・HUD・`tools.overlay` が外にあることを確かめる構造のテスト。
+- 夜の色付けの層: 構造のテストで次を確かめる。`dayGround` の中に背景・チャンク・地下鉄の線路がこの順にある。`setDaylight` のあと、`transitLayer.g` の子のうち `veh` 以外にすべて色が付き、`veh` 自体には付かない。乗り物の層は Sprite ごとに色が付き、ライトの Sprite には付かない。`constructionFx.g` に色が付く。`tools.overlay`・ラベル・HUD には色が付かない。
 - `markDirty`: `structureVer` が変わったとき・会社の色が変わったとき・産業の段階が変わったときに、その敷地のチャンクだけが `markDirty` されること。
 
 結合テスト(IT)
@@ -212,7 +226,7 @@
 | 順 | PR | 主に触るファイル | 依存 |
 |---|---|---|---|
 | 1 | 夜の色付けの方法を変える(R-25 の前半。枝 `feature/vehicle-night-lights` の `Daylight` だけを載せ替え、ライトは切り離す) | `dayTint.ts`、`main.ts`(束 D。`tintLayer` の数行)、`watch/main.ts`(束 M)、`transitLayer.ts` | なし |
-| 2 | 道路・線路・地面の試作(R-28 の試作。PR 1 と並行) | 新規 `tools/ground-3d/`、`drawTile.ts`・`terrainDraw.ts`・`chunkRenderer.ts`・`perfStat.ts`、`main.ts`(束 D。開発用の表示の数行)、`watch/main.ts`(束 M) | なし |
+| 2 | 道路・線路・地面の試作(R-28 の試作。PR 1 と並行) | 新規 `tools/ground-3d/`、`drawTile.ts`・`terrainDraw.ts`・`chunkRenderer.ts`・`perfStat.ts`、`main.ts`(束 D。開発用の表示の数行)、`watch/main.ts`(束 M) | 束 M の `chunkRenderer` の引数(2.5) |
 | 3 | プロフィールの絵(R-63) | 新規 `tools/profile-3d/`、`public/assets/profile-icons.webp` | なし |
 | 4 | 本社の絵(R-64) | `tools/building-3d/landmark.html`、新規 `render/structureSprites.ts`、`chunkRenderer.ts` | 1、束 D の D6(`structures.ts`) |
 | 5 | 産業の絵と出資の設備(R-08) | 新規 `tools/industry-3d/`、新規 `render/industrySprites.ts`、`chunkRenderer.ts`、`transitLayer.ts`、`frontOverlay.ts`、`app/industryLabels.ts` | 1、束 G の R-04・R-05 |
@@ -228,7 +242,7 @@
 - `transitLayer.ts`: 束 C の1・5・8・9・11、束 I(踏切の遮断機、R-36)、束 F(車両センター)が触る。束 I は8の遮断機の絵を使うので、8より先に出すときは箱の仮の絵で進め、8で絵に替える。束 F の PR のあとに8を出す。
 - `main.ts` は束 D が持つ。1と2で触るのは数行だけにし、PR に書く。
 - `watch/main.ts` は束 M(配信の負荷)も触る。1と2で触るのは数行だけにし、束 M と順番を合わせる。
-- `chunkRenderer.ts` は束 C と、束 M(引数を足す)が触る。
+- `chunkRenderer.ts` は束 C と、束 M(引数を足す。2.5)が触る。束 M の引数の PR を先に出し、束 C の PR 2 はその上に載せる。
 - `stations.ts`・`server/ai.ts`・`transitStore.ts` は9の数行だけ。束 A・B の PR と重なるときは先に出た方の上に載せ替える。
 
 ## 7. リスクと、決まっていないこと
