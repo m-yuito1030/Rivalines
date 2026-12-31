@@ -63,12 +63,12 @@
 
 ### 3.4 知らせ
 - 使い分けは 00-interfaces.md の3章のとおり。v3 への更新のお知らせは、つないでいない会社にも残す必要があるので `Company.notices` に持つ。
-- `Company.notices: CompanyNotice[]` を足す(会社のセーブに入る)。型の名前は、画面の短い通知(束 D の notify)と紛れないよう `CompanyNotice` にする。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[] }`。束 J が達成済みにした目標の項目を、束 C が古い駅の置き換えの項目を、同じ知らせに足す。
+- `Company.notices: CompanyNotice[]` を足す(会社のセーブに入る)。型の名前は、画面の短い通知(束 D の notify)と紛れないよう `CompanyNotice` にする。形は `{ id, kind: 'v3-upgrade', day, refunds: { reason: 'rival' | 'right' | 'consult', name?: string, amount: number }[], goals?: number[], stations?: number }`。`goals` は束 J がまとめて達成済みにした目標の番号の一覧(J-goals-balance.md の12章)、`stations` は束 C が置き換えた古い駅の数。B1 で型に3つとも用意し、B は `refunds` だけを埋める。束 J が達成済みにした目標の項目を、束 C が古い駅の置き換えの項目を、同じ知らせに足す。
 - 束 J の設計書にある `v3Notice` は、この `Company.notices` の `kind: 'v3-upgrade'` の知らせのこと。
 - `Company.notices` は、更新のお知らせのほか、つないでいない間に起きた出来事(事故・達成・公募の結果など)も入れる共通の置き場所になる。つないでいる会社への出来事は `frame.ev` で送り、`notices` とは二重に入れない(3章)。
 - サーバーは、会社がログインしたときと、つながっている間に知らせが増えたときに、未読の知らせを送る(`protocol.ts` に `notices` を足す)。
 - 画面で閉じると `notice-ack` を送り、サーバーはその知らせを消す。知らせの画面は試作A の「v3 への更新のお知らせ」。画面は新しく作らず、束 D の shell の部品(`notify` の「閉じるまで残る」形、`shell/notice.ts`)で出す。
-- ニュースの「自社」にも1件残す(返金の合計)。場所はない。
+- ニュースの「自社」にも1件残す(返金の合計)。場所はない。文は「v3 への更新に伴う返金」のような言い方にし、競売・買収・競合会社・独占権・コンサルなどの機能の名前は出さない(過去の競売・買収の記事を消すユーザー決定と衝突しないように。5.1)。理由ごとの内訳は、お知らせ(`notices`)と明細にだけ出す。
 
 ### 3.5 なくすセーブの項目
 - 更新のあとのセーブには `rivals`・`rivalRng`・`auctions` を書かない。読み込みでは、更新に使ったあと捨てる。
@@ -100,7 +100,7 @@
 | `src/client/main.ts` | 競売・コンサルの窓とボタン、ランキングに競合会社を混ぜる処理を外す。呼び出しの数行だけ変え、PR に書く |
 | `src/client/connection/mirror.ts`・`watch/main.ts`・`app/auth.ts` | `rivals`・`auctions` を外す |
 | `index.html` | `auction-modal`・`consult-modal`・`consultBtn` を外す |
-| `server/index.ts` | `loadWorld` で `applyV3Upgrade` を呼び、つなぎを受け付ける前に1回保存する(3.1) |
+| `server/index.ts` | `loadWorld` で、00-interfaces.md の1.2 の順番(records を有効 → `applyV3Upgrade` で更新 → world.sav を保存 → `drain()` → つなぎを受け付ける)で動かす(3.1) |
 
 ## 5. 文
 - 9言語(`src/shared/i18n/*/panels.ts`・`server.ts`)から、使わなくなったキーを消す。`server/i18n.test.ts` が、どの言語にも同じキーがあることを確かめる。
@@ -137,7 +137,7 @@
 8. 削除された会社の分は払われない(`acquiredBy`・`right.owner` が今いない会社を指すとき)。
 9. `loadWorld` が 1.2 の順番(records を有効にする → 更新 → 保存 → `drain()` → つなぎを受け付ける)で動く。保存の前に落ちたとして古いセーブから読み直しても、返金と明細(`refund_rival`・`refund_rights`・`refund_consult`)が二重にならない。明細は返金1件につき1件で、`note` に名前が入る。
 9b. 返金が0で、束 C の古い駅の置き換え(または束 J の達成済み)だけがある会社にも、`v3-upgrade` の知らせが1件できる。項目のない会社にはできない。
-10. 返金のある会社にだけ知らせができる。`notice-ack` で消え、保存して読み直しても戻らない。
+10. 知らせる項目がある会社にだけ知らせができる。`notice-ack` で消え、保存して読み直しても戻らない。
 11. 競合会社が持っていた施設が物件になる。プレイヤーの施設、路線、街は変わらない(数と中身を比べる)。
 12. `acquired` なのに `acquiredBy` がない競合会社は、誰にも払われず、ほかの返金は変わらない。
 13. どの街にも、ほかの会社の独占権に関係なく施設を建てられる(`place.ts` のテスト)。
@@ -153,7 +153,7 @@
 - 束 J の目標の達成済みが同じ知らせに入る(束 J の IT)。
 
 ## 9. PR の分け方と順番
-1. B1: `v3Upgrade.ts`(段階ごとの印の仕組み)、`loadWorld` からの呼び出しと直後の保存、`Company.refund`・`notices`、`Weekly.shiftBase`、知らせの通信。この時点では返金する段階がなく、印は立たない(土台だけ)
+1. B1: `v3Upgrade.ts`(段階ごとの印の仕組み)、`loadWorld` からの呼び出しと直後の保存、`Company.notices`(返金は `earn('refund', …)`)、`Weekly.shiftBase`、知らせの通信。この時点では返金する段階がなく、印は立たない(土台だけ)
 2. B2(R-15): 競合会社と買収をなくし、B1 に返金を足す
 3. B3(R-16): 競売と独占権をなくし、返金を足す
 4. B4(R-17): コンサルをなくし、助言を `advicePanel.ts` に。返金を足す
