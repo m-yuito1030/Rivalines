@@ -144,7 +144,7 @@ registerMapToggle({ id, label, icon, order, get: () => boolean, set: (on: boolea
   1. `tools.ts` の `Tool` の型に名前を足す。範囲をドラッグする道具なら `RECT`、新しく建てる道具(会社の評価が最低のときに使えない)なら `BUILD` の表にも足す。
   2. `ToolDef`(`{ tool, label, title, icon, key? }`)を `registerToolRow` で段に足す。
   3. 地図を押したときの動きは、今の道具と同じく `tools.ts` の道具ごとの分岐に足す(この PR は道具を足す束が出す)。
-- 地図の表示の切り替え(束 I の車両の遅れの表示、束 J の過疎地の印など)は `registerMapToggle` で足す。状態は端末に覚える(`rv.map.<id>`)。切り替えを置く場所(パソコン・スマホ)は確認中。決まったらここに書く。
+- 地図の表示の切り替え(束 I の車両の遅れの表示、束 J の過疎地の印など)は `registerMapToggle` で足す。状態は端末に覚える(`rv.map.<id>`)。切り替えは、パソコンもスマホも「その他」の中に置く(ユーザー決定 2027-01-01)。決まったボタン配置(下の帯・右上・「その他」の項目)は変えず、「その他」の一覧の最後に切り替えの欄として並べる。
 
 ### 4.4 知らせ(00-interfaces 3章)
 ```ts
@@ -206,7 +206,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 指で操作する端末か、幅 820px 以下のとき、帯を5つにする: 移動、建設、路線、経営、その他。帯の高さは 62px と端末の下の余白(`env(safe-area-inset-bottom)`)。
 - チャットのボタンは左上(右上の状態表示の反対側)に置く。時計は右上の状態表示の中に入れる。
 - 建設(`buildSheet.ts`): 下から一覧が出る。上に種類のタブ(道路、鉄道、地下鉄、空港、地形、施設、撤去)、下に道具を名前付きで4列。道具を選ぶと一覧が閉じ、同じ種類の道具のアイコンを1列に並べた帯が残る。帯の「∧」で一覧に戻り、✕ で移動に戻る。小窓と同じ `toolGroups.ts` のデータと、`registerToolRow` で足した段を使う。
-- その他(`otherMenu.ts`): 下から名前付きのボタンの一覧が出る(1章の11項目と、`registerMapToggle` の切り替え)。ニュースに新しいものが届いたら、「その他」とニュースに印を付ける。
+- その他(`otherMenu.ts`): 下から名前付きのボタンの一覧が出る(1章の11項目と、その下に `registerMapToggle` の切り替え)。パソコンの「その他」にも、同じく項目の下に切り替えを並べる。ニュースに新しいものが届いたら、「その他」とニュースに印を付ける。
 - 地図の上の札(束 J の「次の目標」)は、スマホでは右上の状態表示の下に置く。建設の1列の帯と重ならないよう、帯の上に出すものは `bottomBar` が高さを CSS 変数 `--bar-h` で出し、ほかの部品はそれを使う。
 
 ## 7. はじめかた(R-24)
@@ -265,6 +265,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 右上の順位とランキングのボタン: ランキングの会社のタブを開く。
 - スマホでは、タブを横にスクロールできるようにする(タブの列は `overflow-x: auto`、選んだタブを見える位置までスクロールする)。表は 4.2 のとおり大事な列だけを先に出す。
 - 今の `analysisPanel.ts`・`statsPanel.ts`・`forSalePanel.ts`・`financePanel.ts` の描く処理は、タブのファイルに移して元のファイルを消す。計算の部分(収支の集計など)は `src/shared` の今の関数をそのまま呼ぶ。`statsPanel.test.ts` は移し先のテストとして残す。
+- D4 で `financePanel.ts` を `ui/mgmt/` に移すとき、束 A の A3・A4 で足すもの(グラフの期間の切り替えと、決算の表の「前の期」)も一緒に移す。
 - 開いている窓は今と同じく1つだけ(`shell/windows.ts`)。
 
 ### 8.3 政府
@@ -273,7 +274,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 
 ## 9. プロフィールの絵とプロフィールの窓(R-44)
 - 通信: `PlayerInfo` に `icon?: number` を足す(0〜39。ないときは今の会社の色の丸)。`{ type: 'profile' }` に `icon?: number | null` を足す(null で選ぶ前に戻す)。
-- サーバー: `accountStore.setProfile` で 0〜39 の整数だけを受け付ける。保存先は今のプロフィールと同じ。束 A(R-55)が DB に移すときに、列 `ICON` を一緒に移す。選び直しは無料で、回数の上限は今のプロフィールの変更と同じ。
+- サーバー: `accountStore.setProfile` で 0〜39 の整数だけを受け付ける。保存先は DB の `ACCOUNT` の列 `ICON`。この列は束 D が `server/db/schema.ts` に手順を1つ足して作る(00-interfaces 7章の足し方。手順の番号は取り込む直前に付け直す)。束 A(R-55)には移してもらわない。選び直しは無料で、回数の上限は今のプロフィールの変更と同じ。
 - AI 会社: 絵は専門と性格で決める(`src/shared/sim/ai/` に表 `AI_ICON` を置く)。選び直しはしない。
 - 絵: 束 C の R-63 が描く1枚のアトラス(`public/assets/profile-icons.webp`)。背景の丸は会社の色で、画面の側で重ねる。絵が読めないときは今の色の丸。
 - 出し方は部品1つ(`src/client/ui/profile/companyBadge.ts` の `companyBadge(player, size)`)にまとめ、6か所で使う: プロフィールの窓、ランキング(`rankingPanel.ts`)、プレイヤーの一覧(`playersWindow.ts`)、チャット(`chatPanel.ts`)、提携のタブ、本社の名札。
@@ -375,7 +376,7 @@ IT(結合、Playwright)
 | D1 | 差し込み口(`shell/` 一式)、protocol.ts と i18n の束ごとの区切り。画面は変えない | なし | `src/client/ui/shell/`、`main.ts`(windows を移す)、`protocol.ts`、`i18n/*/ui.ts` |
 | D2 | 下の帯と小窓、スマホの帯・建設の一覧・その他、キーの割り当てのまとめ、はじめかたの指す先(R-22・R-23・R-24)。経営分析・統計・不動産物件・競売・コンサルの今の画面は、D4 までのあいだ「その他」に仮に置く | D1 | `bottomBar.ts`・`toolWindow.ts`・`toolGroups.ts`・`buildSheet.ts`・`otherMenu.ts`、`index.html`、`toolbar.ts` を消す、`guideCue.ts`、`style.css` |
 | D4 | 経営の6タブとランキングの5タブ、政府の4タブの入れ物、目標の窓の入れ物(R-21)。「その他」の仮の項目を外す | D2、束 B の B4(R-17 の前半)のあと | `ui/mgmt/`、`rankingPanel.ts`、`govPanel.ts`、`goalsWindow.ts`、古い4画面のファイルを消す |
-| D5 | プロフィールの絵とプロフィールの窓(R-44) | D4、束 C の R-63(絵がなくても丸で動く) | `ui/profile/`、`protocol.ts`、`accountStore.ts`、`chatPanel.ts`、`playersWindow.ts` |
+| D5 | プロフィールの絵とプロフィールの窓(R-44) | D4、束 A の A3(`ACCOUNT` のテーブル)、束 C の R-63(絵がなくても丸で動く) | `ui/profile/`、`protocol.ts`、`accountStore.ts`、`server/db/schema.ts`(列 `ICON` の手順)、`chatPanel.ts`、`playersWindow.ts` |
 | D6 | 本社(R-45)と `structures.ts` | D2、D5、束 A の R-56(明細の区分)、束 E の E1(`CAT_CLASS`)と00-interfaces 5.3 の economy.ts の順番、束 C の R-64(絵がなくても代わりの描き方で動く) | `shared/world/structures.ts`・`hq.ts`、`protocol/hq.ts`、`server/commands/hq.ts`、`server/replicate.ts`、`economy.ts`、`ui/hq/`、`main.ts`・`watch/main.ts` |
 
 - D2〜D4 のあいだ、帯の「経営」・右上の現金・F キーは今の `financePanel` を開く。
