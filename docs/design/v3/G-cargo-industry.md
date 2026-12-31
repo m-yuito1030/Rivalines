@@ -33,7 +33,7 @@
   ```
   1つの段に複数の原料を持てる(食品工場は農産物か水産物)。束 J の目標7・10(1つの流れ・3つの流れ)はこの表で判定する。
 - `IndustrySpec.input?: CargoKey` を `inputs?: CargoKey[]` にする。食品工場は農産物と水産物のどちらでも動く。在庫は入力の合計で持ち、どちらが来ても同じ量の食品を作る(仮)。
-- 街が受けとる貨物を `TOWN_CARGO = ['goods', 'food', 'lumber']` にする。`stopAccepts` は、人口 `GOODS_MIN_POP`(300・仮)以上の街の停留所で3つとも受けとる。
+- 街が受けとる貨物を `TOWN_CARGO = ['goods', 'food', 'lumber']` にする。`stopAccepts` は、人口 `GOODS_MIN_POP`(300・仮)以上の街の停留所で3つとも受けとる。今の `stop.pop > 0`(停留所のまわりに住む人がいる)の条件は残す(街の外れの停留所で受けとらないため)。
 - `TownDemand` は貨物ごとの在庫と価格を持つ形にする: `{ id, by: Partial<Record<TownCargo, { stock, price, mGot, lastGot }>>, got30: Record<TownCargo, number[]> }`。`got30` は直近30日の1日ごとの届いた量(4の `townSupply` に使う)。
 - `CARGO_FARE` に5種を足す(仮: 農産物・水産物・原木は鉄鉱石と同じ、食品・木材は鋼材と同じ)。
 - セーブは `IndustrySave.v: 2`。v1 を読むときは、`towns[].stock/price/mGot/lastGot` を `by.goods` に移し、`got30` は空で始める。鉄の流れの状態は1つも変えない。
@@ -58,7 +58,7 @@
   - どちらも、一度読んでセーブし直したあとにもう一度読んでも、v3 の産業は移らない(`regions3` と保存した位置をそのまま使う)。
 - 古いセーブで鉄の流れの産業を移すとき(`industries.ts:284` 付近の `restore`)、元の位置を使っていた停留所として、バス停だけでなく貨物列車の駅も見る(G-4 のあとは駅も貨物を扱うため)。
 - 漁港: 敷地はすべて `SEA_LEVEL + 2` 以上の陸で、敷地のまわり3マス以内に海のマスがあること。海のマスは、次の両方を満たすもの。
-  - 川を彫る前の高さが `SEA_LEVEL` 以下(大きい地図は `bigTerrain` の川を入れない高さで見る。小さい地図は川がないので `heightAt` でよい)。
+  - 川を彫る前の高さが `SEA_LEVEL` 以下。大きい地図は、`world/bigTerrain.ts` の `bigHeight(x, y, seed, octaves)` に「川を入れない」引数(`noRiver?: boolean`)を足して見る(今の `octaves` を減らす呼び方は地形の細かさも変わるので使わない)。小さい地図は川がないので `heightAt` でよい。
   - そのマスのまわり半径8マスの中に、海の高さのマスが40マス(仮)以上ある(湖と、川の広い所を除くため)。
   - 海岸のない区画には置かない。その区画の食品工場は農場だけで動く。
 - `MAX_IND_SIZE` は 4 のまま(新しい種類は 3 以下)。
@@ -86,7 +86,7 @@
 - 分割(`trainOps.ts:44-80`): 積み荷の各ロットを両数の割合で分け(端数は前の編成)、後ろの編成には新しい配列を作る(`{ ...v }` で前の編成と配列を共有しない)。`loadB` は、乗客の分に積み荷の分を足して計算し直す。
 - 併結: 同じ「貨物の種類と積んだ停留所」のロットをまとめる。貨物の列車と乗客の電車は併結できない(`coupleOrder` で断る)。
 - 車両センター・信号・踏切: 乗客の電車と同じに扱う。
-- 運賃の売上: `onFare` に5番目の引数 `freight?: boolean` を足す(00-interfaces の5.2)。`industries.ts:213` だけが `true` を渡し、`motion.ts:153`・`passengerFlow.ts:196` は渡さない(`false` と同じ)。受け手の `simulation.ts:214` は、`freight` なら分類を `freight-road`・`freight-rail`(00-interfaces の2.2)にする。テストの `industry.test.ts:186・295` の受け手も合わせる。束 E の R-07(貨物の売上を分けて出す)は、この分類を使う。
+- 運賃の売上: G-4 は `onFare` に5番目の引数 `freight?: boolean` を足し、呼び出し元と受け手の型を合わせるだけにする(00-interfaces の5.2)。`industries.ts:213` だけが `true` を渡し、`motion.ts:153`・`passengerFlow.ts:196` は渡さない(`false` と同じ)。受け手の `simulation.ts:214` は引数を受け取るだけで、売上の分類は今のまま(`fare-road` など)にする。テストの `industry.test.ts:186・295` の受け手も型を合わせる。受け手で分類を `freight-road`・`freight-rail`(00-interfaces の2.2)に分けるのは、束 E の E4(R-07)が行う(G-4 の前提に E1 の `CAT_CLASS` がないため。00-interfaces の10章 E-4)。
 - 触るファイル: `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`(車種の一覧と台数)・`routing.ts`(駅だけの貨物の路線の経路)、`server/commands/route.ts`、路線の画面。
 
 `trainOps.ts` の順番(00-interfaces の5.3): 束 I の PR 2(踏切の数行と、v2 の予約の不具合の直し)を先に取り込み、G-4 はその上に載せる。`fleet.ts` は G-4 が先、束 E の R-35 があと。`transit.ts` の `onFare` は G-4 が引数を足してから束 E の E4。どの PR にも「`trainOps.ts`(または `fleet.ts`・`onFare`)を触る」と書く。
@@ -99,6 +99,8 @@
 - お金の扱い(ユーザー決定。00-interfaces の2.2・11): 分類は `invest`。純資産は減るが、損益・決算・週間ランキングの利益には数えない(`day`・`fiscal`・`asset` の印はどれも付けず、`shiftBase` もしない)。明細は `invest_industry`(1件ずつ、2.3)。払い方は束 E の `CAT_CLASS` の上で `pay('invest', 金額)` を使い、`Company.detail('invest_industry', 金額, { note: 産業の名前と段階 })` を書く。`economy.ts` を触る番は 5.3 の G-5 の番(D6 のあと、H7 の前)。
 - 工事: 工事中の印は `Industry.build?: { owner, done: 完成する日 }`(00-interfaces の4.2)。工事はゲームの30日(仮)で、つないでいなくても進む(払い済みのため。00-interfaces の8)。工事中はその産業にもう出資できない。取り消しはできず、払ったお金は返さない。
 - 完成: 段階を1つ上げ、`funders[段階 - 1] = 会社`、`sim.bus` に `investStage`(`{ industryId, companyId, stage, maxStage: 3, day }`)を出す。束 J の目標14はこの知らせで判定する。`Industry.funders`・`tier` はそのまま持つ。
+- 読むだけの関数: `Industries.industryFunders(industryId): number[]`。`funders` の会社を重ねずに(同じ会社が2つの段階に出資しても1つで)返す。0(持ち主なし)は含めない。束 J が、読み込んだときの目標14の判定と、出資した会社の一覧の表示に使う。
+- 会社が消えたとき(`removePlayer`): その会社を `funders` から外して 0(持ち主なし)にし、`prio` と工事中の `build` の持ち主もその会社なら外す(工事は続け、完成しても先に積める期間は付けない)。段階は下げない。
 - 先に積める: 完成した日から30日(仮)、`Industry.prio = { owner, until: 日 }`。そのあいだ、増えた分(生産量のうち `1 − 1/1.5^tier` の分)は、出資した会社の貨物の路線が停まる停留所だけに分ける。残りは今の `distribute` でほかの会社と同じ条件で分ける。出資した会社の路線が停まっていなければ、増えた分もふつうに分ける。
 - 運ばれないとき: `Industry.idleDays`(運び出しが0の日が続いた数)を1日の締めで数える。30日(仮)続いたら、生産の倍率を段階0に戻す。1日でも運ばれたら0に戻し、倍率も戻る。段階そのものは下げない。
 - つないでいない会社の守り(00-interfaces の8): 出資した会社(`funders` のどれか)が `sim.isProtected(id, day)` で守られている日は、`idleDays` を数えない(増やさないが、0にも戻さない)。出資した会社が休んでいるせいで産業が止まらないようにするため。
@@ -118,10 +120,18 @@
   - 中身: `origin` から `maxDist` の中の、生産している産業(一次と、在庫のある加工場)ごとに、その貨物を受けとるいちばん近い相手(加工場か、人口 300 以上の街)を1つ選ぶ。
   - `score` は `先月の生産量 × 運賃(dist) ÷ dist`(仮)。すでにどこかの会社の貨物の路線が停まっている産業は、`score` を半分にする(仮。取り合いを減らす)。
 - 誰が運ぶか(仮): 専門がバスと総合の会社が、貨物バスで運ぶ。総合の会社は、今の「バス・不動産・鉄道・不動産」の順に「貨物」を足す。鉄道の専門の会社は、v3 では貨物列車を走らせない(線路の探し方が貨物の産業の場所に合わないため。遊んでみて、要るなら足す)。
-- 進め方: 今の `BusProject` を、端を街(`Town`)から、どの場所でもよい端(`{ x, y, townId? }`)に広げて使う。段階は今と同じ(道路の計画 → 道路 → 停留所 → 車庫 → 路線 → 車両)。
-  - 停留所は、産業の敷地から `CATCH.road` の中で道路に面したマスに置く。
+- 進め方: 新しい `FreightProject`(`type: 'freight'`)を作る。中身は `BusProject` と同じ段階(道路の計画 → 道路 → 停留所 → 車庫 → 路線 → 車両)で、端を街(`Town`)ではなく `FreightLeg` の産業と行き先にする。道路・停留所・車庫・車両の処理は `BusProject` と共用し、街を前提にしている所(`giveUp`・`finish`)だけ分ける。
+  - 停留所(産業の側): 産業の敷地から4マス(`CATCH.road`)以内のマスだけで探し、道路に面したマスに置く。置ける所がなければ、その計画をあきらめる。
+  - 停留所(行き先が街のとき): 街の中で、停留所のまわりに住む人がいる(置いたときの `stop.pop > 0`)マスを選ぶ。2の `stopAccepts` が `stop.pop > 0` を条件にしているため。行き先が加工場のときは、産業の側と同じ探し方。
   - 路線は `routeCreate { stops, freight: true }` で作り、車両は貨物バスを買う。
-- 上限(仮): `STYLES` に `maxFreight` を足す(攻め2本、慎重1本)。今の `maxRoutes` とは別に数える。
+- 失敗の記録: `giveUp` は今 `pairKey(p.a, p.b)` で街の組を `failed` に入れる。貨物の計画は、別の集合 `failedFreight` に「産業の番号と行き先」(`${from}>${to.kind}${to.id}`)のキーで入れ、`freightLegs` の候補から外す。
+- 終わったとき: `finish` は今 `s.connected` に街を足して `s.routes++` する。貨物の計画では `connected` に足さず、`AiState` に足す `freightRoutes` を1つ増やす。乗客の路線の数 `routes` とは別に数える。
+- 上限(仮): `STYLES` に `maxFreight` を足す(攻め2本、慎重1本)。
+- 選ぶ順番(`act`): 計画がないときは、今の `maxRoutes` を見る前に、貨物を選ぶかを決める。
+  - 総合の会社: 今の順番に「貨物」を足し、「バス・不動産・貨物・鉄道・不動産」の順に回す。貨物の番で `freightRoutes >= maxFreight` か候補がないときは、不動産に回す(今の、作れないときの扱いと同じ)。
+  - バス専門の会社: 乗客の路線が `maxRoutes` に届いたあと、または乗客の路線を2本作るごとに1回、貨物を選ぶ(仮)。`freightRoutes >= maxFreight` なら選ばない。
+  - 不動産・鉄道の専門の会社: 貨物を選ばない。
+- 起動し直したあと: AI は何も保存しないので、最初の行動の前に、その会社の路線のうち `route.freight` のものを数えて `freightRoutes` に入れる。そうでないものは今のまま `routes` に数える(今、起動し直したあとに `routes` をどう数えているかに合わせて、同じ場所で数える)。`failedFreight` は空から始める。
 - お金: 今の `canSpend` と同じく、手元に残す額を守る。出資(6)は AI はしない(企画書24のお金持ち向けの使い道で、AI の目標と称号は出さないため。ユーザー決定)。
 - 保存: 今の AI と同じく何も保存しない。起動し直したあとは、今ある貨物の路線を数えて続ける。
 - 触るファイル: `server/ai.ts`(と `ai.test.ts`)。`industry/chains.ts` の `freightLegs` は G-2 のあとに足す。
@@ -154,9 +164,9 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
 | PR | 中身 | 主に触るファイル | 前提 |
 |---|---|---|---|
 | G-1 | 2(種類の一般化、`CHAINS`、セーブ v2)と R-67。鉄の流れの動きは変えない | `industry/*.ts`(`chains.ts` は新規)、`network/types.ts`、`network/fares.ts`、`docs/INDUSTRY.md` | なし |
-| G-2 | 3(食品・木材の産業の置き場所と生産、今のワールドへの置き方) | `industry/placement.ts`・`config.ts`・`industries.ts` | G-1 |
+| G-2 | 3(食品・木材の産業の置き場所と生産、今のワールドへの置き方) | `industry/placement.ts`・`config.ts`・`industries.ts`、`world/bigTerrain.ts`(`bigHeight` の「川を入れない」引数) | G-1 |
 | G-3 | 4(`cargoDelivered`、`townSupply`、`consumeWood`、`got30`) | `industry/industries.ts`、`simulation.ts`(`bus` を渡す数行) | G-2、`sim.bus`(00-interfaces の1.1)。`towns.ts` の行は H の PR |
-| G-4 | 5(貨物列車、`onFare` の引数) | `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`・`routing.ts`、`motion.ts`・`passengerFlow.ts`(引数だけ)、`server/commands/route.ts`、路線の画面 | G-1、束 I の PR 2 のあと |
+| G-4 | 5(貨物列車、`onFare` の引数を足して型を合わせるだけ。分類を分けるのは E4) | `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`・`routing.ts`、`motion.ts`・`passengerFlow.ts`(引数だけ)、`server/commands/route.ts`、路線の画面 | G-1、束 I の PR 2 のあと |
 | G-5 | 6(産業への出資、`daily`、`investStage`) | `industry/*.ts`、`simulation.ts`(1行)、`server/commands/`、`protocol/industry.ts`、産業の窓 | G-2、束 E の E1(`CAT_CLASS`)と D6 のあと、束 A の明細、`sim.isProtected`(束 H の H3)。11の6 |
 | G-6 | 8(AI 会社の貨物の路線) | `server/ai.ts`・`ai.test.ts`、`industry/chains.ts`(`freightLegs`) | G-2。G-4 は要らない(AI は貨物バスだけ) |
 
@@ -175,17 +185,17 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
   - 貨物列車で3つの流れを運べる。サーバーの命令で、駅だけの貨物の路線を作れる。乗客の路線に貨物列車を買えない。
   - 分割・併結で積み荷の合計が変わらない。分割したあと、前と後ろの編成が積み荷の配列を共有しない。貨物と乗客の電車は併結できない。
   - 乗客の運賃は `freight=false`、貨物は `freight=true` で `onFare` が呼ばれる。
-- G-5: 先に積める期間が30日で終わる。30日運ばれないと倍率が段階0に戻り、運ばれると戻る。出資した会社が守られている日は運ばれない日に数えない。工事中はもう出資できない。現金が足りないと断る。完成で `investStage` が出る。純資産は減るが、1日の損益と週間ランキングの利益は変わらない。古いセーブは段階0・工事なしで始まる。
-- G-6: 8のテスト。
+- G-5: 先に積める期間が30日で終わる。30日運ばれないと倍率が段階0に戻り、運ばれると戻る。出資した会社が守られている日は運ばれない日に数えない。工事中はもう出資できない。現金が足りないと断る。完成で `investStage` が出る。`industryFunders` は同じ会社を重ねずに返し、会社が消えると外れる。純資産は減るが、1日の損益と週間ランキングの利益は変わらない。古いセーブは段階0・工事なしで始まる。
+- G-6: 8のテスト。貨物の計画に失敗しても街の組の `failed` に入らない。起動し直したあと `freightRoutes` が貨物の路線の数になる。
 - IT(束をまたぐ): 早送りで「食品を運ぶ → 街の段階が上がる(束 H)→ 目標7・8・10 が達成になる(束 J)」が続けて動く。4の R-04・R-05 の比べ方。
 
 ## 14. ほかの束との取り決め
 - 束 A: お金の動きの明細の書き手に G を足す(`invest_industry`。貨物の売上は `daily_freight` で E が書く)。
 - 束 C: R-08 の産業の絵(8種と、出資の段階の設備)と、貨物列車の絵。G は絵がなくても動く形で先に進める。
-- 束 E: `CAT_CLASS` の `freight-road`・`freight-rail`・`invest`。`onFare` の引数(G-4 → E4)。`fleet.ts` は G-4 が先。
+- 束 E: `CAT_CLASS` の `freight-road`・`freight-rail`・`invest`。`onFare` は G-4 が5番目の引数 `freight` を足して型を合わせ、受け手の `simulation.ts:214` で `freight-road`・`freight-rail` に分けるのは E4。`fleet.ts` は G-4 が先。
 - 束 H: `cargoDelivered` を街の記録に、`townSupply` を成長と `isDeclining` に、`consumeWood` を `growTown` に。`towns.ts` は H が触る。木材の乱数は別の流れにする。`sim.isProtected` は H3 で入る。
 - 束 I: `trainOps.ts` は I の PR 2 が先。
-- 束 J: 目標6・7・10 は `cargoDelivered` と `CHAINS`、目標14 は `investStage`。
+- 束 J: 目標6・7・10 は `cargoDelivered` と `CHAINS`、目標14 は `investStage`(出来事)と `industryFunders(industryId)`(読み込んだときの判定と表示。会社が消えたら `funders` から外す)。
 
 ## 15. 決めていないこと(仮のまま進めるもの)
 - 2・3・6・8の数字。
