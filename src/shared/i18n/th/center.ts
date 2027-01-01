@@ -10,6 +10,7 @@ export const TH_CENTER: Catalog = {
   'ui.centerOpts.cars': 'ความยาว',
   'ui.centerOpts.rotate': 'หมุน',
   'ui.centerOpts.reverse': 'กลับด้านทางเข้า',
+  'ui.centerOpts.mirror': 'สลับซ้ายขวา',
   'ui.centerOpts.price': 'ค่าใช้จ่าย',
   'ui.centerOpts.build': 'สร้างที่นี่',
   'ja:{n}本': '{n}',

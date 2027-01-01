@@ -6,7 +6,7 @@ import { canDigAt, hasSub, makeSub, removeSubwayTile, subBit } from './subway';
 /**
  * Vehicle center: a yard of parallel sidings that holds one train per track, on the surface or in the subway.
  *
- * Layout, in local coordinates (u = from the entrance into the yard, v = to the right of it):
+ * Layout, in local coordinates (u = from the entrance into the yard, v = to the side the tracks spread to: right, or left when `left`):
  *   - the entrance (0,0), where the player joins their own track
  *   - a diagonal ladder: track k branches off it at (1+k, k)
  *   - track k runs straight from there for `trackLen(cars)` more tiles, to a dead end
@@ -21,6 +21,8 @@ export interface CenterShape {
   tracks: number;
   /** The longest train a track holds */
   cars: number;
+  /** The tracks spread to the left of the entrance (left out: to the right, as in saves from before v3) */
+  left?: true;
 }
 
 export interface CenterEdge {
@@ -37,7 +39,7 @@ export function validCenterShape(o: unknown): o is CenterShape {
   if (!o || typeof o !== 'object') return false;
   const s = o as Record<string, unknown>;
   const within = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
-  return within(s.rot, 0, 3) && within(s.tracks, 1, CENTER_MAX_TRACKS) && within(s.cars, CENTER_MIN_CARS, CENTER_MAX_CARS);
+  return within(s.rot, 0, 3) && within(s.tracks, 1, CENTER_MAX_TRACKS) && within(s.cars, CENTER_MIN_CARS, CENTER_MAX_CARS) && (s.left === undefined || s.left === true);
 }
 
 /** Price of building a center. Underground costs twice as much */
@@ -45,17 +47,20 @@ export const centerCost = (s: CenterShape, under: boolean): number => (200_000 +
 /** Price of one more track */
 export const trackCost = (cars: number, under: boolean): number => cars * 15_000 * (under ? 2 : 1);
 
+/** The way (0..3) the tracks spread from the entrance: to the right of `rot`, or to the left */
+export const centerSide = (s: Pick<CenterShape, 'rot' | 'left'>): number => (s.left ? s.rot + 3 : s.rot + 1) & 3;
+
 /** The map tile at local (u,v) */
-export function centerTile(x: number, y: number, rot: number, u: number, v: number): [number, number] {
-  const r = (rot + 1) & 3;
-  return [x + DX[rot] * u + DX[r] * v, y + DY[rot] * u + DY[r] * v];
+export function centerTile(x: number, y: number, s: Pick<CenterShape, 'rot' | 'left'>, u: number, v: number): [number, number] {
+  const r = centerSide(s);
+  return [x + DX[s.rot] * u + DX[r] * v, y + DY[s.rot] * u + DY[r] * v];
 }
 
-/** The diagonal direction of the ladder (forward and to the right) */
-function ladderDir(rot: number): number {
-  const r = (rot + 1) & 3;
-  const dx = DX[rot] + DX[r];
-  const dy = DY[rot] + DY[r];
+/** The diagonal direction of the ladder (forward and to the side the tracks spread to) */
+function ladderDir(s: CenterShape): number {
+  const r = centerSide(s);
+  const dx = DX[s.rot] + DX[r];
+  const dy = DY[s.rot] + DY[r];
   for (let d = 4; d < 8; d++) if (DX8[d] === dx && DY8[d] === dy) return d;
   return 4;
 }
@@ -64,11 +69,11 @@ function ladderDir(rot: number): number {
 export function trackEdges(x: number, y: number, s: CenterShape, k: number): CenterEdge[] {
   const out: CenterEdge[] = [];
   const edge = (u: number, v: number, d: number) => {
-    const [tx, ty] = centerTile(x, y, s.rot, u, v);
+    const [tx, ty] = centerTile(x, y, s, u, v);
     out.push({ x: tx, y: ty, d });
   };
   if (k === 0) edge(0, 0, s.rot);
-  else edge(k, k - 1, ladderDir(s.rot));
+  else edge(k, k - 1, ladderDir(s));
   for (let i = 0; i < trackLen(s.cars); i++) edge(1 + k + i, k, s.rot);
   return out;
 }
@@ -76,7 +81,7 @@ export function trackEdges(x: number, y: number, s: CenterShape, k: number): Cen
 /** The tiles of one siding, from the switch to the dead end */
 export function sidingTiles(x: number, y: number, s: CenterShape, k: number): [number, number][] {
   const out: [number, number][] = [];
-  for (let i = 0; i <= trackLen(s.cars); i++) out.push(centerTile(x, y, s.rot, 1 + k + i, k));
+  for (let i = 0; i <= trackLen(s.cars); i++) out.push(centerTile(x, y, s, 1 + k + i, k));
   return out;
 }
 

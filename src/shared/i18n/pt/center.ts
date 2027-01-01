@@ -11,6 +11,7 @@ export const PT_CENTER: Catalog = {
   'ui.centerOpts.cars': 'Comprimento',
   'ui.centerOpts.rotate': 'Girar',
   'ui.centerOpts.reverse': 'Inverter entrada',
+  'ui.centerOpts.mirror': 'Inverter lado',
   'ui.centerOpts.price': 'Custo',
   'ui.centerOpts.build': 'Construir aqui',
   'ja:{n}本': '{n}',

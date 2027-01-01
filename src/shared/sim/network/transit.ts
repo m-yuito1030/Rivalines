@@ -750,7 +750,7 @@ export class Transit {
     const m = this.map;
     if (d.center) {
       // Trains leave from the entrance, their tails in the first track
-      const [x, y] = centerTile(d.x, d.y, d.center.rot, 1, 0);
+      const [x, y] = centerTile(d.x, d.y, d.center, 1, 0);
       return [this.nodeOf(d), m.node(m.idx(x, y), !!d.under)];
     }
     const s = m.size;
