@@ -22,6 +22,7 @@ import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat, CHAT_DAYS } from './chat';
 import { AiPlanner } from './ai';
+import { startRecordsDrain } from './recordsDrain';
 import { editions } from '../src/shared/releaseNews';
 import { Announcements, shownIn, type NoticeOptions, type NoticeTarget } from './announcements';
 import { execute } from './commands/index';
@@ -112,6 +113,9 @@ async function loadWorld(): Promise<Simulation> {
 }
 
 const sim = await loadWorld();
+// Events for the database (money entries, goals, town news). Until the database takes them (A4) they are drained and dropped
+sim.records.enabled = true;
+startRecordsDrain(sim);
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
 const history = HistoryDb.open(`${DATA}/history.db`);
 history?.attach(sim, sim.tick === 0);

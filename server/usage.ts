@@ -64,6 +64,8 @@ export interface PlayerUse {
 const JST = 9 * 3600 * 1000;
 /** The date in Japan (YYYY-MM-DD) of a time */
 export const dayKey = (ms: number): string => new Date(ms + JST).toISOString().slice(0, 10);
+/** The day number in Japan of a time (days since 1970-01-01 JST). The server passes this to the simulation as today's real day */
+export const realDayOf = (ms: number): number => Math.floor((ms + JST) / 86_400_000);
 
 const blank = (): Day => ({
   visits: 0,
@@ -267,6 +269,12 @@ export class Usage {
     const since = this.open.get(id);
     const extra = since === undefined ? 0 : Math.max(0, Math.min(86_400, Math.round((now - since) / 1000)));
     return { lastAt: since === undefined ? p.lastAt : now, playSec: p.playSec + extra, online: since !== undefined };
+  }
+
+  /** The real day (realDayOf) the account was last connected: today while it is connected. Undefined when never connected */
+  lastDay(id: number, now = Date.now()): number | undefined {
+    const at = this.player(id, now)?.lastAt;
+    return at ? realDayOf(at) : undefined;
   }
 
   /** Every account whose sign-up was recorded: when it signed up and first got to each step (no names or numbers) */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Usage, dayKey } from './usage';
+import { Usage, dayKey, realDayOf } from './usage';
 
 const file = () => join(mkdtempSync(join(tmpdir(), 'usage-')), 'usage.json');
 const T = Date.UTC(2026, 11, 13, 3, 0, 0); // 12:00 on Dec 13 in Japan
@@ -162,5 +162,16 @@ describe('利用の記録', () => {
     const old = new Usage(f);
     expect(old.daily()[0]).toMatchObject({ visits: 4, firstRoutes: 0, peakOnline: 0, sources: {} });
     expect(old.daily()[0].hourVisits).toHaveLength(24);
+  });
+
+  it('PT-A-31: lastDay は最後に接続した日時(lastAt)から日本時間の日の番号を返す。接続中は今日', () => {
+    const u = new Usage(file());
+    expect(u.lastDay(1, T)).toBeUndefined();
+    expect(realDayOf(Date.UTC(2026, 11, 12, 14, 59, 59)) + 1).toBe(realDayOf(Date.UTC(2026, 11, 12, 15, 0, 0)));
+    u.login(1, T);
+    u.logout(1, T + 60_000);
+    expect(u.lastDay(1, T + 3 * 86_400_000)).toBe(realDayOf(T + 60_000));
+    u.login(1, T + 5 * 86_400_000);
+    expect(u.lastDay(1, T + 5 * 86_400_000 + 1000)).toBe(realDayOf(T) + 5);
   });
 });
