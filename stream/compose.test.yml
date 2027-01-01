@@ -13,5 +13,8 @@ services:
       YOUTUBE_STREAM_KEY: ""
       TWITCH_STREAM_KEY: ""
       TEST_FILE: ${TEST_FILE:-/out/test.mp4}
+      # To compare with the way before: VAAPI_SCALE=0 (colours changed by the CPU), ANGLE=gl-egl (drawing as before)
+      VAAPI_SCALE: ${VAAPI_SCALE:-1}
+      ANGLE: ${ANGLE:-swiftshader}
     volumes:
       - ${STREAM_OUT:-${HOME}/rivalines-stream-test}:/out

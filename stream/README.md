@@ -56,6 +56,9 @@ docker logs -f rivalines-stream-test      # 録画が終わるとコンテナも
 - 試験用のコンテナは、必ず `./test.sh` で動かす。`test.sh` はいつも別のプロジェクト名(`rivalines-stream-test`)と `compose.test.yml` を付けるので、配信中のコンテナは作り直されない。`docker compose` をそのまま使わない。
 - 変えられる値(`compose.test.yml` だけにある。配信の `compose.yml` の値は固定): `STREAM_RESTART`(試験用の既定は `no`。上限で落ちたあとの起動し直しを確かめるときだけ `unless-stopped`)、`STREAM_MEM`(メモリの上限。既定は `2g`)、`STREAM_OUT`(録画の置き場所。既定は `~/rivalines-stream-test`)。
 - 録画の確かめ方: `ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 <録画>` でコマの数(20秒なら600)。`ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 <録画>` で映像と音の長さを比べる。色味は、変更の前と後の録画から同じ秒の1枚を `ffmpeg -ss 10 -i <録画> -frames:v 1 <画像>.png` で取り出して並べる。
+- 前のやり方と比べる: `VAAPI_SCALE=0`(画面の色の変換を CPU でする。既定の `1` はグラフィックスでする)、`ANGLE=gl-egl`(ブラウザの描き方を前と同じにする。既定は `swiftshader` で、初めからソフトで描く)を `./test.sh up -d` の前に付ける。
+- `VAAPI_SCALE=1` で ffmpeg が始まってから10秒以内に失敗したときは、記録に「今までの方法で起動し直します」と出て、前のやり方で続く。
+- 起動してから地図が映るまで(1秒ごとに画面を見て、一色でない画面が3回続けて変わるまで)は、録画と配信を始めない。60秒(`MAP_WAIT`)待っても映らなければ、そのまま始める。
 - 試験用のコンテナを動かしているあいだは配信が重くなるので、`docker logs --tail 50 rivalines-stream` でコマ落ちの警告が出ていないかを見る。
 
 ## 重さを測る

@@ -10,6 +10,15 @@ BITRATE="${BITRATE:-3000k}"
 TEST_FILE="${TEST_FILE:-}"
 YT="${YOUTUBE_STREAM_KEY:-}"
 TW="${TWITCH_STREAM_KEY:-}"
+# 1: the graphics chip turns the captured picture into the video's colour format (the CPU did it before). 0: the way before
+VAAPI_SCALE="${VAAPI_SCALE:-1}"
+# How the browser draws. Xvfb has no graphics chip, so it draws in software; asking for that from the start saves a failed try
+ANGLE="${ANGLE:-swiftshader}"
+# Seconds to wait for the map before the video starts anyway
+MAP_WAIT="${MAP_WAIT:-60}"
+# Working files (the tests point this elsewhere)
+RUN_DIR="${RUN_DIR:-/tmp}"
+FRAME="$RUN_DIR/frame.raw"
 if [ -z "$TEST_FILE" ] && [ -z "$YT" ] && [ -z "$TW" ]; then
   echo "ストリーム キーがありません。stream/set-key.sh で設定してください" >&2
   sleep 60
@@ -23,12 +32,12 @@ until curl -fsS -m 10 "${SITE}api/status" 2>/dev/null | grep -q '"watch":true'; 
 done
 
 export DISPLAY=:99
-rm -f /tmp/.X99-lock
+rm -f "$RUN_DIR/.X99-lock"
 Xvfb :99 -screen 0 "${SIZE}x24" -nolisten tcp &
 sleep 2
 
 # A sound card that exists only in software: the browser plays the game's music into it, and ffmpeg records it from there
-export XDG_RUNTIME_DIR=/tmp/run
+export XDG_RUNTIME_DIR="$RUN_DIR/run"
 rm -rf "$XDG_RUNTIME_DIR"
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 pulseaudio -n --daemonize=no --exit-idle-time=-1 \
@@ -37,15 +46,41 @@ for _ in $(seq 40); do pactl info >/dev/null 2>&1 && break || sleep 0.5; done
 pactl info >/dev/null 2>&1 || { echo "音を出す準備ができませんでした。起動し直します" >&2; exit 1; }
 
 # Start from an empty profile every time: with one left over from before a restart, the page fix is not applied
-rm -rf /tmp/profile
-chromium --no-sandbox --kiosk --user-data-dir=/tmp/profile --no-first-run --noerrdialogs --disable-infobars \
+rm -rf "$RUN_DIR/profile"
+gl=(--use-angle="$ANGLE")
+# Chromium draws WebGL in SwiftShader only when told so
+[ "$ANGLE" = swiftshader ] && gl+=(--enable-unsafe-swiftshader)
+chromium --no-sandbox --kiosk --user-data-dir="$RUN_DIR/profile" --no-first-run --noerrdialogs --disable-infobars \
   --window-position=0,0 --window-size="${SIZE/x/,}" --hide-scrollbars \
-  --ignore-gpu-blocklist --use-angle="${ANGLE:-gl-egl}" --lang=ja \
+  --ignore-gpu-blocklist "${gl[@]}" --lang=ja \
   --disable-features=DisableLoadExtensionCommandLineSwitch --load-extension=/opt/page-fix \
   --autoplay-policy=no-user-gesture-required \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
-  "${SITE}watch.html?stream=1&lang=ja" >/tmp/chromium.log 2>&1 &
-sleep 10
+  "${SITE}watch.html?stream=1&lang=ja" >"$RUN_DIR/chromium.log" 2>&1 &
+
+# Takes one grey picture of the screen and prints how far apart its brightest and darkest points are, and a checksum of it
+look() {
+  local sum range
+  ffmpeg -v error -y -f x11grab -draw_mouse 0 -video_size "$SIZE" -i :99 -frames:v 1 -vf format=gray -f rawvideo "$FRAME" 2>/dev/null || : >"$FRAME"
+  sum=$(md5sum <"$FRAME")
+  range=$(od -An -v -tu1 -w97 "$FRAME" | awk '{ if (NR == 1 || $1 < lo) lo = $1; if ($1 > hi) hi = $1 } END { print hi - lo }')
+  echo "$range ${sum%% *}"
+}
+
+# The video starts once the map shows, so that the loading page and "connecting to the server" are not sent after a restart:
+# the picture is not one flat colour and has changed 3 times in a row. If it does not show in time, the video starts anyway
+waited=0 moved=0 last=""
+while [ "$moved" -lt 3 ]; do
+  if [ "$waited" -ge "$MAP_WAIT" ]; then
+    echo "${MAP_WAIT}秒待っても地図が映らないので、このまま配信を始めます"
+    break
+  fi
+  sleep 1
+  waited=$((waited + 1))
+  read -r range sum < <(look)
+  if [ "$range" -ge 10 ] && [ "$sum" != "$last" ]; then moved=$((moved + 1)); else moved=0; fi
+  last=$sum
+done
 
 if [ -n "$TEST_FILE" ]; then
   out=(-t "${TEST_SECONDS:-20}" -y "$TEST_FILE")
@@ -66,14 +101,28 @@ mask="s|no-key|****|g"
 
 # The sound is the page's music (silence while it plays none). No filter that looks far ahead (such as loudnorm) belongs here:
 # the picture would wait for it and drop to a few frames a second. The video is compressed by the graphics chip (VAAPI).
-# The key is masked in the log
-ffmpeg -hide_banner -loglevel warning -nostats \
-  -vaapi_device /dev/dri/renderD128 \
-  -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "$SIZE" -i :99 \
-  -thread_queue_size 512 -f pulse -ac 2 -ar 44100 -i stream.monitor \
-  -vf format=nv12,hwupload -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
-  -af aresample=async=1000 -c:a aac -b:a 160k \
-  "${out[@]}" 2>&1 | sed -u "$mask" &
+# The key is masked in the log. $1 is the video filter
+encode() {
+  ffmpeg -hide_banner -loglevel warning -nostats \
+    -vaapi_device /dev/dri/renderD128 \
+    -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "$SIZE" -i :99 \
+    -thread_queue_size 512 -f pulse -ac 2 -ar 44100 -i stream.monitor \
+    -vf "$1" -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
+    -af aresample=async=1000 -c:a aac -b:a 160k \
+    "${out[@]}" 2>&1 | sed -u "$mask"
+}
+# The colour change on the graphics chip may not work on every chip or driver. If ffmpeg fails within 10 seconds of starting
+# with it, start again the way before (the CPU changes the colours)
+run_encoder() {
+  if [ "$VAAPI_SCALE" = 1 ]; then
+    local start=$SECONDS rc=0
+    encode format=bgr0,hwupload,scale_vaapi=format=nv12 || rc=$?
+    if [ "$rc" -eq 0 ] || [ $((SECONDS - start)) -gt 10 ]; then return "$rc"; fi
+    echo "グラフィックスで色を変える方法では始められませんでした(終了コード ${rc})。今までの方法で起動し直します"
+  fi
+  encode format=nv12,hwupload
+}
+run_encoder &
 
 # The browser can fail to open the page (a busy machine right after a boot) or stop drawing, and the video then goes on showing nothing.
 # Ends when the picture has been one flat colour for 2 minutes, or has not changed at all for 5 (the clock on it always moves)
@@ -82,10 +131,7 @@ watch_picture() {
   local flat=0 still=0 last="" sum range
   sleep "$CHECK_EVERY"
   while sleep "$CHECK_EVERY"; do
-    ffmpeg -v error -y -f x11grab -draw_mouse 0 -video_size "$SIZE" -i :99 -frames:v 1 -vf format=gray -f rawvideo /tmp/frame.raw 2>/dev/null || : >/tmp/frame.raw
-    sum=$(md5sum </tmp/frame.raw)
-    # The difference between the brightest and the darkest of the points looked at
-    range=$(od -An -v -tu1 -w97 /tmp/frame.raw | awk '{ if (NR == 1 || $1 < lo) lo = $1; if ($1 > hi) hi = $1 } END { print hi - lo }')
+    read -r range sum < <(look)
     if [ "$range" -lt 10 ]; then flat=$((flat + 1)); else flat=0; fi
     if [ "$sum" = "$last" ]; then still=$((still + 1)); else still=0; fi
     last=$sum
