@@ -26,14 +26,15 @@
 
 - E1 で `CAT_CLASS`(分類ごとの `day`・`fiscal`・`asset` の印)を economy.ts に入れる。印の型は 00-interfaces 2.1 の値をすべて持つ: `day` は `'rev' | 'cost'`、`fiscal` は `'rev' | 'running' | 'upkeep' | 'nonop' | 'special'`、`asset` は `'infra' | 'hq'`(どれも省略できる)。
 - `infra` への足し込みは、`spend` の中の決め打ちをやめ、`pay` の側で `CAT_CLASS[cat].asset === 'infra'` のときに行う。`payExact`(倍率を掛けない払い方)で払った大型建設事業も `infra` に入る。`hq` は `hqAsset` に足す(00-interfaces 2.2)。1日の損益(`today` と `history`)、決算、週間ランキングの利益(`profitTotalOf`)、`infra`、`assetValue` を、すべてこの表から計算する。
+  - E1 では、00-interfaces 2.1 と 2.2 の全部の分類を、この時点で表に入れる(PM 決定): 今の分類に加え、`freight-road`・`freight-rail`・`repair`・`reserve`・`refund`・`reward`・`donation`・`hq`・`landmark`・`invest`。ほかの束(D6・G-5・H7・J1・B)は表を触らず、自分の分類で `earn`・`pay` を呼ぶだけにする。
   - 今の全分類で、v2 と v3 が同じ入力で同じ値になることを PT で確かめる(00-interfaces 2.1 の表)。ただし、車両基地・車両センター・番線の追加・施設の建設の払いの `infra` だけは例外で、v3 では `infra` に入らない(下の「二重計上を直す」)。
 - 束 E が足す分類
   - `repair`: day=cost、fiscal=upkeep。決算の費用に修繕費が入る。
   - `reserve`: どの印も付けない振替。現金が減り、`Company.reserve`(積立金の残高)が増える。
-  - 貨物の `freight-road`・`freight-rail`(day=rev、fiscal=rev)の表への追加は、G-4 が足したあと E4 で使う(7章)。
+  - 貨物の `freight-road`・`freight-rail`(day=rev、fiscal=rev)は E1 で表に入れ、E4 で `onFare` の受け手がこの分類に分ける(7章)。
 - `netWorth` に `reserve` を足す。積み立てても純資産は変わらない。
 - 積立金から払う修繕は `payFromReserve('repair', amount)` で、`repair` の費用として数え、現金ではなく `reserve` から引く。
-- 明細: `onMoney` は作らない。`Company.detail(entryKind, amount, opts)` を呼び、`Company.ledger` は `Simulation` が会社を作る・読み込むときに付ける(00-interfaces 1.3)。
+- 明細: `onMoney` は作らない。`Company.detail(entryKind, amount, opts)` を呼び、`Company.ledger` は `Simulation` が会社を作る・読み込むときに付ける(00-interfaces 1.3)。`detail` と `ledger` の口は束 A の A0 が作る。E1 は明細の種類を書く所を足すだけ。
   - 束 E が書く種類は、00-interfaces 2.3 の表で担当 E のもの。
   - 1件ずつ: `hire`、`training`、`property_buy`、`property_sell`、`major_repair`(メモに「積立金から」か「現金から」)、`rebuild_vehicle`、`rebuild_structure`、`loan_borrow`、`loan_repay`、`gift_in`、`gift_out`、`corporate_tax`、`dividend`、`gov_levy`、`gov_redistribution`。
   - 締めで合計: `daily_*` と `reserve_in`。
@@ -85,7 +86,7 @@ v2 からの不具合を v3 で直す。
 | `autoHire` | boolean | 足りない人数を自動で雇う切り替え | 今の `staffBudget.hire` が0円でなければ true。0円なら false |
 | `reserve` | number | 修繕積立金の残高 | 0 |
 | `reserveRate` | number | 1日に積み立てる額 | 0 |
-| `repairs` | `RepairDue[]` | 大規模修繕の予定(時期が30日以内のもの)と、先延ばし中の物 | [] |
+| `repairs` | `RepairDue[]`(`{ kind: 'stop' \| 'depot' \| 'facility' \| 'vehicle', id, due, cost, deferred? }`。駅・空港は `stop`、車両センターは `depot`) | 大規模修繕の予定(時期が30日以内のもの)と、先延ばし中の物 | [] |
 | `v3Lump` | number | 更新日のまとめ払いの割合。払ったら消す(5章) | v3 で初めて読んだときに書く |
 
 設備と車両に足す(駅・停留所・空港の `Stop`、車両基地・車両センターの `Depot`、`Facility`、`Vehicle`、`Route.rest` の休んでいる車両)。
@@ -248,7 +249,7 @@ v2 からの不具合を v3 で直す。
 ### 大規模修繕
 - 時期: `repairedAt` から、駅・停留所・空港・車両基地・車両センター・施設は15年、車両は10年(仮)。
 - 締めの9番で、全部の設備を1回走査し、時期が30日以内に入った物を、持ち主の `Company.repairs` に `{ kind, id, due, cost }` で入れる。
-  - そのとき、`sim.companyEvents` に「大規模修繕の時期」を入れる(00-interfaces 1.5。つないでいなければサーバーが `notices` に移す)。
+  - そのとき、`sim.companyEvents` に出来事 `{ kind: 'majorRepairDue', tick, target: { kind, id }, due, cost }` を入れる(00-interfaces 1.5。つないでいなければサーバーが `notices` に移す)。`target.kind` は `RepairDue` の `kind`(`'stop' | 'depot' | 'facility' | 'vehicle'`)。この種類は束 I の `CompanyEvent` の合併型に足す(I-crossing-passengers.md 4.4)。画面の文は `registerEventText('majorRepairDue', …)` で登録する。
   - 経営の概要の「見直したほうがよいこと」にも出す。
 - 金額: 建設費(車両は買った値段)の2割(仮)。建設費は `facilityBuildCost`・`PRICES`・`centerCost`・`vehiclePrice` で出す。
 - コマンド `fin` に `op: 'repair'`、`target: { kind, id }`、`choice: 'repair' | 'rebuild' | 'defer'` を足す。
@@ -268,7 +269,7 @@ v2 からの不具合を v3 で直す。
 - 車両
   - 停留所を出るたびに、`(1 − cond) × 2%`(仮)の確率で故障し、その停留所に10分止まる。
   - 判定は出発のときだけにする(毎 tick の処理は増やさない)。乱数は、乗客の乱数とは別の決まった流れを使う。
-  - 遅れは束 I の `addWait(stopId, 'breakdown', ticks, routeId)` で記録する。`reason` の型 `WaitReason`(`'crossing' | 'congestion' | 'signal' | 'accident' | 'breakdown'` など)は束 I が決める(00-interfaces 5.2)。発車の処理の中で、車両の `v.wr` を0に戻したあとに呼ぶ。
+  - 遅れは束 I の `addWait(stopId, 'breakdown', ticks, routeId)` で記録する。`reason` の型は束 I の `DelayReason`(`'crossing' | 'jam' | 'signal' | 'accident' | 'breakdown'`)(00-interfaces 5.2)。発車の処理の中で、車両の `v.wr` を0に戻したあとに呼ぶ。
 - 駅・停留所: 束 I の `registerStopAttr(fn: (stopId) => number)` で、停留所の `cond` を返す関数を渡す。束 I が魅力の「状態」の倍率として掛ける(00-interfaces 5.2)。登録は `Simulation` のコンストラクタの決まった場所(A4)で行う。`registerStopAttr` は束 I の PR 7(R-41)で入るので、E5 が先に出るときは停留所の `cond` を返す関数だけを用意し、登録の1行は PR 7 で足してもらう(E5 は PR 7 を待たない)。
 - 施設: 来客の売上(`walkRate` の支払いと `Company.visits`)に `cond` を掛ける。
 
@@ -328,14 +329,14 @@ v2 からの不具合を v3 で直す。
 
 | PR | 内容 | 主に触るファイル | 待つもの |
 |---|---|---|---|
-| E1 | `CAT_CLASS`、`Company.detail`・`ledger`、建設費の二重計上の直しと更新のときの差分(2章)、R-31・R-32(採用・自動の採用・研修、会社の評価の重み、AI 会社の採用と研修) | `economy.ts`、`staff.ts`、`rating.ts`、`simulation.ts`(`staffQuality`)、`server/commands/finance.ts`・`place.ts`・`fleet.ts`、`v3Upgrade.ts`、`server/ai.ts` | 束 B の B2〜B4 |
+| E1 | `CAT_CLASS`(2.1・2.2 の全部の分類)、明細の種類、建設費の二重計上の直しと更新のときの差分(2章)、R-31・R-32(採用・自動の採用・研修、会社の評価の重み、AI 会社の採用と研修) | `economy.ts`、`staff.ts`、`rating.ts`、`simulation.ts`(`staffQuality`)、`server/commands/finance.ts`・`place.ts`・`fleet.ts`、`v3Upgrade.ts`、`server/ai.ts` | 束 A の A0、束 B の B2〜B4 |
 | E2 | R-34(物件の売買、`facilityTraded`) | `listings.ts`、`server/commands/finance.ts`、`simulation.ts`(`removePlayer`) | E1、B2(同じ `finance.ts`) |
 | E3 | R-33(区切り、`moneyRates.ts`、来客の見込みの分割、施設の記録のなめらかにする処理を締めの2番に移し `f.lastDayIncome` を写す、更新日のまとめ払い) | 新規 `moneyRates.ts`、`economy.ts`、`simulation.ts`、`facilityVisitors.ts`、`development.ts`、`serviceOps.ts` | E1 |
 | E4 | R-07(貨物の運賃の分類) | `economy.ts`、`simulation.ts` | E3、G-4(`onFare` の5番目の引数) |
 | E5 | R-35(修繕・積立金・先延ばし・故障) | `economy.ts`、`moneyRates.ts`、`network/types.ts`、`world/facilities.ts`、`motion.ts`(出発のときの故障)、`serviceOps.ts`・`trainOps.ts`(引き継ぎ)、`fleet.ts`、`server/structSync.ts`・`facilitySync.ts` | E3、束 G の G-4(`fleet.ts`・`trainOps.ts`・`motion.ts`)、束 I の PR 6(`addWait`、`motion.ts`)、A の明細 |
 | E6 | 画面(採用・研修・売買・貨物の売上・修繕と積立金) | 束 D の新しい経営の画面 | R-21、E1〜E5 |
 
-- `economy.ts` を触る順は 00-interfaces 5.3: B2〜B4 → E1 → E のほかの PR → D6 → G-5 → H7 → J → A3。
+- `economy.ts` を触る順は 00-interfaces 5.3: A0(`detail`・`ledger` の口)→ B2〜B4 → E1。E1 のあとは、E のほかの PR・D6・G-5・H7・J は関数を足すだけにし、あとから出す側が載せ直す(並行できる)。
 - `trainOps.ts` は束 G の G-4 のあとに触る(束 I は `trainOps.ts` を触らない)。`motion.ts` は束 I の PR 1〜6 と G-4 のあと(00-interfaces 5.3)。E5 の前に開いている PR を確かめる。
 
 ## 13. テストの計画(PT・IT)
