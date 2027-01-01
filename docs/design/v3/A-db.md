@@ -84,6 +84,18 @@ DB を開く仕組み
 
 ## 3. 変更の設計
 
+### 3.0 土台の骨組み(PR A0)
+
+ほかの束が最初から使う口だけを、DB より先に出す(PM 決定 2027-01-01)。これがないと、B1・E1・H3 などが A4 を待ち、A4 が H3 を待つ形で順番が回ってしまうため。A0 は前提なしで、v3 の PR のいちばん最初に出す。
+
+- `src/shared/sim/events.ts`(新規): `SimBus`(`on`・`emit`)と、何もしない `NULL_BUS`。`Simulation` のコンストラクタの最初で `sim.bus` を作り、束ごとの `bus.on` の登録をまとめる関数 `registerBusHandlers(sim)` の場所を1か所作る。
+- `src/shared/sim/records.ts`(新規): `RecordEvent` の型(`money`・`goal`・`scenario`・`townNews`)と、`sim.records`(`push(e)`・`drain()`・`enabled`)。`enabled` は既定で false。取り出さないまま 50,000 件を超えたら、ログに出して古い物から捨てる。
+- サーバー(`server/index.ts`)は2秒ごと(仮)に `drain()` で取り出す。DB への書き込みがつながるまで(A4 まで)は、取り出した物を捨てるだけにする。
+- 会社の明細の口: `Simulation` が会社を作るとき・読み込むときに `company.ledger` を付ける数行(`simulation.ts`)と、`Company.detail(entryKind, amount, opts?)` の口(`economy.ts`。`ledger` を呼ぶだけ)。束 E の E1 までは、`records` に積むだけで、分類の表(`CAT_CLASS`)とは結び付けない。分類の表は E1 で入る。
+- 最後のログインの値の置き場: `server/usage.ts` に `usage.lastDay(id)`(`PlayerUse.lastAt` から日の番号を返す)。`sim.setLastLogin`・`isProtected` の本体と、サーバーから渡す呼び出しは束 H の H3。
+- 起動の順番(records を有効 → 更新 → 保存 → `drain()`)は、束 B の B1 が A0 のあとに作る(3.4)。
+- 触るファイル: `src/shared/sim/events.ts`・`records.ts`(新規)、`simulation.ts`(`bus`・`records`・`ledger` の数行)、`economy.ts`(`ledger`・`detail` の口だけ)、`server/index.ts`(2秒ごとの `drain()`)、`server/usage.ts`(`lastDay`)、テスト。
+
 ### 3.1 R-19 テストワールドの仕組みを外す(PR A1)
 
 `index.ts` と `accounts.ts`
@@ -314,16 +326,17 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
   - 1日の締めで合計を書く種類(`daily_*`・`reserve_in`)も、`Company.detail` から `records` に入る。
 
 ゲームから記録を渡す仕組み(00-interfaces.md 1.2。項目1・3)
+- 骨組み(`records.ts`・`sim.records`・2秒ごとの `drain()`)は A0 で作る(3.0)。A4 は、取り出した物を DB に書く所をつなぐだけにする。骨組みの中身は次のとおり。
 - 新しいファイル `src/shared/sim/records.ts` に、次の物を置く。
   - `RecordEvent` の型。種類は `money`・`goal`・`scenario`・`townNews` の4つ。
   - `Simulation` が持つ列 `sim.records`。`push(e)`・`drain()`・`enabled` を持つ。
 - `enabled` は既定で false。false のとき、`push` は何もしない。
   - 画面の中のシミュレーション、観戦ページ、テストは false のまま。
   - サーバーだけが true にする。
-- サーバーは2秒ごと(仮)に、`drain()` で全部取り出す。書くのは `server/db/records.ts`(新規)で、1回のトランザクションで書く。
+- サーバーは2秒ごと(仮)に、`drain()` で全部取り出す。A0 では捨てるだけ。A4 で、取り出した物を `server/db/records.ts`(新規)が1回のトランザクションで書くようにつなぐ。
 - 取り出さないまま 50,000 件を超えたときだけ、ログに出して古い物から捨てる。壊れたときの守りで、ふだんは起きない。
 - 列は `world.sav` に保存しない。サーバーが落ちると、最後の2秒の明細は消える。ゲームの状態は `world.sav` にあるので、計算は変わらない。
-- 会社の明細の口(00-interfaces.md 1.3)は、`Simulation` が会社を作るとき・読み込むときに `company.ledger` を付ける。この口を付ける数行は、A4 で `simulation.ts` に足す。`Company.detail` 本体は、束 E の E1 で作る。
+- 会社の明細の口(00-interfaces.md 1.3)は、`Simulation` が会社を作るとき・読み込むときに `company.ledger` を付ける。この口を付ける数行と `Company.detail` の口は、A0 で作る(3.0)。E1 までは `records` に積むだけで、分類の表(`CAT_CLASS`)は E1 で入る。
 
 1日の締め(00-interfaces.md 1.4・6章。項目3・6・7)
 - `Simulation.onDayClosed(day, routes)` を `onDayClosed(close: DayClose)` に広げ、`onFiscalClose` は廃止する。
@@ -340,7 +353,7 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
   - `DayClose` を作る部分は `simulation.ts`(6章の15番)
 
 起動の順番(00-interfaces.md 1.2。項目2)
-- `server/index.ts` で、次の順にする。
+- この順番は束 B の B1 が A0 のあとに作る(PM 決定)。A4 は5番の `drain()` の行き先を DB につなぐだけにする。順番は次のとおり。
   1. `Simulation` を作る(`world.sav` を読む)。
   2. `sim.records.enabled = true` にする。
   3. v3 への更新を行う。束 B の `applyV3Upgrade` と、束 J のまとめての達成。返金と報酬の明細が `records` に入る。
@@ -352,15 +365,15 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
   - 4で保存したあとに落ちても、次の起動では3が行われない。そのため明細は書かれないが、返金は二重にならない。明細が書かれなかった分は、更新のお知らせ(束 B の `notices`)には残る。
 
 `sim.bus` の登録の場所(項目10)
-- A4 で、`Simulation` のコンストラクタに `sim.bus` を作る。作るのはコンストラクタの最初。
+- A0 で、`Simulation` のコンストラクタに `sim.bus` を作る。作るのはコンストラクタの最初。
 - 束ごとの `bus.on` の登録をまとめる関数 `registerBusHandlers(sim)` の場所を、コンストラクタの中に1か所作る。
-- 各束は、その中に自分の登録の行を足す。`src/shared/sim/events.ts`(`SimBus`・`NULL_BUS`)の本体は、A4 で作る。
+- 各束は、その中に自分の登録の行を足す。`src/shared/sim/events.ts`(`SimBus`・`NULL_BUS`)の本体は、A0 で作る。
 
 最後のログイン(00-interfaces.md 8章。項目11)
 - サーバーは、つないだとき、または1日の締めの前に、`sim.setLastLogin(id, day)` を呼ぶ。
 - `day` は、`server/usage.ts` の `PlayerUse.lastAt`(現実の時刻)から、日の番号を求めて渡す。
 - 起動したときにも、`Usage` の全アカウントの `lastAt` から1回渡す。`world.sav` にない会社のためである。
-- `sim.setLastLogin`・`isProtected` の本体は束 H(H3)が作る。この束が用意するのは、`usage.ts` から値を取る口 `usage.lastDay(id)` だけ。
+- `sim.setLastLogin`・`isProtected` の本体は束 H(H3)が作る。この束が用意するのは、`usage.ts` から値を取る口 `usage.lastDay(id)` だけで、A0 で作る。
 
 アカウントを消したとき
 - `HistoryDb.forget()` の「数日に分けて消す」に、次の物を足す。
@@ -473,6 +486,7 @@ PT(単体テスト)
 | PT-A-29 | アカウントを消すと、`GOAL_ACHIEVEMENT`・`SCENARIO_COMPLETION`・`MONEY_ENTRY`・`FINANCIAL_REPORT`・`ACCOUNT_USAGE` の行も消える |
 | PT-A-30 | `companyHistory` が 30・90・180 日の範囲の行を返し、他社の行を返さない。答えは `{ type: 'res', req, res }` の形。同じ接続から10秒以内に2回目の `companyHistory` を送ると、捨てられずに `{ ok: false, msg: 'limit' }` と空の行が返る。その間も `fiscalHistory` は別に数えるので答えが返る。DB がないときは `{ ok: true }` と空の行が返る |
 | PT-A-31 | `usage.lastDay(id)` が `lastAt` から日の番号を返す |
+| PT-A-32 | A0: `NULL_BUS` を渡した部品が動く。`new SimBus()` で `on` した受け手に `emit` が届く。`records.enabled` が false のとき `push` は何もしない。50,000 件を超えると古い物から捨てる。`Company.detail` が `ledger` を通して `records` に `money` を積む。DB がないサーバーでは `drain()` で捨てるだけになる |
 | PT-A-32 | 経営の画面で、期間の切り替えを押したあと10秒は切り替えを押せず、「前の期」を押したあと10秒は「前の期」を押せない。上限の答えが来ても、描いているグラフと表は変わらない |
 
 IT(結合テスト)
@@ -490,16 +504,18 @@ IT(結合テスト)
 
 | 順 | PR | 内容 | 主に触るファイル |
 |---|---|---|---|
+| 0 | A0 | 土台の骨組み(`sim.bus`・`events.ts`、`sim.records` の骨組み、`Company.ledger`・`detail` の口、`usage.lastDay`)。前提なし、最初に出す | `src/shared/sim/events.ts`・`records.ts`(新規)・`simulation.ts`・`economy.ts`(口だけ)・`server/index.ts`・`usage.ts` |
 | 1 | A1 | R-19 と通信量の計測を外す | `server/index.ts`・`accounts.ts`・`announcements.ts`・`usage.ts`・`auditLog.ts`・`admin.ts`・`adminUi/admin.js`・`accountsExport.ts`(削除)・`traffic.ts`(削除)・`src/shared/releaseNews.ts`・`src/client/main.ts`(775行)・`docs/OPERATIONS.md`・`ENVIRONMENTS.md` |
 | 2 | A2 | R-54 DB を1つにする | `server/sqlite.ts`・`db/open.ts`(新規)・`db/schema.ts`(新規)・`accountStore.ts`・`chat.ts`・`history.ts`・`index.ts`・`scripts/backup.sh`・`dbSchema.test.ts`・`docs/OPERATIONS.md`・`DEPLOY_VPS.md` |
 | 3 | A3 | R-55 ファイルを DB に移す、プライバシーポリシー、古い決算の通信 | `server/reports.ts`・`auditLog.ts`・`usage.ts`・`usageReport.ts`・`announcements.ts`・`accounts.ts`・`db/schema.ts`・`public/privacy*.html`・`legal.test.ts`・`src/shared/protocol/history.ts`・`financePanel.ts` |
-| 4 | A4 | R-56 新しいテーブル、`sim.records`・`sim.bus`・`DayClose`、グラフの期間 | `src/shared/sim/records.ts`(新規)・`events.ts`(新規)・`simulation.ts`・`server/db/records.ts`(新規)・`history.ts`・`history.test.ts`・`db/schema.ts`・`index.ts`・`protocol.ts`(1行ずつ)・`protocol/history.ts`・`financePanel.ts`・`src/client/main.ts`(613行)・`economy.test.ts`(327行) |
+| 4 | A4 | R-56 新しいテーブル、`records` を DB に書く所をつなぐ、`DayClose`、グラフの期間 | `simulation.ts`(`DayClose`)・`server/db/records.ts`(新規)・`history.ts`・`history.test.ts`・`db/schema.ts`・`index.ts`・`protocol.ts`(1行ずつ)・`protocol/history.ts`・`financePanel.ts`・`src/client/main.ts`(613行)・`economy.test.ts`(327行) |
 | 5 | A5 | R-60 自宅の置き換え | `scripts/home-deploy.sh`・`docker-compose.yml`(ボリューム名)・`docs/ENVIRONMENTS.md`・`DEPLOY_VPS.md` |
 
 取り込む順番(00-interfaces.md 5.3。項目9)
-- `server/index.ts` を触る PR は、A1 → B1 → K-1 → A2 → H3 → A4 の順に取り込む。
+- A0 は前提なしで、v3 のどの PR よりも先に出す。B1・E1・H3 などは A0 の口を使う。
+- `server/index.ts` を触る PR は、A0 → A1 → B1 → K-1 → A2 → H3 → A4 の順に取り込む。
   - A2 は `index.ts` の DB を開く所を変えるので、ほかの束と重なる。A2 の前後に入る PR は、取り込む前に載せ替える。
-  - A4 は、起動の順番と `setLastLogin` の口を足すので、H3(最後のログインを渡す)のあとに出す。
+  - A4 は、`drain()` の行き先を DB につなぐだけにした(起動の順番は B1、`usage.lastDay` は A0)。A2 のあとならよいが、`index.ts` の取り込みの順番は上のとおり H3 のあとにする。
 - A3 は A2 のあと。A3 と A4 は並行して作れる。`schema.ts` の手順の番号は、取り込む直前に付け直す(3.2)。
 - A5 は、PG で最初に動く物ができたとき(A2 を含む)に出す。
 
@@ -507,7 +523,7 @@ IT(結合テスト)
 | ファイル | 重なる束 | 扱い |
 |---|---|---|
 | `server/index.ts` | B・K・H | 上の順番 |
-| `src/shared/sim/simulation.ts` | ほとんどの束 | A4 は `records`・`bus`・`ledger`・`DayClose` の場所を作るだけ。各束は6章の自分の番に呼び出しを足す |
+| `src/shared/sim/simulation.ts` | ほとんどの束 | A0 は `records`・`bus`・`ledger` の場所を、A4 は `DayClose` を作るだけ。各束は6章の自分の番に呼び出しを足す |
 | `src/shared/protocol.ts` | D(持ち主)と全束 | 型は `protocol/history.ts` に書き、`protocol.ts` には束 A の区切りに1行ずつ足す。PR に「通信を変えた」と書く |
 | `financePanel.ts` | D(R-21 で作り直す) | 期間の切り替えと「前の期」だけを足す。R-21 にそのまま移してもらう。束 D の D4 より後に取り込むときは、下の「D4 との順番」のとおり |
 | `server/db/schema.ts` の `ACCOUNT` | D(D5) | 本社のアイコンの列 `ACCOUNT.ICON` は、束 D が `schema.ts` に手順を足して作る。束 A は作らず、移す値もない |
@@ -534,7 +550,7 @@ D4 との順番
   - 古いファイルの写しは、公開中のワールドで1度しか起きない。IT-A-07 で、公開サーバーの最新の控えでも確かめる。
 - 起動の順番に関わる束が多い
   - 起動の順番(3.4)には、束 B(`applyV3Upgrade`)と束 J(まとめての達成)が関わる。
-  - A4 では、その2つを呼ぶ場所を空の関数で用意する。B と J は中身を足すだけにする。
+  - 起動の順番は束 B の B1 が A0 のあとに作り、`applyV3Upgrade` の入口を持つ。束 J はその入口に足すだけにする。A4 は `drain()` の行き先を DB につなぐだけ。
 
 ## 9. ユーザーに確かめる点
 - 新しく確かめる点はない。
@@ -557,8 +573,8 @@ D4 との順番
 
 | 項目 | 扱った所 |
 |---|---|
-| 1 `records` の容量 | 3.4 ゲームから記録を渡す仕組み |
-| 2 起動の順番 | 3.4 起動の順番 |
+| 1 `records` の容量 | 3.0(A0)、3.4 ゲームから記録を渡す仕組み |
+| 2 起動の順番 | 3.4 起動の順番(作るのは束 B の B1) |
 | 3 種類4つ、`DayClose`、economy.ts を触らない | 3.4、3.3 決算の書き方、7章 |
 | 4 明細の種類 | 3.4 テーブルの決め方(2.3 を正本に) |
 | 5 シナリオの完了 | 3.4 `SCENARIO_COMPLETION` |
@@ -566,8 +582,8 @@ D4 との順番
 | 7 `onFiscalClose` の廃止 | 3.4 1日の締め、7章 A4 |
 | 8 手順の番号 | 3.2 手順を1本にする |
 | 9 `index.ts` の順番 | 7章 取り込む順番 |
-| 10 `sim.bus` の登録の場所 | 3.4 `sim.bus` の登録の場所 |
-| 11 最後のログインの口 | 3.4 最後のログイン |
+| 10 `sim.bus` の登録の場所 | 3.0(A0)、3.4 `sim.bus` の登録の場所 |
+| 11 最後のログインの口 | 3.0(A0)、3.4 最後のログイン |
 | 12 行数の照合と ROLLBACK | 3.2 写す、5番 |
 | 13 DB がないときに止める条件 | 3.2 起動したときの判定 |
 | 14 `META.next_id` | 3.2 ほかの扱い、10章 |
