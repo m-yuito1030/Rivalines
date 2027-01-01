@@ -21,7 +21,7 @@ import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
 import { assetValue, type FiscalReport } from './economy/economy';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
-import { IND_EVERY, Industries, type IndustrySave } from './industry/industries';
+import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
 import { monthIndex } from './industry/economy';
 import { SimBus } from './events';
 import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
@@ -60,7 +60,7 @@ export interface SimState {
   news?: TownNews[];
   nextNewsId?: number;
   /** Industry (only in worlds where it was turned on): industries, town demand, placed regions */
-  industry?: IndustrySave;
+  industry?: IndustrySave | IndustrySaveV1;
 }
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
@@ -117,7 +117,7 @@ export class Simulation {
   /** Industry (only when the world has it turned on: INDUSTRY=1). Absent = passengers only, exactly as before */
   readonly industry?: Industries;
   /** Industry state kept as it was in the save while industry is turned off (so turning it off for a while does not lose it) */
-  private industryKept?: IndustrySave;
+  private industryKept?: IndustrySave | IndustrySaveV1;
   multi = false;
   /** Cumulative number of people who moved to areas where service started */
   migrated = 0;
