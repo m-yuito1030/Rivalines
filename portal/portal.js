@@ -845,7 +845,7 @@
         j = await askMailCode(email, j.pending);
         if (!j) return false; // closed: back to the form
       }
-      localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+      localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
       $('upw').value = '';
       // The recovery code is shown once: wait until the player has saved it
       if (kind === 'register' && j.recoveryCode) await showCode(j.recoveryCode);

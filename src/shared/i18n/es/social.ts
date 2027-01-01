@@ -21,9 +21,6 @@ export const ES_SOCIAL: Catalog = {
   'ja:名前またはパスワードが違います': 'El nombre o la contraseña son incorrectos.',
   'ja:試行回数が多すぎます。少し待ってください': 'Demasiados intentos. Espera un momento.',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'El registro está ocupado ahora mismo. Inténtalo de nuevo más tarde.',
-  'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
-    'Regístrate en el Mundo Principal (el mismo nombre y contraseña también funcionan aquí).',
-  'ja:パスワードの変更はメインワールドで行ってください': 'Cambia la contraseña en el Mundo Principal.',
   'ja:パスワードは6文字以上72文字以下です': 'La contraseña debe tener entre 6 y 72 caracteres.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Esta cuenta está suspendida (motivo: {reason}).',
   'ja:不正なリクエスト': 'Solicitud no válida.',

@@ -99,7 +99,7 @@ export function startUsageReport(
   now: () => Date = () => new Date(),
   post?: Post,
 ): ReturnType<typeof setInterval> | null {
-  if (!usage.enabled || !url) return null;
+  if (!url) return null;
   if (!isDiscordWebhook(url)) {
     console.warn('[usage] USAGE_WEBHOOK_URL が Discord の Webhook の形ではないので、送りません');
     return null;

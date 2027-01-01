@@ -195,7 +195,6 @@ export interface CmdResult {
 export interface ReleaseState {
   seen: number;
   latest: number;
-  preview: boolean;
 }
 
 /** Client -> server */

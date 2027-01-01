@@ -51,12 +51,10 @@ describe('Discord への利用状況の送信', () => {
     expect(await sendUsageReport(usage(), 'https://discord.com/api/webhooks/1/a', async () => Promise.reject(new Error('down')))).toBe(false);
   });
 
-  it('アドレスが空・形が違う・次期バージョン(記録しない)のときは、送る仕組みを始めない', () => {
+  it('アドレスが空・形が違うときは、送る仕組みを始めない', () => {
     const u = usage();
     expect(startUsageReport(u, undefined, sentFile())).toBeNull();
     expect(startUsageReport(u, 'https://example.com/hook', sentFile())).toBeNull();
-    const off = new Usage(join(mkdtempSync(join(tmpdir(), 'ur-')), 'usage.json'), false);
-    expect(startUsageReport(off, 'https://discord.com/api/webhooks/1/a', sentFile())).toBeNull();
     const t = startUsageReport(u, 'https://discord.com/api/webhooks/1/a', sentFile(), 1_000_000);
     expect(t).not.toBeNull();
     clearInterval(t!);

@@ -5,15 +5,15 @@ import { BASE, net } from '../connection/net';
 import { lang, onLangChange, tr } from '../i18n';
 
 const labels = {
-  ja: ['Rivalines ニュース', '更新履歴', 'テスト版', '未読'],
-  en: ['Rivalines News', 'Update history', 'Preview', 'Unread'],
-  de: ['Rivalines Nachrichten', 'Versionsverlauf', 'Vorschau', 'Ungelesen'],
-  fr: ['Actualités Rivalines', 'Historique', 'Aperçu', 'Non lu'],
-  es: ['Noticias de Rivalines', 'Historial', 'Prueba', 'Sin leer'],
-  pt: ['Notícias do Rivalines', 'Histórico', 'Prévia', 'Não lido'],
-  'zh-TW': ['Rivalines 新聞', '更新紀錄', '測試版', '未讀'],
-  ko: ['Rivalines 뉴스', '업데이트 내역', '테스트 버전', '읽지 않음'],
-  th: ['ข่าว Rivalines', 'ประวัติการอัปเดต', 'เวอร์ชันทดสอบ', 'ยังไม่ได้อ่าน'],
+  ja: ['Rivalines ニュース', '更新履歴', '未読'],
+  en: ['Rivalines News', 'Update history', 'Unread'],
+  de: ['Rivalines Nachrichten', 'Versionsverlauf', 'Ungelesen'],
+  fr: ['Actualités Rivalines', 'Historique', 'Non lu'],
+  es: ['Noticias de Rivalines', 'Historial', 'Sin leer'],
+  pt: ['Notícias do Rivalines', 'Histórico', 'Não lido'],
+  'zh-TW': ['Rivalines 新聞', '更新紀錄', '未讀'],
+  ko: ['Rivalines 뉴스', '업데이트 내역', '읽지 않음'],
+  th: ['ข่าว Rivalines', 'ประวัติการอัปเดต', 'ยังไม่ได้อ่าน'],
 };
 
 export function promptReload(version: string) {
@@ -27,7 +27,7 @@ export function promptReload(version: string) {
 export function initReleaseNews() {
   const state = net.releases;
   if (!state || !$('updateBar').hidden) return;
-  const notes = editions(state.preview);
+  const notes = editions();
   // A cached client must never acknowledge an issue it cannot display.
   if (notes[0].id !== state.latest) {
     promptReload(__APP_VERSION__ + ' #' + state.latest);
@@ -39,13 +39,13 @@ export function initReleaseNews() {
   dialog.setAttribute('aria-labelledby', 'release-heading');
   document.body.appendChild(dialog);
   const render = () => {
-    const [title, history, preview, unread] = labels[lang()];
+    const [title, history, unread] = labels[lang()];
     opener.textContent = '📣 ' + title;
     opener.hidden = false;
     opener.classList.toggle('unread', state.seen < state.latest);
     const rows = notes.map(
       (note) =>
-        `<article><small>${note.version ? 'v' + note.version : preview} · #${note.id} ${note.id > state.seen ? '<b>' + unread + '</b>' : ''}</small><div><span aria-hidden="true">${note.icon}</span><p>${esc(note.text[lang()])}</p></div></article>`,
+        `<article><small>v${note.version} · #${note.id} ${note.id > state.seen ? '<b>' + unread + '</b>' : ''}</small><div><span aria-hidden="true">${note.icon}</span><p>${esc(note.text[lang()])}</p></div></article>`,
     );
     const count = Math.max(1, notes.filter((n) => n.id > state.seen).length);
     dialog.innerHTML = `<h2 id="release-heading">📣 ${title}</h2><section>${rows.slice(0, count).join('')}${count < rows.length ? '<details><summary>' + history + '</summary>' + rows.slice(count).join('') + '</details>' : ''}</section>

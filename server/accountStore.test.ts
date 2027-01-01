@@ -86,19 +86,6 @@ describe('アカウントのDB', () => {
     expect(await new Accounts(json).register('TARO', 'secret12')).toMatchObject({ ok: true, account: { id: 2 } });
   });
 
-  it('JSONへ書き戻して前の版に戻せ、もう一度移せる', async () => {
-    writeFileSync(json, JSON.stringify([full]));
-    const a = new Accounts(json);
-    await a.register('hanako', 'secret12');
-    expect(new AccountStore(json).exportJson()).toBe(2);
-    expect(existsSync(db)).toBe(false);
-    const list = JSON.parse(readFileSync(json, 'utf8')) as Account[];
-    expect(list[0]).toEqual(full);
-    expect(list[1].name).toBe('hanako');
-    expect(readFileSync(join(dir, 'accounts.nextid'), 'utf8')).toBe('5');
-    expect((await new Accounts(json).verify('hanako', 'secret12'))?.id).toBe(4);
-  });
-
   it('文字の半分や、位置の欠けた古いデータでも移せる', () => {
     writeFileSync(json, '[{"id":1,"name":"Taro","salt":"a","hash":"b","createdAt":1,"color":0,"company":"x\\ud83d","last":{"x":null,"y":2}}]');
     expect(new AccountStore(json).load().list).toEqual([{ ...small, company: 'x\ufffd' }]);

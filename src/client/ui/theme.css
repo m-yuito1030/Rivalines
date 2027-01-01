@@ -195,7 +195,6 @@ body .ddmenu #help { position: static; margin: 4px 6px 2px; padding: 8px 0 0; ba
   body #info { max-height: calc(100% - 140px); }
   body #chat { left: 12px; bottom: calc(var(--taskh) + 10px); }
   body #guide { left: 12px; bottom: calc(var(--taskh) + 44px); width: 290px; }
-  body #envBadge { left: 12px; bottom: calc(var(--taskh) + 10px); }
   body #toast { top: 62px; }
   body .ddmenu.ddwide.open { width: 440px; }
   body :is(#stationOpts, #facilityOpts) { width: 262px; }

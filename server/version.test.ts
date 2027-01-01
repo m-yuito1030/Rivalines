@@ -34,7 +34,7 @@ describe('バージョン管理(docs/VERSIONING.md)', () => {
 
 describe('Rivalines ニュース', () => {
   it('最新の公開記事と更新履歴が現在の版に対応する', () => {
-    expect(editions(false)[0]?.version).toBe(pkg.version);
+    expect(editions()[0]?.version).toBe(pkg.version);
     for (const page of ['whatsnew.html', 'whatsnew.en.html']) {
       const html = readFileSync(join(ROOT, 'public', page), 'utf8');
       expect(html.match(/<h2 id="v([\d-]+)"/)?.[1]).toBe(pkg.version.replaceAll('.', '-'));
@@ -53,7 +53,12 @@ describe('Rivalines ニュース', () => {
       }
       for (const code of LANG_CODES) expect(note.text[code]?.trim(), note.id + ' ' + code).toBeTruthy();
     }
-    expect(editions(true).map((n) => n.id)).toEqual(releases.map((n) => n.id).reverse());
-    expect(editions(false).every((n) => n.version !== null)).toBe(true);
+    expect(editions().every((n) => n.version !== null)).toBe(true); // PT-A-01: 公開済みの版だけ
+    expect(editions().map((n) => n.id)).toEqual(
+      releases
+        .filter((n) => n.version !== null)
+        .map((n) => n.id)
+        .reverse(),
+    );
   });
 });

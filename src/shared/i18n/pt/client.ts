@@ -82,7 +82,6 @@ export const PT_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': 'Design {n} / {total}: {name}',
   'ja:{icon} {name}を建てる': '{icon} Construir: {name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h} blocos · custo ¥{cost} · O bloco clicado é o centro.',
-  'ja:{label}(データが消えることがあります)': '{label} (teste; os dados podem ser apagados)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': 'Uma nova versão ({version}) foi lançada. Recarregue a página.',
   'ja:再読み込み': 'Recarregar',
   'ja:復旧コード': 'Código de recuperação',

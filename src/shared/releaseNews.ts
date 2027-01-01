@@ -8,7 +8,7 @@ export interface ReleaseNote {
   text: Translation;
 }
 
-// Append only. A null version is visible in the test world until release.
+// Append only. A note with a null version is not shown until its version is released.
 export const releases: ReleaseNote[] = [
   {
     id: 1,
@@ -909,6 +909,7 @@ export const releases: ReleaseNote[] = [
   },
 ];
 
-export function editions(preview: boolean) {
-  return releases.filter((note) => preview || note.version !== null).reverse();
+/** The released notes, newest first */
+export function editions() {
+  return releases.filter((note): note is ReleaseNote & { version: string } => note.version !== null).reverse();
 }
