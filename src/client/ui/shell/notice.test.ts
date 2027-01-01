@@ -23,6 +23,24 @@ describe('知らせ', () => {
     expect(shown.map((s) => s.body)).toEqual(['2']);
   });
 
+  it('置き換えたら、古い知らせの onClose が1回呼ばれる(出ているものも、待っているものも)', () => {
+    const st = new NoticeStack(view, () => {});
+    const shownOld = vi.fn();
+    const waitOld = vi.fn();
+    const same = n('s', { mode: 'stay', onClose: vi.fn() });
+    st.push(n('a', { mode: 'stay', onClose: shownOld }));
+    st.push(same);
+    st.push(n('c', { mode: 'stay' }));
+    st.push(n('w', { mode: 'stay', onClose: waitOld }));
+    st.push(n('a', { mode: 'stay' }));
+    st.push(n('w', { mode: 'stay' }));
+    st.push(same);
+    expect(shownOld).toHaveBeenCalledTimes(1);
+    expect(waitOld).toHaveBeenCalledTimes(1);
+    expect(same.onClose).not.toHaveBeenCalled();
+    expect(keys()).toEqual(['a', 's', 'c']);
+  });
+
   it('同時に出すのは3つまでで、古い auto から消す', () => {
     const st = new NoticeStack(view, () => {});
     st.push(n('s1', { mode: 'stay' }));

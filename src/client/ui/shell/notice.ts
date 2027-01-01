@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import type { NavTarget } from './navigate';
 import { eventNotice } from './registry';
 
@@ -39,12 +40,13 @@ export class NoticeStack {
 
   push(n: Notice): void {
     const at = this.shown.findIndex((s) => s.key === n.key);
+    const wait = at >= 0 ? -1 : this.waiting.findIndex((s) => s.key === n.key);
+    // The replaced notice counts as closed (bundle B acks it in onClose, or it would come back at the next login)
+    const old = at >= 0 ? this.shown[at] : wait >= 0 ? this.waiting[wait] : undefined;
     if (at >= 0) this.shown[at] = n;
-    else {
-      const wait = this.waiting.findIndex((s) => s.key === n.key);
-      if (wait >= 0) this.waiting[wait] = n;
-      else this.shown.push(n);
-    }
+    else if (wait >= 0) this.waiting[wait] = n;
+    else this.shown.push(n);
+    if (old && old !== n) old.onClose?.();
     this.clearTimer(n.key);
     this.fit();
     if (this.shown.includes(n)) this.arm(n);
@@ -129,6 +131,8 @@ export const domNoticeView: NoticeView = (shown, close, act) => {
       const x = document.createElement('button');
       x.className = 'notice-x';
       x.textContent = '×';
+      x.setAttribute('aria-label', tr('閉じる'));
+      x.title = tr('閉じる');
       x.onclick = () => close(n.key);
       el.append(x, title, body);
       if (n.action) {
