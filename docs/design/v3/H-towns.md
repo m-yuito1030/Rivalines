@@ -61,7 +61,7 @@ interface SimState {
   - `everServed` は、読み込んだ時点の `pax > 0` で決める。`pax` は届いた商品でも増える(industries.ts:230)ので、貨物だけが届いていた街も「便が通った」側に入る。貨物も運んだ実績なので、このずれは許す。`decline` は `{ streak: 0, budget: 0, noticed: false }` で作る。
   - `mul`・`log`・`lastServed` は作らない(初めて要るときに作る)。
   - `woodRng` が無いときは、`makeRng(map.seed ^ 0x3c6ef372)` の初めの状態から始める。
-  - `lastLogin` が無いときは、サーバーが `server/usage.ts` の `lastAt` から日の番号を求めて `setLastLogin` で入れる(00-interfaces の10章 H-8)。
+  - `lastLogin` が無いときは、サーバーが `server/usage.ts` の `lastAt` から日の番号を求めて `setLastLogin` で入れる(00-interfaces の10章 H-8)。起動したときに全アカウント分を入れる呼び出しは束 A の A4 が入れる(PM 決定)。
 - 新しく生まれた街は `everServed = false`、`decline` は初めての締めで作る。
 - `log` は1つの街に60個の数。街が数千あっても数百KB で、セーブの大きさへの影響は小さい。
 
@@ -111,7 +111,7 @@ interface SimState {
 
 ## 6. R-11 寂れる
 ### 守られる会社(00-interfaces の8章)
-- サーバーは、会社がつないだときと1日の締めの前に `sim.setLastLogin(id, day)` を呼ぶ。`day` は現実の日付から求めた日の番号で、サーバーが渡す(シミュレーションの中では現実の時刻を読まない)。`server/index.ts` を触る順番は 00-interfaces の5.3(H3)。
+- サーバーは、会社がつないだときと1日の締めの前に `sim.setLastLogin(id, day)` を呼ぶ。`day` は現実の日付から求めた日の番号で、サーバーが渡す(シミュレーションの中では現実の時刻を読まない)。この2つの呼び出し(つないだとき・締めの前)は H3 が `server/index.ts` に入れる。起動したときの全アカウント分は束 A の A4(PM 決定)。`server/index.ts` を触る順番は 00-interfaces の5.3(H3)。
 - 守るかどうかは `sim.isProtected(id, day)` の1か所で決める: 最後のログインから14日以内なら守る。
 - `Simulation` は、その日に一度でもつないだ会社 `onlineToday` を持つ。`setOnline` で足し、締めの初めに、その時点でつないでいる会社を入れ直してから使い、締めの終わりに空にする(日をまたいでつなぎっぱなしの会社を落とさない)。
 - サーバーを再起動したその日は、`onlineToday` が空から始まるので、多くの会社が「つないでいなかった」側に入り、守られる。その日を数えない側に寄るので、街が余計に寂れることはない。
@@ -273,7 +273,7 @@ interface SimState {
 |---|---|---|---|
 | H1 | R-09(倍率、`tier` の固定、人口の丸め) | `town.ts`、`towns.ts`(`townsDayClose` の枠)、`simulation.ts`(1行)、人口を出す4か所 | 束 A の A0(`sim.bus` の登録の場所、締めの枠) |
 | H2 | R-10 の記録と条件、範囲、ほかの街とぶつからない決まり、画面への送り方(10節) | `town.ts`、`towns.ts`、`passengerFlow.ts`(1行)、`publicFacilities.ts`・`districts.ts`・`hospital.ts`(範囲の読み替え)、`replicate.ts` | H1。束 G の `cargoDelivered`。`passengerFlow.ts` の1行は束 I の PR 4 のあと(00-interfaces 5.3) |
-| H3 | R-11(最後のログイン、寂れ、撤去の人口、食品の効果) | `towns.ts`、`simulation.ts`、`server/index.ts`(5.3 の順番) | H2、束 A の A0(`usage.lastDay`)、束 I の `stopDayCounts`、束 G の `townSupply` |
+| H3 | R-11(最後のログイン、寂れ、撤去の人口、食品の効果) | `towns.ts`、`simulation.ts`、`server/index.ts`(つないだとき・締めの前の `setLastLogin` の呼び出し。5.3 の順番) | H2、束 A の A0(`usage.lastDay`)、束 I の `stopDayCounts`、束 G の `townSupply` |
 | H4 | R-12(ニュースの場所と移動、records) | `districts.ts`、`townNews.ts`、`newsPanel.ts`、i18n | H2。束 A の A0(`records`)、束 D の `navigate` |
 | H5 | R-13(道路の計画、踏切)と木材の1行 | 新規 `roadPlan.ts`、`towns.ts` | H2。束 I の踏切の決まり、束 G の `consumeWood` |
 | H6 | R-14(道路の直し) | `roadPlan.ts`、`towns.ts`、`transit.ts`(経路のマスの集合) | H5。`transit.ts` は束 I の PR 3 と G-4 のあと(00-interfaces 5.3) |
