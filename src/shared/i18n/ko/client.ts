@@ -75,7 +75,6 @@ export const KO_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': '디자인 {n}/{total}: {name}',
   'ja:{icon} {name}を建てる': '{icon} 건설: {name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h}칸 · 비용 ¥{cost} · 중심을 클릭하세요.',
-  'ja:{label}(データが消えることがあります)': '{label} (테스트 중, 데이터 삭제 가능)',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': '새 버전({version})이 나왔습니다. 새로고침하세요.',
   'ja:再読み込み': '새로고침',
   'ja:復旧コード': '복구 코드',

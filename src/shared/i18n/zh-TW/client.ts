@@ -75,7 +75,6 @@ export const ZHTW_CLIENT: Catalog = {
   'ja:デザイン {n} / {total}: {name}': '外觀 {n}/{total}：{name}',
   'ja:{icon} {name}を建てる': '{icon} 建設：{name}',
   'ja:{name} {w}×{h} タイル・建設費 {cost}円 ・ クリックした位置が中心': '{name} · {w}×{h} 格 · 費用 ¥{cost} · 點選中心位置。',
-  'ja:{label}(データが消えることがあります)': '{label}（測試用，資料可能清除）',
   'ja:新しい版({version})が出ました。画面を再読み込みしてください。': '已推出新版本 {version}，請重新載入。',
   'ja:再読み込み': '重新載入',
   'ja:復旧コード': '復原碼',

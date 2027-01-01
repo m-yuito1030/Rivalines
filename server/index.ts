@@ -343,7 +343,7 @@ const server = createServer(async (req, res) => {
       if (url === '/api/recovery/state') return json(res, 200, { ok: true, ...state() });
       if (url === '/api/recovery/code') {
         const code = accounts.issueRecoveryCode(a.id);
-        return code ? json(res, 200, { ok: true, code, ...state() }) : json(res, 403, { ok: false, reason: L.tr('パスワードの変更はメインワールドで行ってください') });
+        return code ? json(res, 200, { ok: true, code, ...state() }) : json(res, 403, { ok: false, reason: L.tr('アカウントがありません') });
       }
       if (url === '/api/recovery/email') {
         const r = await recovery.startChange(a, b.email, L);
