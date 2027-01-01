@@ -83,7 +83,7 @@
 - 工事中の印は 00-interfaces.md の4.2 の表(`Structure.state`・`District.state`・束 G の工事の印)を読む。今の `map.construction` は使わない。
 
 ### 2.5 チャンクの描画の引数(束 M との約束)
-`ChunkRenderer` の作るときの引数 `opts`(今は `{ lowMem, renderer }`)に、次の2つを足す。足すのは束 M(配信の負荷)で、束 C の試作(PR 2)はこの引数を前提にする。
+`ChunkRenderer` の作るときの引数 `opts`(今は `{ lowMem, renderer }`)に、次の2つを足す。足すのは束 C の PR 2(PM 決定)。束 M(配信の負荷)は、PR 2 で入った引数を観戦ページから渡すだけにする。
 
 - `maxCacheMB?: number`: チャンクのテクスチャに使うメモリの上限(MB)。渡したときは、`lowMem` から決まる値より優先する。
 - `resolution?: number`: 渡すと `pickResolution` を使わず、チャンクの解像度をこの倍率に固定する。遠くの段(LOD が 0 より大きいとき)は今のまま `lodCellColor` で塗る。
@@ -226,11 +226,11 @@
 | 順 | PR | 主に触るファイル | 依存 |
 |---|---|---|---|
 | 1 | 夜の色付けの方法を変える(R-25 の前半。枝 `feature/vehicle-night-lights` の `Daylight` だけを載せ替え、ライトは切り離す) | `dayTint.ts`、`main.ts`(束 D。`tintLayer` の数行)、`watch/main.ts`(束 M)、`transitLayer.ts` | なし |
-| 2 | 道路・線路・地面の試作(R-28 の試作。PR 1 と並行) | 新規 `tools/ground-3d/`、`drawTile.ts`・`terrainDraw.ts`・`chunkRenderer.ts`・`perfStat.ts`、`main.ts`(束 D。開発用の表示の数行)、`watch/main.ts`(束 M) | 束 M の `chunkRenderer` の引数(2.5) |
+| 2 | 道路・線路・地面の試作(R-28 の試作。PR 1 と並行) | 新規 `tools/ground-3d/`、`drawTile.ts`・`terrainDraw.ts`・`chunkRenderer.ts`(2.5 の引数 `maxCacheMB`・`resolution` を足す)・`perfStat.ts`、`main.ts`(束 D。開発用の表示の数行)、`watch/main.ts`(束 M) | なし(PR 1 と並行) |
 | 3 | プロフィールの絵(R-63) | 新規 `tools/profile-3d/`、`public/assets/profile-icons.webp` | なし |
 | 4 | 本社の絵(R-64) | `tools/building-3d/landmark.html`、新規 `render/structureSprites.ts`、`chunkRenderer.ts` | 1、束 D の D6(`structures.ts`) |
 | 5 | 産業の絵と出資の設備(R-08) | 新規 `tools/industry-3d/`、新規 `render/industrySprites.ts`、`chunkRenderer.ts`、`transitLayer.ts`、`frontOverlay.ts`、`app/industryLabels.ts` | 1、束 G の R-04・R-05 |
-| 6 | 大型建設事業・囲い・ターミナル駅の飾りの絵(R-65) | `tools/building-3d/landmark.html`、`render/structureSprites.ts`、`chunkRenderer.ts`、`frontOverlay.ts` | 4、束 J の R-48、束 H の地区 |
+| 6 | 大型建設事業・囲い・ターミナル駅の飾りの絵(R-65) | `tools/building-3d/landmark.html`、`render/structureSprites.ts`、`chunkRenderer.ts`、`frontOverlay.ts` | 4、束 H の地区。束 J の J7(R-48)は仮の絵で先に出るので、この PR で J7 の絵を差し替える(PM 決定) |
 | 7 | 施設4種・リニア・貨物列車・空港(R-26 の前半、R-06 の絵) | `tools/building-3d/facility3.html`、`tools/train-3d`、新規 `tools/airport-3d/`、`buildingSprites.ts`、`airportSprites.ts`、`vehicleSprites.ts` | 1、束 G の G-4(車種) |
 | 8 | バス停・車庫・地下鉄の入口・信号・遮断機と警報灯・待っている人(R-26 の後半、R-29) | 新規 `tools/transit-3d/`、`transitLayer.ts`、`depotShed.ts` | 1、束 F(車両センター)、束 I の R-36 |
 | 9 | 古い駅の置き換えと新しい駅の番号(R-27) | `transitStore.ts`、`stations.ts`、`server/ai.ts`、新規 `oldStationMap.json`、`transitLayer.ts` | 8、束 B の `CompanyNotice` |
@@ -242,7 +242,7 @@
 - `transitLayer.ts`: 束 C の1・5・8・9・11、束 I(踏切の遮断機、R-36)、束 F(車両センター)が触る。束 I は8の遮断機の絵を使うので、8より先に出すときは箱の仮の絵で進め、8で絵に替える。束 F の PR のあとに8を出す。
 - `main.ts` は束 D が持つ。1と2で触るのは数行だけにし、PR に書く。
 - `watch/main.ts` は束 M(配信の負荷)も触る。1と2で触るのは数行だけにし、束 M と順番を合わせる。
-- `chunkRenderer.ts` は束 C と、束 M(引数を足す。2.5)が触る。束 M の引数の PR を先に出し、束 C の PR 2 はその上に載せる。
+- `chunkRenderer.ts` の引数(2.5)は束 C の PR 2 で足す。束 M はそのあとで観戦ページから渡す。
 - `stations.ts`・`server/ai.ts`・`transitStore.ts` は9の数行だけ。束 A・B の PR と重なるときは先に出た方の上に載せ替える。
 
 ## 7. リスクと、決まっていないこと
