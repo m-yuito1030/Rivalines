@@ -1292,7 +1292,7 @@ export class Transit {
     return this.stats.stopDemandMul(stopId, hour, holiday, this.version);
   }
 
-  /** Add a multiplier on stops' passengers (e.g. a landmark project). A second call with the same source replaces the first */
+  /** Add a multiplier on stops' passengers (e.g. a landmark project). A second call with the same source replaces the first. Results are kept until transit.version changes; when a multiplier changes, register it again under the same source */
   registerStopMul(source: string, fn: StopMulFn): void {
     this.stats.registerStopMul(source, fn);
   }

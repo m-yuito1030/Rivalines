@@ -87,7 +87,7 @@ export class StopStats {
 
   /**
    * Add a multiplier on stops' passengers. A second call with the same source replaces the first.
-   * The result is kept per stop and hour, and thrown away when the network changes (transit.version).
+   * The result is kept per stop and hour until transit.version changes. When a multiplier changes, register it again under the same source.
    */
   registerStopMul(source: string, fn: StopMulFn): void {
     this.muls.set(source, fn);

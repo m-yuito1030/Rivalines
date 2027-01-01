@@ -81,6 +81,8 @@ export class TransitStore {
       if (v.state === 'move') for (let i = v.pi + 1; i <= Math.min(v.resTo, v.path.length - 1); i++) this.t.reserved.set(v.path[i], v.id);
     }
     this.t.air.afterRestore();
+    // Count each catchment's homes and offices now, so the first route tables already lean toward offices in the morning (stats are not saved)
+    for (const s of this.t.stops.values()) if (!s.waypoint) this.t.flow.refreshCatchment(s);
     this.t.version++;
   }
 }

@@ -217,6 +217,18 @@ describe('old saves (R-57)', () => {
     expect(t2.stats.officeShare(b.id)).toBe(1);
     expect(t2.stops.get(b.id)!.waiting).toBeGreaterThanOrEqual(0);
   });
+  it('leans the first route tables after loading toward offices in the morning', () => {
+    const { map, tr, a, b, c } = setup();
+    const saved = JSON.parse(JSON.stringify(tr.store.save()));
+    const t2 = new Transit(map);
+    t2.store.restore(saved);
+    const tbl = t2.router.table(c.id, t2.version);
+    const w = (id: number) => {
+      const i = tbl.dests.indexOf(id);
+      return tbl.cumBy[0][i] - (i > 0 ? tbl.cumBy[0][i - 1] : 0);
+    };
+    expect(w(b.id) / w(a.id)).toBeCloseTo(2.5 * 1.3, 6);
+  });
   it('forgets a removed stop', () => {
     const { tr, b } = setup();
     tr.removeStop(b.id);
