@@ -33,7 +33,7 @@ case " $* " in
   case " $* " in *scale_vaapi*)
     # A failure in the filter, or one in sending the video that has nothing to do with the graphics chip
     [ "\${FAKE_FAIL:-}" = vaapi ] && { echo "[Parsed_scale_vaapi_2] Failed to create processing pipeline" >&2; exit 1; }
-    [ "\${FAKE_FAIL:-}" = send ] && { echo "[tee] Slave muxer #0 failed: Connection refused" >&2; exit 1; } ;;
+    [ "\${FAKE_FAIL:-}" = send ] && { echo "Failed to resolve hostname a.rtmps.youtube.com: Temporary failure in name resolution" >&2; exit 1; } ;;
   esac
   exit 0 ;;
 esac`,

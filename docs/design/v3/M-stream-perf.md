@@ -45,7 +45,7 @@ PM の決定
 ### 4.1 ffmpeg の色の変換を GPU に移す(本命1)
 - 今: `-vf format=nv12,hwupload`。取り込んだ画面(bgr0)を CPU で nv12 に変えてから GPU に送っている。
 - 変更: `-vf format=bgr0,hwupload,scale_vaapi=format=nv12`(大きさは変えず、色の形式だけ GPU で変える)。`-vaapi_device /dev/dri/renderD128` は今のまま。
-- 自動で戻す: `VAAPI_SCALE=1`(既定)で ffmpeg が始まってから10秒以内に失敗し、その出力にフィルターか VAAPI の失敗(`scale_vaapi`・`hwupload`・`vaapi`・`Failed to`)が出ていたときだけ、`run.sh` が今のフィルター(`format=nv12,hwupload`)でもう一度起動する。そのことを記録に1行出す。YouTube・Twitch への接続の失敗などでは切り替えない(重いやり方のまま何日も続かないように)。`VAAPI_SCALE=0` なら初めから今のフィルター。
+- 自動で戻す: `VAAPI_SCALE=1`(既定)で ffmpeg が始まってから10秒以内に失敗し、その出力にフィルターか VAAPI の失敗(`scale_vaapi`・`hwupload`・`vaapi`・`VAAPI`)が出ていたときだけ、`run.sh` が今のフィルター(`format=nv12,hwupload`)でもう一度起動する。そのことを記録に1行出す。YouTube・Twitch への接続の失敗などでは切り替えない(重いやり方のまま何日も続かないように)。`VAAPI_SCALE=0` なら初めから今のフィルター。
 - 色味: CPU と GPU の変換では、色の範囲(limited と full)や行列(BT.601 と BT.709)の違いで、色が少し変わることがある。5.2 の録画で、同じ場面の静止画を比べ、違いがあれば `scale_vaapi` の `out_range`・`out_color_matrix` で今に合わせる。
 - 見込み: 第三者レビューの試験で、ffmpeg の CPU が約51%から約17%に下がった(コンテナ全体で約35ポイント)。
 

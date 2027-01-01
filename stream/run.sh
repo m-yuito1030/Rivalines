@@ -117,7 +117,7 @@ mask="s|no-key|****|g"
 
 # The sound is the page's music (silence while it plays none). No filter that looks far ahead (such as loudnorm) belongs here:
 # the picture would wait for it and drop to a few frames a second. The video is compressed by the graphics chip (VAAPI).
-# The key is masked in the log. $1 is the video filter
+# The key is masked in the log. $1 is the video filter; $2, if given, is a file that gets a copy of the log
 encode() {
   ffmpeg -hide_banner -loglevel warning -nostats \
     -vaapi_device /dev/dri/renderD128 \
@@ -125,7 +125,7 @@ encode() {
     -thread_queue_size 512 -f pulse -ac 2 -ar 44100 -i stream.monitor \
     -vf "$1" -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
     -af aresample=async=1000 -c:a aac -b:a 160k \
-    "${out[@]}" 2>&1 | sed -u "$mask" | tee "$RUN_DIR/encode.log"
+    "${out[@]}" 2>&1 | sed -u "$mask" | tee "${2:-/dev/null}"
 }
 # The colour change on the graphics chip may not work on every chip or driver. If ffmpeg fails within 10 seconds of starting
 # with it and says the failure was in the filter or VAAPI, start again the way before (the CPU changes the colours).
@@ -133,9 +133,9 @@ encode() {
 run_encoder() {
   if [ "$VAAPI_SCALE" = 1 ]; then
     local start=$SECONDS rc=0
-    encode format=bgr0,hwupload,scale_vaapi=format=nv12 || rc=$?
+    encode format=bgr0,hwupload,scale_vaapi=format=nv12 "$RUN_DIR/encode.log" || rc=$?
     if [ "$rc" -eq 0 ] || [ $((SECONDS - start)) -gt 10 ] ||
-      ! grep -qE 'scale_vaapi|hwupload|vaapi|VAAPI|Failed to' "$RUN_DIR/encode.log"; then
+      ! grep -qE 'scale_vaapi|hwupload|vaapi|VAAPI' "$RUN_DIR/encode.log"; then
       return "$rc"
     fi
     echo "グラフィックスで色を変える方法では始められませんでした(終了コード ${rc})。今までの方法で起動し直します"
