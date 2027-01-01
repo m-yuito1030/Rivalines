@@ -70,7 +70,7 @@
 - `Industries` は `bus` をコンストラクタの引数(または `attachBus(bus)`)で受け取る。渡さないとき(単体テスト)は `NULL_BUS`。
 - `townSupply(townId, cargo): number`(0〜1): 直近30日に街に届いた量(`got30` の合計)を、街の30日分の需要(人口 × `GOODS_PER_POP_MONTH`・仮)で割った値。月初めの在庫の減り方で揺れないよう、在庫ではなく届いた量で数える。`got30` は1日の締め(6番)で1日ずらす。
 - `consumeWood(town): boolean`: 街の木材の在庫が5(仮)以上なら5を使って true を返す。H の `growTown` が、住宅を1軒建てたあとに呼び、true ならもう1回 `tryPlaceHouse` を試す。
-- 食品の効果の使い方(H が書く): 成長は `scheduleNext` の `bonus` に `0.5 × townSupply(id, 'food')`(仮)を足す。寂れにくさは H の `isDeclining(town)` の中で `townSupply(id, 'food') >= 0.5`(仮)なら寂れ始めるまでを30日から45日(仮)、1日の減り方を半分(仮)にする。
+- 食品の効果の式(成長の速さと寂れにくさ)は H に任せる(PM 決定。H-towns.md 12節)。G は `townSupply` を用意するだけ。
 - 乱数(H に渡すこと): 木材でもう1回 `tryPlaceHouse` を試すと、ゲーム全体の乱数を余分に使い、そのあとの成長の流れが変わる。H の PR で入れるときは、木材の分の乱数を街ごとの別の流れにする。
 - 商品・食品・木材とも、届いた量の `GOODS_GROWTH`(0.5・仮)倍を `town.pax` に足すのは今の商品と同じ。
 - 確かめ方(R-04・R-05 の受け入れ条件): 早送りのテストで、同じ段階・同じ人口の街を2つ作り、片方にだけ毎日食品(または木材)を届ける。30日後の人口の伸び、建った住宅の数、寂れ始めるまでの日数を比べる。H の行が入ったあとの IT で行い、差の基準は試験で決めて企画書4に書く。
@@ -96,7 +96,7 @@
 
 - 段階: `Industry.tier?: 0 | 1 | 2 | 3`(ないときは0)。段階ごとに生産量(一次)と加工の上限(加工)が1.5倍(仮)。
 - 金額(仮): 大きさで決める。小(2×2)は2億・4億・6億円、中(3×3)は5億・10億・15億円、大(4×4)は10億・20億・30億円。企画書の「小の1段目が2億円、大の3段目が30億円」に合う。
-- お金の扱い(ユーザー決定。00-interfaces の2.2・11): 分類は `invest`。純資産は減るが、損益・決算・週間ランキングの利益には数えない(`day`・`fiscal`・`asset` の印はどれも付けず、`shiftBase` もしない)。明細は `invest_industry`(1件ずつ、2.3)。払い方は束 E の `CAT_CLASS` の上で `pay('invest', 金額)` を使い、`Company.detail('invest_industry', 金額, { note: 産業の名前と段階 })` を書く。`economy.ts` を触る番は 5.3 の G-5 の番(D6 のあと、H7 の前)。
+- お金の扱い(ユーザー決定。00-interfaces の2.2・11): 分類は `invest`。純資産は減るが、損益・決算・週間ランキングの利益には数えない(`day`・`fiscal`・`asset` の印はどれも付けず、`shiftBase` もしない)。明細は `invest_industry`(1件ずつ、2.3)。払い方は束 E の `CAT_CLASS` の上で `pay('invest', 金額)` を使い、`Company.detail('invest_industry', 金額, { note: 産業の名前と段階 })` を書く。`economy.ts` は E1 のあとで、関数を足すだけにする(D6・H7・J とは並行でき、あとから出す側が載せ直す。00-interfaces の5.3)。
 - 工事: 工事中の印は `Industry.build?: { owner, done: 完成する日 }`(00-interfaces の4.2)。工事はゲームの30日(仮)で、つないでいなくても進む(払い済みのため。00-interfaces の8)。工事中はその産業にもう出資できない。取り消しはできず、払ったお金は返さない。
 - 完成: 段階を1つ上げ、`funders[段階 - 1] = 会社`、`sim.bus` に `investStage`(`{ industryId, companyId, stage, maxStage: 3, day }`)を出す。束 J の目標14はこの知らせで判定する。`Industry.funders`・`tier` はそのまま持つ。
 - 読むだけの関数: `Industries.industryFunders(industryId): number[]`。`funders` の会社を重ねずに(同じ会社が2つの段階に出資しても1つで)返す。0(持ち主なし)は含めない。束 J が、読み込んだときの目標14の判定と、出資した会社の一覧の表示に使う。
@@ -165,9 +165,9 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
 |---|---|---|---|
 | G-1 | 2(種類の一般化、`CHAINS`、セーブ v2)と R-67。鉄の流れの動きは変えない | `industry/*.ts`(`chains.ts` は新規)、`network/types.ts`、`network/fares.ts`、`docs/INDUSTRY.md` | なし |
 | G-2 | 3(食品・木材の産業の置き場所と生産、今のワールドへの置き方) | `industry/placement.ts`・`config.ts`・`industries.ts`、`world/bigTerrain.ts`(`bigHeight` の「川を入れない」引数) | G-1 |
-| G-3 | 4(`cargoDelivered`、`townSupply`、`consumeWood`、`got30`) | `industry/industries.ts`、`simulation.ts`(`bus` を渡す数行) | G-2、`sim.bus`(00-interfaces の1.1)。`towns.ts` の行は H の PR |
+| G-3 | 4(`cargoDelivered`、`townSupply`、`consumeWood`、`got30`) | `industry/industries.ts`、`simulation.ts`(`bus` を渡す数行) | G-2、`sim.bus`(束 A の A0)。`towns.ts` の行は H の PR |
 | G-4 | 5(貨物列車、`onFare` の引数を足して型を合わせるだけ。分類を分けるのは E4) | `data/models.ts`、`network/transit.ts`・`trainOps.ts`・`serviceOps.ts`・`fleet.ts`・`routing.ts`、`motion.ts`・`passengerFlow.ts`(引数だけ)、`server/commands/route.ts`、路線の画面 | G-1、束 I の PR 3 のあと(`transit.ts`・`motion.ts` の順番。`trainOps.ts` は I が触らないので関係しない)、`passengerFlow.ts` は I の PR 4 のあと |
-| G-5 | 6(産業への出資、`daily`、`investStage`) | `industry/*.ts`、`simulation.ts`(1行)、`server/commands/`、`protocol/industry.ts`、産業の窓 | G-2、束 E の E1(`CAT_CLASS`)と D6 のあと、束 A の明細、`sim.isProtected`(束 H の H3)。11の6 |
+| G-5 | 6(産業への出資、`daily`、`investStage`) | `industry/*.ts`、`simulation.ts`(1行)、`server/commands/`、`protocol/industry.ts`、産業の窓 | G-2、束 E の E1(`CAT_CLASS`。`invest` は E1 が表に入れるので、G-5 は表を触らない)、束 A の A0(明細の口)、`sim.isProtected`(束 H の H3)。11の6 |
 | G-6 | 8(AI 会社の貨物の路線) | `server/ai.ts`・`ai.test.ts`、`industry/chains.ts`(`freightLegs`) | G-2。G-4 は要らない(AI は貨物バスだけ) |
 
 各 PR は機能の PR なので、版は上げず、CHANGELOG の「未リリース」に1行足す。
@@ -192,7 +192,7 @@ G-1 の PR で、INDUSTRY.md の「範囲」のフェーズ2・3を企画書4の
 ## 14. ほかの束との取り決め
 - 束 A: お金の動きの明細の書き手に G を足す(`invest_industry`。貨物の売上は `daily_freight` で E が書く)。
 - 束 C: R-08 の産業の絵(8種と、出資の段階の設備)と、貨物列車の絵。G は絵がなくても動く形で先に進める。
-- 束 E: `CAT_CLASS` の `freight-road`・`freight-rail`・`invest`。`onFare` は G-4 が5番目の引数 `freight` を足して型を合わせ、受け手の `simulation.ts:214` で `freight-road`・`freight-rail` に分けるのは E4。`fleet.ts` は G-4 が先。
+- 束 E: `CAT_CLASS` の `freight-road`・`freight-rail`・`invest` は E1 が表に入れる(G は表を触らない)。`onFare` は G-4 が5番目の引数 `freight` を足して型を合わせ、受け手の `simulation.ts:214` で `freight-road`・`freight-rail` に分けるのは E4。`fleet.ts` は G-4 が先。
 - 束 H: `cargoDelivered` を街の記録に、`townSupply` を成長と `isDeclining` に、`consumeWood` を `growTown` に。`towns.ts` は H が触る。木材の乱数は別の流れにする。`sim.isProtected` は H3 で入る。
 - 束 I: `trainOps.ts` は触らない(G だけが触る)。`transit.ts`・`motion.ts` は I の PR 2・3、`passengerFlow.ts` は I の PR 4 が先(00-interfaces 5.3)。
 - 束 J: 目標6・7・10 は `cargoDelivered` と `CHAINS`、目標14 は `investStage`(出来事)と `industryFunders(industryId)`(読み込んだときの判定と表示。会社が消えたら `funders` から外す)。
