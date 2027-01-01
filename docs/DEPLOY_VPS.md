@@ -108,22 +108,29 @@ v3 で v1 は廃止する(5d)。この節は v2 のときの記録。
 ## 5d. 旧バージョン(v1)の廃止(v3.0.0 の公開のとき)
 2026-12-31 の決定: v1 は v3.0.0 の公開と一緒に止める。v3 のコードには `docker-compose.v1.yml` がなく、入口は `/v1` より下をすべて `/` に移す。v1 のデータは控えを取ってから消す。
 
-**v3 に更新する前に、まだ v2 のコードがある状態で行う(ユーザーの許可を取ってから)。** 打つのはすべて VPS(`ubuntu@ik1-407-35587`)。
+**v3 に更新する前に、まだ v2 のコードがある状態で始める(ユーザーの許可を取ってから)。** 2 だけは手元の端末で、ほかはすべて VPS(`ubuntu@ik1-407-35587`)の `~/rivalines` で打つ。v3 の公開の手順書から、この節を順に行う。
 
 1. v1 の控えを取る: `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`
-2. 控えを手元に持ってくる(手元の端末で): `scp 'ubuntu@ik1-407-35587:backups-v1/*' ~/backups/rivalines-v1/`。持ってきたファイルが開けるか(`tar tzf`)を確かめてから次へ進む。
+2. 控えを手元に持ってくる(手元の端末で): `mkdir -p ~/backups/rivalines-v1 && scp 'ubuntu@ik1-407-35587:backups-v1/*' ~/backups/rivalines-v1/`。いちばん新しいファイルが開けるか(`tar tzf <ファイル> | head`)を確かめてから次へ進む。
 3. v1 のデータの名前を控える: `grep ^V1_DATA_VOLUME .env`
-4. v1 を止める: `docker compose -p rivalines-v1 -f docker-compose.v1.yml down`(`-v` は付けない。v1 のデータは外部のボリュームなので、`-v` でも消えないが、念のため)
-5. v3 に更新する(5 のいつもの起動コマンド。proxy のファイルも付ける)。`/v1/` を開いて `/` に移ることを確かめる。
+4. v1 を止める: `docker compose -p rivalines-v1 -f docker-compose.v1.yml down`(`-v` は付けない。v1 のデータは外部のボリュームなので、`-v` でも消えないが、念のため)。v3 のコードには `docker-compose.v1.yml` がないので、このコマンドは v3 に更新する前に打つ。
+5. v3 に更新する(5 のいつもの起動コマンド。proxy のファイルも付ける)。`/v1/` が `/` に移ることを確かめる:
+
+       curl -sI https://rivalines.com/v1/ | head -3           # 301 で、Location が /
+       curl -sI https://rivalines.com/v1/index.html | head -3 # 同じく 301 で、Location が /
+
+   ブラウザで `/v1/` を開くと入口が出ること、`/` と `/live/` で v3 に入れることも見る。
 6. 片付ける(元に戻せない。2 の控えが手元にあることを確かめてから):
+   - `crontab -e` で、v1 の毎日の控えの行(`rivalines-v1-server` を含む行)を消す。残すと、毎晩の控えが失敗する
    - `docker volume rm <3 の名前>`
-   - `docker network rm rivalines-link`
+   - `docker network rm rivalines-link`(使っているコンテナが残っていると消えない。そのときは `docker network inspect rivalines-link` で何がつながっているかを見て、PM に相談する)
    - `docker image ls | grep rivalines-v1` で出たイメージを `docker image rm` で消す
    - `git worktree remove ../rivalines-v1`(フォルダがあれば)
    - `.env` から `V1_` で始まる行を消す
-   - VPS の `$HOME/backups-v1` を消す(控えは手元にある)
+   - VPS の `$HOME/backups-v1` と `$HOME/backups-v1.log` を消す(控えは手元にある)
+7. 確かめる: `docker ps -a | grep rivalines-v1` と `docker volume ls | grep <3 の名前>` が何も出さない。
 
-元に戻すとき(6 の前だけ): v2 のコードに戻し、いつもの起動コマンドで v2 を起動してから、`docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d` で v1 を起動する。
+元に戻すとき(6 の前だけ): v2 のコードに戻し、いつもの起動コマンドで v2 を起動してから、`docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d` で v1 を起動する。6 のあとは、2 の控えからしか戻せない(v2 のコードで v1 を起動し直し、「6. バックアップ」の戻し方で控えを入れる)。
 
 ## 6. バックアップ(毎日)
 
