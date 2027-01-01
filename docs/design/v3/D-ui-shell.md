@@ -160,7 +160,7 @@ notify(n: Notice): void;
 - 今の `Toast`(操作の結果の短い知らせ)は残す。行き先のある知らせ、残しておきたい知らせは `notify` を使う。
 - サーバーからの出来事は、受け取ったらすべて `notify` で出す:
   - `frame.ev: CompanyEvent[]`(型は束 I の `protocol/events.ts`): つないでいる間の出来事(踏切事故、目標の達成、シナリオの完了、公募の結果、大規模修繕の時期)。`main.ts` の frame の受け取りで、`ev` の1件ずつを種類ごとの文にして `notify` に渡す。文の作り方は各束が `registerEventText(kind, (ev) => Notice)` で登録する。
-  - `Company.notices: CompanyNotice[]`(束 B が持つ。`world.sav` に残る): つないでいない間に起きても見せたいもの(v3 への更新のお知らせと返金、つないでいない間の事故・達成・公募の結果)。つないだとき(`init` と `misc`)に受け取り、`mode: 'stay'` で出す。閉じたら `onClose` で `{ type: 'notice-ack', id }` を送る。v3 への更新のお知らせは中身が長いので、知らせの「くわしく」で試作 A の「v3 への更新のお知らせ」の窓を開く。中身の文は束 B(返金)と束 J(まとめて達成した目標)が `registerEventText` で登録する。
+  - `Company.notices: CompanyNotice[]`(束 B が持つ。`world.sav` に残る): つないでいない間に起きても見せたいもの(v3 への更新のお知らせと返金、つないでいない間の事故・達成・公募の結果)。束 B の新しいメッセージ `notices`(つないだときと、つないでいる間に増えたときにサーバーが送る。B-removals.md 3.4)で受け取り、`mode: 'stay'` で出す。`CompanyNotice` は `kind: 'v3-upgrade' | 'event'` の合併型で、`'event'` は出来事 `ev: CompanyEvent` を包んでいるので、`frame.ev` と同じ `registerEventText` の文で出す。閉じたら `onClose` で `{ type: 'notice-ack', id }` を送る。v3 への更新のお知らせは中身が長いので、知らせの「くわしく」で試作 A の「v3 への更新のお知らせ」の窓を開く。中身の文は束 B(返金)と束 J(まとめて達成した目標)が `registerEventText` で登録する。
 - 1つの出来事を `frame.ev` と `notices` の両方で受け取ることはない(サーバーがどちらか一方に入れる)。
 
 ### 4.5 行き先と「見直したほうがよいこと」
@@ -276,7 +276,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 ## 9. プロフィールの絵とプロフィールの窓(R-44)
 - 通信: `PlayerInfo` に `icon?: number` を足す(0〜39。ないときは今の会社の色の丸)。`{ type: 'profile' }` に `icon?: number | null` を足す(null で選ぶ前に戻す)。
 - サーバー: `accountStore.setProfile` で 0〜39 の整数だけを受け付ける。保存先は DB の `ACCOUNT` の列 `ICON`。この列は束 D が `server/db/schema.ts` に手順を1つ足して作る(00-interfaces 7章の足し方。手順の番号は取り込む直前に付け直す)。束 A(R-55)には移してもらわない。選び直しは無料で、回数の上限は今のプロフィールの変更と同じ。
-- AI 会社: 絵は専門と性格で決める(`src/shared/sim/ai/` に表 `AI_ICON` を置く)。選び直しはしない。
+- AI 会社: 絵は専門と性格で決める(`server/ai.ts` に表 `AI_ICON` を置く)。選び直しはしない。
 - 絵: 束 C の R-63 が描く1枚のアトラス(`public/assets/profile-icons.webp`)。背景の丸は会社の色で、画面の側で重ねる。絵が読めないときは今の色の丸。
 - 出し方は部品1つ(`src/client/ui/profile/companyBadge.ts` の `companyBadge(player, size)`)にまとめ、6か所で使う: プロフィールの窓、ランキング(`rankingPanel.ts`)、プレイヤーの一覧(`playersWindow.ts`)、チャット(`chatPanel.ts`)、提携のタブ、本社の名札。
 - 選ぶ画面(`profile/iconPicker.ts`): 40種類を並べ、種類で絞り込む。右に、ランキング・チャット・名札での見え方を出す。試作 A の「プロフィールの絵を選ぶ」の形。
@@ -304,7 +304,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 移転: 今のデザインのまま別の場所に建てる。今のデザインの値段を払い、前の本社は消す。純資産がその段階を下回っていても、今のデザインのまま移転できる。
 - 資産が減っても、建っている本社はそのまま。
 - 撤去の道具では消せない(1社1つを保つため。2027-01-01 PM 判断)。撤去の範囲に入っても残し、理由を出す。
-- AI 会社: 最初の路線を作ったあとに、その路線の近くに事務所を1回だけ建てる(無料の1回を使う)。建て替え・移転はしない(2027-01-01 ユーザー決定)。AI の処理(`src/shared/sim/ai/`)に1つの判断として足す。
+- AI 会社: 最初の路線を作ったあとに、その路線の近くに事務所を1回だけ建てる(無料の1回を使う)。建て替え・移転はしない(2027-01-01 ユーザー決定)。AI の処理(`server/ai.ts`)に1つの判断として足す。
 
 ### 10.3 お金(00-interfaces 2.2・2.3・5.3)
 - 本社の支払いは分類 `hq`(`CAT_CLASS` で `day`・`fiscal` の印なし、`asset: 'hq'`)。損益・決算・週間ランキングの費用に数えない。
@@ -378,7 +378,7 @@ IT(結合、Playwright)
 | D2 | 下の帯と小窓、スマホの帯・建設の一覧・その他、キーの割り当てのまとめ、はじめかたの指す先(R-22・R-23・R-24)。経営分析・統計・不動産物件・競売・コンサルの今の画面は、D4 までのあいだ「その他」に仮に置く | D1 | `bottomBar.ts`・`toolWindow.ts`・`toolGroups.ts`・`buildSheet.ts`・`otherMenu.ts`、`index.html`、`toolbar.ts` を消す、`guideCue.ts`、`style.css` |
 | D4 | 経営の6タブとランキングの5タブ、政府の4タブの入れ物、目標の窓の入れ物(R-21)。「その他」の仮の項目を外す | D2、束 B の B4(R-17 の前半)のあと | `ui/mgmt/`、`rankingPanel.ts`、`govPanel.ts`、`goalsWindow.ts`、古い4画面のファイルを消す |
 | D5 | プロフィールの絵とプロフィールの窓(R-44) | D4、束 A の A3(`ACCOUNT` のテーブル)、束 C の R-63(絵がなくても丸で動く) | `ui/profile/`、`protocol.ts`、`accountStore.ts`、`server/db/schema.ts`(列 `ICON` の手順)、`chatPanel.ts`、`playersWindow.ts` |
-| D6 | 本社(R-45)と `structures.ts` | D2、D5、束 A の R-56(明細の区分)、束 E の E1(`CAT_CLASS`)と00-interfaces 5.3 の economy.ts の順番、束 C の R-64(絵がなくても代わりの描き方で動く) | `shared/world/structures.ts`・`hq.ts`、`protocol/hq.ts`、`server/commands/hq.ts`、`server/replicate.ts`、`economy.ts`、`ui/hq/`、`main.ts`・`watch/main.ts` |
+| D6 | 本社(R-45)と `structures.ts` | D2、D5、束 A の A0(明細の口)、束 E の E1(`CAT_CLASS`。`hq` は E1 が表に入れるので D6 は表を触らない。E1 のあとは関数を足すだけにし、ほかの束と並行できる。00-interfaces 5.3)、束 C の R-64(絵がなくても代わりの描き方で動く) | `shared/world/structures.ts`・`hq.ts`、`protocol/hq.ts`、`server/commands/hq.ts`、`server/replicate.ts`、`economy.ts`、`ui/hq/`、`main.ts`・`watch/main.ts` |
 
 - D2〜D4 のあいだ、帯の「経営」・右上の現金・F キーは今の `financePanel` を開く。
 - D2 は、帯と小窓だけを先に出すと「メニュー」がなくなって D4 までのあいだ開けない画面が出るため、スマホと一緒に1つの PR にし、今の画面は「その他」に仮に置く(以前の案の D2 と D3 を1つにした)。
