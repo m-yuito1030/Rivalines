@@ -68,7 +68,7 @@ interface SimState {
 ## 3. 1日の締めの中の順番
 00-interfaces の6章の7番「街の日の処理」で、`towns.ts` の `townsDayClose(sim, day)` を1回呼ぶ。`simulation.ts` に足すのはこの1行だけ。中の順番は次のとおり。
 
-1. その日の記録: `dayPax`・`dayCargo` を `log` に移す。会社ごとの最後の日 `lastServed` を、束 I の `stopDayCounts(stopId)` から更新する(初めての会社なら `townFirstService` を出す。初めての乗せ降ろしで `everServed = true`)。
+1. その日の記録: `dayPax`・`dayCargo` を `log` に移す。会社ごとの最後の日 `lastServed` を、束 I の `stopDayCounts(stopId)` から更新する。初めての乗せ降ろしで `everServed = true` にし、`everServed` が false から true に変わったときだけ `townFirstService` を出す(その街で1度だけ。すでに便が通ったことのある街に新しい会社が来ても出さない。PM 決定)。
 2. 段階の判定(5節)。上がった街は `townTierUp` を出す。
 3. 倍率と範囲を進める(4節)。
 4. 寂れの判定と減り方(6節)。
@@ -192,7 +192,7 @@ interface SimState {
 - 道路だけを壊す(`disconnect`)。建物は壊さず、人口も変わらない。直したあとは8節の決まりで引き直される。ニュースにはしない。
 
 ## 10. 画面への街の送り方
-- 今は街の一覧を、数が変わったときだけ全部送っている(replicate.ts:366)。v3 では段階・倍率・範囲・再開発が日の単位で変わるので、`Simulation` に `townsVer` を持ち、締めでどれかの街の `tier`・`mul`・`rise`・`floor`・`redev`・名前が変わったら1つ上げる。サーバーは、街の数か `townsVer` が変わったときに一覧を送る(1日に1回ほど)。
+- 今は街の一覧を、数が変わったときだけ全部送っている(replicate.ts:366)。v3 では段階・倍率・範囲・再開発が日の単位で変わるので、`Simulation` に `townsVer` を持ち、締めでどれかの街の `tier`・`mul`・`rise`・`floor`・`redev`・名前・`everServed` が変わったら1つ上げる(`everServed` は束 J の過疎地の印が画面で使うため)。サーバーは、街の数か `townsVer` が変わったときに一覧を送る(1日に1回ほど)。
 - 送る項目から `roads`(今どおり空)、`log`、`dayPax`、`dayCargo`、`lastServed`、`decline`、`razed` を外す。画面が要る「寂れているか」は `declining: boolean` だけを付けて送る。
 - 人口は今どおり、ほかの送信で届く値を使う(この節では変えない)。
 
@@ -227,7 +227,9 @@ interface SimState {
 - 街のランキングの出資した会社の表示は、束 D が `investors` を読んで出す。
 
 ## 12. 束 G から受けるもの(食品と木材)
-- 食品: 6節の `isDeclining` の中で `townSupply(townId, 'food')` を読み、寂れ始めるまでの日数を延ばし、減り方を半分にする。
+- 食品の効果の式は H が決める(PM 決定。束 G は `townSupply` を用意するだけ)。R-04 の「30日の人口の伸びが大きく、寂れ始めるまでの日数が長い」をこの2つで満たす。
+  - 成長: `growTown` のあとの `scheduleNext(town, now, rng, bonus)`(towns.ts:380)の `bonus` に、`0.5 × townSupply(townId, 'food')`(仮)を足す(今の病院の `hospitalGrowth(...).bonus` に足す)。
+  - 寂れ: 6節の `isDeclining` の式(`streak >= 30 × (1 + 0.5 × 食品の割合)`)と、減り方(食品が届いていれば 0.5 倍)。
 - 木材: `growTown` で建物を1つ建てたあと、`consumeWood(town)` が true なら、住宅をもう1つ建てる `tryPlaceHouse` を呼ぶ。この1回はゲーム全体の乱数(`this.rng`)を使わず、木材用の別の流れ `woodRng` を使う。木材の無いワールドで街の育ち方が変わらないようにするため。
   - 作り方とセーブは今の `pubRng`(simulation.ts:55・212・263・404)と同じにする: コンストラクタで `makeRng(map.seed ^ 0x3c6ef372)` から作り、`state()` で `woodRng: this.woodRng.getState()` を書き、読み込みで `restore.woodRng` があれば `setState` する。無ければ初めの状態のまま(2節)。
 - `towns.ts` に食品・木材の行を足すのは H の PR(00-interfaces の5.3)。G は関数を用意するだけ。
@@ -269,15 +271,16 @@ interface SimState {
 ## 16. PR の分け方と順番
 | PR | 中身 | 主に触るファイル | 前に要るもの |
 |---|---|---|---|
-| H1 | R-09(倍率、`tier` の固定、人口の丸め) | `town.ts`、`towns.ts`(`townsDayClose` の枠)、`simulation.ts`(1行)、人口を出す4か所 | 束 A の A4(`sim.bus` の登録の場所) |
-| H2 | R-10 の記録と条件、範囲、ほかの街とぶつからない決まり、画面への送り方(10節) | `town.ts`、`towns.ts`、`passengerFlow.ts`(1行)、`publicFacilities.ts`・`districts.ts`・`hospital.ts`(範囲の読み替え)、`replicate.ts` | H1。束 G の `cargoDelivered` |
-| H3 | R-11(最後のログイン、寂れ、撤去の人口、食品の効果) | `towns.ts`、`simulation.ts`、`server/index.ts`(5.3 の順番) | H2、束 I の `stopDayCounts`、束 G の `townSupply` |
-| H4 | R-12(ニュースの場所と移動、records) | `districts.ts`、`townNews.ts`、`newsPanel.ts`、i18n | H2。束 A の records、束 D の `navigate` |
+| H1 | R-09(倍率、`tier` の固定、人口の丸め) | `town.ts`、`towns.ts`(`townsDayClose` の枠)、`simulation.ts`(1行)、人口を出す4か所 | 束 A の A0(`sim.bus` の登録の場所、締めの枠) |
+| H2 | R-10 の記録と条件、範囲、ほかの街とぶつからない決まり、画面への送り方(10節) | `town.ts`、`towns.ts`、`passengerFlow.ts`(1行)、`publicFacilities.ts`・`districts.ts`・`hospital.ts`(範囲の読み替え)、`replicate.ts` | H1。束 G の `cargoDelivered`。`passengerFlow.ts` の1行は束 I の PR 4 のあと(00-interfaces 5.3) |
+| H3 | R-11(最後のログイン、寂れ、撤去の人口、食品の効果) | `towns.ts`、`simulation.ts`、`server/index.ts`(5.3 の順番) | H2、束 A の A0(`usage.lastDay`)、束 I の `stopDayCounts`、束 G の `townSupply` |
+| H4 | R-12(ニュースの場所と移動、records) | `districts.ts`、`townNews.ts`、`newsPanel.ts`、i18n | H2。束 A の A0(`records`)、束 D の `navigate` |
 | H5 | R-13(道路の計画、踏切)と木材の1行 | 新規 `roadPlan.ts`、`towns.ts` | H2。束 I の踏切の決まり、束 G の `consumeWood` |
-| H6 | R-14(道路の直し) | `roadPlan.ts`、`towns.ts`、`transit.ts`(経路のマスの集合) | H5 |
-| H7 | R-47(再開発) | `towns.ts`、`districts.ts`、`economy.ts`(5.3 の番)、`server/commands/`、`protocol/towns.ts`、街の窓 | H3、H4、束 E の E1(`CAT_CLASS`)。囲いの絵は束 C の R-65(後からでもよい) |
+| H6 | R-14(道路の直し) | `roadPlan.ts`、`towns.ts`、`transit.ts`(経路のマスの集合) | H5。`transit.ts` は束 I の PR 3 と G-4 のあと(00-interfaces 5.3) |
+| H7 | R-47(再開発) | `towns.ts`、`districts.ts`、`economy.ts`(5.3 の番)、`server/commands/`、`protocol/towns.ts`、街の窓 | H3、H4、束 E の E1(`CAT_CLASS`。表は触らない)。囲いの絵は束 C の R-65(後からでもよい) |
 
 - `towns.ts` は H だけが触る(00-interfaces の5.3)。H の中でも順に出し、並行させない。
+- ほかの束と重なるファイル(00-interfaces の5.3): `transit.ts` は束 I の PR 3 と G-4 のあと(H6)。`passengerFlow.ts` は束 I の PR 4 のあと(H2)。`economy.ts` は E1 のあとで、関数を足すだけにする(H7)。
 - `simulation.ts` に足すのは、締めの7番の `townsDayClose(...)` の1行と、`setLastLogin`・`isProtected`・`onlineToday` だけ。
 
 ## 17. 決めたこと・閉じたこと
