@@ -145,7 +145,7 @@ gov: {
 - 束 G・H が入るまでは、受け手だけを作っておき、何も届かない状態で J1 を入れられる。
 
 ### 4.3 報酬と週間ランキング
-- 報酬は `co.earn('reward', amount)` で入れる。`reward` は `CAT_CLASS` で day・fiscal・asset のどれにも入らない(00-interfaces 2.2)ので、1日の収支・週間ランキングの利益・決算の売上には数えない。
+- 報酬は `co.earn('reward', amount)` で入れる。`reward` は E1 が `CAT_CLASS` に入れ、day・fiscal・asset のどれにも入らない(00-interfaces 2.2。J1 は表を触らない)ので、1日の収支・週間ランキングの利益・決算の売上には数えない。
 - 純資産は報酬の分だけ増えるので、払うたびに `weekly.shiftBase(id, amount)` で同じ額をずらし、週間ランキングの純資産の伸びにも数えない。
 - 明細は `Company.detail('goal_reward', amount)` と `Company.detail('scenario_reward', amount)`(00-interfaces 2.3)。
 
@@ -230,7 +230,7 @@ interface Tender {
 - 額(仮): 村100万円、街300万円、都市1,000万円。特大都市と首都は対象外(「一度も便が通っていない」特大都市・首都はほぼなく、額を決めていないため)。国庫にある分だけ払う。分類は `subsidy`、明細は `subsidy_rural`。
 - 払ったら `ruralPaid` に入れ、その街では二度と払わない。途中で止まったら候補から外す。その街はもう「一度も便が通っていない街」ではないので、作り直しても受け取れない。
 - 会社がつないでいない日は、数えず、外しもしない。
-- 地図で「まだ便のない街」に印を付ける表示は、束 H が `towns` で送る `served` を使ってクライアントで描く(既定は出さない)。入・切は束 D の `registerMapToggle` で「その他」の中に足し、端末に覚える(`rv.map.<id>`。00-interfaces 11章・10章 J の7)。サーバーには知らせない(描くのに要る `served` はすでに送られているため)。
+- 地図で「まだ便のない街」に印を付ける表示は、束 H が `towns` で送る `everServed`(一度でも便が通ったか)を使ってクライアントで描く(既定は出さない)。`everServed` が変わると束 H が `townsVer` を上げるので、印は翌日の送信で消える(H-towns.md 10節)。入・切は束 D の `registerMapToggle` で「その他」の中に足し、端末に覚える(`rv.map.<id>`。00-interfaces 11章・10章 J の7)。サーバーには知らせない(描くのに要る `everServed` はすでに送られているため)。
 
 ### 6.3 開業支援
 - 会社を作ったとき `boostUntil = 今日 + 30`(仮)にする。AI 会社も同じ(ユーザー決定)。
@@ -244,7 +244,7 @@ interface Tender {
 - `{ op: 'donate', amount }`。最低100万円(仮)、現金の範囲まで。取り消しの命令は作らない。AI 会社は寄付しない。
 - `co.pay('donation', amount)` で払い、明細は `donation`。`donation` は day に入らないので、1日の収支と週間ランキングの利益は下がらない。国庫に足し、`gov.donatedTotal` を増やす。会社の累計と今期の額は帳簿の `total.donation`・`fy.donation` を読む。
 - 純資産は減るが、週間ランキングの純資産の伸びは `weekly.shiftBase(id, amount)` で戻す(ユーザー決定)。
-- 決算: 税引き前利益から `min(fy.donation, 税引き前利益 × 0.1)`(仮)を引いて税を計算する(00-interfaces 2.2)。計算は束 E が `CAT_CLASS` で作り直す決算の中に置く(economy.ts を触る順番は 00-interfaces 5.3 のとおり、J は E のあと)。
+- 決算: 税引き前利益から `min(fy.donation, 税引き前利益 × 0.1)`(仮)を引いて税を計算する(00-interfaces 2.2)。この差し引きは、J が自分の番(J4)で economy.ts の決算に入れる(PM 決定。E1 のあとで、関数を足すだけにする。00-interfaces 5.3)。`donation` の分類は E1 が `CAT_CLASS` に入れるので、J は表を触らない。
 - 称号は累計1億・10億・100億円(仮)。名前は JAPANESE_RULES の手順で決める(試作 B の名前は仮)。プロフィールに出し、ランキングの会社のタブに「寄付の累計」の列を足す(`PlayerInfo` に `donated: number`)。
 - 会社どうしの送金(資金支援)は今のまま。
 
@@ -302,16 +302,16 @@ interface Tender {
 
 | PR | 中身 | 先に入っている必要があるもの |
 |---|---|---|
-| J1 | 目標1〜5・9・15 の判定、報酬、まとめ達成、記録と知らせ、目標の窓と札、プロフィール・ランキングの列 | B1(`applyV3Upgrade`・`notices`・`shiftBase`)、A の `records`(なければ積む所だけ作る)、D の目標の窓の入れ物と `registerOtherItem`、I の `CompanyEvent` の型、E1(`CAT_CLASS`)、E の `lastDayIncome` の1行(目標5) |
+| J1 | 目標1〜5・9・15 の判定、報酬、まとめ達成、記録と知らせ、目標の窓と札、プロフィール・ランキングの列 | B1(`applyV3Upgrade`・`notices`・`shiftBase`)、A の A0(`records`・`detail`)、D の目標の窓の入れ物と `registerOtherItem`、I の `CompanyEvent` の型、E1(`CAT_CLASS`。表は触らない)、E の `lastDayIncome` の1行(目標5) |
 | J2 | シナリオ | J1 |
 | J3 | 目標の窓の「おすすめ」タブに助言を置く | J1、B4(`advicePanel.ts`)、D |
 | J4 | 寄付と開業支援、政府の画面の3タブ | J1、E の economy.ts の作業(00-interfaces 5.3 の順)、E の `moneyRates`、D の政府の画面のタブ |
 | J5 | 公募と過疎地の補助 | J4、H の `townOfTile`・`townFirstService`、H4(ニュースの場所)、I の `stopDayCounts` |
 | J6 | 目標6・7・10(貨物)、8・12・16(街)、11(再開発)、14(出資)。シナリオ3本の IT | G・H の各イベント |
-| J7 | 大型建設事業と目標13 | J1、D の `structures.ts`(D6)と `registerToolRow`、R-65(絵)、I の `registerStopMul` |
+| J7 | 大型建設事業と目標13 | J1、D の `structures.ts`(D6)と `registerToolRow`、I の `registerStopMul`。絵(束 C の PR 6、R-65)は待たず、仮の絵で先に出し、C の PR 6 で差し替える(PM 決定) |
 
 - `simulation.ts` の1日の締めは、00-interfaces 6章の番に呼び出しを1行ずつ足すだけ。
-- `economy.ts` は 00-interfaces 5.3 の順(E・D6・G-5・H7 のあと)に触る。
+- `economy.ts` は E1 のあとで、関数を足すだけにする。D6・G-5・H7 とは並行でき、あとから出す側が載せ直す(00-interfaces 5.3)。
 - J1 は貨物・街がなくても入れられる。待つのは J5〜J7 だけ。
 
 ## 12. ほかの束へのお願い
