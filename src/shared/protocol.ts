@@ -10,6 +10,20 @@ import type { AuctionState } from './sim/economy/auctions';
 import type { WeeklyState } from './sim/economy/weekly';
 import type { GovInfo } from './sim/economy/government';
 import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
+// ===== v3: 束ごとの区切り。各束は自分の区切りの中に型の読み込み(`src/shared/protocol/<名前>.ts`)を1行だけ足す(00-interfaces 7章) =====
+// --- 束 A ---
+// --- 束 B ---
+// --- 束 C ---
+// --- 束 D ---
+// --- 束 E ---
+// --- 束 F ---
+// --- 束 G ---
+// --- 束 H ---
+// --- 束 I ---
+// --- 束 J ---
+// --- 束 K ---
+// --- 束 M ---
+// ===== ここまで =====
 export type Pt = { x: number; y: number };
 
 /** Kinds of elements to demolish */
@@ -70,6 +84,20 @@ export interface ServicePlan {
 }
 
 export type Cmd =
+  // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
+  // --- 束 A ---
+  // --- 束 B ---
+  // --- 束 C ---
+  // --- 束 D ---
+  // --- 束 E ---
+  // --- 束 F ---
+  // --- 束 G ---
+  // --- 束 H ---
+  // --- 束 I ---
+  // --- 束 J ---
+  // --- 束 K ---
+  // --- 束 M ---
+  // ===== v2 からあるもの =====
   /** z: for the subway tool, the depth (1-4) at the start and at the end of the line */
   | { t: 'build'; tool: DragTool; a: Pt; b: Pt; z?: [number, number] }
   | {
@@ -172,6 +200,20 @@ export interface ReleaseState {
 
 /** Client -> server */
 export type ClientMsg =
+  // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
+  // --- 束 A ---
+  // --- 束 B ---
+  // --- 束 C ---
+  // --- 束 D ---
+  // --- 束 E ---
+  // --- 束 F ---
+  // --- 束 G ---
+  // --- 束 H ---
+  // --- 束 I ---
+  // --- 束 J ---
+  // --- 束 K ---
+  // --- 束 M ---
+  // ===== v2 からあるもの =====
   | { type: 'readRelease'; id: number }
   | { type: 'cmd'; req: number; cmd: Cmd }
   | { type: 'profile'; req: number; company: string; bio: string; color: number }
@@ -308,6 +350,20 @@ export interface StructDelta {
 }
 
 export type ServerMsg =
+  // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
+  // --- 束 A ---
+  // --- 束 B ---
+  // --- 束 C ---
+  // --- 束 D ---
+  // --- 束 E ---
+  // --- 束 F ---
+  // --- 束 G ---
+  // --- 束 H ---
+  // --- 束 I ---
+  // --- 束 J ---
+  // --- 束 K ---
+  // --- 束 M ---
+  // ===== v2 からあるもの =====
   /** First message to a watcher (no account) */
   | { type: 'watchinit'; world: { size: number; seed: number }; version: string }
   /** About once a second to a watcher. next = where the camera cuts to soon (null = not decided yet). players = people playing now (0 = the world is standing still) */

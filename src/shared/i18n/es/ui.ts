@@ -263,4 +263,17 @@ export const ES_UI: Catalog = {
   'ja:「{form}」は{where}にだけ置けます': '«{form}» solo se puede colocar en {where}.',
   'ja:まっすぐな道路': 'una carretera recta',
   'ja:行き止まりの道路の端': 'el final de una carretera sin salida',
+  // ===== v3 の新しい画面の文。各束は自分の見出しの下に足す(末尾には足さない。00-interfaces 7章) =====
+  // --- 束 A ---
+  // --- 束 B ---
+  // --- 束 C ---
+  // --- 束 D ---
+  // --- 束 E ---
+  // --- 束 F ---
+  // --- 束 G ---
+  // --- 束 H ---
+  // --- 束 I ---
+  // --- 束 J ---
+  // --- 束 K ---
+  // --- 束 M ---
 };
