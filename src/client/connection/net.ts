@@ -16,15 +16,12 @@ export interface AuthReply {
 }
 
 /**
- * Where this page is served from (e.g. / or /next/). The API and WebSocket are relative to it.
- * Production (/live/) and the next version (/next/) are served under different paths of the same server name, and each connects to its own world.
+ * Where this page is served from (e.g. / or /live/). The API and WebSocket are relative to it.
  */
 export const BASE = location.pathname.replace(/[^/]*$/, '');
-/** This page is the next-version world (/next/): it takes the next-world token, not the live one */
-export const IS_NEXT = BASE === '/next/';
 
 /**
- * Go back to the login screen. When this page is one world of the entrance (/live/ or /next/), that is the portal one level up (where you log in and choose a world);
+ * Go back to the login screen. When this page is served below the entrance (/live/), that is the portal one level up (where you log in);
  * otherwise (a single-world setup, or the dev server) the page's own login form, by reloading.
  */
 export function toLoginScreen(): void {
@@ -73,15 +70,11 @@ export class Net {
     this.send({ type: 'readRelease', id });
   }
 
-  /**
-   * The saved session (to skip the login). The next-version world has its own token (the live token is not valid there); a session saved
-   * before that was introduced has none, so it counts as logged out and the player logs in again
-   */
+  /** The saved session (to skip the login) */
   saved(): { token: string; name: string } | null {
     try {
-      const s = JSON.parse(localStorage.getItem(SESSION) ?? 'null') as { token?: string; nextToken?: string; name: string } | null;
-      const token = s && (IS_NEXT ? s.nextToken : s.token);
-      return s && token ? { token, name: s.name } : null;
+      const s = JSON.parse(localStorage.getItem(SESSION) ?? 'null') as { token?: string; name: string } | null;
+      return s?.token ? { token: s.token, name: s.name } : null;
     } catch {
       return null;
     }
@@ -97,7 +90,6 @@ export class Net {
    * it to a daily total; nothing that identifies the person is sent, and a failure is ignored
    */
   hit(kind: 'visit' | 'register'): void {
-    if (IS_NEXT) return; // only the main world keeps the totals
     if (kind === 'visit') {
       try {
         if (sessionStorage.getItem('rivalines-hit')) return;
@@ -120,10 +112,10 @@ export class Net {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name, password, lang: lang(), ...(captcha ? { captcha } : {}), ...(email ? { email } : {}) }),
     });
-    const j = (await r.json()) as AuthReply & { nextToken?: string };
+    const j = (await r.json()) as AuthReply;
     // A sign-up that waits for the mailed code is not a login yet
-    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
-    return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
+    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
+    return j;
   }
 
   /** The code from the sign-up mail: makes the account and logs in */
@@ -140,9 +132,9 @@ export class Net {
     body: Record<string, unknown>,
   ): Promise<AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string; email?: string | null }> {
     const r = await fetch(`${BASE}api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, lang: lang() }) });
-    const j = (await r.json()) as AuthReply & { nextToken?: string; hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string; email?: string | null };
-    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
-    return IS_NEXT && j.ok && j.token ? { ...j, token: j.nextToken } : j;
+    const j = (await r.json()) as AuthReply & { hasEmail?: boolean; hasCode?: boolean; mail?: boolean; code?: string; email?: string | null };
+    if (j.ok && j.token) localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
+    return j;
   }
 
   /** Connect and wait for the server's first message (init) */
@@ -272,8 +264,8 @@ export class Net {
 
   private async sendAccount(kind: 'password' | 'leave', name: string, password: string, newPassword: string): Promise<{ ok: boolean; reason?: string }> {
     const r = await fetch(`${BASE}api/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, password, newPassword }) });
-    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; nextToken?: string; name?: string };
-    if (j.ok && kind === 'password') localStorage.setItem(SESSION, JSON.stringify({ token: j.token, nextToken: j.nextToken, name: j.name }));
+    const j = (await r.json()) as { ok: boolean; reason?: string; token?: string; name?: string };
+    if (j.ok && kind === 'password') localStorage.setItem(SESSION, JSON.stringify({ token: j.token, name: j.name }));
     if (j.ok && kind === 'leave') localStorage.removeItem(SESSION);
     return j;
   }

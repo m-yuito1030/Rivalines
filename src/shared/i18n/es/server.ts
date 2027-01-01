@@ -222,13 +222,10 @@ export const ES_SERVER: Catalog = {
   'ja:その名前は使われています': 'Ese nombre ya está en uso.',
   'ja:この名前は使えません': 'Ese nombre no se puede usar.',
   'ja:試行回数が多すぎます。少し待ってください': 'Demasiados intentos. Espera un momento.',
-  'ja:新規登録はメインワールドで行ってください(同じ名前とパスワードで、こちらでも遊べます)':
-    'Regístrate en el Mundo Principal (podrás jugar aquí con el mismo nombre y contraseña).',
   'ja:新規登録が混み合っています。しばらくしてからもう一度お試しください': 'Los registros están ocupados ahora mismo. Inténtalo de nuevo dentro de un momento.',
   'ja:このネットワークからの新規登録が多すぎます。しばらくしてからもう一度お試しください': 'Demasiados registros desde esta red. Inténtalo de nuevo dentro de un rato.',
   'ja:名前またはパスワードが違います': 'Nombre o contraseña incorrectos.',
   'ja:このアカウントは利用停止中です(理由: {reason})': 'Esta cuenta está suspendida (motivo: {reason}).',
-  'ja:パスワードの変更はメインワールドで行ってください': 'Cambia la contraseña en el Mundo Principal.',
   'ja:アカウントがありません': 'La cuenta no existe.',
   'ja:パスワードは6文字以上72文字以下です': 'Las contraseñas deben tener entre 6 y 72 caracteres.',
   'ja:道路か、まっすぐな線路の上に置いてください': 'Colócalo en una carretera o en una vía recta.',

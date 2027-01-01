@@ -110,16 +110,15 @@ describe('メールアドレスの扱い', () => {
     expect(accounts.count).toBe(2);
   });
 
-  it('アドレスは暗号化して保存する。本人には表示でき、DB・テストワールド用の書き出しには平文で出ない', async () => {
+  it('アドレスは暗号化して保存する。本人には表示でき、DB には平文で出ない', async () => {
     const env = await setup();
-    const { dir, file, accounts, taro } = env;
+    const { file, accounts, taro } = env;
     await giveEmail(env, 'Taro@Example.com');
     expect(accounts.recoveryState(taro.id).email).toBe('taro@example.com');
     const raw = readFileSync(file.replace(/json$/, 'db'), 'latin1');
     expect(raw).not.toMatch(/taro@|example\.com/i);
-    const again = new Accounts(file, { vault, exportTo: join(dir, 'shared') });
+    const again = new Accounts(file, { vault });
     expect(again.emailOf(taro.id)).toBe('taro@example.com');
-    expect(readFileSync(join(dir, 'shared', 'accounts.public.json'), 'utf8')).not.toMatch(/example|sealed|"eh"/);
     // With another key the server does not start: it would store new addresses with a second key
     expect(() => new Accounts(file, { vault: new EmailVault('z'.repeat(32)) })).toThrow(/EMAIL_KEY/);
   });

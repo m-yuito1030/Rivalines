@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Chat, CHAT_DAYS, CHAT_KEEP } from './chat';
-import { Announcements, shownIn } from './announcements';
+import { Announcements } from './announcements';
 
 const a = { id: 1, name: '白見急行' };
 const b = { id: 2, name: 'taro' };
@@ -159,32 +159,21 @@ describe('お知らせ', () => {
     expect(new Announcements(f).list().map((x) => x.id)).toEqual([2]);
   });
 
-  it('読み取り専用(次期バージョン)は、本稼働のファイルを読むだけで、書けない。ファイルの更新に追随する', () => {
+  it('壊れたファイルでも落ちない', () => {
     const f = file();
-    const live = new Announcements(f);
-    const follow = new Announcements(f, true);
-    expect(follow.list()).toEqual([]);
-    expect(follow.add('x', 'y')).toMatchObject({ ok: false });
-    live.add('お知らせ', '本文', 5);
-    expect(follow.list().map((x) => x.title)).toEqual(['お知らせ']);
     writeFileSync(f, '壊れたデータ');
-    expect(follow.list()).toEqual([]); // 壊れていても落ちない
+    expect(new Announcements(f).list()).toEqual([]);
   });
 
-  it('出す先・強制表示・英語の本文を持てる。昔の形式は「両方・通常」。どのワールドに出すかで絞れる', () => {
+  it('強制表示・英語の本文を持てる。古い記録の出す先(target)は読み捨てる', () => {
     const n = new Announcements(file());
-    expect(n.add('題', '本文', 1, { target: 'zzz' as never })).toMatchObject({ ok: false });
     expect(n.add('題', '本文', 1, { titleEn: 'x'.repeat(81) })).toMatchObject({ ok: false });
-    const r = n.add('緊急メンテナンス', '本文', 2, { target: 'live', force: true, titleEn: 'Emergency maintenance', bodyEn: 'Body' });
-    expect(r).toMatchObject({ ok: true, item: { target: 'live', force: true, titleEn: 'Emergency maintenance' } });
-    const plain = n.add('通常', '本文', 3);
-    expect(plain).toMatchObject({ ok: true, item: { target: 'both' } });
-    if (r.ok) {
-      expect(shownIn(r.item, 'live')).toBe(true);
-      expect(shownIn(r.item, 'next')).toBe(false);
-    }
-    expect(shownIn({ id: 1, at: 0, title: 'a', body: 'b' }, 'next')).toBe(true);
-    expect(shownIn({ id: 1, at: 0, title: 'a', body: 'b', target: 'next' }, 'live')).toBe(false);
+    const r = n.add('緊急メンテナンス', '本文', 2, { force: true, titleEn: 'Emergency maintenance', bodyEn: 'Body' });
+    expect(r).toMatchObject({ ok: true, item: { force: true, titleEn: 'Emergency maintenance' } });
+    expect(r.ok && 'target' in r.item).toBe(false);
+    const f = file();
+    writeFileSync(f, JSON.stringify([{ id: 1, at: 0, title: 'a', body: 'b', target: 'next' }]));
+    expect(new Announcements(f).list()).toEqual([{ id: 1, at: 0, title: 'a', body: 'b' }]);
   });
 
   it('30件までしか残さない(古いものから消える)', () => {

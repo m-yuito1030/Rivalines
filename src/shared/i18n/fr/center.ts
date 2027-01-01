@@ -12,6 +12,7 @@ export const FR_CENTER: Catalog = {
   'ui.centerOpts.cars': 'Longueur',
   'ui.centerOpts.rotate': 'Pivoter',
   'ui.centerOpts.reverse': 'Inverser l’entrée',
+  'ui.centerOpts.mirror': 'Inverser le côté',
   'ui.centerOpts.price': 'Coût',
   'ui.centerOpts.build': 'Construire ici',
   'ja:{n}本': '{n}',

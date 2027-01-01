@@ -4,6 +4,7 @@ import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
 import type { StopForm } from './stopForm';
 import type { Service } from './service';
+import type { CargoKey } from '../industry/config';
 export const DAY_TICKS = 30 * 60 * 10;
 /** The game starts at 06:00 */
 export const START_TOD = DAY_TICKS / 4;
@@ -48,7 +49,7 @@ export interface Stop {
   allow?: number[];
   /** Industry (only when it is on): industries in the catchment (ids), and cargo waiting here by type (separate from passengers) */
   inds?: number[];
-  cargo?: Partial<Record<'ore' | 'steel' | 'goods', number>>;
+  cargo?: Partial<Record<CargoKey, number>>;
 }
 
 /** dwell = stop for a fixed time / full = wait until full (up to maxWait) / timed = timetable (period route.period) */
@@ -167,7 +168,7 @@ export interface Vehicle {
   /** Passengers aboard, per destination */
   cargo: Map<number, number>;
   /** Freight vehicle: lots of cargo aboard [cargo type, units, stop loaded at] (load counts them too) */
-  freight?: ['ore' | 'steel' | 'goods', number, number][];
+  freight?: [CargoKey, number, number][];
   cap: number;
   speed: number;
   /** Rail: the nodes from head to tail, and the number of tiles needed */
@@ -382,3 +383,35 @@ export function dirBetween(a: number, b: number, size: number): number {
   for (let d = 0; d < 8; d++) if (DX8[d] === dx && DY8[d] === dy) return d;
   return -1;
 }
+
+/** Scale a 24-hour shape so that its hours add up to `total` */
+const hoursSumTo = (shape: number[], total: number): readonly number[] => {
+  const s = shape.reduce((a, b) => a + b, 0);
+  return shape.map((v) => (v * total) / s);
+};
+/**
+ * How many people set out in each hour of the day, against an even spread (R-38). Residents (homes) and office workers are counted apart, and weekdays apart from holidays.
+ * Homes on a weekday: the busiest hours are 7 and 8 in the morning. This is the table from before v3, so a weekday's total stays the same.
+ */
+export const RESIDENT_WEEKDAY: readonly number[] = [0.2, 0.1, 0.1, 0.1, 0.2, 0.5, 1.3, 1.9, 1.9, 1.3, 1, 1, 1, 1, 1, 1, 1, 1.8, 1.8, 1.6, 1.2, 1, 1, 1];
+const HOURS_TOTAL = RESIDENT_WEEKDAY.reduce((a, b) => a + b, 0);
+/** Homes on a holiday: a lower morning peak and more people out from 10 to 17. The same daily total as a weekday */
+export const RESIDENT_HOLIDAY = hoursSumTo([0.4, 0.25, 0.2, 0.2, 0.2, 0.3, 0.5, 0.9, 1.1, 1.3, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1, 0.8, 0.6], HOURS_TOTAL);
+/** Offices on a weekday: the busiest hours are 17 to 19 (going home); few in the morning. The same daily total as homes */
+export const OFFICE_WEEKDAY = hoursSumTo([0.2, 0.15, 0.15, 0.15, 0.15, 0.2, 0.4, 0.6, 0.8, 0.9, 1, 1, 1.2, 1, 1, 1, 1.2, 2.6, 2.8, 2.2, 1.4, 0.9, 0.6, 0.4], HOURS_TOTAL);
+/** Share of a weekday's passengers that an office stop keeps on a holiday (decided by the user: 40%) */
+export const OFFICE_HOLIDAY_SHARE = 0.4;
+/** Offices on a holiday: few all day, 40% of a weekday in total. No hour goes below a tenth of homes' weekday noon, so a 24-hour timetable still has riders at night */
+export const OFFICE_HOLIDAY = hoursSumTo(
+  [0.15, 0.12, 0.12, 0.12, 0.12, 0.15, 0.3, 0.4, 0.5, 0.55, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.65, 0.7, 0.65, 0.55, 0.45, 0.35, 0.25, 0.2],
+  HOURS_TOTAL * OFFICE_HOLIDAY_SHARE,
+);
+/** Weather multiplier on residents and office workers (facility visitors have their own). Provisional */
+export const WEATHER_PAX = { sunny: 1, cloudy: 1, rain: 1.05, snow: 0.95 } as const;
+/** Hour of the day (0..23) at a tick */
+export const hourOf = (tick: number): number => Math.floor((todOf(tick) / DAY_TICKS) * 24);
+/** Calendar day at a tick (the same count as the facility demand and the calendar) */
+export const dayOf = (tick: number): number => Math.floor((tick + START_TOD) / DAY_TICKS);
+/** Time bands for where passengers go: 0 morning (6-10), 1 daytime (10-16), 2 evening (16-20), 3 night (20-6) */
+export const BANDS = 4;
+export const bandOf = (hour: number): number => (hour >= 6 && hour < 10 ? 0 : hour >= 10 && hour < 16 ? 1 : hour >= 16 && hour < 20 ? 2 : 3);

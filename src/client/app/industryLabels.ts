@@ -10,12 +10,22 @@ import type { IndustryView } from '../../shared/sim/industry/types';
 export const INDUSTRY_MIN_ZOOM = 0.1;
 
 /** Outline colour of each kind (raw material brown, processing grey, factory blue) */
-const COLOR: Record<IndustryKind, number> = { mine: 0xc08a4a, mill: 0x9aa4b0, factory: 0x5f9be0 };
+const COLOR: Record<IndustryKind, number> = {
+  mine: 0xc08a4a,
+  mill: 0x9aa4b0,
+  factory: 0x5f9be0,
+  // v3 (provisional until the new kinds are placed)
+  farm: 0x9bbf4a,
+  port: 0x3f9fb5,
+  foodplant: 0xd9a03f,
+  forest: 0x4f8a4a,
+  sawmill: 0xa5784a,
+};
 
 /** The line under an industry's name: working rate, and why it is standing still */
 export function industryStatus(i: IndustryView): string {
   const spec = INDUSTRY_SPECS[i.kind];
-  if (spec.input && i.idle) return tr('停止中({input}が届いていません)', { input: tr(CARGO_NAMES[spec.input]) });
+  if (spec.inputs && i.idle) return tr('停止中({input}が届いていません)', { input: spec.inputs.map((k) => tr(CARGO_NAMES[k])).join(tr('、')) });
   return tr('稼働率 {rate}%', { rate: i.rate });
 }
 

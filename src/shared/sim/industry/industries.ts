@@ -2,25 +2,58 @@ import type { GameMap } from '../../world/gameMap';
 import type { Route, Stop, Transit, Vehicle } from '../network/transit';
 import { CATCH } from '../network/types';
 import { cargoFare, fareDemand, fareMulOf } from '../network/fares';
-import { CARGO_KEYS, CARGO_WAIT_CAP, type CargoKey, type IndustryKind, GOODS_GROWTH, GOODS_MIN_POP, IND_REGION, IND_SIZE, MAX_IND_SIZE, INDUSTRY_SPECS } from './config';
+import {
+  CARGO_KEYS,
+  CARGO_WAIT_CAP,
+  type CargoKey,
+  type IndustryKind,
+  GOODS_GROWTH,
+  GOODS_MIN_POP,
+  IND_REGION,
+  IND_SIZE,
+  MAX_IND_SIZE,
+  INDUSTRY_SPECS,
+  isTownCargo,
+  TOWN_CARGO,
+  TOWN_CARGO_IN_PLAY,
+  type TownCargo,
+} from './config';
 import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { industrySiteFree, nearbyIndustrySite, placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
-import type { Industry, IndustrySave, IndustryView, TownDemand } from './types';
+import type { Industry, IndustrySave, IndustrySaveV1, IndustryView, TownCargoState, TownDemand } from './types';
 
 export * from './config';
 
-/** Cargo types a stop takes (shared by the server and the screen): inputs of the industries in its catchment, and goods for a big enough town */
+/** Cargo types a stop takes (shared by the server and the screen): inputs of the industries in its catchment, and the town cargo (goods, food, lumber) for a big enough town */
 export function stopAccepts(stop: Stop, kindOf: (id: number) => IndustryKind | undefined, town: { pop: number } | undefined): Set<CargoKey> {
   const out = new Set<CargoKey>();
   for (const id of stop.inds ?? []) {
     const k = kindOf(id);
-    const input = k && INDUSTRY_SPECS[k].input;
-    if (input) out.add(input);
+    for (const input of (k && INDUSTRY_SPECS[k].inputs) || []) out.add(input);
   }
-  if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) out.add('goods');
+  // Only cargo that some placed industry makes (the food and wood chains are not placed yet)
+  if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) for (const k of TOWN_CARGO_IN_PLAY) out.add(k);
   return out;
 }
 export * from './types';
+
+const emptyGot30 = (): Record<TownCargo, number[]> => ({ goods: [], food: [], lumber: [] });
+
+function copyTown(t: TownDemand): TownDemand {
+  const by: TownDemand['by'] = {};
+  for (const k of TOWN_CARGO) {
+    const c = t.by?.[k];
+    if (c) by[k] = { ...c };
+  }
+  const got30 = emptyGot30();
+  for (const k of TOWN_CARGO) got30[k] = [...(t.got30?.[k] ?? [])];
+  return { id: t.id, by, got30 };
+}
+
+/** A v1 town (goods only) in the v2 form */
+function townFromV1(t: IndustrySaveV1['towns'][number]): TownDemand {
+  return { id: t.id, by: { goods: { stock: t.stock, price: t.price, mGot: t.mGot, lastGot: t.lastGot } }, got30: emptyGot30() };
+}
 
 /**
  * The industries of a world (phase 1: iron ore -> steel -> goods -> towns).
@@ -102,7 +135,7 @@ export class Industries {
 
   // ---------------------------------------------------------------- Stops
 
-  /** Cargo types a stop takes: the inputs of industries in its catchment, and goods if it serves a town big enough */
+  /** Cargo types a stop takes: the inputs of industries in its catchment, and the town cargo if it serves a town big enough */
   accepts(stop: Stop): Set<CargoKey> {
     return stopAccepts(stop, (id) => this.byId.get(id)?.kind, this.map.towns[stop.townId - 1]);
   }
@@ -221,30 +254,31 @@ export class Industries {
 
   /** Hand cargo to whoever takes it at this stop. Returns the price multiplier paid */
   private deliver(stop: Stop, k: CargoKey, units: number): number {
-    if (k === 'goods') {
+    if (isTownCargo(k)) {
       const town = this.map.towns[stop.townId - 1];
       if (!town) return 1;
-      const d = this.townDemand(town.id);
+      const d = this.townDemand(town.id, k);
       d.stock += units;
       d.mGot += units;
-      town.pax += units * GOODS_GROWTH; // goods delivered make the town grow faster, like riders do
+      town.pax += units * GOODS_GROWTH; // cargo delivered makes the town grow faster, like riders do
       return d.price;
     }
     // The processor nearby that takes it and pays the most
     let best: Industry | undefined;
     for (const id of stop.inds ?? []) {
       const ind = this.byId.get(id);
-      if (ind && INDUSTRY_SPECS[ind.kind].input === k && (!best || ind.price > best.price)) best = ind;
+      if (ind && INDUSTRY_SPECS[ind.kind].inputs?.includes(k) && (!best || ind.price > best.price)) best = ind;
     }
     if (!best) return 1;
     receive(best, units);
     return best.price;
   }
 
-  townDemand(id: number): TownDemand {
+  /** A town's stock and price of one cargo type (made when first needed) */
+  townDemand(id: number, k: TownCargo = 'goods'): TownCargoState {
     let d = this.towns.get(id);
-    if (!d) this.towns.set(id, (d = { id, stock: 0, price: 1, mGot: 0, lastGot: 0 }));
-    return d;
+    if (!d) this.towns.set(id, (d = { id, by: {}, got30: emptyGot30() }));
+    return (d.by[k] ??= { stock: 0, price: 1, mGot: 0, lastGot: 0 });
   }
 
   // ---------------------------------------------------------------- Monthly
@@ -257,16 +291,23 @@ export class Industries {
       updateRate(ind);
       updateProcessorPrice(ind);
     }
-    for (const d of this.towns.values()) updateTown(d, this.map.towns[d.id - 1]?.pop ?? 0);
+    for (const d of this.towns.values()) {
+      const pop = this.map.towns[d.id - 1]?.pop ?? 0;
+      for (const k of TOWN_CARGO) {
+        const c = d.by[k];
+        if (c) updateTown(c, pop);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- Save and screen
 
   save(): IndustrySave {
-    return { v: 1, list: this.list.map((i) => ({ ...i })), towns: [...this.towns.values()].map((d) => ({ ...d })), regions: [...this.regions], month: this.month };
+    return { v: 2, list: this.list.map((i) => ({ ...i })), towns: [...this.towns.values()].map(copyTown), regions: [...this.regions], month: this.month };
   }
 
-  restore(d: IndustrySave): void {
+  /** Load a save: v2, or v1 from v2.x (a town's goods move to `by.goods`; the iron chain is read unchanged) */
+  restore(d: IndustrySave | IndustrySaveV1): void {
     this.list.length = 0;
     this.byId.clear();
     this.byRegion.clear();
@@ -300,7 +341,7 @@ export class Industries {
     }
     for (const s of this.t.stops.values()) if (!s.waypoint) this.t.flow.refreshIndustryCatchment(s);
     this.towns.clear();
-    for (const t of d.towns ?? []) this.towns.set(t.id, { ...t });
+    for (const t of d.towns ?? []) this.towns.set(t.id, d.v === 2 ? copyTown(t as TownDemand) : townFromV1(t as IndustrySaveV1['towns'][number]));
     this.regions.clear();
     for (const r of d.regions ?? []) this.regions.add(r);
     this.month = d.month ?? -1;

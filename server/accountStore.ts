@@ -4,7 +4,7 @@
  *
  * Moving from the JSON file happens once, at the first start: the accounts are copied in one transaction, read back and compared, and the JSON file is
  * renamed to accounts.json.before-db, which is deleted after KEEP_OLD_DAYS (it holds people who have left since). A short note stays in its place as
- * accounts.json: a version from before the database cannot read it and stops, instead of starting with no accounts. To go back to a version that reads JSON, run server/accountsExport.ts.
+ * accounts.json: a version from before the database cannot read it and stops, instead of starting with no accounts. To go back to such a version, restore the backup taken before the update.
  * Unlike the long-term records, a problem here stops the server: starting with no accounts would let anyone take the names of existing players.
  */
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
@@ -206,19 +206,6 @@ export class AccountStore {
       this.setMeta('next_id', String(nextId));
     });
     this.note();
-  }
-
-  /** Go back to the JSON file (for a version from before the database). The database is moved aside. Run it only while the server is stopped */
-  exportJson(): number {
-    if (!existsSync(this.dbFile)) throw new Error(`アカウントのDB(${this.dbFile})がありません`);
-    if (existsSync(this.jsonFile) && !this.hasNote()) throw new Error(`${this.jsonFile} がすでにあります`);
-    const { list, nextId } = this.load();
-    writeFileSync(this.idFile, String(nextId));
-    writeFileSync(`${this.jsonFile}.tmp`, JSON.stringify(list), { mode: 0o600 });
-    this.close();
-    renameSync(this.dbFile, `${this.dbFile}.exported-${Date.now()}`);
-    renameSync(`${this.jsonFile}.tmp`, this.jsonFile);
-    return list.length;
   }
 
   close(): void {

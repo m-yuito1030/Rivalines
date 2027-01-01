@@ -6,7 +6,7 @@ import { CENTER_MAX_CARS, CENTER_MAX_TRACKS, CENTER_MIN_CARS, type CenterShape, 
 type Tile = { x: number; y: number };
 
 /**
- * The vehicle center tool: how many tracks, how long, which way it faces. A click on the map only chooses the place;
+ * The vehicle center tool: how many tracks, how long, which way it faces, and to which side the tracks spread. A click on the map only chooses the place;
  * "Build here" builds it, so on a phone the outline can be checked and moved first.
  */
 export class CenterPicker {
@@ -33,6 +33,10 @@ export class CenterPicker {
     step('cCarsUp', () => (s.cars = Math.min(CENTER_MAX_CARS, s.cars + 2)));
     step('cRotate', () => (s.rot = (s.rot + 1) & 3));
     step('cReverse', () => (s.rot = (s.rot + 2) & 3));
+    step('cMirror', () => {
+      if (s.left) delete s.left;
+      else s.left = true;
+    });
     $('cDepth').addEventListener('change', () => {
       this.depth = Number($<HTMLSelectElement>('cDepth').value) || 1;
     });

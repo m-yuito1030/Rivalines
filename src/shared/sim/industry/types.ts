@@ -1,4 +1,4 @@
-import type { IndustryKind } from './config';
+import type { IndustryKind, TownCargo } from './config';
 
 /** One industry. Its position is the top-left tile of a square whose size depends on the industry kind */
 export interface Industry {
@@ -26,27 +26,45 @@ export interface Industry {
   lastShare: number;
 }
 
-/** The final demand of a town (only towns that have received goods have one) */
-export interface TownDemand {
-  /** Town id */
-  id: number;
-  /** Goods in stock (consumed each month in proportion to the population) */
+/** A town's stock and price of one cargo type */
+export interface TownCargoState {
+  /** In stock (used up each month in proportion to the population) */
   stock: number;
-  /** Price multiplier the town pays for goods */
+  /** Price multiplier the town pays */
   price: number;
-  /** This month so far / last month: goods received */
+  /** This month so far / last month: received */
   mGot: number;
   lastGot: number;
 }
 
+/** The final demand of a town (only towns that have received cargo have one; only cargo it has received has an entry) */
+export interface TownDemand {
+  /** Town id */
+  id: number;
+  by: Partial<Record<TownCargo, TownCargoState>>;
+  /** Received per day over the last 30 days, per cargo (newest last) */
+  got30: Record<TownCargo, number[]>;
+}
+
+type SavedIndustry = Industry & { sites?: [number, number][]; gen?: number; life?: number };
+
 export interface IndustrySave {
-  v: 1;
+  v: 2;
   /** Older saves may include a mine's relocation sites, generation, and remaining yield. */
-  list: (Industry & { sites?: [number, number][]; gen?: number; life?: number })[];
+  list: SavedIndustry[];
   towns: TownDemand[];
   /** Regions whose industries have been placed (region key = ry * n + rx) */
   regions: number[];
   /** The month index the monthly update last ran for */
+  month: number;
+}
+
+/** The save of v2.x (iron chain only: a town holds goods only) */
+export interface IndustrySaveV1 {
+  v: 1;
+  list: SavedIndustry[];
+  towns: ({ id: number } & TownCargoState)[];
+  regions: number[];
   month: number;
 }
 

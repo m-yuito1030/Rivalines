@@ -256,9 +256,23 @@ export const JA_UI: Catalog = {
   'ui.centerOpts.cars': '長さ',
   'ui.centerOpts.rotate': '向きを回す',
   'ui.centerOpts.reverse': '出入口を反対に',
+  'ui.centerOpts.mirror': '左右を反対に',
   'ui.centerOpts.price': '建設費',
   'ui.centerOpts.build': 'ここに建てる',
   'ui.stationOpts.near': '近くに自社の駅があるとき',
   'ui.stationOpts.nearNew': '新しい駅にする',
   'ui.stationOpts.nearJoin': '近くの駅の一部にする',
+  // ===== v3 の新しい画面の文。各束は自分の見出しの下に足す(末尾には足さない。00-interfaces 7章) =====
+  // --- 束 A ---
+  // --- 束 B ---
+  // --- 束 C ---
+  // --- 束 D ---
+  // --- 束 E ---
+  // --- 束 F ---
+  // --- 束 G ---
+  // --- 束 H ---
+  // --- 束 I ---
+  // --- 束 J ---
+  // --- 束 K ---
+  // --- 束 M ---
 };

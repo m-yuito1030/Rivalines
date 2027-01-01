@@ -10,6 +10,7 @@ export const KO_CENTER: Catalog = {
   'ui.centerOpts.cars': '길이',
   'ui.centerOpts.rotate': '회전',
   'ui.centerOpts.reverse': '출입구 반전',
+  'ui.centerOpts.mirror': '좌우 반전',
   'ui.centerOpts.price': '비용',
   'ui.centerOpts.build': '여기에 건설',
   'ja:{n}本': '{n}',

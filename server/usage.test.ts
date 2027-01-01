@@ -77,16 +77,6 @@ describe('利用の記録', () => {
     expect(v.daily()[0].signups).toBe(1);
   });
 
-  it('次期バージョン(無効)では何も数えず、ファイルも作らない', () => {
-    const f = file();
-    const u = new Usage(f, false);
-    u.count('visits', T);
-    u.login(1, T);
-    u.flush();
-    expect(u.daily()).toEqual([]);
-    expect(() => readFileSync(f)).toThrow();
-  });
-
   it('来た場所ごとに数える。形のおかしい目印や、増えすぎた目印は「other」にする', () => {
     const u = new Usage(file());
     u.visit('x', T);
