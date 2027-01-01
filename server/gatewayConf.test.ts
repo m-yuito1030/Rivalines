@@ -18,6 +18,7 @@ describe('入口(gateway)の設定', () => {
     expect(conf).toContain('location ^~ /v1 { absolute_redirect off; return 301 /; }');
     expect(conf).not.toMatch(/v1_up|rivalines-v1/);
     expect(read('docker-compose.vps.yml')).not.toMatch(/rivalines-link|\blink\b/);
+    expect(read('docker-compose.proxy.yml')).not.toMatch(/rivalines-link|\blink\b/);
     expect(read('portal/index.html')).not.toContain('/v1/');
     // Same domain = same browser storage: the login key must be v2's own, and the same in the portal and the game
     const key = (p: string) => /const SESSION = '([^']+)'/.exec(read(p))![1];

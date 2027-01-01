@@ -111,13 +111,13 @@ v3 で v1 は廃止する(5d)。この節は v2 のときの記録。
 **v3 に更新する前に、まだ v2 のコードがある状態で始める(ユーザーの許可を取ってから)。** 2 だけは手元の端末で、ほかはすべて VPS(`ubuntu@ik1-407-35587`)の `~/rivalines` で打つ。v3 の公開の手順書から、この節を順に行う。
 
 1. v1 の控えを取る: `CONTAINER=rivalines-v1-server BACKUP_DIR=$HOME/backups-v1 bash scripts/backup.sh`
-2. 控えを手元に持ってくる(手元の端末で): `mkdir -p ~/backups/rivalines-v1 && scp 'ubuntu@ik1-407-35587:backups-v1/*' ~/backups/rivalines-v1/`。いちばん新しいファイルが開けるか(`tar tzf <ファイル> | head`)を確かめてから次へ進む。
+2. 控えを手元に持ってくる(手元の端末で): `mkdir -p ~/backups/rivalines-v1 && scp 'ubuntu@ik1-407-35587:backups-v1/*' ~/backups/rivalines-v1/`。いちばん新しいファイルが最後まで読めるか(`tar tzf <ファイル> >/dev/null && echo OK` で OK が出るか)を確かめてから次へ進む。
 3. v1 のデータの名前を控える: `grep ^V1_DATA_VOLUME .env`
 4. v1 を止める: `docker compose -p rivalines-v1 -f docker-compose.v1.yml down`(`-v` は付けない。v1 のデータは外部のボリュームなので、`-v` でも消えないが、念のため)。v3 のコードには `docker-compose.v1.yml` がないので、このコマンドは v3 に更新する前に打つ。
 5. v3 に更新する(5 のいつもの起動コマンド。proxy のファイルも付ける)。`/v1/` が `/` に移ることを確かめる:
 
-       curl -sI https://rivalines.com/v1/ | head -3           # 301 で、Location が /
-       curl -sI https://rivalines.com/v1/index.html | head -3 # 同じく 301 で、Location が /
+       curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://rivalines.com/v1/
+       # 301 https://rivalines.com/ が出る
 
    ブラウザで `/v1/` を開くと入口が出ること、`/` と `/live/` で v3 に入れることも見る。
 6. 片付ける(元に戻せない。2 の控えが手元にあることを確かめてから):
@@ -130,7 +130,13 @@ v3 で v1 は廃止する(5d)。この節は v2 のときの記録。
    - VPS の `$HOME/backups-v1` と `$HOME/backups-v1.log` を消す(控えは手元にある)
 7. 確かめる: `docker ps -a | grep rivalines-v1` と `docker volume ls | grep <3 の名前>` が何も出さない。
 
-元に戻すとき(6 の前だけ): v2 のコードに戻し、いつもの起動コマンドで v2 を起動してから、`docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d` で v1 を起動する。6 のあとは、2 の控えからしか戻せない(v2 のコードで v1 を起動し直し、「6. バックアップ」の戻し方で控えを入れる)。
+元に戻すとき(6 の前だけ): v2 のコードに戻し、いつもの起動コマンドで v2 を起動してから、`docker compose -p rivalines-v1 -f docker-compose.v1.yml up -d` で v1 を起動する。6 のあとは、2 の控えからしか戻せない。v2 のコードに戻して v2 を起動したうえで、次の順に行う:
+
+1. 控えを VPS に戻す(手元の端末で): `scp ~/backups/rivalines-v1/<ファイル> 'ubuntu@ik1-407-35587:'`
+2. v1 のデータは外部のボリュームなので、先に作る: `docker volume create <3 の名前>`
+3. 5c の 4〜6 をやり直す(v1 のコードの worktree、`rivalines-link` のネットワーク、`.env` の `V1_` の行)。4 の版は v1 の最後のリリースのタグ
+4. 5c の 8 で v1 を起動する
+5. 「6. バックアップ」の戻し方で控えを入れる。そのとき `C=rivalines-v1-server` にし、ファイルは 1 で戻したものにする
 
 ## 6. バックアップ(毎日)
 
