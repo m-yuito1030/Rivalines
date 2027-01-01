@@ -19,11 +19,17 @@ const text = (tag, value, className = '') => el(tag, { textContent: String(value
 const cards = (items) => el('dl', { className: 'metrics' }, ...items.map(([label, value]) => el('div', { className: 'card metric' }, text('dt', label), text('dd', value))));
 const panel = (title, ...body) => el('section', { className: 'card panel' }, text('h2', title), ...body);
 const dataTable = (labels, rows, caption) =>
-  el('div', { className: 'scroll' }, el('table', {},
-    text('caption', caption),
-    el('thead', {}, el('tr', {}, ...labels.map((label) => el('th', { textContent: label, scope: 'col' })))),
-    el('tbody', {}, ...rows.map(([label, ...values]) => el('tr', {}, el('th', { textContent: label, scope: 'row' }), ...values.map((v) => text('td', v))))),
-  ));
+  el(
+    'div',
+    { className: 'scroll' },
+    el(
+      'table',
+      {},
+      text('caption', caption),
+      el('thead', {}, el('tr', {}, ...labels.map((label) => el('th', { textContent: label, scope: 'col' })))),
+      el('tbody', {}, ...rows.map(([label, ...values]) => el('tr', {}, el('th', { textContent: label, scope: 'row' }), ...values.map((v) => text('td', v))))),
+    ),
+  );
 
 const bytesMiB = (v) => withUnit(Number.isFinite(v) ? Math.round(v / 104857.6) / 10 : null, ' MiB');
 const ratio = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b > 0 ? Math.round((a / b) * 100) : null);
@@ -31,9 +37,11 @@ const bars = (rows, description, limit = 14) => {
   const shownRows = rows.slice(0, limit).filter(([, v]) => Number.isFinite(v) && v >= 0);
   if (!shownRows.length) return text('p', 'この期間に表示できる記録はありません。', 'sub');
   const max = Math.max(1, ...shownRows.map(([, n]) => n));
-  return el('ul', { className: 'bars', ariaLabel: description }, ...shownRows.map(([label, n]) =>
-    el('li', {}, text('span', label), el('meter', { min: 0, max, value: n, ariaLabel: label }), text('strong', number(n))),
-  ));
+  return el(
+    'ul',
+    { className: 'bars', ariaLabel: description },
+    ...shownRows.map(([label, n]) => el('li', {}, text('span', label), el('meter', { min: 0, max, value: n, ariaLabel: label }), text('strong', number(n)))),
+  );
 };
 
 let key = sessionStorage.getItem('adminKey') ?? '';
@@ -49,7 +57,11 @@ function notice(text, error = false) {
 }
 
 async function api(action, who = '', text = '', extra = {}) {
-  const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: JSON.stringify({ action, who, text, ...extra }) });
+  const r = await fetch('/api/admin', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-admin-key': key },
+    body: JSON.stringify({ action, who, text, ...extra }),
+  });
   const j = await r.json();
   if (r.status === 403) logout();
   if (!j.ok) throw new Error(j.msg ?? '失敗しました');
@@ -126,7 +138,8 @@ const sized = (e, prop, percent) => {
 const compared = (label, now, before, show) => {
   const diff = before === null ? 0 : now - before;
   const same = show(Math.abs(diff)) === show(0);
-  const note = before === null ? '比べられる記録がまだありません' : same ? '前の7日間と同じ' : `${diff > 0 ? '▲' : '▼'} ${show(Math.abs(diff))}${diff > 0 ? '増' : '減'}(前は${show(before)})`;
+  const note =
+    before === null ? '比べられる記録がまだありません' : same ? '前の7日間と同じ' : `${diff > 0 ? '▲' : '▼'} ${show(Math.abs(diff))}${diff > 0 ? '増' : '減'}(前は${show(before)})`;
   return el('div', { className: 'card metric' }, text('dt', label), el('dd', {}, show(now), text('div', note, 'diff')));
 };
 
@@ -136,7 +149,8 @@ async function serverState() {
   const proc = s.process ?? {};
   const load = ratio(s.online, s.maxOnline);
   return [
-    panel('ワールドの状態',
+    panel(
+      'ワールドの状態',
       text('p', `${s.env.label} ／ バージョン ${s.env.version} ／ 取得: ${time(Date.now())}`, 'sub'),
       cards([
         ['接続中', `${number(s.online)} / ${number(s.maxOnline)}人`],
@@ -146,7 +160,8 @@ async function serverState() {
         ['速度制限', perf.throttled === true ? '作動中' : perf.throttled === false ? 'なし' : '未計測'],
       ]),
     ),
-    panel('サーバー処理',
+    panel(
+      'サーバー処理',
       cards([
         ['シミュレーション', withUnit(perf.simMs, ' ms')],
         ['クライアントへの配信', withUnit(perf.replMs, ' ms')],
@@ -154,36 +169,30 @@ async function serverState() {
       ]),
       text('p', '現在値です。履歴ではありません。最新値は「再読み込み」で取得します。', 'sub'),
     ),
-    panel('サーバープロセス', cards([
-      ['CPU使用率', withUnit(proc.cpuPercent, '%')],
-      ['メモリ使用量（RSS）', bytesMiB(proc.memoryRssBytes)],
-      ['稼働時間', Number.isFinite(proc.uptimeSeconds) ? minutes(proc.uptimeSeconds) : '—'],
-    ]),
-      text('p', Number.isFinite(proc.cpuWindowSeconds)
-        ? `CPUは直前の計測から${proc.cpuWindowSeconds}秒間の平均です。1コアを100%とするため、複数コアを使うと100%を超えます。サーバー全体の使用率ではありません。`
-        : 'CPUは次回の計測後に表示されます。メモリはRivalinesのプロセスのみで、OS全体の使用率やディスク残量は対象外です。', 'sub'),
+    panel(
+      'サーバープロセス',
+      cards([
+        ['CPU使用率', withUnit(proc.cpuPercent, '%')],
+        ['メモリ使用量（RSS）', bytesMiB(proc.memoryRssBytes)],
+        ['稼働時間', Number.isFinite(proc.uptimeSeconds) ? minutes(proc.uptimeSeconds) : '—'],
+      ]),
+      text(
+        'p',
+        Number.isFinite(proc.cpuWindowSeconds)
+          ? `CPUは直前の計測から${proc.cpuWindowSeconds}秒間の平均です。1コアを100%とするため、複数コアを使うと100%を超えます。サーバー全体の使用率ではありません。`
+          : 'CPUは次回の計測後に表示されます。メモリはRivalinesのプロセスのみで、OS全体の使用率やディスク残量は対象外です。',
+        'sub',
+      ),
     ),
-    panel('ゲーム内の規模', cards([['ゲーム内の日付', s.date], ['街', withUnit(s.towns, '件')], ['人口', withUnit(s.pop, '人')], ['車両', withUnit(s.vehicles, '台')]])),
-  ];
-}
-
-async function serverTraffic() {
-  const { msg, data } = await api('traffic');
-  if (!data?.hour || !data?.total) return [text('pre', msg)];
-  const { hour, total } = data;
-  const mb = (v) => withUnit(Number.isFinite(v) ? Math.round(v / 10000) / 100 : null, ' MB');
-  return [
-    panel('計測区間ごとの通信量',
-      dataTable(['計測区間', '経過秒', '送信', '受信'], [
-        ['現在の時間区間', number(hour.seconds), mb(hour.out?.bytes), mb(hour.in?.bytes)],
-        ['起動後の累計', number(total.seconds), mb(total.out?.bytes), mb(total.in?.bytes)],
-      ], '現在の時間区間は1時間ごとにリセットされます。'),
+    panel(
+      'ゲーム内の規模',
+      cards([
+        ['ゲーム内の日付', s.date],
+        ['街', withUnit(s.towns, '件')],
+        ['人口', withUnit(s.pop, '人')],
+        ['車両', withUnit(s.vehicles, '台')],
+      ]),
     ),
-    panel('送信データの内訳', dataTable(
-      ['種類', '送信回数', '送信量'],
-      Object.entries(hour.byType ?? {}).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 12).map(([kind, v]) => [kind, number(v.msgs), mb(v.bytes)]),
-      '現在の時間区間の上位12種類です。',
-    )),
   ];
 }
 
@@ -199,23 +208,40 @@ const TABS = {
       const part = (n, of) => (of ? `${number(n)}人(${share(n, of)})` : '—');
 
       const problems = [
-        d.reports.count && el('section', { className: 'card panel todo' },
-          el('div', {}, text('strong', `未対応の通報が${number(d.reports.count)}件あります`), text('div', `最も古い通報: ${time(d.reports.oldestAt)}`, 'sub')),
-          button('通報を確認する', () => open('reports'))),
-        d.throttled && el('section', { className: 'card panel todo' },
-          el('div', {}, text('strong', 'サーバーの処理が追いついていません'), text('div', 'ゲームの進む速さを落としています。', 'sub')),
-          button('サーバーの状態を確認する', () => open('overview'))),
+        d.reports.count &&
+          el(
+            'section',
+            { className: 'card panel todo' },
+            el('div', {}, text('strong', `未対応の通報が${number(d.reports.count)}件あります`), text('div', `最も古い通報: ${time(d.reports.oldestAt)}`, 'sub')),
+            button('通報を確認する', () => open('reports')),
+          ),
+        d.throttled &&
+          el(
+            'section',
+            { className: 'card panel todo' },
+            el('div', {}, text('strong', 'サーバーの処理が追いついていません'), text('div', 'ゲームの進む速さを落としています。', 'sub')),
+            button('サーバーの状態を確認する', () => open('overview')),
+          ),
       ].filter(Boolean);
 
       const max = Math.max(1, ...d.perDay.flatMap((x) => [x.players ?? 0, x.before ?? 0]));
       const column = (n, className, label) =>
         n === null ? null : sized(el('div', { className, title: `${label} ${people(n)}` }, className === 'now' ? text('b', n) : ''), 'height', (n / max) * 86);
-      const chart = el('div', { className: 'plot', role: 'img', ariaLabel: `1日ごとの遊んだ人数。${d.perDay.map((x) => `${dayLabel(x.date)} ${x.players ?? '記録なし'}`).join('、')}` },
-        ...d.perDay.map((x) => el('div', { className: 'day' }, ...[column(x.before, 'old', '前の7日間'), column(x.players, 'now', dayLabel(x.date))].filter(Boolean))));
+      const chart = el(
+        'div',
+        { className: 'plot', role: 'img', ariaLabel: `1日ごとの遊んだ人数。${d.perDay.map((x) => `${dayLabel(x.date)} ${x.players ?? '記録なし'}`).join('、')}` },
+        ...d.perDay.map((x) => el('div', { className: 'day' }, ...[column(x.before, 'old', '前の7日間'), column(x.players, 'now', dayLabel(x.date))].filter(Boolean))),
+      );
       const axis = el('div', { className: 'days' }, ...d.perDay.map((x) => text('span', `${Number(x.date.slice(8))}日(${weekday(x.date)})`)));
 
-      const step = (label, n, of) => el('div', { className: 'step' }, text('span', label),
-        el('div', {}, sized(el('i'), 'width', of ? (n / of) * 100 : 0)), el('strong', {}, people(n), text('small', ` ${share(n, of)}`)));
+      const step = (label, n, of) =>
+        el(
+          'div',
+          { className: 'step' },
+          text('span', label),
+          el('div', {}, sized(el('i'), 'width', of ? (n / of) * 100 : 0)),
+          el('strong', {}, people(n), text('small', ` ${share(n, of)}`)),
+        );
       const lost = [
         ['登録してから駅・停留所を作るまで', reach.signups - reach.stops, reach.signups],
         ['駅・停留所を作ってから路線を作るまで', reach.stops - reach.routes, reach.stops],
@@ -223,35 +249,80 @@ const TABS = {
 
       return [
         ...(problems.length ? problems : [text('p', '対応が必要なことはありません。', 'sub')]),
-        panel('直近7日間',
-          text('p', `${dayLabel(week.from)}〜${dayLabel(week.to)}。${before ? `前の7日間(${dayLabel(before.from)}〜${dayLabel(before.to)})と比べています。` : ''}${d.recordedFrom && d.recordedFrom > week.from ? `記録は${dayLabel(d.recordedFrom)}からです。` : ''}`, 'sub'),
-          el('dl', { className: 'metrics' },
+        panel(
+          '直近7日間',
+          text(
+            'p',
+            `${dayLabel(week.from)}〜${dayLabel(week.to)}。${before ? `前の7日間(${dayLabel(before.from)}〜${dayLabel(before.to)})と比べています。` : ''}${d.recordedFrom && d.recordedFrom > week.from ? `記録は${dayLabel(d.recordedFrom)}からです。` : ''}`,
+            'sub',
+          ),
+          el(
+            'dl',
+            { className: 'metrics' },
             compared('新規登録', week.signups, before && before.signups, people),
             compared('1日に遊んだ人数(平均)', week.playersPerDay, before && before.playersPerDay, average),
-            compared('プレイ時間の合計', week.playSec, before && before.playSec, minutes)),
+            compared('プレイ時間の合計', week.playSec, before && before.playSec, minutes),
+          ),
           text('h3', '1日ごとの遊んだ人数'),
           ...(d.perDay.some((x) => x.players !== null)
-            ? [el('div', { className: 'legend' }, el('span', {}, el('i', { className: 'now' }), '直近7日間'), el('span', {}, el('i', { className: 'old' }), '前の7日間の同じ曜日')), chart, axis]
+            ? [
+                el(
+                  'div',
+                  { className: 'legend' },
+                  el('span', {}, el('i', { className: 'now' }), '直近7日間'),
+                  el('span', {}, el('i', { className: 'old' }), '前の7日間の同じ曜日'),
+                ),
+                chart,
+                axis,
+              ]
             : [text('p', '昨日までの記録がまだありません。明日から表示します。', 'sub')]),
-          text('p', `今日(${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}まで): 遊んだ人 ${people(d.today.players)} ／ 新規登録 ${people(d.today.signups)} ／ 接続中 ${people(d.online)}`, 'sub now-line'),
+          text(
+            'p',
+            `今日(${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}まで): 遊んだ人 ${people(d.today.players)} ／ 新規登録 ${people(d.today.signups)} ／ 接続中 ${people(d.online)}`,
+            'sub now-line',
+          ),
         ),
-        panel('登録した人がどこまで進んだか',
-          text('p', `${dayLabel(reach.from)}から今日までに登録した${people(reach.signups)}(退会した人を除く)。同じ期間に、ページは${number(reach.visits)}回、登録画面は${number(reach.registerOpens)}回開かれました。`, 'sub'),
+        panel(
+          '登録した人がどこまで進んだか',
+          text(
+            'p',
+            `${dayLabel(reach.from)}から今日までに登録した${people(reach.signups)}(退会した人を除く)。同じ期間に、ページは${number(reach.visits)}回、登録画面は${number(reach.registerOpens)}回開かれました。`,
+            'sub',
+          ),
           step('登録', reach.signups, reach.signups),
           step('駅・停留所を作った', reach.stops, reach.signups),
           step('路線を作った', reach.routes, reach.signups),
           step('翌日以降にまた来た', reach.returned, reach.canReturn),
           lost[1] > 0 ? text('p', `最も人が減っているのは、${lost[0]}の間です(${lost[2]}人中${lost[1]}人が作っていません)。`, 'find') : null,
-          dataTable(['登録した週', '登録', '駅・停留所を作った', '路線を作った', '翌日以降にまた来た'],
-            d.weeks.map((w, i) => [i ? `${dayLabel(w.from)}〜${dayLabel(w.to)}` : `今週(${dayLabel(w.from)}〜)`, people(w.signups), part(w.stops, w.signups), part(w.routes, w.signups), part(w.returned, w.canReturn)]),
-            '「翌日以降にまた来た」の割合は、昨日までに登録した人だけで計算しています。'),
+          dataTable(
+            ['登録した週', '登録', '駅・停留所を作った', '路線を作った', '翌日以降にまた来た'],
+            d.weeks.map((w, i) => [
+              i ? `${dayLabel(w.from)}〜${dayLabel(w.to)}` : `今週(${dayLabel(w.from)}〜)`,
+              people(w.signups),
+              part(w.stops, w.signups),
+              part(w.routes, w.signups),
+              part(w.returned, w.canReturn),
+            ]),
+            '「翌日以降にまた来た」の割合は、昨日までに登録した人だけで計算しています。',
+          ),
         ),
-        panel('最近登録した人',
+        panel(
+          '最近登録した人',
           d.newest.length
-            ? dataTable(['名前', '登録', '最後に遊んだ日時', 'プレイ時間', '駅・停留所', '路線'],
-              d.newest.map((a) => [a.name, shortTime(a.createdAt), a.online ? '接続中' : a.lastAt ? shortTime(a.lastAt) : '記録なし', a.playSec === null ? '記録なし' : minutes(a.playSec), number(a.stops), number(a.routes)]),
-              '駅・停留所と路線は、いま持っている数です。')
-            : text('p', '登録した人はまだいません。', 'sub')),
+            ? dataTable(
+                ['名前', '登録', '最後に遊んだ日時', 'プレイ時間', '駅・停留所', '路線'],
+                d.newest.map((a) => [
+                  a.name,
+                  shortTime(a.createdAt),
+                  a.online ? '接続中' : a.lastAt ? shortTime(a.lastAt) : '記録なし',
+                  a.playSec === null ? '記録なし' : minutes(a.playSec),
+                  number(a.stops),
+                  number(a.routes),
+                ]),
+                '駅・停留所と路線は、いま持っている数です。',
+              )
+            : text('p', '登録した人はまだいません。', 'sub'),
+        ),
       ];
     },
   ],
@@ -267,7 +338,11 @@ const TABS = {
             el('div', { className: 'sub', textContent: `通報 ${r.id} ・ ${time(r.at)} ・ ${r.fromName}(#${r.from})から` }),
             el('h2', { textContent: `${r.targetName}(#${r.target})` }),
             el('p', { textContent: r.reason }),
-            el('div', { className: 'actions' }, button('対応済みにする', () => act('dismiss', String(r.id)))),
+            el(
+              'div',
+              { className: 'actions' },
+              button('対応済みにする', () => act('dismiss', String(r.id))),
+            ),
             el('p', { className: 'sub', textContent: 'この相手への操作' }),
             playerActions(r.target, r.targetName),
           ),
@@ -322,15 +397,17 @@ const TABS = {
     async () => {
       const { data } = await api('chat');
       return empty(
-        data.reverse().map((m) =>
-          el(
-            'details',
-            { className: 'card' },
-            el('summary', { textContent: `${m.name}: ${m.text}` }),
-            el('p', { className: 'sub', textContent: `${time(m.at)} ・ #${m.from}` }),
-            playerActions(m.from, m.name),
+        data
+          .reverse()
+          .map((m) =>
+            el(
+              'details',
+              { className: 'card' },
+              el('summary', { textContent: `${m.name}: ${m.text}` }),
+              el('p', { className: 'sub', textContent: `${time(m.at)} ・ #${m.from}` }),
+              playerActions(m.from, m.name),
+            ),
           ),
-        ),
         '発言はありません(サーバーを再起動すると消えます)',
       );
     },
@@ -344,11 +421,20 @@ const TABS = {
       const titleEn = el('input', { maxLength: 80, placeholder: '英語のタイトル(省略すると、英語でも日本語が出ます)' });
       const bodyEn = el('textarea', { maxLength: 1000, rows: 3, placeholder: '英語の本文(タイトルと両方書いたときだけ使われます)' });
       const force = el('input', { type: 'checkbox' });
-      const form = el('form', {}, title, body, titleEn, bodyEn, el('label', {}, force, ' 強制表示(全員の画面にいま出す。閉じるまで操作できない)'), el('button', { type: 'submit', textContent: 'お知らせを出す' }));
+      const form = el(
+        'form',
+        {},
+        title,
+        body,
+        titleEn,
+        bodyEn,
+        el('label', {}, force, ' 強制表示(全員の画面にいま出す。閉じるまで操作できない)'),
+        el('button', { type: 'submit', textContent: 'お知らせを出す' }),
+      );
       form.onsubmit = (e) => {
         e.preventDefault();
         if (confirm(`${force.checked ? '強制表示: する(遊んでいる全員の画面に、いま出ます)' : '強制表示: しない(メニューに表示されます)'}\nこのお知らせを出しますか`))
-          act('announce', title.value, body.value, { target: 'both', force: force.checked, titleEn: titleEn.value, bodyEn: bodyEn.value });
+          act('announce', title.value, body.value, { force: force.checked, titleEn: titleEn.value, bodyEn: bodyEn.value });
       };
       const cards = data.map((a) =>
         el(
@@ -395,7 +481,8 @@ const TABS = {
           return [`${String(hour).padStart(2, '0')}:00`, values.length ? Math.max(...values) : null];
         });
         output.replaceChildren(
-          panel('期間内の利用状況',
+          panel(
+            '期間内の利用状況',
             cards([
               ['新規登録', withUnit(sum('signups'), '人')],
               ['初めて駅・停留所を作った', withUnit(sum('firstStops'), '人')],
@@ -406,22 +493,36 @@ const TABS = {
             ]),
             text('p', '日本時間で集計。初建設・初路線・初再訪は、その行動をした日で数えます。同じ日に登録した人の追跡ではないため、転換率は表示していません。', 'sub'),
           ),
-          el('div', { className: 'chart-grid' },
-            panel('日別の最大同時接続', text('p', '選択した期間のうち直近14記録日。単位: 人', 'sub'),
-              bars(latestDays.map((d) => [d.date.slice(5), d.peakOnline]), '日別の最大同時接続')),
-            panel('ページを開いた経由', text('p', '流入タグまたは参照元の区分。上位10件。単位: 回', 'sub'),
-              bars(acquisition, '流入区分別のページ閲覧回数', 10)),
+          el(
+            'div',
+            { className: 'chart-grid' },
+            panel(
+              '日別の最大同時接続',
+              text('p', '選択した期間のうち直近14記録日。単位: 人', 'sub'),
+              bars(
+                latestDays.map((d) => [d.date.slice(5), d.peakOnline]),
+                '日別の最大同時接続',
+              ),
+            ),
+            panel('ページを開いた経由', text('p', '流入タグまたは参照元の区分。上位10件。単位: 回', 'sub'), bars(acquisition, '流入区分別のページ閲覧回数', 10)),
           ),
-          el('details', { className: 'card panel hours' },
+          el(
+            'details',
+            { className: 'card panel hours' },
             text('summary', '時間帯（日本時間）ごとの最大同時接続'),
             text('p', '選択した期間で、各時間帯に記録された最も多い同時接続数です。平均ではありません。単位: 人', 'sub'),
             bars(byHour, '時間帯ごとの最大同時接続', 24),
           ),
-          panel('日別の明細', dataTable(
-            ['日付', 'ページを開いた回数', '登録画面', '新規登録', '初建設', '初路線', '初再訪', '接続アカウント', '最大同時接続'],
-            [...selected].reverse().map((d) => [d.date, ...['visits', 'registerOpens', 'signups', 'firstStops', 'firstRoutes', 'returns', 'players', 'peakOnline'].map((k) => number(d[k]))]),
-            `記録のある日: ${selected.length}日。ページを開いた回数は閲覧人数ではありません。`,
-          )),
+          panel(
+            '日別の明細',
+            dataTable(
+              ['日付', 'ページを開いた回数', '登録画面', '新規登録', '初建設', '初路線', '初再訪', '接続アカウント', '最大同時接続'],
+              [...selected]
+                .reverse()
+                .map((d) => [d.date, ...['visits', 'registerOpens', 'signups', 'firstStops', 'firstRoutes', 'returns', 'players', 'peakOnline'].map((k) => number(d[k]))]),
+              `記録のある日: ${selected.length}日。ページを開いた回数は閲覧人数ではありません。`,
+            ),
+          ),
         );
       };
       period.onchange = draw;
@@ -429,13 +530,7 @@ const TABS = {
       return [el('label', { className: 'period' }, '集計期間 ', period), output];
     },
   ],
-  overview: [
-    'サーバー',
-    async () => {
-      const [state, traffic] = await Promise.all([serverState(), serverTraffic()]);
-      return [...state, ...traffic];
-    },
-  ],
+  overview: ['サーバー', serverState],
 };
 
 async function show(name) {

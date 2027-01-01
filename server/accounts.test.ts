@@ -1,5 +1,4 @@
-import { createHmac } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -122,120 +121,39 @@ describe('writing a new account', () => {
   });
 });
 
-describe('追随モード(次期バージョンが本稼働側のアカウントを読み取り専用で使う)', () => {
-  const setup = async () => {
-    const owner = mkdtempSync(join(tmpdir(), 'own-'));
-    const shared = mkdtempSync(join(tmpdir(), 'shr-')); // 本稼働が書き、次期が読む(本稼働のデータ置き場とは別)
-    const mine = mkdtempSync(join(tmpdir(), 'fol-'));
-    const live = new Accounts(join(owner, 'accounts.json'), { exportTo: shared });
-    await live.register('taro', 'secret12');
-    live.flush();
-    const next = new Accounts(join(mine, 'accounts.json'), { followFrom: shared, refreshMs: 0 });
-    return { owner, shared, mine, live, next };
-  };
-  it('初回は案内を優先し、既読は端末を替えてもワールド別に保つ', async () => {
-    const { owner, shared, mine, live, next } = await setup();
-    expect(live.releaseAtLogin(1, 2, false)).toBe(2);
-    expect(live.releaseAtLogin(1, 3, true)).toBe(2);
-    live.flush(); // written when the player leaves, not at login
-    expect(next.releaseAtLogin(1, 4, true)).toBe(0);
-    next.markReleaseSeen(1, 4);
-    next.markReleaseSeen(1, 2);
-    next.setLast(1, 3, 4);
-    next.flush();
-    expect(new Accounts(join(mine, 'accounts.json'), { followFrom: shared }).byId(1)?.releaseSeen).toBe(4);
-    const again = new Accounts(join(owner, 'accounts.json'));
+describe('ワールドは1つだけ(PT-A-01)', () => {
+  it('設定なしで、登録・ログイン・停止・パスワード変更・退会ができ、次の版への書き出しのファイルを作らない', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'one-'));
+    const acc = new Accounts(join(dir, 'accounts.json'));
+    expect((await acc.register('taro', 'secret12')).ok).toBe(true);
+    expect((await acc.verify('taro', 'secret12'))?.id).toBe(1);
+    expect(acc.fromToken(acc.issueToken(1))?.name).toBe('taro');
+    expect(acc.setBan(1, '規約違反')).toBe(true);
+    expect(acc.setBan(1, null)).toBe(true);
+    expect(await acc.setPassword(1, 'newsecret12')).toBeNull();
+    expect(acc.setProfile(1, { company: '白見鉄道', bio: '', color: 1 })).toBeNull();
+    acc.setLast(1, 3, 4);
+    acc.flush();
+    const files = readdirSync(dir);
+    expect(files).not.toContain('accounts.public.json');
+    expect(files).not.toContain('profiles.json');
+    const again = new Accounts(join(dir, 'accounts.json'));
+    expect(again.byId(1)?.company).toBe('白見鉄道');
+    expect(again.byId(1)?.last).toEqual({ x: 3, y: 4 });
+    expect(again.remove(1)).toBe(true);
+    expect(again.byId(1)).toBeUndefined();
+  });
+
+  it('初回は案内を優先し、既読は再起動しても残る', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rel-'));
+    const acc = new Accounts(join(dir, 'accounts.json'));
+    await acc.register('taro', 'secret12');
+    expect(acc.releaseAtLogin(1, 2, false)).toBe(2);
+    expect(acc.releaseAtLogin(1, 3, true)).toBe(2);
+    acc.flush(); // written when the player leaves, not at login
+    const again = new Accounts(join(dir, 'accounts.json'));
     expect(again.releaseAtLogin(1, 4, true)).toBe(2);
     again.markReleaseSeen(1, 4);
-    expect(new Accounts(join(owner, 'accounts.json')).releaseAtLogin(1, 4, true)).toBe(4);
-  });
-  it('本稼働のログインで、次期用のトークンももらえる。次期用のトークンは次期でだけ、本稼働のトークンは本稼働でだけ有効', async () => {
-    const { live, next } = await setup();
-    const nt = live.issueNextToken(1);
-    expect(next.fromToken(nt)?.name).toBe('taro');
-    expect(live.fromToken(nt)).toBeNull(); // 次期用は本稼働では使えない
-    expect(next.fromToken(live.issueToken(1))).toBeNull(); // 本稼働用は次期では使えない
-    expect(live.fromToken(live.issueToken(1))?.name).toBe('taro');
-  });
-  it('次期が読む場所には、パスワードのハッシュも本稼働の署名鍵も入っていない。次期側は、ログインの確認も、トークンの発行もできない', async () => {
-    const { owner, shared, live, next } = await setup();
-    const files = readdirSync(shared);
-    expect(files).toEqual(['accounts.public.json']);
-    const text = readFileSync(join(shared, 'accounts.public.json'), 'utf8');
-    const secret = readFileSync(join(owner, 'token.secret'), 'utf8').trim();
-    const rec = JSON.parse(text)[0] as Record<string, unknown>;
-    for (const k of Object.keys(rec)) expect(['id', 'name', 'createdAt', 'color', 'company', 'bio', 'banned', 'nk']).toContain(k);
-    expect(text).not.toContain('"hash"');
-    expect(text).not.toContain('"salt"');
-    expect(text).not.toContain(secret);
-    // 本稼働の署名の元になる値(ハッシュの先頭)も入っていない
-    const hash = live.byId(1)!.hash;
-    expect(text).not.toContain(hash.slice(0, 16));
-    expect(await next.verify('taro', 'secret12')).toBeNull();
-    expect(next.issueToken(1)).toBe('');
-    expect(next.issueNextToken(1)).toBe('');
-  });
-  it('次期側が持っている鍵では、本稼働のトークンは作れない(次期用のトークンの形を、本稼働用に作り直しても通らない)', async () => {
-    const { shared, live, next } = await setup();
-    const nk = (JSON.parse(readFileSync(join(shared, 'accounts.public.json'), 'utf8')) as { nk: string }[])[0].nk;
-    // 次期側が知っている鍵で、本稼働用の形式のトークンを作ってみる
-    const exp = Date.now() + 100000;
-    const body = `1.${exp}`;
-    const sig = createHmac('sha256', Buffer.from(nk, 'hex')).update(`${body}.`).digest('hex').slice(0, 32);
-    expect(live.fromToken(`${body}.${sig}`)).toBeNull();
-    // 期限切れ・形の違う・署名の違うトークンは次期でも通らない
-    expect(next.fromToken(`n.1.${Date.now() - 1000}.${'0'.repeat(32)}`)).toBeNull();
-    expect(next.fromToken(`n.1.${exp}.${'0'.repeat(32)}`)).toBeNull();
-    expect(next.fromToken('')).toBeNull();
-  });
-  it('パスワード変更・停止・退会で、次期用のトークンもすぐ使えなくなる', async () => {
-    const { live, next } = await setup();
-    const t1 = live.issueNextToken(1);
-    expect(next.fromToken(t1)).not.toBeNull();
-    expect(await live.setPassword(1, 'newsecret12')).toBeNull();
-    expect(next.fromToken(t1)).toBeNull();
-    const t2 = live.issueNextToken(1);
-    expect(next.fromToken(t2)).not.toBeNull();
-    expect(live.setBan(1, '規約違反')).toBe(true);
-    expect(next.fromToken(t2)).toBeNull();
-    expect(live.setBan(1, null)).toBe(true);
-    expect(next.fromToken(t2)).not.toBeNull();
-    expect(live.remove(1)).toBe(true);
-    expect(next.fromToken(t2)).toBeNull();
-  });
-  it('新規登録・停止・パスワード変更・退会は、追随側ではできない', async () => {
-    const { next } = await setup();
-    expect(next.readOnly).toBe(true);
-    expect((await next.register('hanako', 'secret12')).ok).toBe(false);
-    expect(next.setBan(1, 'x')).toBe(false);
-    expect(next.clearText(1)).toBe(false);
-    expect(await next.setPassword(1, 'newsecret12')).toMatch(/メインワールド/);
-    expect(next.remove(1)).toBe(false);
-    expect(next.byId(1)).toBeDefined();
-  });
-  it('本稼働側の登録・停止がすぐ反映され、世界ごとの会社名・色・場所は本稼働側を変えない', async () => {
-    const { owner, shared, mine, live, next } = await setup();
-    expect((await live.register('hanako', 'secret12')).ok).toBe(true);
-    live.flush();
-    expect(next.byName('hanako')?.id).toBe(2); // あとから登録された人も入れる
-    expect(live.setBan(2, '規約違反')).toBe(true);
-    expect(next.byId(2)?.banned?.reason).toBe('規約違反');
-    expect(next.fromToken(live.issueNextToken(1))).not.toBeNull();
-    // この世界だけの会社名・色・最後の場所
-    expect(next.setProfile(1, { company: '次期鉄道', bio: 'テスト', color: 0x123456 })).toBeNull();
-    next.setLast(1, 10, 20);
-    next.flush();
-    expect(next.byId(1)?.company).toBe('次期鉄道');
-    expect(new Accounts(join(owner, 'accounts.json')).byId(1)?.company).toBeUndefined(); // 本稼働側は変わらない
-    // 作り直しても残る
-    const again = new Accounts(join(mine, 'accounts.json'), { followFrom: shared, refreshMs: 0 });
-    expect(again.byId(1)?.company).toBe('次期鉄道');
-    expect(again.byId(1)?.last).toEqual({ x: 10, y: 20 });
-    expect(again.byId(1)?.color).toBe(0x123456);
-  });
-  it('本稼働側の書き出しがまだ無くても、追随側は(アカウント0件で)起動できる', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'nos-'));
-    const f = new Accounts(join(mkdtempSync(join(tmpdir(), 'fol-')), 'a.json'), { followFrom: empty });
-    expect(f.count).toBe(0);
+    expect(new Accounts(join(dir, 'accounts.json')).releaseAtLogin(1, 4, true)).toBe(4);
   });
 });

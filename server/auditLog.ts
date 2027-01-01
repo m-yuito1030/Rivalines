@@ -14,7 +14,7 @@ export interface AdminSource {
 /** Past this size the file is moved to .1 (replacing the older one), so the record cannot fill the disk */
 const MAX_BYTES = 5_000_000;
 /** Actions the operator's screen asks for over and over just to draw itself */
-const ROUTINE = new Set(['overview', 'dashboard', 'players', 'traffic', 'announcements']);
+const ROUTINE = new Set(['overview', 'dashboard', 'players', 'announcements']);
 /** Actions whose free text is a reason or a length, worth keeping. The text of other actions is not recorded */
 const WITH_NOTE = new Set(['ban', 'mute']);
 

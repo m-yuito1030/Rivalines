@@ -29,7 +29,7 @@ import { restoreMapToggles } from './ui/shell/registry';
 import './ui/shell/shell.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
-import { BASE, net } from './connection/net';
+import { net } from './connection/net';
 import { Mirror } from './connection/mirror';
 import { Camera } from './render/camera';
 import { pickTile } from './render/pickTile';
@@ -785,18 +785,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   new PlayersWindow({ transit, players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: playersSheet });
 
   $('verLine').textContent = `Rivalines v${__APP_VERSION__}`;
-  // When playing in a world other than production (the next version), show a prominent mark on screen (because the data may be wiped)
-  void fetch(`${BASE}api/status`)
-    .then((r) => r.json())
-    .then((s: { env?: { name: string; label: string; version: string } }) => {
-      if (s.env && s.env.name !== 'live') $('verLine').textContent = `Rivalines v${__APP_VERSION__}-${s.env.name}`;
-      if (!s.env || s.env.name === 'live') return;
-      const b = $('envBadge');
-      b.textContent = `🧪 ${tr('{label}(データが消えることがあります)', { label: s.env.label })}`;
-      b.hidden = false;
-      document.title = `Rivalines — ${s.env.label}`;
-    })
-    .catch(() => {});
 
   $('start').hidden = true;
   $('hud').hidden = false;

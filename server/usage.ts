@@ -98,12 +98,7 @@ export class Usage {
   private dirty = false;
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(
-    private readonly file: string,
-    /** False in a follower world: every call does nothing */
-    readonly enabled = true,
-  ) {
-    if (!enabled) return;
+  constructor(private readonly file: string) {
     try {
       const d = JSON.parse(readFileSync(file, 'utf8')) as { days?: Record<string, Partial<Day>>; players?: Record<string, Partial<PlayerUse>> };
       for (const [k, v] of Object.entries(d.days ?? {}))
@@ -153,7 +148,6 @@ export class Usage {
   }
 
   count(kind: Counter, now = Date.now()): void {
-    if (!this.enabled) return;
     const d = this.day(now);
     d[kind]++;
     if (kind === 'visits') d.hourVisits[hourOf(now)]++;
@@ -162,7 +156,6 @@ export class Usage {
 
   /** A page open, with where it came from. A tag that does not look right, or too many different ones in a day, is counted as "other" */
   visit(source: unknown, now = Date.now()): void {
-    if (!this.enabled) return;
     this.count('visits', now);
     const d = this.day(now);
     let tag = typeof source === 'string' && SOURCE_TAG.test(source) ? source : 'other';
@@ -172,7 +165,6 @@ export class Usage {
 
   /** A new account */
   signup(id: number, now = Date.now()): void {
-    if (!this.enabled) return;
     this.count('signups', now);
     // lastAt stays 0 so that the first connection still counts the account for its day
     const p = this.players.get(id) ?? { lastAt: 0, playSec: 0 };
@@ -182,7 +174,6 @@ export class Usage {
 
   /** How many are connected now (players) and watching now (watchers). Call every so often: the day and the hour keep the largest numbers */
   observe(online: number, watching: number, now = Date.now()): void {
-    if (!this.enabled) return;
     const d = this.day(now);
     const h = hourOf(now);
     if (online > d.peakOnline) d.peakOnline = online;
@@ -193,7 +184,6 @@ export class Usage {
 
   /** The account has created a route. True only the first time. `silent`: it had one before the record began */
   firstRoute(id: number, now = Date.now(), silent = false): boolean {
-    if (!this.enabled) return false;
     const p = this.players.get(id) ?? { lastAt: now, playSec: 0 };
     this.players.set(id, p);
     if (p.firstRouteAt) return false;
@@ -209,7 +199,6 @@ export class Usage {
 
   /** An account connected */
   login(id: number, now = Date.now()): void {
-    if (!this.enabled) return;
     this.settle(id, now);
     const p = this.players.get(id) ?? { lastAt: 0, playSec: 0 };
     // The first connection of the day counts the account once for that day
@@ -227,7 +216,6 @@ export class Usage {
 
   /** An account disconnected */
   logout(id: number, now = Date.now()): void {
-    if (!this.enabled) return;
     this.settle(id, now);
     this.open.delete(id);
   }
@@ -248,7 +236,6 @@ export class Usage {
 
   /** The account has a stop now. True only the first time. `silent`: it had one before the record began, so it is not added to the day's total */
   firstStop(id: number, now = Date.now(), silent = false): boolean {
-    if (!this.enabled) return false;
     const p = this.players.get(id) ?? { lastAt: now, playSec: 0 };
     this.players.set(id, p);
     if (p.firstStopAt) return false;
@@ -295,7 +282,6 @@ export class Usage {
 
   /** Write the file if anything changed (the time of accounts still connected is counted first) */
   flush(now = Date.now()): void {
-    if (!this.enabled) return;
     for (const id of this.open.keys()) this.settle(id, now);
     if (!this.dirty) return;
     this.dirty = false;
