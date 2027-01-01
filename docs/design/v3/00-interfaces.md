@@ -13,7 +13,7 @@
 ### 1.1 シミュレーションの中の束どうし: `sim.bus`(新規 `src/shared/sim/events.ts`)
 
 - 型付きの同期のイベントの仕組み。`bus.on(name, fn)` と `bus.emit(name, payload)` だけを持つ。
-- 作るのは `Simulation` のコンストラクタの最初。`Transit`・`Industries`・街の処理などには、コンストラクタの引数(または `attachBus(bus)`)で同じ `bus` を渡す。登録は `Simulation` のコンストラクタの中の決まった場所(A4 で場所を作る)にまとめる。
+- 作るのは `Simulation` のコンストラクタの最初。`Transit`・`Industries`・街の処理などには、コンストラクタの引数(または `attachBus(bus)`)で同じ `bus` を渡す。登録は `Simulation` のコンストラクタの中の決まった場所(A0 で場所を作る)にまとめる。
 - `bus` を渡さずに作った部品(単体テスト)は、何もしない `NULL_BUS` を使う。`emit` は何も起きず、テストはそのまま動く。受け手を確かめるテストは `new SimBus()` を渡して `on` で受け取る。
 - 受け手は、受け取った値を自分の記録(配列や数)に足すだけにし、重い処理や判定は6章の自分の番で行う。乱数を使わない(決定性を守る)。
 - セーブには入れない。受け取った側が必要な値を自分のセーブに持つ。
@@ -21,14 +21,16 @@
 
 ### 1.2 DB へ書く出来事: `sim.records`(束 A)
 
+- `sim.records` の骨組み(`push`・`drain`・`enabled`、上限 50,000 件)は束 A の A0 で作る。DB への書き込みがつながる A4 までは、サーバーは `drain()` で取り出して捨てるだけ。
 - DB へ書く1件ずつの出来事は `sim.records.push(e)` だけで渡す。種類(`RecordEvent['kind']`)は `money`・`goal`・`scenario`・`townNews` の4つ。テーブルへの書き方は束 A が持つ。
 - `sim.records.enabled` が false のとき(画面の中のシミュレーション、観戦ページ、テスト)は `push` は何もしない。サーバーだけが true にする。
 - サーバーは2秒ごと(仮)に `drain()` で全部取り出す。取り出さずに 50,000 件を超えたときだけ、ログに出して古い物から捨てる(壊れたときの守り)。束 A の「1,000件で古い物から捨てる」はやめる。
-- 起動の順番は「`Simulation` を作る → `records.enabled = true` → v3 への更新(束 B の `applyV3Upgrade`、束 J のまとめ達成)→ `world.sav` を1回保存 → `drain()` で書く → つなぎを受け付ける」。更新で出る返金の明細を落とさず、二重にもしないため。
+- 起動の順番は「`Simulation` を作る → `records.enabled = true` → v3 への更新(束 B の `applyV3Upgrade`、束 J のまとめ達成)→ `world.sav` を1回保存 → `drain()` で書く → つなぎを受け付ける」。更新で出る返金の明細を落とさず、二重にもしないため。この順番の形は束 B の B1 が A0 のあとに作り、DB に関わる中身(`drain()` を DB に書く、起動したときの `setLastLogin`)は A4 で入れる(PM 決定)。
 
 ### 1.3 お金の明細: `Company` の帳簿の口
 
 - `Company` は自分の会社 ID を知らない。そこで `Simulation` が会社を作る・読み込むときに `company.ledger = (e) => sim.records.push({ kind: 'money', companyId: id, tick: sim.tick, ...e })` を付ける(1人用のゲームでは会社 ID 0 で付ける。records が無効なので何も書かれない)。
+- `ledger` を付ける数行と `Company.detail` の口は、束 A の A0 で作る。E1 までは `records` に積むだけで、分類の表(`CAT_CLASS`)は E1 で入る(PM 決定)。
 - `Company.detail(entryKind, amount, opts?: { counterpartId?, note? })` が `ledger` を呼ぶ。`COUNTERPART_ID`(相手の会社)と `NOTE_TEXT` は `opts` で渡す。
 - 明細に1件ずつ書くのは、2.3 の表で「1件ずつ」とした種類だけ。運賃・運行費・給料など回数の多いものは、1日の締めで合計を1件ずつ書く(企画書25)。
 
@@ -54,7 +56,7 @@
 
 今のコードでは、分類の扱いが4か所に分かれている。`REVENUE_CATS`・`COST_CATS`(1日の損益と週間ランキングの利益、economy.ts:86-103)、`closeFiscalYear` の決め打ちの並び(economy.ts:448-450)、`spend` の中で建設を `infra` に足す処理、`assetValue`。分類を足すと、どれかから漏れる。
 
-v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持ち、4か所すべてをこの表から計算する。PR は束 E の E1 で入れる(economy.ts を触る順番は 5.3)。
+v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持ち、4か所すべてをこの表から計算する。PR は束 E の E1 で入れる(economy.ts を触る順番は 5.3)。E1 では、2.1 と 2.2 の全部の分類(`freight-road`・`freight-rail`・`repair`・`reserve`・`refund`・`reward`・`donation`・`hq`・`landmark`・`invest` を含む)を一度に表に入れる。B・D6・G-5・H7・J は表を触らず、自分の分類で `earn`・`pay` を呼ぶだけにする(PM 決定)。
 
 | 印 | 値 | 使う所 |
 |---|---|---|
@@ -89,8 +91,9 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 | `hq` | | | hq | 変わらない(下の決まり) | ユーザー決定(2027-01-01) |
 | `landmark` | | | infra | 変わらない(資産になるので) | ユーザー決定(2027-01-01) |
 | `invest`(再開発・産業への出資) | | | | 減る(`shiftBase` しない) | ユーザー決定(2027-01-01) |
+| `reserve`(積立金への振替) | | | | 変わらない(現金が減り `reserve` が増える振替。下の決まり) | 企画書27 |
 
-- 寄付: 決算では、`CAT_CLASS` の外の `fyDonated`(今期の寄付の合計)から、`min(fyDonated, 税引き前利益 × 0.1)` を税引き前利益から引く(企画書26)。束 J は今の `fy.donation`・`total.donation` と同じ値を二重に持たない(`pay('donation', …)` で `fy` に入るので、それを読む)。
+- 寄付: 決算では、今期の寄付の合計 `fy.donation`(`pay('donation', …)` で入る)から、`min(fy.donation, 税引き前利益 × 0.1)` を税引き前利益から引く(企画書26)。同じ値を別に持たない。この差し引きは、束 J が自分の番(J4)で economy.ts の決算に入れる(PM 決定)。
 - 本社: 払った額をそのまま会社の `hqAsset` に足す(値下がりしない)。建てても純資産は変わらない。建て替え・移転では、古い本社の分を `hqAsset` から外す(その分だけ純資産は減る)。外した分も週間ランキングの純資産の伸びからは `shiftBase` で消す(企画書23「有利・不利はない」)。`assetValue` は `hqAsset` を足す。
 - 大型建設事業: `infra` に入れて今の建設と同じく減価償却する。値段は企画書24の決まった額で、国策の `buildMul` と新しい会社への追い風の 0.7 は掛けない(`spend` ではなく、倍率を掛けない払い方 `payExact` を使う)。
 - 積立金: 会社の `reserve`(積立金の残高)を持つ。積むのは振替で、どの印も付けない(現金が減り `reserve` が増える。純資産は変わらない。`netWorth` は `reserve` を足す)。積立金から払う修繕は、`repair` の費用として数え、現金ではなく `reserve` から引く(`payFromReserve('repair', amount)`)。
@@ -132,11 +135,12 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 | 仕組み | 持ち主 | 残るか | 使う場面 |
 |---|---|---|---|
 | `notify(key, …)` | 束 D(`src/client/ui/shell/notice.ts`) | 残らない(画面の中だけ) | 画面の中で起きたことの短い知らせ。下の2つを画面に出すときの見た目もこれを使う |
-| `frame.ev: CompanyEvent[]` | 型は束 I(`protocol/events.ts`) | 残らない | その会社がつないでいる間の出来事(踏切事故、目標の達成、シナリオの完了、公募の結果、大規模修繕の時期)。画面は受け取ったら `notify` で出す |
-| `Company.notices: CompanyNotice[]` | 束 B | `world.sav` に残り、`notice-ack` で消す | つないでいない間に起きても見せたいもの(v3 への更新のお知らせ、つないでいない間に起きた事故・達成・公募の結果) |
+| `frame.ev: CompanyEvent[]` | 型は束 I(`protocol/events.ts`) | 残らない | その会社がつないでいる間の出来事(踏切事故、目標の達成、シナリオの完了、公募の結果、大規模修繕の時期 `majorRepairDue`。種類の名前は出す束が決め、束 I の合併型に足す)。画面は受け取ったら `notify` で出す |
+| `Company.notices: CompanyNotice[]` | 束 B | `world.sav` に残り、`notice-ack` で消す | つないでいない間に起きても見せたいもの(v3 への更新のお知らせ、つないでいない間に起きた事故・達成・公募の結果)。画面へは束 B の新しいメッセージ `notices` で送る |
 
 - シミュレーションは出来事を 1.5 の `sim.companyEvents` に入れるだけ。サーバーが、つないでいる会社には `frame.ev` で、つないでいない会社には `notices` に移す。両方に二重に入れない。
-- `CompanyNotice` を画面に出す窓は、束 D の shell の部品(`notify` の「閉じるまで残る」形)で出す。
+- `CompanyNotice` は `kind: 'v3-upgrade' | 'event'` の合併型にする(PM 決定)。`'v3-upgrade'` は更新のお知らせ(返金などの項目を持つ)。`'event'` はつないでいない間の出来事で、`ev: CompanyEvent` をそのまま包む。サーバーが `sim.companyEvents` から `notices` に移すときは `'event'` で包む。
+- `CompanyNotice` を画面に出す窓は、束 D の shell の部品(`notify` の「閉じるまで残る」形)で出す。`'event'` は `frame.ev` と同じ `registerEventText` の文で出す。
 - 世界のニュース(街の段階、人口の減少、再開発、踏切事故の記事)は今の街のニュースの仕組みのまま。
 
 ## 4. 地図に置く新しい物
@@ -189,7 +193,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 | `cargoDelivered` | G(`cargoUnload` の中) | `{ companyId, cargo: CargoKey, units, to: { kind: 'industry' | 'town', id }, tick }` | H(`to.kind === 'town'` の分を街の記録へ)、J(目標6・7・10) |
 | `investStage` | G(出資の工事が完成したとき) | `{ industryId, companyId, stage, maxStage, day }` | J(目標14) |
 | `townTierUp` | H | `{ townId, from, to, day }` | J(目標8・12・16) |
-| `townFirstService` | H | `{ townId, companyId, day }` | J(過疎地の補助) |
+| `townFirstService` | H(街の `everServed` が false から true に変わったときだけ。1つの街で1度) | `{ townId, companyId, day }` | J(過疎地の補助) |
 | `redevelopmentDone` | H | `{ townId, districtId, companyId, day }` | J(目標11) |
 | `landmarkDone` | J | `{ structureId, companyId, type, day }` | J(目標13)、H(街の成長の扱い) |
 | `crossingAdded` | 地図(`roads.ts` の `connect` と `rails.ts` の `connectRail` が踏切を作ったときに呼ぶフック `map.onCrossing` を、`Simulation` が `bus.emit` につなぐ。束 I が足す) | `{ x, y }` | I(踏切の一覧と、走っている電車の「次の踏切」の作り直し) |
@@ -213,7 +217,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 | `stopDemandMul(stopId, hour, holiday)` | I | 停留所の乗客の倍率。ほかの束は `registerStopMul(source, fn: (stopId, hour, holiday) => number)` で足す(J の大型建設事業) |
 | `stopDayCounts(stopId)` | I | その日の会社ごとの乗車・降車の数。J の過疎地の補助が使う |
 | `facilityDailyCost(f)` | E(`moneyRates.ts`) | 施設1つの1日の費用(維持費+修繕費) |
-| `addWait(stopId, reason: WaitReason, ticks, routeId?)` | I(`network/delays.ts`) | 遅れの記録。停留所ごとの理由の記録に足し、`routeId` を渡すと路線ごとの記録にも足す。`WaitReason` は `'crossing' \| 'congestion' \| 'signal' \| 'accident' \| 'breakdown'`(I-crossing-passengers.md 5.5 の踏切・渋滞・赤信号・事故・故障。名前は束 I が決める)。故障は E が `'breakdown'` で呼ぶ(発車の処理の中で、車両の `v.wr` を0に戻したあとに呼ぶ) |
+| `addWait(stopId, reason: DelayReason, ticks, routeId?)` | I(`network/delays.ts`) | 遅れの記録。停留所ごとの理由の記録に足し、`routeId` を渡すと路線ごとの記録にも足す。`DelayReason` は `'crossing' \| 'jam' \| 'signal' \| 'accident' \| 'breakdown'`(踏切・渋滞・赤信号・事故・故障。束 I の `protocol/events.ts` に置く。I-crossing-passengers.md 5.5)。故障は E が `'breakdown'` で呼ぶ(発車の処理の中で、車両の `v.wr` を0に戻したあとに呼ぶ) |
 | `registerStopAttr(fn: (stopId) => number)` | I(`network/stopStats.ts`) | 停留所の魅力に掛ける「状態」の倍率を足す口。束 E が R-35 の停留所の調子を渡す。渡されていなければ1 |
 | `Industries.industryFunders(industryId): number[]` | G | 出資した会社の一覧。同じ会社は1つにまとめ、0(持ち主なし)は含めない。会社が消えたら外れる。束 J が、読み込んだときの目標14の判定と、出資した会社の表示に使う |
 
@@ -226,13 +230,14 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 |---|---|
 | `trainOps.ts` | 束 G だけが触る(束 I は `transit.ts` の分割・併合の包みと `releaseAll` で `resync` を呼び、`trainOps.ts` は触らない)。G-4 は分割で積み荷の配列を新しく作り直す(`{...v}` の共有を避ける)。束 E の E5 も分割と併結の `built` の引き継ぎで触るので、G-4 のあとにする |
 | `towns.ts` | H だけが触る。G は 5.2 の関数を用意し、`towns.ts` の行は H の PR で足す |
-| `economy.ts` | B2〜B4(取り込み済みの設計)→ E1(`CAT_CLASS`)→ E のほかの PR → D6(本社)→ G-5(出資)→ H7(再開発)→ J(報酬・寄付)→ A3(決算は DayClose で受けるので、触るなら最後)。F は触らない |
+| `economy.ts` | A0(`Company.ledger`・`detail` の口だけ。最初)→ B2〜B4(取り込み済みの設計。A0 の `detail` を使う)→ E1(`CAT_CLASS`。2.1・2.2 の全部の分類を入れる)。E1 のあとは、E のほかの PR・D6(本社)・G-5(出資)・H7(再開発)・J(報酬・寄付の決算の差し引き)は、`simulation.ts` と同じく関数を足すだけにし、あとから出す側が載せ直す(並行できる。PM 決定)。`CAT_CLASS` の表は E1 のあと誰も触らない。F と A(A0 を除く)は触らない |
 | `transit.ts` | 束 I の PR 2(踏切、バス停を踏切に置かない)→ PR 3(ログアウトしたバス、分割・併合の包みと `releaseAll` の `resync`)→ G-4(`addRoute` の判定、既定の車種、`onFare` の引数)→ E4(`onFare` の受け手で分類を分ける。transit.ts は触らない)。H6(経路のマスの集合)は H5 のあとで、I の PR 3 と G-4 のあとに載せる。束 F の R-43(748行の1か所)は小さいので、先に出たものに載せ直す |
 | `motion.ts` | 束 I の PR 1 → 2 → 3(束 I の中で1つずつ)→ G-4(`onFare` の引数だけ。`transit.ts` の順番に合わせて I の PR 3 のあと)。I の PR 5・6 は PR 3 のあとで、G-4 とは前後を問わず、あとから出す側が載せ直す → E5(発車のときの故障。I の PR 6 の `addWait` と G-4 のあと) |
 | `passengerFlow.ts` | 束 I の PR 4(平日と休日、時間帯の行き先など、大きく書き換える)→ PR 5 → PR 7。G-4(`onFare` の引数だけ)と H2(`dayPax` の1行)は、I の PR 4 のあとに載せる。I の PR 5・7 とは前後を問わず、あとから出す側が載せ直す |
 | `fleet.ts` | G の R-06(G-4)が先、E の R-35 があと |
-| `server/index.ts` | A1 → B1 → K-1 → A2 → H3(最後のログインを渡す)→ A4 |
-| `simulation.ts` | 各束は6章の自分の番に呼び出しを足すだけ。`sim.bus` の登録はコンストラクタの決まった場所にまとめる(A4 で場所を作る) |
+| `server/index.ts` | A0(2秒ごとの `drain()`)→ A1 → B1(起動の順番の形)→ K-1 → A2 → H3(最後のログインの本体)→ A4(DB への書き込み、起動の順番の中身、`setLastLogin` の呼び出し) |
+| `simulation.ts` | A0 が `sim.bus`・`records`・`ledger`、1日の締めの15段の枠と `DayClose` の型を作る。各束は6章の自分の番に呼び出しを足すだけ。`sim.bus` の登録はコンストラクタの決まった場所(A0 で作る)にまとめる |
+| 全体の最初 | 束 A の A0(土台の骨組み)は前提なしで、v3 のどの PR よりも先に出す。B1(起動の順番の形)、B2〜B4(`detail`)、E1、H1・H3、I の PR 2・3、G-3 などは A0 のあと(PM 決定。A0・A4・B1・H3 の順番の循環をなくすため) |
 
 ## 6. 1日の締めの順番
 
@@ -295,8 +300,9 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 6. `DayClose.companies` の現金と純資産は、6章の11番の値を使う(`COMPANY_DAY` の食い違いをなくす)。
 7. `onFiscalClose` の廃止に合わせて、`history.test.ts`・`main.ts:613`・`economy.test.ts:327` を直す。
 8. schema.ts の手順の番号を、取り込む直前に付け直す決まりを書く。
-9. `server/index.ts` の順番を 5.3(A1 → B1 → K-1 → A2 → H3 → A4)に直す。A2 の「重なりなし」は直す。
-10. `sim.bus` の登録の場所を A4 で `Simulation` のコンストラクタに作る。
+9. `server/index.ts` の順番を 5.3(A0 → A1 → B1 → K-1 → A2 → H3 → A4)に直す。A2 の「重なりなし」は直す。
+9a. 新しい PR「A0」(土台の骨組み)を作り、前提なしで最初に出す: `sim.bus` と `events.ts`、`sim.records` の骨組み(`enabled`・上限 50,000 件・DB がなければ `drain()` で捨てるだけ)、`Company.ledger` と `Company.detail` の口(E1 までは `records` に積むだけ)、`usage.lastDay` の置き場、1日の締めの15段の枠と `DayClose` の型、締めの順番を確かめる PT。A4 は DB への書き込み・起動の順番の中身・`setLastLogin` の呼び出し・グラフの期間にし、H3 と A2 のあとに出す(PM 決定)。
+10. `sim.bus` の登録の場所を A0 で `Simulation` のコンストラクタに作る。
 11. `sim.setLastLogin` に渡す値を `server/usage.ts` の `lastAt` から取る口(8章)。
 
 (b) レビューの指摘
@@ -335,6 +341,9 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 5. 束 J が設計書で使っている `v3Notice`・`weekly.offset` は、B の `Company.notices`・`Weekly.shiftBase(id, dNw)` のこと。B の設計書にこの名前を書いておく。
 6. 済んだ印は種類ごと(`v3Rivals`・`v3Rights`・`v3Consult`・`v3Goals`、束 C の `v3Stations`、束 E の `v3Money`・`v3Assets`)。
 6a. `CompanyNotice` に束 E の項目を足す: `training?: number`(受け継がなかった研修の段階)、`assetFix?: { before, after }`(建設費の二重計上の直しの前と後の純資産)。B-removals.md 3.4 に反映した。
+6b. `CompanyNotice` は `kind: 'v3-upgrade' | 'event'` の合併型にし、`'event'` は `ev: CompanyEvent` を持つ(3章)。画面へは新しいメッセージ `notices` で送る。B-removals.md 3.4 に反映した。
+6c. B1 は束 A の A0 のあとに、起動の順番の形(records を有効 → 更新 → 保存 → `drain()`)を作る。DB に関わる中身は A4 で入る。B2〜B4 は A0 の `Company.detail` を使う。B-removals.md 3.1・9章に反映した。
+6d. 済んだ印 `SimState.upgrades` に `v3Money`・`v3Assets`(束 E)を足し、新しいワールドでも立てる。4章の表の `simulation.ts` の行は「`applyV3Upgrade` は `loadWorld` から呼ぶ」(3.1 に合わせる)。B-removals.md に反映した。
 
 (b) レビューの指摘
 - 直っていない指摘はない(#386 の追加コミットで反映済み)。
@@ -386,7 +395,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 (a) この約束に合わせる
 1. 本社を施設の1種類(`FACILITY_SPECS.hq`)にせず、`map.structures` の `kind: 'hq'` に持つ(4.1)。`structures.ts` は D6 で作る。`isBusiness` の印はやめる。
 2. 本社の分類 `hq` と資産 `hqAsset`(2.2)。明細は `hq_build`・`hq_rebuild`・`hq_move`。
-3. 本社の支払いは economy.ts の順番 5.3 の D6 の番。
+3. 本社の支払いは E1 のあとに economy.ts に関数を足すだけにする(5.3。`hq` の分類は E1 が表に入れる)。
 4. `notify` と `CompanyNotice` の窓、`frame.ev` を受け取って `notify` で出すことを 3章に合わせて書く。束 B の返金のお知らせも、この窓で出す。
 5. protocol.ts の束ごとの区切りと、i18n の束ごとの見出しを D1 で作る(7章)。
 6. `structures` のメッセージの受け取り(`main.ts`。受け取った `ver` を `map.structureVer` に入れる)と、`replicate.ts` の `Client` の `structuresVer` を書く。
@@ -474,7 +483,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 4. `townSupply`(直近30日に届いた量の割合。届いた量の記録は G が持つ)と `consumeWood` を用意する。`towns.ts` は触らない(食品の効果と木材の行は H の PR で足す)。
 5. `onFare` の5番目の引数 `freight?: boolean` を G-4 で足す。呼び出し元は industries.ts:213(true)、motion.ts:153、passengerFlow.ts:196、受け手は simulation.ts:214、テストの industry.test.ts:186・295。
 6. `trainOps.ts` を触るのは束 G だけ(5.3)。分割で `freight` の配列を新しく作り、`loadB` を積み荷に合わせて計算し直す(trainOps.ts:48-59)。
-7. 出資の分類 `invest`、明細 `invest_industry`。economy.ts の順番は 5.3 の G-5 の番。
+7. 出資の分類 `invest`、明細 `invest_industry`。economy.ts は E1 のあとに関数を足すだけにする(5.3。`invest` は E1 が表に入れる)。
 8. 産業の30日の判定で、出資した会社が守られている日は数えない(8章)。
 9. 1日の締めの6番に入る。
 10. 型の名前は `CargoKey`。
@@ -504,7 +513,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 4. 食品の効果(`isDeclining` の中で `townSupply` を読み、寂れ始めるまでの日数を延ばし、減り方を半分にする)と、木材の1行(`growTown` で `consumeWood`)を H の PR に入れる。木材の家の乱数は別の流れにする。
 5. `buildingDemolished` を受け、撤去で減った人口を「会社が建てたもので減った人口」として扱う(企画書20)。最低人口を下回ってもよいかを決めて書く。
 6. `TOWN_DAY` は `DayClose.towns` で渡す。ニュースは `records` の `townNews` に `townId` を付けて入れる。
-7. 再開発の分類 `invest`、明細 `invest_redevelopment`。economy.ts の順番は 5.3 の H7 の番。
+7. 再開発の分類 `invest`、明細 `invest_redevelopment`。economy.ts は E1 のあとに関数を足すだけにする(5.3。`invest` は E1 が表に入れる)。
 8. `sim.setLastLogin`・`isProtected`(8章)を H3 で入れ、`server/index.ts` の順番は 5.3。最後のログインの初期値は `server/usage.ts` の `lastAt` から取る。
 9. 1日の締めの中のつないでいる会社を入れ直す(8章)。
 10. 1日の締めの7番。道路の直しも7番の中。
@@ -663,3 +672,13 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 - `crossingAdded` は `GameMap.onCrossing` のフックで1か所から出す(5.1)。
 - `sim.companyEvents` と振り分けの処理は束 I の PR 3 で作る(1.5)。
 - 地図の表示の切り替えの入・切は端末に覚え、遅延の表示はその接続にだけ送る(10章 I の3b)。
+- 束 A の A0(土台の骨組み)を新しく作り、前提なしで最初に出す。A4 は DB への書き込み・起動の順番の中身・`setLastLogin` の呼び出し・グラフの期間で、H3 と A2 のあと。起動の順番の形は B1 が A0 のあとに作る(A0・A4・B1・H3 の順番の循環をなくすため)。
+- `CompanyNotice` は `'v3-upgrade' | 'event'` の合併型(3章)。
+- `townFirstService` は `everServed` が false から true に変わったときだけ出す(5.1)。
+- 遅れの理由の型は `DelayReason`、渋滞は `'jam'`(5.2)。
+- E1 で 2.1・2.2 の全部の分類を `CAT_CLASS` に入れ、ほかの束は表を触らない。E1 のあとの `economy.ts` は関数を足すだけで並行できる(5.3)。
+- 寄付の決算での差し引きは、束 J が自分の番で economy.ts に入れる(2.2)。
+- 食品の効果の式は束 H が決める(束 G は `townSupply` を用意するだけ)。
+- 大規模修繕の時期の出来事は `majorRepairDue`(束 E が決め、束 I の合併型に足す)。
+- `chunkRenderer.ts` の引数 `maxCacheMB`・`resolution` は束 C の PR 2 で足す(束 M は観戦ページから渡すだけ)。
+- 束 J の J7 は仮の絵で先に出し、束 C の PR 6 で絵を差し替える。
