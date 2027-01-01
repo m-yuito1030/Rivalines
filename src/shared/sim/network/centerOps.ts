@@ -48,7 +48,7 @@ export class CenterOps {
     const why = this.blocked(x, y, shape, under);
     if (why) return { reason: why };
     const m = this.t.map;
-    const center: CenterShape = { rot: shape.rot, tracks: shape.tracks, cars: shape.cars };
+    const center: CenterShape = { rot: shape.rot, tracks: shape.tracks, cars: shape.cars, ...(shape.left ? { left: true as const } : {}) };
     for (let k = 0; k < center.tracks; k++) layCenterTrack(m, x, y, center, k, depth, this.t.actor);
     const id = this.t.nextId++;
     const depot: Depot = { id, kind: 'rail', idx: m.idx(x, y), under: under || undefined, x, y, name: this.t.depotName('center'), owner: this.t.actor || undefined, center };

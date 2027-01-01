@@ -1185,11 +1185,11 @@ export class TransitLayer {
     for (let k = 0; k < c.tracks; k++) {
       const end = sidingTiles(d.x, d.y, c, k).at(-1)!;
       if (!inView(this.wx(end[0] + 0.5, end[1] + 0.5), this.wy(end[0] + 0.5, end[1] + 0.5, 0))) continue;
-      const [ax, ay] = centerTile(0, 0, c.rot, 1, 0);
+      const [ax, ay] = centerTile(0, 0, c, 1, 0);
       this.box(end[0] + 0.5 + ax * 0.3, end[1] + 0.5 + ay * 0.3, m.surfaceLevel(end[0], end[1]), Math.abs(ay), Math.abs(ax), 0.36, 0.1, 5, 0xc0392b);
     }
     // The office: on the empty corner beside the entrance (only when nothing else stands there)
-    const [ox, oy] = centerTile(d.x, d.y, c.rot, 0, 1);
+    const [ox, oy] = centerTile(d.x, d.y, c, 0, 1);
     if (c.tracks < 2 || !m.inBounds(ox, oy) || (!d.under && (m.building.get(m.idx(ox, oy)) || m.road.get(m.idx(ox, oy)) || m.rail.get(m.idx(ox, oy))))) return;
     if (!inView(this.wx(ox + 0.5, oy + 0.5), this.wy(ox + 0.5, oy + 0.5, 0))) return;
     const lvl = m.surfaceLevel(ox, oy);

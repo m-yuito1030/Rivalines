@@ -256,6 +256,7 @@ export const JA_UI: Catalog = {
   'ui.centerOpts.cars': '長さ',
   'ui.centerOpts.rotate': '向きを回す',
   'ui.centerOpts.reverse': '出入口を反対に',
+  'ui.centerOpts.mirror': '左右を反対に',
   'ui.centerOpts.price': '建設費',
   'ui.centerOpts.build': 'ここに建てる',
   'ui.stationOpts.near': '近くに自社の駅があるとき',

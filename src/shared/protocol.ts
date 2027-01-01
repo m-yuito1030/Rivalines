@@ -17,6 +17,7 @@ import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
 // --- 束 D ---
 // --- 束 E ---
 // --- 束 F ---
+import type { BuildCenterCmd } from './protocol/center';
 // --- 束 G ---
 // --- 束 H ---
 // --- 束 I ---
@@ -91,6 +92,7 @@ export type Cmd =
   // --- 束 D ---
   // --- 束 E ---
   // --- 束 F ---
+  | BuildCenterCmd
   // --- 束 G ---
   // --- 束 H ---
   // --- 束 I ---
@@ -130,8 +132,6 @@ export type Cmd =
   /** Buy a vehicle into a depot's siding (no route yet) / send a parked vehicle out onto a route */
   | { t: 'buyStock'; depotId: number; modelId: string; cars: number }
   | { t: 'assignStock'; depotId: number; stockId: number; routeId: number }
-  /** Build a vehicle center with its entrance at (x,y). under: in the subway, at depth z */
-  | { t: 'buildCenter'; x: number; y: number; shape: { rot: number; tracks: number; cars: number }; under?: boolean; z?: number }
   /** Add (+1) or take up (-1) one track of a vehicle center */
   | { t: 'centerTracks'; depotId: number; delta: 1 | -1 }
   /** Send a train back to the nearest vehicle center with a free track (it goes in at its next station) */

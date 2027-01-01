@@ -89,8 +89,8 @@
 ### 車両センター(企画書20)
 | ID | 節 | 作るもの | 受け入れ条件 | 主なファイル | 規模 | 依存 |
 |---|---|---|---|---|---|---|
-| R-42 | 20 | 地上でも街の建物と坂を取り壊し・整地して建てる。費用の内訳、建てる前の範囲の色分け、つくりかたの案内、番線の追加も同じ決まり | 建物と坂のある所に建ち、人口が減り、内訳が出る。道路や他社の物では断る。お金が足りないと地図が変わらない | `src/shared/world/vehicleCenter.ts`、`src/shared/sim/network/centerOps.ts`、`src/client/app/centerPicker.ts`、`src/shared/world/terraform.ts` | M | なし |
-| R-43 | 20 | 番線を広げる側を左右から選ぶ(地上と地下) | 左側の車両センターで番線の追加と出し入れができる。古いセーブは右側 | 同上、`server/vehicleCenter.test.ts` | M | R-42 |
+| R-42 | 20 | 地上でも街の建物と坂を取り壊し・整地して建てる。費用の内訳、建てる前の範囲の色分け、つくりかたの案内、番線の追加も同じ決まり | 建物と坂のある所に建ち、人口が減り、内訳が出る。道路や他社の物では断る。お金が足りないと地図が変わらない | `src/shared/world/vehicleCenter.ts`、`src/shared/sim/network/centerOps.ts`、`src/client/app/centerPicker.ts`、`src/shared/world/terraform.ts` | M | R-43 |
+| R-43 | 20 | 番線を広げる側を左右から選ぶ(地上と地下) | 左側の車両センターで番線の追加と出し入れができる。古いセーブは右側 | 同上、`server/vehicleCenter.test.ts` | M | なし |
 
 ### 会社の個性と大きな会社(企画書23・24)
 | ID | 節 | 作るもの | 受け入れ条件 | 主なファイル | 規模 | 依存 |

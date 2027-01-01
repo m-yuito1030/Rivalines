@@ -10,6 +10,7 @@ export const ZHTW_CENTER: Catalog = {
   'ui.centerOpts.cars': '長度',
   'ui.centerOpts.rotate': '旋轉',
   'ui.centerOpts.reverse': '反轉出入口',
+  'ui.centerOpts.mirror': '左右反轉',
   'ui.centerOpts.price': '費用',
   'ui.centerOpts.build': '在此興建',
   'ja:{n}本': '{n}',
