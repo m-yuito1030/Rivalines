@@ -98,13 +98,15 @@ describe('simple timetable: running it', () => {
       const { sim, rid, r } = setup(len);
       const res = execute(sim, 1, { t: 'routeService', routeId: rid, interval, first: 0, last: null });
       expect(res.ok, res.msg).toBe(true);
-      expect(sim.transit.service.count(r)).toBe(r.svc!.need);
+      const have = sim.transit.service.count(r);
+      expect(have).toBe(r.svc!.need);
       const deps = run(sim, rid, 2).filter((d) => d.min > 1440);
       expect(Math.abs(deps.length - 1440 / interval)).toBeLessThanOrEqual(1); // one may fall just past the end
-      const need = r.svc!.need;
       for (let i = 1; i < deps.length; i++) expect(Math.abs(deps[i].min - deps[i - 1].min - interval)).toBeLessThan(2);
       expect(r.late / MIN_TICKS).toBeLessThan(2);
-      expect(sim.transit.service.count(r)).toBe(need);
+      // No vehicle was added. The measured lap may come out shorter than the first estimate, so one fewer may be needed (the spare rests)
+      expect(sim.transit.service.count(r)).toBe(have);
+      expect(r.svc!.need).toBeLessThanOrEqual(have);
     });
 
   it('runs from the first to the last departure, spends the night in the depot, and starts on time the next morning', () => {

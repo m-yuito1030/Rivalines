@@ -66,10 +66,7 @@ export class Motion {
           this.t.dispatch.depart(v, route, tick, false);
           return true;
         }
-        if (v.pi + 1 > v.resTo && !this.t.signalsSys.extendReservation(v)) {
-          v.t = 0; // wait here until the next block is free
-          break;
-        }
+        // Buses do not reserve road tiles: roads have no signals, and a bus reservation on a level crossing blocked trains forever
       }
     }
     if (v.pi >= v.path.length - 1) {
