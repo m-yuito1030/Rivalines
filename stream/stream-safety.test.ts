@@ -114,6 +114,9 @@ describe('stream scripts', () => {
       '/dev/null',
     ]);
     // No memory lines, as for a process that has ended
+    // No fd folder, as for a process that ended while being looked at or one that cannot be read
+    add(12, '12 (gone) S 1 1 1 0 -1 0 0 0 0 0 0 0 0 0', 'Name:\tgone\nPPid:\t1\n', []);
+    rmSync(join(proc, '12', 'fd'), { recursive: true });
     add(11, '11 (Xvfb) S 1 1 1 0 -1 0 0 0 0 0 1 2 0 0', 'Name:\tXvfb\nPPid:\t1\n', []);
 
     const out = execFileSync('bash', [join(__dirname, 'measure.sh')], {
@@ -136,6 +139,7 @@ describe('stream scripts', () => {
     expect(r.procs).toEqual([
       { pid: 10, ppid: 1, name: 'chromium x', rss_anon_kb: 1000, rss_shmem_kb: 500, cpu_s: 500 / hz, cpu_pct: 0, memfd: 2 },
       { pid: 11, ppid: 1, name: 'Xvfb', rss_anon_kb: 0, rss_shmem_kb: 0, cpu_s: Number((3 / hz).toFixed(2)), cpu_pct: 0, memfd: 0 },
+      { pid: 12, ppid: 1, name: 'gone', rss_anon_kb: 0, rss_shmem_kb: 0, cpu_s: 0, cpu_pct: 0, memfd: 0 },
     ]);
   });
 });

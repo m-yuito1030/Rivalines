@@ -42,7 +42,7 @@ k1="$(ticks)"
 
 memfd=""
 for d in "$PROC"/[0-9]*; do
-  memfd+="${d##*/} $(find "$d/fd" -lname '/memfd:*' 2>/dev/null | wc -l)"$'\n'
+  memfd+="${d##*/} $( (find "$d/fd" -lname '/memfd:*' 2>/dev/null || true) | wc -l)"$'\n'
 done
 mem="$(cat "$CG/memory.stat")"
 oom="$(awk '$1 == "oom_kill" { print $2 }' "$CG/memory.events" 2>/dev/null || true)"
