@@ -10,10 +10,9 @@ import { migrateStep } from './world/migration';
 import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type CompanyState } from './economy/economy';
 import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
-import { Weekly, type WeeklyState, playerMetrics } from './economy/weekly';
+import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './economy/weekly';
 import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
 import { hash01 } from './world/events';
-import type { Route } from './network/types';
 import { FACILITY_SPECS } from '../world/facilities';
 import { createRivals, stepRivals, type Rival } from './economy/rivals';
 import { processListings } from './facility/listings';
@@ -22,8 +21,12 @@ import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
 import { assetValue, type FiscalReport } from './economy/economy';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
-import { IND_EVERY, Industries, type IndustrySave } from './industry/industries';
+import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
 import { monthIndex } from './industry/economy';
+import { SimBus } from './events';
+import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
+
+export type { DayRouteFigures } from './records';
 
 /** State for restoring from a save */
 export interface SimState {
@@ -57,7 +60,7 @@ export interface SimState {
   news?: TownNews[];
   nextNewsId?: number;
   /** Industry (only in worlds where it was turned on): industries, town demand, placed regions */
-  industry?: IndustrySave;
+  industry?: IndustrySave | IndustrySaveV1;
 }
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
@@ -72,15 +75,21 @@ export const MIGRATE_EVERY = 300;
 /** Interval (ticks) at which towns consider building private facilities (department stores, etc.) */
 export const CITY_EVERY = 1800;
 
-/** One route's figures for the day just closed (yen) */
-export interface DayRouteFigures {
-  route: Route;
-  revenue: number;
-  running: number;
-  toll: number;
+/**
+ * The place where the parts of the simulation subscribe to each other's events (00-interfaces.md 1.1).
+ * Each bundle adds its `sim.bus.on(...)` lines here, in its own block. Called once at the end of the constructor, when every part exists
+ */
+function registerBusHandlers(sim: Simulation): void {
+  void sim;
 }
 
 export class Simulation {
+  /** Events between the parts of the simulation (00-interfaces.md 1.1). Not saved */
+  readonly bus = new SimBus();
+  /** Events waiting to be written to the database (00-interfaces.md 1.2). Only the server enables it */
+  readonly records = new Records();
+  /** Tests only: called at the start of each of the 15 steps of the day close (00-interfaces.md 6) */
+  onCloseStep?: (step: number) => void;
   /** Amounts earned by vehicles and facilities since the last send (so the screen can show which one earned; cleared at every send) */
   readonly vehicleEarn = new Map<number, number>();
   readonly facilityEarn = new Map<number, number>();
@@ -108,7 +117,7 @@ export class Simulation {
   /** Industry (only when the world has it turned on: INDUSTRY=1). Absent = passengers only, exactly as before */
   readonly industry?: Industries;
   /** Industry state kept as it was in the save while industry is turned off (so turning it off for a while does not lose it) */
-  private industryKept?: IndustrySave;
+  private industryKept?: IndustrySave | IndustrySaveV1;
   multi = false;
   /** Cumulative number of people who moved to areas where service started */
   migrated = 0;
@@ -120,9 +129,15 @@ export class Simulation {
     if (!c) {
       c = new Company();
       c.buildMul = POLICIES[policyOfDay(this.map.seed, this.day)].buildMul;
+      this.attachLedger(c, id);
       this.players.set(id, c);
     }
     return c;
+  }
+
+  /** Send a company's money entries to the records, with its ID (00-interfaces.md 1.3). The single-player company is ID 0 */
+  private attachLedger(c: Company, id: number): void {
+    c.ledger = (e) => this.records.push({ kind: 'money', companyId: id, tick: this.tick, ...e });
   }
 
   /** Finish buildings whose construction is done (for ones demolished meanwhile, just drop the record) */
@@ -247,7 +262,11 @@ export class Simulation {
       map.facilities.push(...(restore.facilities ?? []));
       map.facilityVer++;
       if (restore.company) this.company = Company.from(restore.company);
-      for (const [id, c] of restore.players ?? []) this.players.set(id, Company.from(c));
+      for (const [id, c] of restore.players ?? []) {
+        const co = Company.from(c);
+        this.attachLedger(co, id);
+        this.players.set(id, co);
+      }
       if (restore.pacts) this.pacts.load(restore.pacts);
       if (restore.auctions) this.auctions.load(restore.auctions);
       for (const [i, at] of restore.sites ?? []) {
@@ -277,6 +296,8 @@ export class Simulation {
         this.industry.month = this.monthNow;
       }
     }
+    this.attachLedger(this.company, 0);
+    registerBusHandlers(this);
   }
 
   /** The month index of today (0 = April 2026) */
@@ -473,94 +494,153 @@ export class Simulation {
       placePublicFacilities(this.map, this.transit, this.pubRng);
     }
     // The day close happens at 0:00 when the calendar date changes (the start is 6:00, so the first is 3/4 of a day after the start)
-    if ((this.tick + TICKS_PER_DAY / 4) % TICKS_PER_DAY === 0) {
-      const ended = (this.tick + TICKS_PER_DAY / 4) / TICKS_PER_DAY - 1; // the day being closed (start date = 0)
-      // Facility visitors (decided by surrounding population, stops, rivals, and advertising). Book sales as today's before closing the day
-      dailyVisitors(
-        this.map,
-        this.transit,
-        ended,
-        this.facRng,
-        (f, amount) => {
-          const c = this.multi ? (f.playerId ? this.playerCompany(f.playerId) : null) : this.company;
-          if (c && (!this.multi || this.online.has(f.playerId!))) {
-            const sold = amount * c.staffMul; // short of staff, a facility sells less
-            c.earn('facility', sold);
-            if (this.multi) this.facilityEarn.set(f.id, (this.facilityEarn.get(f.id) ?? 0) + sold);
-          }
-        },
-        this.multi ? POLICIES[policyOfDay(this.map.seed, ended)].visitorMul : 1,
-      );
-      if (this.multi) {
-        // The national policy of the day being closed sets the running-cost multiplier (a larger fleet pays more under an environmental policy)
-        const policy = policyOfDay(this.map.seed, ended);
-        const fleet = new Map<number, number>();
-        for (const v of this.transit.fleet()) {
-          const owner = this.transit.routes.get(v.routeId)?.owner;
-          if (owner) fleet.set(owner, (fleet.get(owner) ?? 0) + 1);
+    if ((this.tick + TICKS_PER_DAY / 4) % TICKS_PER_DAY === 0) this.closeDay((this.tick + TICKS_PER_DAY / 4) / TICKS_PER_DAY - 1);
+  }
+
+  /**
+   * The day close (00-interfaces.md 6). `ended` is the day being closed (start date = 0).
+   * The 15 steps run in this order, once each. Each bundle adds its work to its own step only
+   */
+  private closeDay(ended: number): void {
+    const step = (n: number) => this.onCloseStep?.(n);
+    // 1. Payments at the 10-minute marks that fall on this tick (E). They come before the day close even for the same company
+    step(1);
+    // 2. Facility visitor sales (decided by surrounding population, stops, rivals, and advertising). Booked as today's before closing the day
+    step(2);
+    dailyVisitors(
+      this.map,
+      this.transit,
+      ended,
+      this.facRng,
+      (f, amount) => {
+        const c = this.multi ? (f.playerId ? this.playerCompany(f.playerId) : null) : this.company;
+        if (c && (!this.multi || this.online.has(f.playerId!))) {
+          const sold = amount * c.staffMul; // short of staff, a facility sells less
+          c.earn('facility', sold);
+          if (this.multi) this.facilityEarn.set(f.id, (this.facilityEarn.get(f.id) ?? 0) + sold);
         }
-        let first = true;
-        for (const [id, c] of this.players) {
-          if (!this.online.has(id)) continue; // a disconnected company is left frozen
-          if (first) FIRST_OWNER.id = id;
-          first = false;
-          c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
-          c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, this.rivals, id);
-        }
-        this.governmentDay(ended);
-      } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals);
-      // Listed properties: set listing dates and demolish those past their deadline, clearing the land
-      processListings(this.map, this.day);
-      if (this.multi) {
-        this.auctionDay(ended);
-        this.weekly.onDay(ended, [...this.online], (id) => playerMetrics(this, id)); // offline companies are frozen, so they are not counted (so many accounts do not make it heavy)
+      },
+      this.multi ? POLICIES[policyOfDay(this.map.seed, ended)].visitorMul : 1,
+    );
+    // 3. Each company's endOfDay (online companies only)
+    step(3);
+    if (this.multi) {
+      // The national policy of the day being closed sets the running-cost multiplier (a larger fleet pays more under an environmental policy)
+      const policy = policyOfDay(this.map.seed, ended);
+      const fleet = new Map<number, number>();
+      for (const v of this.transit.fleet()) {
+        const owner = this.transit.routes.get(v.routeId)?.owner;
+        if (owner) fleet.set(owner, (fleet.get(owner) ?? 0) + 1);
       }
-      stepRivals(this.rivals, this.rivalRng);
-      // Industry: a new month updates mine output, working rates, and prices
-      if (this.industry) {
-        const nd = calendarOf(ended + 1);
-        this.industry.monthly(monthIndex(nd.year, nd.month));
+      let first = true;
+      for (const [id, c] of this.players) {
+        if (!this.online.has(id)) continue; // a disconnected company is left frozen
+        if (first) FIRST_OWNER.id = id;
+        first = false;
+        c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
+        c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, this.rivals, id);
       }
-      // The day that crosses a fiscal year (March 31 -> April 1) closes the books
-      const a = calendarOf(ended);
-      const b = calendarOf(ended + 1);
-      const pa = fiscalPeriodOf(a.year, a.month);
-      if (pa !== fiscalPeriodOf(b.year, b.month)) {
-        if (this.multi) {
-          // Corporate tax: large companies pay a higher rate, depending on the government's stance and policy
-          const cls = classify(this.rankedOnline());
-          const policy = policyOfDay(this.map.seed, ended);
-          const stance = stanceOfDay(this.map.seed, ended);
-          for (const [id, c] of this.players) {
-            if (!this.online.has(id)) continue;
-            c.taxRate = corporateTaxRate(TAX_RATE, cls.get(id) ?? 'none', policy, stance);
-            c.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals, id));
-          }
-        } else {
-          const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals));
-          this.onFiscalClose?.(rep);
-        }
-      }
-      // Income and profit per day for each route (fare income - vehicle running cost)
-      const figures: DayRouteFigures[] = [];
-      const fleet = new Map<number, { modelId: string; cars: number; rested?: number }[]>();
-      for (const v of this.transit.fleet()) (fleet.get(v.routeId) ?? fleet.set(v.routeId, []).get(v.routeId)!).push(v);
-      for (const r of this.transit.routes.values()) {
-        const vs = fleet.get(r.id) ?? [];
-        const run = vs.reduce((a, v) => a + runningCost(v) * restFactor(v.rested), 0);
-        r.restShare = vs.length ? vs.reduce((a, v) => a + Math.min(1, (v.rested ?? 0) / TICKS_PER_DAY), 0) / vs.length : 0;
-        r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
-        r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
-        // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
-        r.profit = r.income - run - r.toll;
-        if (this.onDayClosed) figures.push({ route: r, revenue: r.dayRevenue ?? 0, running: run, toll: r.dayToll ?? 0 });
-        r.dayRevenue = 0;
-        r.dayToll = 0;
-      }
-      for (const v of this.transit.vehicles) v.rested = 0;
-      for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
-      this.onDayClosed?.(ended, figures);
+    } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals);
+    // 4. The government (month-end levy and payouts)
+    step(4);
+    if (this.multi) this.governmentDay(ended);
+    // 5. Listed properties: set listing dates and demolish those past their deadline, clearing the land. Then the auctions
+    step(5);
+    processListings(this.map, this.day);
+    if (this.multi) this.auctionDay(ended);
+    // 6. Industries' day (G)
+    step(6);
+    // 7. Towns' day (H)
+    step(7);
+    // 8. Passengers (I)
+    step(8);
+    // 9. Repairs (E) and large construction projects (J)
+    step(9);
+    // 10. Goals and scenarios (J). Rewards are paid here
+    step(10);
+    // 11. Each company's figures, worked out once (the weekly ranking and DayClose use these)
+    step(11);
+    const metrics = this.dayMetrics();
+    // 12. Weekly ranking
+    step(12);
+    if (this.multi)
+      this.weekly.onDay(ended, [...this.online], (id) => {
+        const m = metrics.get(id);
+        return m ? { nw: m.netWorth, pax: m.pax, profit: m.profit } : playerMetrics(this, id);
+      }); // offline companies are frozen, so they are not counted (so many accounts do not make it heavy)
+    // 13. Rival companies move, and industry: a new month updates mine output, working rates, and prices
+    step(13);
+    stepRivals(this.rivals, this.rivalRng);
+    if (this.industry) {
+      const nd = calendarOf(ended + 1);
+      this.industry.monthly(monthIndex(nd.year, nd.month));
     }
+    // 14. The day that crosses a fiscal year (March 31 -> April 1) closes the books
+    step(14);
+    const fiscal: DayFiscal[] = [];
+    const a = calendarOf(ended);
+    const b = calendarOf(ended + 1);
+    const pa = fiscalPeriodOf(a.year, a.month);
+    if (pa !== fiscalPeriodOf(b.year, b.month)) {
+      if (this.multi) {
+        // Corporate tax: large companies pay a higher rate, depending on the government's stance and policy
+        const cls = classify(this.rankedOnline());
+        const policy = policyOfDay(this.map.seed, ended);
+        const stance = stanceOfDay(this.map.seed, ended);
+        for (const [id, c] of this.players) {
+          if (!this.online.has(id)) continue;
+          c.taxRate = corporateTaxRate(TAX_RATE, cls.get(id) ?? 'none', policy, stance);
+          fiscal.push({ companyId: id, report: c.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals, id)) });
+        }
+      } else {
+        const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals));
+        fiscal.push({ companyId: 0, report: rep });
+        this.onFiscalClose?.(rep);
+      }
+    }
+    // 15. Income and profit per day for each route (fare income - vehicle running cost), and the day's summary
+    step(15);
+    const figures: DayRouteFigures[] = [];
+    const keep = !!(this.onDayClosed || this.onDayClose);
+    const fleet = new Map<number, { modelId: string; cars: number; rested?: number }[]>();
+    for (const v of this.transit.fleet()) (fleet.get(v.routeId) ?? fleet.set(v.routeId, []).get(v.routeId)!).push(v);
+    for (const r of this.transit.routes.values()) {
+      const vs = fleet.get(r.id) ?? [];
+      const run = vs.reduce((a, v) => a + runningCost(v) * restFactor(v.rested), 0);
+      r.restShare = vs.length ? vs.reduce((a, v) => a + Math.min(1, (v.rested ?? 0) / TICKS_PER_DAY), 0) / vs.length : 0;
+      r.income = (r.income ?? 0) * 0.8 + (r.dayRevenue ?? 0) * 0.2;
+      r.toll = (r.toll ?? 0) * 0.8 + (r.dayToll ?? 0) * 0.2;
+      // Profit counts the tolls too: a route that mostly pays tolls is not a profitable one
+      r.profit = r.income - run - r.toll;
+      if (keep) figures.push({ route: r, revenue: r.dayRevenue ?? 0, running: run, toll: r.dayToll ?? 0 });
+      r.dayRevenue = 0;
+      r.dayToll = 0;
+    }
+    for (const v of this.transit.vehicles) v.rested = 0;
+    for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
+    this.onDayClose?.({ day: ended, routes: figures, companies: [...metrics.values()], towns: [], fiscal });
+    this.onDayClosed?.(ended, figures);
+  }
+
+  /**
+   * Step 11 of the day close: each company's figures, worked out once a day (00-interfaces.md 6).
+   * Multiplayer: the online companies (the same set the weekly ranking counts). Single player: the one company as ID 0
+   */
+  private dayMetrics(): Map<number, DayCompanyFigures> {
+    const out = new Map<number, DayCompanyFigures>();
+    const add = (id: number, c: Company, owner: number | undefined) => {
+      const assets = assetValue(this.map, this.transit, this.rivals, owner);
+      let pax = 0;
+      for (const r of this.transit.routes.values()) if (owner === undefined || r.owner === owner) pax += r.carried ?? 0;
+      out.set(id, { id, cash: c.cash, loan: c.loan, assets, netWorth: c.netWorth(assets), pax: Math.floor(pax), profit: profitTotalOf(c) });
+    };
+    if (this.multi) {
+      for (const id of this.online) {
+        const c = this.players.get(id);
+        if (c) add(id, c, id);
+      }
+    } else add(0, this.company, undefined);
+    return out;
   }
 
   /** The online companies with their net assets (for the government's size classes) */
@@ -616,6 +696,8 @@ export class Simulation {
 
   /** Called when a day has been closed, with that day's figures per route (the server keeps them as long-term records) */
   onDayClosed?: (day: number, routes: DayRouteFigures[]) => void;
+  /** Called at the end of each day close with the day's summary (00-interfaces.md 1.4). Replaces onDayClosed and onFiscalClose in A4 */
+  onDayClose?: (close: DayClose) => void;
   /** Called when a fiscal close (year end) happens */
   onFiscalClose?: (report: FiscalReport) => void;
 

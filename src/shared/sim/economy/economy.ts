@@ -12,6 +12,7 @@ import type { Rival } from './rivals';
 import { fiscalRange } from '../world/calendar';
 import { devIncome } from './development';
 import { CONSULT } from './consultTerms';
+import type { EntryKind, MoneyDetail } from '../records';
 import { DEFAULT_BUDGET, STAFF, type StaffBudget, requiredStaff, staffMulOf, staffRatio } from './staff';
 
 /** A company's management (funds, sales, costs, loans, acquisitions). Amounts in yen. */
@@ -240,6 +241,13 @@ export class Company {
   buildMul = 1;
   govRunMul = 1;
   taxRate = TAX_RATE;
+  /** Where this company's money entries go. Set by the simulation when it makes or loads the company (not saved) */
+  ledger?: (e: MoneyDetail) => void;
+
+  /** Write one money entry (00-interfaces.md 1.3 and 2.3). It does not move any money: pay or earn as well */
+  detail(entryKind: EntryKind, amount: number, opts?: { counterpartId?: number; note?: string }): void {
+    this.ledger?.({ entryKind, amount, ...opts });
+  }
 
   /** Multiplier on running costs (lowered by training) */
   get costMul(): number {

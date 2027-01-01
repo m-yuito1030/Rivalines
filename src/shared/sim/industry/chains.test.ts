@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { GameMap } from '../../world/gameMap';
+import { generateTerrain } from '../../world/terrain';
+import { CARGO_FARE } from '../network/fares';
+import type { Stop } from '../network/transit';
+import { Simulation } from '../simulation';
+import { CHAINS } from './chains';
+import { CARGO_KEYS, CARGO_NAMES, INDUSTRY_SPECS, type IndustryKind, PER_REGION, TOWN_CARGO } from './config';
+import { produce } from './economy';
+import { Industries, stopAccepts } from './industries';
+import { newIndustry } from './placement';
+import type { IndustrySave, IndustrySaveV1 } from './types';
+
+const KINDS = Object.keys(INDUSTRY_SPECS) as IndustryKind[];
+
+describe('流れの表(CHAINS)', () => {
+  it('各段の貨物が、どれかの産業の出力になっている', () => {
+    for (const c of CHAINS) for (const step of c.steps) for (const k of step) expect(KINDS.some((kind) => INDUSTRY_SPECS[kind].output === k)).toBe(true);
+  });
+  it('2段目からの貨物は、前の段の貨物を受けとる産業が作る', () => {
+    for (const c of CHAINS)
+      for (let s = 1; s < c.steps.length; s++)
+        for (const k of c.steps[s]) {
+          const maker = KINDS.filter((kind) => INDUSTRY_SPECS[kind].output === k);
+          expect(maker.some((kind) => INDUSTRY_SPECS[kind].inputs?.some((i) => c.steps[s - 1].includes(i)))).toBe(true);
+        }
+  });
+  it('最後の段は街が受けとる貨物で、どの貨物も1つの流れにだけ出てくる', () => {
+    expect(CHAINS.map((c) => c.steps[c.steps.length - 1]).flat()).toEqual([...TOWN_CARGO]);
+    const all = CHAINS.flatMap((c) => c.steps.flat());
+    expect([...all].sort()).toEqual([...CARGO_KEYS].sort());
+  });
+  it('すべての貨物に名前と運賃がある', () => {
+    for (const k of CARGO_KEYS) {
+      expect(CARGO_NAMES[k]).toBeTruthy();
+      expect(CARGO_FARE[k].base).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('種類の一般化', () => {
+  it('食品工場は農産物と水産物のどちらでも動き、同じ量の食品を作る', () => {
+    const plant = { ...newIndustry(1, 'foodplant', 0, 0), rate: 1, stock: 10 };
+    expect(produce(plant)).toBe(10);
+    const stop = { inds: [1], pop: 0, townId: 0 } as unknown as Stop;
+    const takes = stopAccepts(stop, () => 'foodplant', undefined);
+    expect([...takes].sort()).toEqual(['crop', 'fish']);
+  });
+  it('新しい種類はまだ置かず、街の停留所は商品だけを受けとる(v2 と同じ)', () => {
+    for (const kind of ['farm', 'port', 'foodplant', 'forest', 'sawmill'] as const) expect(PER_REGION[kind]).toBe(0);
+    const stop = { inds: [], pop: 10, townId: 1 } as unknown as Stop;
+    expect([...stopAccepts(stop, () => undefined, { pop: 1000 })]).toEqual(['goods']);
+    const sim = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), undefined, { multi: true, industry: true });
+    expect(sim.industry!.list.length).toBeGreaterThan(0);
+    for (const i of sim.industry!.list) expect(['mine', 'mill', 'factory']).toContain(i.kind);
+  });
+});
+
+describe('古いセーブ(産業のセーブ v1)を読む', () => {
+  it('v1 を読むと v2 になり、鉄の流れの値がすべて同じ', () => {
+    const sim = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), undefined, { multi: true, industry: true });
+    const ind = sim.industry!;
+    ind.list[0].rate = 0.37;
+    ind.list[1].stock = 12;
+    ind.list[1].price = 1.3;
+    Object.assign(ind.townDemand(1), { stock: 55, price: 1.7, mGot: 9, lastGot: 4 });
+    const v2 = ind.save();
+    expect(v2.v).toBe(2);
+    // The same state as v2.x wrote it
+    const v1: IndustrySaveV1 = {
+      v: 1,
+      list: v2.list,
+      towns: v2.towns.map((t) => ({ id: t.id, ...t.by.goods! })),
+      regions: v2.regions,
+      month: v2.month,
+    };
+    const json = JSON.parse(JSON.stringify(sim.state()));
+    json.industry = JSON.parse(JSON.stringify(v1));
+    const back = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), json, { multi: true, industry: true });
+    const read: IndustrySave = back.industry!.save();
+    expect(read.v).toBe(2);
+    expect(read.list).toEqual(v2.list);
+    expect(read.regions).toEqual(v2.regions);
+    expect(read.month).toBe(v2.month);
+    expect(read.towns).toEqual([{ id: 1, by: { goods: { stock: 55, price: 1.7, mGot: 9, lastGot: 4 } }, got30: { goods: [], food: [], lumber: [] } }]);
+  });
+  it('v1 の街の需要は、月が変わっても v2 と同じに動く', () => {
+    const map = new GameMap(64, 1, generateTerrain({ size: 64, seed: 1 }));
+    const sim = new Simulation(map, undefined, { multi: true, industry: true });
+    const a = new Industries(map, sim.transit);
+    a.restore({ v: 1, list: [], towns: [{ id: 1, stock: 500, price: 1, mGot: 3, lastGot: 0 }], regions: [], month: 0 });
+    a.monthly(1);
+    expect(a.townDemand(1)).toMatchObject({ lastGot: 3, mGot: 0 });
+    expect(a.townDemand(1).stock).toBeLessThan(500);
+    expect(a.save().towns[0].by).not.toHaveProperty('food');
+  });
+});

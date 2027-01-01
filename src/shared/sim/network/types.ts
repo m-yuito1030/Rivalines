@@ -4,6 +4,7 @@ import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
 import type { StopForm } from './stopForm';
 import type { Service } from './service';
+import type { CargoKey } from '../industry/config';
 export const DAY_TICKS = 30 * 60 * 10;
 /** The game starts at 06:00 */
 export const START_TOD = DAY_TICKS / 4;
@@ -48,7 +49,7 @@ export interface Stop {
   allow?: number[];
   /** Industry (only when it is on): industries in the catchment (ids), and cargo waiting here by type (separate from passengers) */
   inds?: number[];
-  cargo?: Partial<Record<'ore' | 'steel' | 'goods', number>>;
+  cargo?: Partial<Record<CargoKey, number>>;
 }
 
 /** dwell = stop for a fixed time / full = wait until full (up to maxWait) / timed = timetable (period route.period) */
@@ -167,7 +168,7 @@ export interface Vehicle {
   /** Passengers aboard, per destination */
   cargo: Map<number, number>;
   /** Freight vehicle: lots of cargo aboard [cargo type, units, stop loaded at] (load counts them too) */
-  freight?: ['ore' | 'steel' | 'goods', number, number][];
+  freight?: [CargoKey, number, number][];
   cap: number;
   speed: number;
   /** Rail: the nodes from head to tail, and the number of tiles needed */

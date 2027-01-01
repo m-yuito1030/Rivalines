@@ -360,7 +360,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 3. 工事中の印は 4.2 の表(`Structure.state`・`District.state`・G の工事の印)。`map.construction` は使わない。
 4. ターミナル駅は駅の上に重ねる飾りの部品(大きさは駅から)。
 5. 遮断機・警報灯・信号の灯り・待っている人は毎コマの Sprite の層。Sprite を使い回す仕組み(`nextSprite` と同じ形)を書く。
-6. プロフィールの絵の形を束 D とそろえる(`public/assets/profile-icons.webp`、1枚 64×64 の2倍、AI 会社の絵は D の `AI_ICON`)。
+6. プロフィールの絵の形を束 D とそろえる(`src/client/assets/profile-icons.webp`、1枚 64×64 の2倍、AI 会社の絵は D の `AI_ICON`)。
 7. 束 G の貨物列車の絵を束 C に入れる。
 8. 古い駅の置き換えのお知らせは、束 B の `CompanyNotice`(`kind: 'v3-upgrade'`)に項目を足す。済んだ印は `v3Stations`。置き換える場所は `transitStore.restore` の側。
 

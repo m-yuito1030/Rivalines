@@ -13,7 +13,7 @@ import {
   STOCK_LOW_DAYS,
   STOCK_MAX_DAYS,
 } from './config';
-import type { Industry, TownDemand } from './types';
+import type { Industry, TownCargoState } from './types';
 
 /** Pure rules of production, working rate, and prices. No state of their own */
 
@@ -38,7 +38,7 @@ export const stockMax = (ind: Industry): number => INDUSTRY_SPECS[ind.kind].base
 export function produce(ind: Industry, outputMultiplier = 1): number {
   const spec = INDUSTRY_SPECS[ind.kind];
   let made: number;
-  if (!spec.input) {
+  if (!spec.inputs) {
     made = spec.base * ind.rate * outputMultiplier;
   } else {
     const used = Math.min(ind.stock, processCapacity(ind));
@@ -83,16 +83,16 @@ export function stepPrice(price: number, stockDays: number): number {
 
 /** Monthly: a processor's price follows its input stock (measured in days of processing at full rate) */
 export function updateProcessorPrice(ind: Industry): void {
-  if (!INDUSTRY_SPECS[ind.kind].input) return;
+  if (!INDUSTRY_SPECS[ind.kind].inputs) return;
   const perDay = INDUSTRY_SPECS[ind.kind].base * STEPS_PER_DAY;
   ind.price = stepPrice(ind.price, ind.stock / perDay);
 }
 
-/** Goods a town takes in a month */
+/** Goods (and each other town cargo) a town takes in a month */
 export const townDemandOf = (pop: number): number => Math.max(1, pop * GOODS_PER_POP_MONTH);
 
-/** Monthly: a town uses up its goods, and its price follows what is left (in days of its use) */
-export function updateTown(d: TownDemand, pop: number): void {
+/** Monthly: a town uses up one cargo type, and its price follows what is left (in days of its use) */
+export function updateTown(d: TownCargoState, pop: number): void {
   const monthly = townDemandOf(pop);
   d.stock = Math.max(0, d.stock - monthly);
   d.price = stepPrice(d.price, d.stock / (monthly / 30));
