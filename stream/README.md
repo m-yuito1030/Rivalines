@@ -41,7 +41,46 @@ docker logs --tail 50 rivalines-stream
 ```
 
 ## 配信せずに試す
+配信中のコンテナ(`rivalines-stream`)とは別の名前の、試験用のコンテナで録画だけをする。試験用のコンテナには配信キーを渡さず(`compose.test.yml` でキーを空にする)、YouTube と Twitch には何も送らない。配信中のコンテナと同じ GPU を使うので、1回数分だけ動かし、終わったらすぐ消す。
+
 ```sh
-docker compose build
-docker compose run --rm -e TEST_FILE=/tmp/out/test.mp4 -e SITE=http://192.168.1.200:8092/next/ -v /tmp/stream-test:/tmp/out stream
+cd stream
+mkdir -p ~/rivalines-stream-test          # 録画の置き場所(コンテナの /out)
+export RENDER_GID="$(getent group render | cut -d: -f3)" VIDEO_GID="$(getent group video | cut -d: -f3)"
+T="docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml"
+$T build
+TEST_FILE=/out/$(date +%Y%m%d-%H%M).mp4 SITE=http://192.168.1.200:8092/next/ $T up -d
+docker logs -f rivalines-stream-test      # 録画が終わるとコンテナも終わる(既定は20秒。TEST_SECONDS で変える)
+$T down                                    # 必ず消す
 ```
+
+- `-p rivalines-stream-test` と `-f compose.test.yml` は必ず付ける。付けないと、配信中のコンテナが作り直される。
+- 変えられる値: `STREAM_RESTART`(試験用の既定は `no`。上限で落ちたあとの起動し直しを確かめるときだけ `unless-stopped`)、`STREAM_MEM`(メモリの上限。既定は `2g`)、`STREAM_OUT`(録画の置き場所。既定は `~/rivalines-stream-test`)。
+- 録画の確かめ方: `ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 <録画>` でコマの数(20秒なら600)。`ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 <録画>` で映像と音の長さを比べる。色味は、変更の前と後の録画から同じ秒の1枚を `ffmpeg -ss 10 -i <録画> -frames:v 1 <画像>.png` で取り出して並べる。
+- 試験用のコンテナを動かしているあいだは配信が重くなるので、`docker logs --tail 50 rivalines-stream` でコマ落ちの警告が出ていないかを見る。
+
+## 重さを測る
+`measure.sh` は、コンテナの中の CPU とメモリを10秒測って、1行の JSON で出す。
+
+```sh
+docker exec rivalines-stream-test measure.sh                           # 試験用のコンテナ
+docker exec -e MEASURE_SECONDS=60 rivalines-stream-test measure.sh     # 60秒の平均
+```
+
+- 配信中のコンテナ(`rivalines-stream`)を測るのは、ユーザーの許可を取ってから。イメージを作り直す前なら `docker exec -i rivalines-stream bash -s < measure.sh` で、今のコンテナのまま測れる。
+- 1時間ごとに記録する cron を足すのも、ユーザーの許可を取ってから。
+- 出す値:
+  - `cpu_pct`: コンテナ全体の CPU(cgroup の `cpu.stat` の `usage_usec` の差。100 で1コア分)
+  - `mem.anon_shmem`・`mem.anon_shmem_mib`: 目標に使うメモリ(`memory.stat` の anon + shmem)。`mem.file` はページキャッシュで、配信の重さとは関係なく増えるので目標には使わない
+  - `oom_kill`: メモリの上限でプロセスが終わらされた回数(`memory.events`)
+  - `memfd`: 開いている memfd の数の合計。`tmpfs`: コンテナの中の tmpfs の使用量
+  - `procs`: プロセスごとの名前・親・RssAnon・RssShmem(kB)・CPU 時間の合計(秒)と、測った間の CPU・memfd の数
+- 企画書と同じ測り方: 同じ時間帯に10分ずつ3回(`MEASURE_SECONDS=600`)。
+
+## 配信キーの扱い
+配信キーは、配信のプロセスの引数と環境変数に入っている。調べるときも、次のものは見ない・出さない・使わない。
+
+- `/proc/<pid>/cmdline`・`/proc/<pid>/environ`、`ps aux` や `ps` の args・command の列、`top` の引数の表示(`c` キー)
+- `pkill -f`・`pgrep -f`、`docker inspect`、`docker exec … env`、`docker compose config`
+
+プロセスの名前は `/proc/<pid>/status` の Name だけを使う。`stream/` と `tools/` のスクリプトにこれらが入っていないことを、`npm run check` の試験(`stream/stream-safety.test.ts`)で確かめている。

@@ -13,6 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends pulseaudio && r
 RUN mkdir -p /etc/chromium/policies/managed && echo '{"TranslateEnabled":false}' > /etc/chromium/policies/managed/stream.json
 RUN useradd --create-home streamer
 COPY run.sh /usr/local/bin/run.sh
+# Measures how heavy the stream is: docker exec <container> measure.sh (see README)
+COPY measure.sh /usr/local/bin/measure.sh
+RUN chmod 755 /usr/local/bin/measure.sh
 COPY page-fix /opt/page-fix
 USER streamer
 CMD ["bash", "/usr/local/bin/run.sh"]
