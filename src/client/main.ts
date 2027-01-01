@@ -22,6 +22,11 @@ import { Toolbar } from './app/toolbar';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
 import { Sheet } from './app/sheet';
+import { Windows, type ShellWindow } from './ui/shell/windows';
+import { navigate, setNavigator } from './ui/shell/navigate';
+import { initNotices } from './ui/shell/notice';
+import { restoreMapToggles } from './ui/shell/registry';
+import './ui/shell/shell.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
 import { BASE, net } from './connection/net';
@@ -704,27 +709,39 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const settingsSheet = new Sheet($('menu'), $('menuBtn'), $('menuX'));
   const playersSheet = new Sheet($('players-modal'), $('playersBtn'), $('playersX'));
   const newsSheet = new Sheet($('news-modal'), $('newsBtn'), $('newsX'));
-  const windows: { isOpen: boolean; open(): void; close(): void }[] = [statsPanel, finPanel, rankPanel, diaPanel, settingsSheet, playersSheet, newsSheet];
-  const listWin = {
+  const windows = new Windows();
+  for (const w of [statsPanel, finPanel, rankPanel, diaPanel, settingsSheet, playersSheet, newsSheet]) windows.add(w);
+  windows.add({
     get isOpen() {
       return listPanel.isOpen;
     },
     open() {},
     close: () => listPanel.close(),
-  };
-  windows.push(listWin);
-  if (isTouch) windows.push(routesWin, infoWin);
-  const closeWindows = (except?: unknown) => {
-    for (const w of windows) if (w !== except && w.isOpen) w.close();
-  };
-  for (const w of windows) {
-    if (w === infoWin) continue;
-    const open = w.open.bind(w);
-    w.open = () => {
-      closeWindows(w);
-      open();
-    };
+  });
+  if (isTouch) {
+    windows.add(routesWin);
+    windows.add(infoWin, false);
   }
+  const closeWindows = (except?: ShellWindow) => windows.closeAll(except);
+  // Where notices and "things to review" lead (shell/navigate.ts). The panels (D4) and structures (D6) are added later
+  const goTile = (x: number, y: number) => {
+    if (isTouch) closeWindows();
+    camera.centerOnTile(x, y);
+  };
+  setNavigator((t) => {
+    if (t.kind === 'tile') goTile(t.x, t.y);
+    else if (t.kind === 'stop' || t.kind === 'facility' || t.kind === 'vehicle') {
+      const stop = t.kind === 'stop' ? transit.stops.get(t.id) : undefined;
+      const fac = t.kind === 'facility' ? map.facilities.find((f) => f.id === t.id) : undefined;
+      if (stop) goTile(stop.idx % map.size, Math.floor(stop.idx / map.size));
+      else if (fac) goTile(fac.x0 + (fac.w >> 1), fac.y0 + (fac.h >> 1));
+      else if (isTouch) closeWindows();
+      info.show({ kind: t.kind, id: t.id });
+      if (t.kind === 'vehicle' && followId !== t.id) infoPanel.onFollow(t.id);
+    }
+  });
+  initNotices(navigate);
+  restoreMapToggles();
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) finPanel.toggle();
     else if (e.key === 'Escape' && finPanel.isOpen) finPanel.close();
