@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,12 @@ describe('通信量の計測をやめた(PT-A-02)', () => {
     removeRetiredFiles(dir);
     expect(existsSync(join(dir, 'traffic.jsonl'))).toBe(false);
     expect(existsSync(join(dir, 'usage.json'))).toBe(true);
+    expect(() => removeRetiredFiles(dir)).not.toThrow();
+  });
+
+  it('消せなくても(フォルダになっているなど)起動を止めない', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ret-'));
+    mkdirSync(join(dir, 'traffic.jsonl'));
     expect(() => removeRetiredFiles(dir)).not.toThrow();
   });
 

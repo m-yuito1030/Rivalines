@@ -54,7 +54,7 @@ const sameCode = (a: string, b: string): boolean => {
 /** Name of this world, shown by /api/status (there is one world: live) */
 const ENV_NAME = process.env.ENV_NAME ?? 'live';
 const latestRelease = editions()[0].id;
-const ENV_LABEL = process.env.ENV_LABEL ?? (ENV_NAME === 'live' ? 'メインワールド' : 'テストワールド');
+const ENV_LABEL = process.env.ENV_LABEL ?? 'メインワールド';
 const APP_VERSION = process.env.APP_VERSION ?? 'dev';
 /** Game version (package.json). Sent to the client on every connect so a stale open page can prompt a reload */
 const GAME_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
