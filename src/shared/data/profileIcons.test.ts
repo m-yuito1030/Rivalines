@@ -16,7 +16,7 @@ function webpSize(buf: Buffer): { w: number; h: number } {
   return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
 }
 
-const atlas = webpSize(readFileSync(new URL('../../../public/assets/profile-icons.webp', import.meta.url)));
+const atlas = webpSize(readFileSync(new URL('../../client/assets/profile-icons.webp', import.meta.url)));
 
 describe('profileIcons.json: プロフィールの絵の表', () => {
   it('40種類あり、番号の順に種類(バス・電車・リニア・飛行機・駅・街並み)が並ぶ', () => {

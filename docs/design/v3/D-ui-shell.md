@@ -277,7 +277,7 @@ interface TodoItem { key: string; title: string; detail: string; severity: numbe
 - 通信: `PlayerInfo` に `icon?: number` を足す(0〜39。ないときは今の会社の色の丸)。`{ type: 'profile' }` に `icon?: number | null` を足す(null で選ぶ前に戻す)。
 - サーバー: `accountStore.setProfile` で 0〜39 の整数だけを受け付ける。保存先は DB の `ACCOUNT` の列 `ICON`。この列は束 D が `server/db/schema.ts` に手順を1つ足して作る(00-interfaces 7章の足し方。手順の番号は取り込む直前に付け直す)。束 A(R-55)には移してもらわない。選び直しは無料で、回数の上限は今のプロフィールの変更と同じ。
 - AI 会社: 絵は専門と性格で決める(`server/ai.ts` に表 `AI_ICON` を置く)。選び直しはしない。
-- 絵: 束 C の R-63 が描く1枚のアトラス(`public/assets/profile-icons.webp`)。背景の丸は会社の色で、画面の側で重ねる。絵が読めないときは今の色の丸。
+- 絵: 束 C の R-63 が描く1枚のアトラス(`src/client/assets/profile-icons.webp`)。背景の丸は会社の色で、画面の側で重ねる。絵が読めないときは今の色の丸。
 - 出し方は部品1つ(`src/client/ui/profile/companyBadge.ts` の `companyBadge(player, size)`)にまとめ、6か所で使う: プロフィールの窓、ランキング(`rankingPanel.ts`)、プレイヤーの一覧(`playersWindow.ts`)、チャット(`chatPanel.ts`)、提携のタブ、本社の名札。
 - 選ぶ画面(`profile/iconPicker.ts`): 40種類を並べ、種類で絞り込む。右に、ランキング・チャット・名札での見え方を出す。試作 A の「プロフィールの絵を選ぶ」の形。
 - プロフィールの窓(`profile/profileWindow.ts`、`PanelId` の `profile`): 今のプレイヤーの一覧から会社を押すと開く。絵、会社名、自己紹介、本社の欄、束 J の欄(達成の記録・称号・寄付の称号)を出す。

@@ -67,6 +67,12 @@ function bonnetBus(){const G=new THREE.Group();const L=28,W=10,H=11,y0=2.2;
  for(const s of[-1,1]){sph(G,L/2+4.6,y0+4,s*3.4,1,HEAD);cylZ(G,L/2+2.5,y0+1.8,s*(W/2-.2),2.6,2,paint(0x2b2b2f))}
  wheelsZ(G,[L/2+2.5,-L/2+2],2.2,W);return G}
 
+function coach(){const G=bus({L:38,H:15,body:0x24305e,band:0xd8b04a,band2:0xd8b04a,win:glass(0x141821),panes:1,roof:0x24305e});
+ for(let k=0;k<3;k++)box(G,-8+k*7,1.9+3.4,5.06,5.6,3.2,.12,paint(0x1a2246));return G}
+function suburban(){const G=new THREE.Group();track(G,-24,24);const W=10,H=12;const y0=car(G,0,40,W,H,{body:0xe8742a,band:0x2f8a4e,bandY:H*.2,bandH:4.6,doors:2,door:0xe8742a});
+ // a rounded front with the headlight on the roof line, and an air conditioner on the roof
+ box(G,20.1,y0+H*.62,0,.4,H*.3,W-1.6,glass());sph(G,20.2,y0+H-1.2,0,.8,HEAD);for(const s of[-1,1])box(G,20.1,y0+H*.25,s*(W/2-1.5),.4,.8,1.4,HEAD);
+ rbox(G,-2,y0+H+1,0,14,2,6,.6,LGREY);panto(G,-14,y0+H);return G}
 // ---- trains
 function car(G,x,L,W,H,o){const y0=3.2;const {body,band,band2,win=glass()}=o;
  rbox(G,x,y0+H/2,0,L,H,W,1.3,paint(body,o.metal?{metalness:.7,roughness:.3}:{}));
@@ -94,10 +100,12 @@ function tram(){const G=new THREE.Group();rbox(G,0,-.8,0,44,1.6,18,.6,matte(0x77
  const W=9,H=11,y0=car(G,0,24,W,H,{body:0xf0e6c8,band:0x2f7a4a,bandY:H*.2,bandH:3.4,doors:2,band2:0x2f7a4a,door:0x2f7a4a});cab(G,12,W,H,y0);panto(G,0,y0+H);return G}
 function subway(){const G=new THREE.Group();track(G,-24,24);const W=10,H=12;const y0=car(G,0,40,W,H,{body:0xd8322e,band:0xffffff,bandY:H*.92,bandH:.8,door:0xc42a27});
  box(G,0,y0+H*.36,0,39,.5,W+.13,paint(0xffffff));cab(G,20,W,H,y0);return G}
-function monorail(){const G=new THREE.Group();const W=9,H=10;box(G,0,-4,0,48,5,4,LGREY);cylY(G,-6,-16,0,2.2,20,LGREY,16);rbox(G,-6,-26,0,8,1.4,8,.4,LGREY);
- rbox(G,0,H/2+.5,0,40,H,W,2,paint(0x1aa0c8));box(G,0,1.6,0,40,3.6,W+.4,paint(0x1aa0c8));box(G,0,H*.3,0,39.6,1,W+.12,paint(0xffffff));
- windows(G,-17,16,H*.5,H*.85,W,6,.8);sph(G,20,H/2+.5,0,1,paint(0x1aa0c8),1.6,H/2-.6,W/2-.2);sph(G,20.6,H*.66,0,1,glass(),1.2,2.4,W/2-1.2);
- box(G,0,-.2,0,38,2.2,W+.6,DARK);for(const s of[-1,1])sph(G,21,2.8,s*2.5,.6,HEAD);return G}
+// a suspended monorail: the car hangs under a beam carried by an arm
+function monorail(){const G=new THREE.Group();const W=9,H=10,BY=22;box(G,0,BY,0,48,3,4,LGREY);box(G,-8,BY+2.6,-4.5,4,2.4,13,LGREY);box(G,-8,BY-9,-11,4,25,4,LGREY);rbox(G,-8,BY-22,-11,7,1.4,7,.4,LGREY);
+ for(const x of[-10,10]){box(G,x,BY-3,0,3,3.4,1.4,DARK);box(G,x,BY-1.6,0,5,1.4,4.6,DARK)}
+ const y0=BY-5-H;rbox(G,0,y0+H/2,0,38,H,W,2.2,paint(0x2f9a55));box(G,0,y0+H*.3,0,37.6,1.2,W+.12,paint(0xf2f2ee));box(G,0,y0+H-.8,0,37.6,1.6,W+.12,paint(0x2f9a55));
+ windows(G,-16,14,y0+H*.48,y0+H*.82,W,6,.8);sph(G,19,y0+H/2,0,1,paint(0x2f9a55),2,H/2-.4,W/2-.3);sph(G,19.8,y0+H*.62,0,1,glass(),1.5,2.6,W/2-1.2);
+ for(const s of[-1,1])sph(G,20.6,y0+2.4,s*2.4,.6,HEAD);return G}
 function steam(){const G=new THREE.Group();track(G,-22,22);const RED=matte(0xa8302a),BK=paint(0x222326,{metalness:.5});
  tube(G,-2,14,9,4,4,BK);cylX(G,14.2,9,0,4.1,.8,BK);cylX(G,15,9,0,3.2,1,GREY);cylY(G,10,15,0,1.5,5,BK,14,1.9);cylY(G,3,13.8,0,1.9,2.6,BK);cylY(G,-1,13.6,0,1.5,2.2,paint(0xc8a040,{metalness:.8}));
  rbox(G,-8,10,0,10,13,10,.5,BK);box(G,-8,16.8,0,12,1,11,BK);box(G,-7,12,0,6,3.6,10.2,glass(0x2b2f35));box(G,1,4.2,0,28,1.6,9,RED);
@@ -113,35 +121,45 @@ function dmu(){const G=new THREE.Group();track(G,-24,24);const W=10,H=12;const y
 
 // ---- maglev
 function guideU(G,x0,x1,y=0){box(G,(x0+x1)/2,y-1,0,x1-x0,2,16,LGREY);for(const s of[-1,1])box(G,(x0+x1)/2,y+2.4,s*7.2,x1-x0,5,1.6,LGREY)}
-function maglev(body,line,nose,win=glass()){const G=new THREE.Group();guideU(G,-30,30);const ry=5,rz=5.4,yc=8.6;
- tube(G,-24,10,yc,ry,rz,paint(body));cap(G,10,yc,ry,rz,nose,1,paint(body));cap(G,-24,yc,ry,rz,2,-1,paint(body));
- box(G,-7,yc-2.4,0,34,1.1,rz*2+.2,paint(line));windows(G,-22,6,yc+.6,yc+2,rz*1.92,10,.6,win);sph(G,10+nose*.42,yc+2.6,0,1,glass(),nose*.3,1.6,3.4);
- box(G,-7,yc-4.4,0,34,1.6,rz*1.7,DARK);for(const s of[-1,1])sph(G,10+nose*.8,yc-1.8,s*1.9,.6,HEAD);return G}
+function maglev(body,line,nose,o={}){const G=new THREE.Group();guideU(G,-30,30);const ry=5,rz=5.4,yc=8.6;const {flat=false,win=glass(),cab=true}=o;
+ tube(G,-24,10,yc,ry,rz,paint(body));const c=cap(G,10,yc,ry,rz,nose,1,paint(body));if(flat){c.scale.x=ry*.55;c.position.y=yc-ry*.45;box(G,10+nose*.2,yc+ry*.35,0,nose*.4,ry*.6,rz*1.2,paint(body)).scale.set(1,1,1)}cap(G,-24,yc,ry,rz,2,-1,paint(body));
+ box(G,-7,yc-2.4,0,34,1.1,rz*2+.2,paint(line));windows(G,-22,6,yc+.6,yc+2,rz*1.92,10,.6,win);if(cab)sph(G,10+nose*(flat?.3:.42),yc+(flat?1.8:2.6),0,1,glass(),nose*.3,1.6,3.4);
+ box(G,-7,yc-4.4,0,34,1.6,rz*1.7,DARK);for(const s of[-1,1])sph(G,10+nose*.8,yc-(flat?3:1.8),s*1.9,.6,HEAD);return G}
 function transrapid(){const G=new THREE.Group();const W=11;box(G,0,-3,0,52,5,5,LGREY);cylY(G,6,-14,0,2.2,17,LGREY,16);rbox(G,6,-23,0,8,1.4,8,.4,LGREY);
  rbox(G,-4,5.6,0,38,10,W,3,paint(0xf4f4f2));sph(G,15,5.6,0,1,paint(0xf4f4f2),8,4.95,W/2-.05);sph(G,17.5,8,0,1,glass(),4.2,2.6,3.6);
  box(G,-4,3,0,37,1.2,W+.15,paint(0x8a2be2));windows(G,-20,10,6.5,8.6,W,8,.6);box(G,-4,.6,0,38,1.2,W+.4,DARK);for(const s of[-1,1])box(G,-4,-1.5,s*3,38,3.2,1.4,DARK);return G}
 
 // ---- aircraft
-function airliner(o){const G=new THREE.Group();const {L=56,r=3.6,body=0xf5f5f3,tail=0x1f5ab8,belly=0xd9dde2,eng=2,line=0x1f5ab8,win=true}=o;const x0=-L/2,x1=L/2-9;
+function airliner(o){const G=new THREE.Group();const {L=56,r=3.6,body=0xf5f5f3,tail=0x1f5ab8,belly=0xd9dde2,eng=2,line=0x1f5ab8,win=true,hump=false}=o;const x0=-L/2,x1=L/2-9;
  tube(G,x0+10,x1,0,r,r,paint(body));cap(G,x1,0,r,r,9,1,paint(body));const tc=cap(G,x0+10,0,r,r,12,-1,paint(body));tc.position.y=.6;tc.scale.x=r*.9;
  if(line!==null)box(G,(x0+10+x1)/2,-.6,0,x1-x0-10,.8,r*2+.15,paint(line));if(win)windows(G,x0+12,x1-3,.8,1.7,r*1.98,Math.round(L/2.6),.8,glass(0x1d2633));sph(G,x1+5.6,1.6,0,1,glass(0x1d2633),2,.9,2.4);
  box(G,(x0+10+x1)/2,-r*.55,0,x1-x0-14,r*.9,r*1.7,paint(belly));
+ if(hump){sph(G,x1-6,r*.55,0,1,paint(body),16,r*.95,r*.82);windows(G,x1-14,x1-2,r+.9,r+1.8,r*1.5,4,.9,glass(0x1d2633))}
  const wy=-r*.45;for(const s of[-1,1]){wing(G,3,wy,s*L*.55,14,4.4,12,1.1,paint(0xe4e6ea));wing(G,x0+6,1.2,s*L*.2,7,3,5,.8,paint(0xe4e6ea))}
  fin(G,[[x0+9,r*.6],[x0+1,r+L*.2],[x0-2.4,r+L*.2],[x0,r*.6]],0,1,paint(tail));
- const ez=eng===4?[L*.2,L*.36]:[L*.2];for(const s of[-1,1])for(const z of ez){const ex=4-z*.55;cylX(G,ex,wy-2.2,s*z,1.8,7,paint(0xdcdfe3));cylX(G,ex+3.55,wy-2.2,s*z,1.4,.2,DARK);box(G,ex+.4,wy-.9,s*z,4,1.4,.6,paint(0xdcdfe3))}
+ const ez=eng===4?[L*.2,L*.36]:[L*.2];for(const s of[-1,1])for(const z of ez){const ex=4-z*.55;cylX(G,ex,wy-2.2,s*z,eng===4?1.8:2.3,7,paint(0xdcdfe3));cylX(G,ex+3.55,wy-2.2,s*z,eng===4?1.4:1.8,.2,DARK);box(G,ex+.4,wy-.9,s*z,4,1.4,.6,paint(0xdcdfe3))}
  return G}
-function bizjet(){const G=new THREE.Group();const L=36,r=2.5,x0=-L/2,x1=L/2-6;
- tube(G,x0+8,x1,0,r,r,paint(0xf7f7f5));cap(G,x1,0,r,r,7,1,paint(0xf7f7f5));cap(G,x0+8,.4,r*.9,r,9,-1,paint(0xf7f7f5));
+function bizjet(){const G=new THREE.Group();const L=36,r=2.5,x0=-L/2,x1=L/2-6;const BD=paint(0xf7f7f5);
+ tube(G,x0+8,x1,0,r,r,BD);cap(G,x1,0,r,r,7,1,BD);cap(G,x0+8,.4,r*.9,r,9,-1,BD);
  box(G,-2,-.3,0,30,.5,r*2+.1,paint(0xb8862b));windows(G,-6,6,.6,1.5,r*1.98,5,1.2);sph(G,x1+4,1.2,0,1,glass(0x1d2633),1.6,.7,1.7);
  for(const s of[-1,1]){wing(G,4,-1.2,s*18,8,3,7,.8,paint(0xe4e6ea));cylX(G,x0+9,1.6,s*3.9,1.5,6,paint(0xdcdfe3));cylX(G,x0+12,1.6,s*3.9,1.1,.2,DARK);box(G,x0+9,1.4,s*2.8,3,.6,1.6,paint(0xdcdfe3))}
- fin(G,[[x0+7,r*.6],[x0+1.2,r+10],[x0-1.2,r+10],[x0-.5,r*.6]],0,.8,paint(0x20324e));for(const s of[-1,1])wing(G,x0+1.8,r+10,s*7,4,2,2.6,.6,paint(0x20324e));return G}
+ // the fin grows out of the fuselage (same white, a wide root) so it stays attached when drawn small
+ fin(G,[[x0+10,0],[x0+1.6,r+10],[x0-1.4,r+10],[x0-1.2,0]],0,1.1,BD);fin(G,[[x0+2.6,r+6],[x0+1.2,r+9.6],[x0-1.3,r+9.6],[x0-.9,r+6]],0,1.2,paint(0xb8862b));
+ for(const s of[-1,1])wing(G,x0+2,r+10,s*7,4,2,2.6,.7,BD);return G}
 function propPlane(){const G=new THREE.Group();const L=40,r=2.9,x0=-L/2,x1=L/2-6;
  tube(G,x0+9,x1,0,r,r,paint(0xf3f3f1));cap(G,x1,0,r,r,6,1,paint(0xf3f3f1));cap(G,x0+9,.5,r*.9,r,10,-1,paint(0xf3f3f1));
  box(G,-1,-.4,0,32,.8,r*2+.1,paint(0xe0702a));windows(G,x0+11,x1-3,.6,1.6,r*1.98,9,1);sph(G,x1+4.2,1.2,0,1,glass(0x1d2633),1.7,.9,2);
  for(const s of[-1,1]){wing(G,4,r*.9,s*24,6.5,4,1,.9,paint(0xe4e6ea));cylX(G,4.5,r*.6,s*8,1.5,8,paint(0xe4e6ea));cylX(G,8.6,r*.6,s*8,.4,1,DARK);
   for(let k=0;k<3;k++){const b=box(G,8.9,r*.6,s*8,.2,6.2,.7,DARK);b.rotation.x=k*Math.PI/3+.3}}
  fin(G,[[x0+9,r*.6],[x0+2,r+9],[x0-.6,r+9],[x0,r*.6]],0,.9,paint(0xe0702a));for(const s of[-1,1])wing(G,x0+4,r+8.6,s*8,4.2,2.4,2,.6,paint(0xe0702a));return G}
-function freighter(){const G=airliner({L:60,r:4.2,body:0xf0f0ee,tail:0xe0502a,line:0xe0502a,eng:4,win:false});sph(G,14,2.4,0,1,paint(0xf0f0ee),14,3.6,3.2);return G}
+// a high-wing transport: fat body without windows, T-tail, four turboprops
+function freighter(){const G=new THREE.Group();const L=50,r=4.6,x0=-L/2,x1=L/2-7;const BD=paint(0xc9d0d8),OR=paint(0xe0702a);
+ tube(G,x0+12,x1,0,r,r,BD);cap(G,x1,-.4,r,r,7,1,BD);const tc=cap(G,x0+12,1.6,r*.6,r*.9,13,-1,BD);
+ sph(G,x1+4,1.4,0,1,glass(0x1d2633),1.8,1.1,3);box(G,(x0+12+x1)/2,-r*.9,0,x1-x0-14,1.6,r*1.6,paint(0x9aa3ad));for(const s of[-1,1])rbox(G,0,-r*.75,s*r*.9,12,3,2.4,.6,paint(0x9aa3ad));
+ box(G,0,-.2,0,x1-x0-12,1,r*2+.15,OR);
+ for(const s of[-1,1]){wing(G,4,r+.2,s*29,8,4.4,2.6,1.1,paint(0xdde2e7));for(const z of[9,17]){cylX(G,5.4-z*.09,r-.4,s*z,1.3,8,paint(0xdde2e7));cylX(G,9.8-z*.09,r-.4,s*z,.4,1,DARK);
+  for(let k=0;k<3;k++){const b=box(G,10.1-z*.09,r-.4,s*z,.2,6,.7,DARK);b.rotation.x=k*Math.PI/3+.5}}}
+ fin(G,[[x0+9,r*.4],[x0+1,r+12],[x0-2,r+12],[x0-1,r*.4]],0,1.2,OR);for(const s of[-1,1])wing(G,x0+1.6,r+12,s*10,5,2.6,2.4,.8,OR);return G}
 function tower(){const G=new THREE.Group();base(G,26,26,0x7c8088);cylY(G,0,10,0,3.2,20,matte(0xe9e6df),20,2.6);cylY(G,0,21.5,0,5.6,3,matte(0xe9e6df),24,5);
  cylY(G,0,25.5,0,5.6,5,glass(0x2b4a6a,{opacity:.9}),8,6.4);cylY(G,0,28.6,0,6.8,1.2,DARK,8,6.2);cylY(G,0,30.5,0,.25,3.4,DARK,6);sph(G,0,32.4,0,.5,TAIL);
  rbox(G,6,3,6,14,6,10,.4,matte(0xd8d4cc));windows(G,-1,13,3.5,5.2,10,1,0);return G}
@@ -164,11 +182,16 @@ function brickStation(){const G=new THREE.Group();base(G,48,26,0x8c8f95);const B
  rbox(G,0,7,0,42,14,14,.3,BR);for(const y of[3.5,9])box(G,0,y,0,42.2,.7,14.2,matte(0xf1ebe0));windows(G,-18,18,4.6,8,14.2,9,1.6,glass(0x2e3a48));windows(G,-18,18,10,12.6,14.2,9,1.6,glass(0x2e3a48));
  box(G,0,14.5,0,42,1,14.4,matte(0x494c52));for(const x of[-15,0,15]){rbox(G,x,10,0,9,20,16,.3,BR);box(G,x,14,0,9.2,.7,16.2,matte(0xf1ebe0));sph(G,x,20,0,5.2,paint(0x4b5a58,{metalness:.5}),1,.9,1);cylY(G,x,25.6,0,.2,2,DARK,6)}
  box(G,0,1.6,8,8,3.2,.5,glass(0x2e3a48));return G}
-function subwayEntrance(){const G=new THREE.Group();base(G,30,30,0xa7a39a);box(G,2,.02,-2,10,.1,16,BLK);
- for(let k=0;k<6;k++)box(G,2,-.2-k*.0,-9.5+k*2.6,9.6,.2+0*k,2.6,matte(0x5b5d62-k*0x070707));
- for(const s of[-1,1])box(G,2+s*5.2,1.5,-2,.6,3,17,matte(0xd8d8d2));box(G,2,1.5,6.7,11,3,.6,matte(0xd8d8d2));
- for(const s of[-1,1])for(const z of[-9,5])cylY(G,2+s*5,5,z,.3,7,GREY,8);box(G,2,8.6,-2,12,.5,17,clear(0xa8d8f0));box(G,2,8.6,-2,12.4,.2,17.4,paint(0x2f6fd0));
- cylY(G,-9,7,8,.4,14,GREY,8);const d=cylZ(G,-9,14.5,8,3.2,.8,paint(0x2f6fd0),32);cylZ(G,-9,14.5,8.45,2.2,.2,WHITE,32);box(G,-9,14.5,8.6,.6,2.4,.1,paint(0x2f6fd0));return G}
+// stairs going down into the ground and a tall square sign with an "M"
+function subwayEntrance(){const G=new THREE.Group();const T=4.6,GR=matte(0xb9b5ab),hx0=-6,hx1=6,hz0=-9,hz1=9;
+ box(G,-10,-T/2,0,8,T,28,GR);box(G,10,-T/2,0,8,T,28,GR);box(G,0,-T/2,-11.5,12,T,5,GR);box(G,0,-T/2,11.5,12,T,5,GR);
+ // light treads with yellow nosings, stepping down away from the viewer into a dark opening
+ for(let k=0;k<8;k++){const top=-k*.55,z=hz1-1.1-k*2.1;box(G,0,(top-T)/2,z,12,top+T,2.2,matte([0xe2e2de,0xd2d2ce,0xc0c0bc,0xacacaa,0x969698,0x7e8084,0x66686e,0x505258][k]));box(G,0,top+.06,z+1,12,.12,.3,matte(0xf2c230))}
+ box(G,0,-T/2,hz0+.6,12,T,1.2,BLK);
+ for(const x of[hx0-.35,hx1+.35])box(G,x,1.5,-.35,.7,3,hz1-hz0+.7,paint(0x2f6fd0));box(G,0,1.5,hz0-.35,hx1-hx0+1.4,3,.7,paint(0x2f6fd0));
+ const S=new THREE.Group();S.position.set(-10,0,-10);S.rotation.y=Math.PI/4;G.add(S);box(S,0,9,0,1.2,18,1.2,GREY);
+ const BL=paint(0x2f6fd0),WH=lamp(0xffffff);rbox(S,0,19.5,0,8,8,1.2,.6,BL);for(const x of[-2.5,2.5])box(S,x,19.5,.7,1.1,5.4,.2,WH);
+ for(const s of[-1,1]){const d=box(S,s*1.25,20.3,.72,1,3.6,.2,WH);d.rotation.z=-s*.62}return G}
 function busStop(){const G=new THREE.Group();base(G,34,20,0x8a8d93);box(G,0,.4,7,34,.8,5,matte(0xcfcac0));
  box(G,-4,6.4,-4,16,.6,7,paint(0xe2662a));box(G,-4,3.2,-7.2,15,6,.4,clear(0xa8d8f0));for(const x of[-11.6,3.6])cylY(G,x,3.2,-4,.3,6.4,GREY,8);box(G,-4,1.6,-5.4,11,.5,2.4,matte(0x8a6a4a));
  cylY(G,10,6,3,.35,12,GREY,8);cylZ(G,10,12,3,2.6,.6,paint(0xe2662a),32);cylZ(G,10,12,3.35,1.8,.1,WHITE,32);box(G,10,8,3.3,2.4,2.6,.4,WHITE);
@@ -209,11 +232,11 @@ const ICONS=[
  ['bus','city-bus-green',()=>bus({body:0xf1e9cf,band:0x2f8a4e,band2:0x2f8a4e,roof:0x2f8a4e})],
  ['bus','articulated-bus',bendyBus],
  ['bus','double-decker',()=>bus({L:30,H:20,decks:2,body:0xd3302c,band:0x222226,panes:4,r:1.6})],
- ['bus','coach',()=>bus({L:36,H:13,body:0xfafaf8,band:0x6a3fb0,band2:0xf0a02a,win:glass(0x1a1f2a),panes:1})],
+ ['bus','coach',coach],
  ['bus','community-bus',()=>bus({L:24,H:10,body:0xf6c23e,band:0x3a9ad6,panes:3,r:2})],
  ['bus','bonnet-bus',bonnetBus],
- ['train','commuter-train',()=>commuter(0xd3d8de,0x2fa866)],
- ['train','suburban-train',()=>commuter(0xd3d8de,0xe07a2a,true,{band2:0x2f8a4e})],
+ ['train','commuter-train',()=>commuter(0xd3d8de,0x2fa866,true,{doors:4})],
+ ['train','suburban-train',suburban],
  ['train','limited-express',express],
  ['train','shinkansen',shinkansen],
  ['train','tram',tram],
@@ -222,12 +245,12 @@ const ICONS=[
  ['train','steam-locomotive',steam],
  ['train','freight-train',freight],
  ['train','diesel-railcar',dmu],
- ['maglev','maglev-white',()=>maglev(0xf6f6f4,0x1f4fa8,22)],
- ['maglev','maglev-silver',()=>maglev(0xc8ccd2,0xd33a3a,15)],
+ ['maglev','maglev-white',()=>maglev(0xf6f6f4,0x1f4fa8,28)],
+ ['maglev','maglev-red',()=>maglev(0xd33a3a,0xf6f6f4,8)],
  ['maglev','maglev-elevated',transrapid],
- ['maglev','maglev-front',()=>{const g=maglev(0x2d4f8e,0xe8c350,22);g.rotation.y=-Math.PI*.18;return g}],
- ['air','jumbo-jet',()=>airliner({L:64,r:4.4,eng:4,tail:0xd33a3a,line:0xd33a3a})],
- ['air','airliner',()=>airliner({})],
+ ['maglev','maglev-flat-nose',()=>maglev(0x2d4f8e,0xe8c350,20,{flat:true})],
+ ['air','jumbo-jet',()=>airliner({L:64,r:4.4,eng:4,tail:0xd33a3a,line:0xd33a3a,hump:true})],
+ ['air','airliner',()=>airliner({L:48,r:3.4,belly:0x1f5ab8,line:null})],
  ['air','business-jet',bizjet],
  ['air','propeller-plane',propPlane],
  ['air','cargo-plane',freighter],

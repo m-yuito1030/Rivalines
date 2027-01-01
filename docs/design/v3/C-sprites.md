@@ -33,7 +33,7 @@
 | 物 | 道具 | アトラス | 表 |
 |---|---|---|---|
 | 道路・線路・坂・高架・橋・トンネルの入口・地面 | 新規 `tools/ground-3d/`(`run.cjs` は building-3d のものを使う) | `ground.webp`、`track.webp` | `groundKit.json`、`trackKit.json` |
-| プロフィールの絵 | 新規 `tools/profile-3d/` | `public/assets/profile-icons.webp`(束 D とそろえる) | `profileIcons.json` |
+| プロフィールの絵 | 新規 `tools/profile-3d/` | `src/client/assets/profile-icons.webp`(束 D とそろえる) | `profileIcons.json` |
 | 本社・大型建設事業・工事中の囲い・ターミナル駅の飾り | `tools/building-3d/landmark.html`(新規) | `landmarks.webp` | `landmarkDesigns.json` |
 | 産業と出資の段階の設備 | 新規 `tools/industry-3d/` | `industries.webp` | `industryDesigns.json` |
 | 施設4種 | `tools/building-3d/facility3.html`(新規) | `facilities3.webp` | 今の `facilitySprites.json` の番号をそのまま使う(3.6) |
@@ -131,7 +131,9 @@
 
 ### 3.2 プロフィールの絵(R-63。11の2)
 - 40種類(仮)。題材は企画書23のとおり、ゲームに出てくる物にする: バス・電車・リニア・飛行機・駅・街並み(建物)など。種類ごとの数は描く前に一覧を作って PM に見せる。
-- 形は束 D とそろえる: 1枚のアトラス `public/assets/profile-icons.webp`、1枚はゲームの画素で 64×64(アトラスは2倍の 128×128 のセル)。背景は透明で描き、画面の側で会社の色の丸の上に重ねる。絵が読めないときは今の色の丸(束 D)。
+- 形は束 D とそろえる: 1枚のアトラス `src/client/assets/profile-icons.webp`、1枚はゲームの画素で 64×64(アトラスは2倍の 128×128 のセル)。背景は透明で描き、画面の側で会社の色の丸の上に重ねる。絵が読めないときは今の色の丸(束 D)。
+- 読み込みは、ほかのアトラスと同じく `import` してハッシュ付きの URL で読む(`/assets/` は1年の immutable で配るため、`public/` には置かない。PM 決定)。入口は `render/profileIcons.ts` の `loadProfileIcons()`。
+- 絵はセルの約88%(112/128)に収まるように描く。電車・飛行機など横に長い絵は、丸で切り抜くと左右の端が少し欠ける。切り抜かずに丸の上に重ねるか、欠けてよい前提で使う(束 D)。
 - 番号 0〜39 は固定する(セーブとアカウントに番号だけを持つ)。足すときは末尾に足し、並べ替えない。
 - AI 会社の絵は、束 D の表 `AI_ICON`(`src/shared/sim/ai/`、専門と性格で決める)が番号を指す。束 C は絵だけを用意する。
 
@@ -227,7 +229,7 @@
 |---|---|---|---|
 | 1 | 夜の色付けの方法を変える(R-25 の前半。枝 `feature/vehicle-night-lights` の `Daylight` だけを載せ替え、ライトは切り離す) | `dayTint.ts`、`main.ts`(束 D。`tintLayer` の数行)、`watch/main.ts`(束 M)、`transitLayer.ts` | なし |
 | 2 | 道路・線路・地面の試作(R-28 の試作。PR 1 と並行) | 新規 `tools/ground-3d/`、`drawTile.ts`・`terrainDraw.ts`・`chunkRenderer.ts`(2.5 の引数 `maxCacheMB`・`resolution` を足す)・`perfStat.ts`、`main.ts`(束 D。開発用の表示の数行)、`watch/main.ts`(束 M) | なし(PR 1 と並行) |
-| 3 | プロフィールの絵(R-63) | 新規 `tools/profile-3d/`、`public/assets/profile-icons.webp` | なし |
+| 3 | プロフィールの絵(R-63) | 新規 `tools/profile-3d/`、`src/client/assets/profile-icons.webp` | なし |
 | 4 | 本社の絵(R-64) | `tools/building-3d/landmark.html`、新規 `render/structureSprites.ts`、`chunkRenderer.ts` | 1、束 D の D6(`structures.ts`) |
 | 5 | 産業の絵と出資の設備(R-08) | 新規 `tools/industry-3d/`、新規 `render/industrySprites.ts`、`chunkRenderer.ts`、`transitLayer.ts`、`frontOverlay.ts`、`app/industryLabels.ts` | 1、束 G の R-04・R-05 |
 | 6 | 大型建設事業・囲い・ターミナル駅の飾りの絵(R-65) | `tools/building-3d/landmark.html`、`render/structureSprites.ts`、`chunkRenderer.ts`、`frontOverlay.ts` | 4、束 H の地区。束 J の J7(R-48)は仮の絵で先に出るので、この PR で J7 の絵を差し替える(PM 決定) |
