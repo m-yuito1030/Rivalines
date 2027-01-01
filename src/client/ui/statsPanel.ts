@@ -46,7 +46,7 @@ export function routeStats(t: Transit): RouteStat[] {
 
 export function townStats(t: Transit, towns: Town[]): TownStat[] {
   const by = new Map<number, TownStat>();
-  for (const tw of towns) by.set(tw.id, { id: tw.id, name: tw.name, pop: tw.pop, waiting: 0, stops: 0 });
+  for (const tw of towns) by.set(tw.id, { id: tw.id, name: tw.name, pop: Math.round(tw.pop), waiting: 0, stops: 0 });
   for (const s of t.stops.values()) {
     const e = by.get(s.townId);
     if (!e) continue;

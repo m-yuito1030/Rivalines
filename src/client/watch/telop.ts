@@ -64,6 +64,8 @@ export interface TelopView {
 }
 
 const langOf = (p: Page): LangCode => (p === 'kana' ? 'ja' : p);
+/** A town's population as shown (it can be fractional while the town rises a tier) */
+const townPop = (pop: number | undefined): string | undefined => (pop === undefined ? undefined : Math.round(pop).toLocaleString('en-US'));
 
 /** Everything the display says on one page */
 export function telopView(s: TelopState, page: Page, l: Locale): TelopView {
@@ -78,7 +80,7 @@ export function telopView(s: TelopState, page: Page, l: Locale): TelopView {
     phase: back ? '' : map ? PHASES[map.phase][page] : '',
     name: back ? PHASES.back[page] : (at?.name ?? (s.shot.town ? townLabel(s.shot.town, page) : '')),
     no: at?.no ?? '',
-    pop: s.shot.vehicle === null ? (s.towns?.find((t) => t.name === s.shot.town)?.pop.toLocaleString('en-US') ?? '') : '',
+    pop: s.shot.vehicle === null ? (townPop(s.towns?.find((t) => t.name === s.shot.town)?.pop) ?? '') : '',
     players: s.players,
     status: s.players > 0 ? '' : l.tr('いまはコンピューターの会社が動いています'),
     stops: map ? map.stops.map((x) => ({ id: x.id, ...stationLabel(x.name, page) })) : [],

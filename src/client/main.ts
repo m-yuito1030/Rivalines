@@ -959,7 +959,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
         labels.addChild(label);
         labelTexts.set(town.id, label);
       }
-      const text = `${town.name} 【${tr(TIERS[townTier(town)].name)}】${town.pop}`;
+      const text = `${town.name} 【${tr(TIERS[townTier(town)].name)}】${Math.round(town.pop)}`;
       if (label.text !== text) label.text = text;
       label.visible = true;
       label.position.set(x, y);

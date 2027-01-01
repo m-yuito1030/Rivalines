@@ -2,9 +2,9 @@ import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
 import type { TownNews } from '../world/districts';
-import { TOWN_REGION, growTown, makeRng, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
+import { TOWN_REGION, growTown, makeRng, townsDayClose, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
-import type { Town } from '../world/town';
+import { tierOfPop, type Town } from '../world/town';
 import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
 import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type CompanyState } from './economy/economy';
@@ -257,6 +257,8 @@ export class Simulation {
       this.speed = restore.speed;
       this.rng.setState(restore.rng);
       map.towns.push(...restore.towns);
+      // Old saves have no tier: fix it from the population now, so the tier no longer follows the population by itself (R-09)
+      for (const t of restore.towns) t.tier ??= tierOfPop(t.pop);
       renameNumberedTowns(map); // a saved world may have towns named with a number ("街621")
       for (const r of restore.townRegions ?? []) map.townRegions.add(r);
       this.transit.restore(restore.transit);
@@ -559,6 +561,7 @@ export class Simulation {
     step(6);
     // 7. Towns' day (H)
     step(7);
+    const towns = townsDayClose(this, ended);
     // 8. Passengers (I)
     step(8);
     // 9. Repairs (E) and large construction projects (J)
@@ -625,7 +628,7 @@ export class Simulation {
     }
     for (const v of this.transit.vehicles) v.rested = 0;
     for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
-    this.onDayClose?.({ day: ended, routes: figures, companies: [...metrics.values()], towns: [], fiscal });
+    this.onDayClose?.({ day: ended, routes: figures, companies: [...metrics.values()], towns, fiscal });
     this.onDayClosed?.(ended, figures);
   }
 
