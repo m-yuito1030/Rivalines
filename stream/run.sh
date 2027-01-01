@@ -58,7 +58,8 @@ chromium --no-sandbox --kiosk --user-data-dir="$RUN_DIR/profile" --no-first-run 
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   "${SITE}watch.html?stream=1&lang=ja" >"$RUN_DIR/chromium.log" 2>&1 &
 
-# Takes one grey picture of the screen and prints how far apart its brightest and darkest points are, and a checksum of it
+# Takes one grey picture of the screen and prints how far apart its brightest and darkest points are, and a checksum of it.
+# Read it with $(look), not from a process substitution: wait -n at the end would also return when one of those ends
 look() {
   local sum range
   ffmpeg -v error -y -f x11grab -draw_mouse 0 -video_size "$SIZE" -i :99 -frames:v 1 -vf format=gray -f rawvideo "$FRAME" 2>/dev/null || : >"$FRAME"
@@ -77,7 +78,7 @@ while [ "$moved" -lt 3 ]; do
   fi
   sleep 1
   waited=$((waited + 1))
-  read -r range sum < <(look)
+  read -r range sum <<<"$(look)"
   if [ "$range" -ge 10 ] && [ "$sum" != "$last" ]; then moved=$((moved + 1)); else moved=0; fi
   last=$sum
 done
@@ -131,7 +132,7 @@ watch_picture() {
   local flat=0 still=0 last="" sum range
   sleep "$CHECK_EVERY"
   while sleep "$CHECK_EVERY"; do
-    read -r range sum < <(look)
+    read -r range sum <<<"$(look)"
     if [ "$range" -lt 10 ]; then flat=$((flat + 1)); else flat=0; fi
     if [ "$sum" = "$last" ]; then still=$((still + 1)); else still=0; fi
     last=$sum

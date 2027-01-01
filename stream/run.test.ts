@@ -63,6 +63,10 @@ function run(name: string, env: Record<string, string>) {
 }
 
 describe('run.sh', () => {
+  it('has no process substitution, which would make wait -n return early', () => {
+    expect(readFileSync(runSh, 'utf8')).not.toMatch(/<\(/);
+  });
+
   it('starts the video once the map shows, with the colour change on the graphics chip and software drawing', () => {
     const r = run('default', {});
     expect(r.status).toBe(0);
