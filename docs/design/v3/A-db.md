@@ -92,11 +92,12 @@ DB を開く仕組み
 - `src/shared/sim/records.ts`(新規): `RecordEvent` の型(`money`・`goal`・`scenario`・`townNews`)と、`sim.records`(`push(e)`・`drain()`・`enabled`)。`enabled` は既定で false。取り出さないまま 50,000 件を超えたら、ログに出して古い物から捨てる。
 - サーバー(`server/index.ts`)は2秒ごと(仮)に `drain()` で取り出す。DB への書き込みがつながるまで(A4 まで)は、取り出した物を捨てるだけにする。
 - 会社の明細の口: `Simulation` が会社を作るとき・読み込むときに `company.ledger` を付ける数行(`simulation.ts`)と、`Company.detail(entryKind, amount, opts?)` の口(`economy.ts`。`ledger` を呼ぶだけ)。束 E の E1 までは、`records` に積むだけで、分類の表(`CAT_CLASS`)とは結び付けない。分類の表は E1 で入る。
-- 最後のログインの値の置き場: `server/usage.ts` に `usage.lastDay(id)`(`PlayerUse.lastAt` から日の番号を返す)。`sim.setLastLogin`・`isProtected` の本体は束 H の H3、サーバーから渡す呼び出しは A4。
+- 最後のログインの値の置き場: `server/usage.ts` に `usage.lastDay(id)`(`PlayerUse.lastAt` から日の番号を返す)。`sim.setLastLogin`・`isProtected` の本体と、会社がつないだとき・1日の締めの前の呼び出しは束 H の H3。起動したときに全アカウント分を入れる呼び出しは A4(PM 決定)。
 - 1日の締めの枠: 00-interfaces.md 6章の15段を、`simulation.ts` の0時の締めに、段ごとの呼び出しの場所として並べる(中身は各束が自分の段に足す。今ある処理は今の段に移すだけで、順番も値も変えない)。`DayClose` の型(`{ day, routes, companies, towns, fiscal }`)を `records.ts` に置き、15番で `close` を作って任意のフック `onDayClose?(close)` を呼ぶ。今の `onDayClosed(day, routes)`・`onFiscalClose` はそのまま残し、切り替えと廃止は A4 で行う。
+- 締めの11番の `dayMetrics`(PM 決定): 会社ごとの純資産などを1回だけ計算し、週間ランキング(12番)・決算(14番)・`DayClose.companies`(15番)に渡す処理を A0 で作る。今の3か所(`endOfDay` の `updateCreditAndStock`、政府の区分け、決算)の計算は、この値か前日の値を使う形に替える(00-interfaces.md 6章)。値は今と同じになることを PT-A-33 で確かめる。
 - 締めの順番を確かめる PT(PT-A-33): 段ごとに印を記録する受け手を付け、1日の締めで1〜15番がこの順に1回ずつ呼ばれること、区切りと締めが同じ tick の会社でも区切りが先になることを確かめる。各束は自分の段に処理を足したら、この PT の期待値を変えずに通す。
 - 起動の順番(records を有効 → 更新 → 保存 → `drain()`)の形は、束 B の B1 が A0 のあとに作る。DB 側の中身(`drain()` を DB に書く、起動したときの `setLastLogin`)は A4 で入れる(3.4)。
-- 触るファイル: `src/shared/sim/events.ts`・`records.ts`(新規)、`simulation.ts`(`bus`・`records`・`ledger` の数行、締めの15段の枠、`DayClose`)、`economy.ts`(`ledger`・`detail` の口だけ)、`server/index.ts`(2秒ごとの `drain()`)、`server/usage.ts`(`lastDay`)、テスト。
+- 触るファイル: `src/shared/sim/events.ts`・`records.ts`(新規)、`simulation.ts`(`bus`・`records`・`ledger` の数行、締めの15段の枠、11番の `dayMetrics`、`DayClose`)、`economy.ts`(`ledger`・`detail` の口だけ)、`server/index.ts`(2秒ごとの `drain()`)、`server/usage.ts`(`lastDay`)、テスト。
 
 ### 3.1 R-19 テストワールドの仕組みを外す(PR A1)
 
@@ -372,9 +373,9 @@ DB が使えないとき(R-54 の読み替え。PM の判断)
 - 各束は、その中に自分の登録の行を足す。`src/shared/sim/events.ts`(`SimBus`・`NULL_BUS`)の本体は、A0 で作る。
 
 最後のログイン(00-interfaces.md 8章。項目11)
-- サーバーは、つないだとき、または1日の締めの前に、`sim.setLastLogin(id, day)` を呼ぶ。
+- サーバーは、会社がつないだとき、または1日の締めの前に、`sim.setLastLogin(id, day)` を呼ぶ。この呼び出しは束 H の H3 が入れる(PM 決定)。
 - `day` は、`server/usage.ts` の `PlayerUse.lastAt`(現実の時刻)から、日の番号を求めて渡す。
-- 起動したときにも、`Usage` の全アカウントの `lastAt` から1回渡す。`world.sav` にない会社のためである。
+- 起動したときにも、`Usage` の全アカウントの `lastAt` から1回渡す。`world.sav` にない会社のためである。この起動したときの呼び出しは A4 が入れる。
 - `sim.setLastLogin`・`isProtected` の本体は束 H(H3)が作る。この束が用意するのは、`usage.ts` から値を取る口 `usage.lastDay(id)` だけで、A0 で作る。
 
 アカウントを消したとき
@@ -489,7 +490,7 @@ PT(単体テスト)
 | PT-A-30 | `companyHistory` が 30・90・180 日の範囲の行を返し、他社の行を返さない。答えは `{ type: 'res', req, res }` の形。同じ接続から10秒以内に2回目の `companyHistory` を送ると、捨てられずに `{ ok: false, msg: 'limit' }` と空の行が返る。その間も `fiscalHistory` は別に数えるので答えが返る。DB がないときは `{ ok: true }` と空の行が返る |
 | PT-A-31 | `usage.lastDay(id)` が `lastAt` から日の番号を返す |
 | PT-A-32 | A0: `NULL_BUS` を渡した部品が動く。`new SimBus()` で `on` した受け手に `emit` が届く。`records.enabled` が false のとき `push` は何もしない。50,000 件を超えると古い物から捨てる。`Company.detail` が `ledger` を通して `records` に `money` を積む。DB がないサーバーでは `drain()` で捨てるだけになる |
-| PT-A-33 | A0: 1日の締めで、6章の1〜15番の段がこの順に1回ずつ呼ばれる。区切りと締めが同じ tick の会社(会社 ID が 125 の倍数、1人用の0)でも区切りが先。15番で `DayClose` が1回作られる。枠を入れる前後で、今のセーブを同じ日数進めた結果が同じ |
+| PT-A-33 | A0: 1日の締めで、6章の1〜15番の段がこの順に1回ずつ呼ばれる。区切りと締めが同じ tick の会社(会社 ID が 125 の倍数、1人用の0)でも区切りが先。11番の `dayMetrics` が1回だけ計算され、週間ランキング・決算・`DayClose.companies` が同じ値を使う。15番で `DayClose` が1回作られる。枠を入れる前後で、今のセーブを同じ日数進めた結果が同じ |
 | PT-A-32 | 経営の画面で、期間の切り替えを押したあと10秒は切り替えを押せず、「前の期」を押したあと10秒は「前の期」を押せない。上限の答えが来ても、描いているグラフと表は変わらない |
 
 IT(結合テスト)
@@ -511,14 +512,14 @@ IT(結合テスト)
 | 1 | A1 | R-19 と通信量の計測を外す | `server/index.ts`・`accounts.ts`・`announcements.ts`・`usage.ts`・`auditLog.ts`・`admin.ts`・`adminUi/admin.js`・`accountsExport.ts`(削除)・`traffic.ts`(削除)・`src/shared/releaseNews.ts`・`src/client/main.ts`(775行)・`docs/OPERATIONS.md`・`ENVIRONMENTS.md` |
 | 2 | A2 | R-54 DB を1つにする | `server/sqlite.ts`・`db/open.ts`(新規)・`db/schema.ts`(新規)・`accountStore.ts`・`chat.ts`・`history.ts`・`index.ts`・`scripts/backup.sh`・`dbSchema.test.ts`・`docs/OPERATIONS.md`・`DEPLOY_VPS.md` |
 | 3 | A3 | R-55 ファイルを DB に移す、プライバシーポリシー、古い決算の通信 | `server/reports.ts`・`auditLog.ts`・`usage.ts`・`usageReport.ts`・`announcements.ts`・`accounts.ts`・`db/schema.ts`・`public/privacy*.html`・`legal.test.ts`・`src/shared/protocol/history.ts`・`financePanel.ts` |
-| 4 | A4 | R-56 新しいテーブル、DB への書き込み(`records`・`DayClose`)、起動の順番の中身、`setLastLogin` の呼び出し、グラフの期間。H3 と A2 のあと | `simulation.ts`(`DayClose`)・`server/db/records.ts`(新規)・`history.ts`・`history.test.ts`・`db/schema.ts`・`index.ts`・`protocol.ts`(1行ずつ)・`protocol/history.ts`・`financePanel.ts`・`src/client/main.ts`(613行)・`economy.test.ts`(327行) |
+| 4 | A4 | R-56 新しいテーブル、DB への書き込み(`records`・`DayClose`)、起動の順番の中身、起動したときの全アカウント分の `setLastLogin`、グラフの期間。H3 と A2 のあと | `simulation.ts`(`DayClose`)・`server/db/records.ts`(新規)・`history.ts`・`history.test.ts`・`db/schema.ts`・`index.ts`・`protocol.ts`(1行ずつ)・`protocol/history.ts`・`financePanel.ts`・`src/client/main.ts`(613行)・`economy.test.ts`(327行) |
 | 5 | A5 | R-60 自宅の置き換え | `scripts/home-deploy.sh`・`docker-compose.yml`(ボリューム名)・`docs/ENVIRONMENTS.md`・`DEPLOY_VPS.md` |
 
 取り込む順番(00-interfaces.md 5.3。項目9)
 - A0 は前提なしで、v3 のどの PR よりも先に出す。B1・E1・H3 などは A0 の口を使う。
 - `server/index.ts` を触る PR は、A0 → A1 → B1 → K-1 → A2 → H3 → A4 の順に取り込む。
   - A2 は `index.ts` の DB を開く所を変えるので、ほかの束と重なる。A2 の前後に入る PR は、取り込む前に載せ替える。
-  - A4 は、DB への書き込み・起動の順番の中身・`setLastLogin` の呼び出しを足すので、H3(`setLastLogin` の本体)と A2 のあとに出す。起動の順番の形は B1、`usage.lastDay` は A0 にある。
+  - A4 は、DB への書き込み・起動の順番の中身・起動したときの全アカウント分の `setLastLogin` を足すので、H3(`setLastLogin` の本体と、つないだとき・締めの前の呼び出し)と A2 のあとに出す。起動の順番の形は B1、`usage.lastDay` は A0 にある。
 - A3 は A2 のあと。A3 と A4 は並行して作れる。`schema.ts` の手順の番号は、取り込む直前に付け直す(3.2)。
 - A5 は、PG で最初に動く物ができたとき(A2 を含む)に出す。
 
