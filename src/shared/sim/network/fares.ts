@@ -1,4 +1,5 @@
 import type { Mode } from '../../data/models';
+import type { CargoKey } from '../industry/config';
 
 /** Fares: a base fare per boarding + a fare per tile travelled */
 export const FARE: Record<Mode, { base: number; perTile: number }> = {
@@ -24,12 +25,18 @@ export const fareDemand = (mul: number): number => Math.max(0.1, Math.min(1.8, M
  * Cargo (industry): a fare per unit = (base + per tile x distance) x the price multiplier of whoever receives it (0.5..2, moved by supply and demand).
  * The whole fare is paid when the cargo is delivered to a stop that takes it.
  */
-export const CARGO_FARE: Record<'ore' | 'steel' | 'goods', { base: number; perTile: number }> = {
+export const CARGO_FARE: Record<CargoKey, { base: number; perTile: number }> = {
   ore: { base: 20, perTile: 4 },
   steel: { base: 30, perTile: 6 },
   goods: { base: 40, perTile: 8 },
+  // v3 (provisional): raw materials like iron ore, processed cargo like steel
+  crop: { base: 20, perTile: 4 },
+  fish: { base: 20, perTile: 4 },
+  log: { base: 20, perTile: 4 },
+  food: { base: 30, perTile: 6 },
+  lumber: { base: 30, perTile: 6 },
 };
-export const cargoFare = (type: keyof typeof CARGO_FARE, units: number, tiles: number, priceMul: number): number =>
+export const cargoFare = (type: CargoKey, units: number, tiles: number, priceMul: number): number =>
   units * (CARGO_FARE[type].base + CARGO_FARE[type].perTile * Math.max(0, tiles)) * priceMul;
 
 /** Maglev: the distance fare is 1.5 times for a short leg and up to 2.5 times for a long one (the faster it gets you far, the more it earns) */
