@@ -128,6 +128,8 @@ export const DE_SERVER: Catalog = {
   'ja:地下鉄の深さがそろっていません': 'Das U-Bahn-Gleis dort liegt nicht durchgehend in einer Tiefe.',
   'ja:マップの外です': 'Das liegt außerhalb der Karte.',
   'ja:橋・トンネルの上には置けません': 'Auf Brücken und Tunneln ist das nicht möglich.',
+  'ja:バス停は踏切の上には置けません。踏切の前後の道路に置いてください':
+    'Bushaltestellen können nicht auf einem Bahnübergang gebaut werden. Bauen Sie sie auf der Straße vor oder hinter dem Bahnübergang.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください':
     'Eine Bushaltestelle kommt auf eine Straße. Baue zuerst eine Straße oder klicke auf eine Straße.',
   'ja:駅は直線の線路の上に置きます': 'Ein Bahnhof kommt auf ein gerades Gleis.',

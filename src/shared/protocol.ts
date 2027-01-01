@@ -398,7 +398,7 @@ export type ServerMsg =
       industry?: boolean;
     } & InitBuild)
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
-  | { type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
+  | { type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; xc?: [number, 0 | 1][]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }
   /** On connecting: every route, stop, depot, and signal */
   | { type: 'struct'; nextId: number; routes: unknown[]; stops: unknown[]; depots: unknown[]; signals: [number, number][]; grants?: [number, number[]][] }

@@ -1028,9 +1028,47 @@ export class TransitLayer {
     const nearDepot = (wx: number, wy: number) => wx > view.left - yardMargin && wx < view.right + yardMargin && wy > view.top - yardMargin && wy < view.bottom + yardMargin;
     this.drawParked(m, inView, nearDepot);
     this.drawSheds(m, inView, nearDepot, highlight);
+    if (!this.underground) this.drawCrossings(m, inView);
     this.drawDecks(m);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
+  }
+
+  /**
+   * Level crossings whose gates are down (the server sends them, see Crossings.shown): the bars lowered across the road on both sides of the track,
+   * and the warning lamps lit in turn. A provisional look until bundle C draws crossings (R-28 (8))
+   */
+  private drawCrossings(m: GameMap, inView: (x: number, y: number) => boolean): void {
+    const shown = this.transit.crossings.shown;
+    if (!shown.size) return;
+    const phase = Math.floor(performance.now() / 500) % 2;
+    for (const i of shown) {
+      const x = m.xOf(i);
+      const y = m.yOf(i);
+      if (!inView(this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, 0))) continue;
+      const ns = (m.road.get(i) & 5) !== 0; // the road runs north-south, so the bars lie east-west
+      this.put(`xing|${ns ? 1 : 0}|${phase}`, () => this.drawGates(ns, phase), x + 0.5, y + 0.5, m.surfaceLevel(x, y), 2);
+    }
+  }
+
+  /** The gates of one crossing, at the origin (for the texture) */
+  private drawGates(ns: boolean, phase: number): void {
+    // (a, b) = along the bar, across the bar
+    const at = (a: number, b: number): [number, number] => (ns ? [a, b] : [b, a]);
+    const [ax, ay] = ns ? [1, 0] : [0, 1];
+    for (const side of [-1, 1]) {
+      const b = side * 0.44;
+      // The post stands at the left of the traffic coming in, the lamp on top of it
+      const [pu, pv] = at(-side * 0.36, b);
+      this.box(pu, pv, 0, ax, ay, 0.07, 0.07, 15, 0x3a3f44);
+      const lit = side > 0 === (phase === 0);
+      this.box(pu, pv, 0, ax, ay, 0.1, 0.1, 3, lit ? 0xff3b30 : 0x4a1c1a, 13);
+      // The bar, striped yellow and black
+      for (let k = 0; k < 4; k++) {
+        const [cu, cv] = at(-side * (0.3 - 0.15 * k), b);
+        this.box(cu, cv, 0, ax, ay, 0.15, 0.04, 1.2, k % 2 ? 0x1b1b1b : 0xffd21f, 8);
+      }
+    }
   }
 
   /** Draw one bus at (cu,cv,lvl) (at the origin when building a texture). (dx,dy) = unit vector of the direction of travel */
