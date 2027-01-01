@@ -99,7 +99,7 @@ K-1 と K-2 は同じファイル(`auth.ts`)を少し触るので、K-1 を先�
 
 ### 3.1 出すとき
 - 新規登録には入口が2つある。ゲームの画面の登録(`auth.ts` → `registerModal.ts`)と、入口のページの登録(`portal.js`)。どちらで登録しても1回だけ出すため、出したかどうかをサーバーのアカウントに持つ。
-- アカウントの表(`ACCOUNT`)に列 `INSTALL_GUIDE_SEEN`(INTEGER、既定 NULL、出したら 1)を足す。束 A の `server/schema.ts` の手順の配列に、手順を1つ足す形にする。手順の番号は、取り込む直前に付け直す(00-interfaces.md の7章)。同じ手順の中で1度だけ、今あるアカウントをすべて「出した」にする(`UPDATE ACCOUNT SET INSTALL_GUIDE_SEEN = 1, UPDATED_BY = 0, UPDATED_AT = <その時刻>, UPDATE_COUNT = UPDATE_COUNT + 1`。`0` は束 A の `SYSTEM`)。手順は `PRAGMA user_version` で1度だけ当たるので、再起動しても繰り返さない。新しいアカウントだけに出す。
+- アカウントの表(`ACCOUNT`)に列 `INSTALL_GUIDE_SEEN`(INTEGER、既定 NULL、出したら 1)を足す。束 A の `server/db/schema.ts` の手順の配列に、手順を1つ足す形にする。手順の番号は、取り込む直前に付け直す(00-interfaces.md の7章)。同じ手順の中で1度だけ、今あるアカウントをすべて「出した」にする(`UPDATE ACCOUNT SET INSTALL_GUIDE_SEEN = 1, UPDATED_BY = 0, UPDATED_AT = <その時刻>, UPDATE_COUNT = UPDATE_COUNT + 1`。`0` は束 A の `SYSTEM`)。手順は `PRAGMA user_version` で1度だけ当たるので、再起動しても繰り返さない。新しいアカウントだけに出す。
 - `accountStore.ts` の行と型の写し(`Account` の `installGuideSeen?: boolean`)も足す。`accountStore.ts` は束 D の D5 も触るので、先に取り込まれた方の上に載せ替える。
 - サーバーは `init` に `installGuide: true` を入れる。条件は「まだ出していない」こと。
 - 画面は `enterWorld` で `init` を受けたら、地図を作る前(`startGame` の前)に案内を開く。閉じるのを待ってから地図に進む。企画書28の「ワールドに入る前」をこの形で満たす。新規登録のあとに出すときの閉じるボタンは「閉じてワールドに入る」(試作の5)。最初から押せる(仮のとおり)。

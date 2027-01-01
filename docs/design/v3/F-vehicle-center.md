@@ -78,7 +78,7 @@ interface CenterSitePlan {
    - そのため `add` を「計画」と「実行」に分ける: `planAdd(x, y, shape)` → `{ plan, cost }`、`commit(x, y, shape, plan)`。`fleet.ts` は `planAdd` → 支払いの確認 → `commit` → 支払いの順にする。命令は1つの tick の中で続けて動くので、計画と実行の間に地図は変わらない。
 3. 撤去: `buildings` の各マスで `removeBuilding`。人口は `removeBuilding` が引く。
 4. 整地: `levelTiles` の各マスで `setLevel(map, x, y, level)`。
-5. 線路: 今の `layCenterTrack`。線路を敷く処理は、束 I が足す「線路を置く共通の処理」を通す。その処理が道路と交わって踏切ができたときに `sim.bus` の `crossingAdded`(`{ x, y }`、00-interfaces.md 5.1)を出すので、車両センターの線路でも踏切の一覧が作り直される。`layCenterTrack` の中で直接 `connectRail` を呼ばないようにする(束 I の PR のあとで、その口に置き換える)。今の断る条件では車両センターの範囲に道路は入らないが、範囲のすぐ外の道路と出入口の線路がつながる場合に備えて、同じ口を通す。
+5. 線路: 今の `layCenterTrack`。今までどおり `connectRail` で敷く。束 I が `connectRail` の中に、踏切ができたときに `map.onCrossing` を呼ぶフックを足し、`Simulation` がそれを `sim.bus` の `crossingAdded`(`{ x, y }`、00-interfaces.md 5.1)につなぐ。そのため、車両センターの線路でも踏切の一覧が作り直される。束 F は自分で `crossingAdded` を出さず、`layCenterTrack` を置き換える必要もない。今の断る条件では車両センターの範囲に道路は入らないが、範囲のすぐ外の道路と出入口の線路がつながる場合も、同じフックで出る。
 6. `touchNetworkTiles` に、範囲と撤去で空いたマスを渡す。
 7. 撤去した建物ごとに `sim.bus` の `buildingDemolished`(`{ townId, x, y, pop, cause: 'center' }`、00-interfaces.md 5.1)を出す。`removeBuilding` を、引いた人口・街の ID・基準のマス(付属マスから移し替えたあとの x,y)を返す形(`{ townId, x, y, pop } | null`、消せなかったときは null)に変え、その値をそのまま `buildingDemolished` に渡す(呼ぶ前に同じ式で計算すると、式が2か所に分かれてずれるため)。今の呼び出し元は返り値を真偽として使っているだけなので、`!== null` で読めば動きは変わらない。街に属さない建物(`map.owner` が0、`townId` が0)は人口を引かないので、`buildingDemolished` を出さない。`Transit` は `bus` を受け取って持つ(00-interfaces.md 1.1。`bus` のないテストでは `NULL_BUS`)。
 
@@ -93,7 +93,7 @@ interface CenterSitePlan {
 - 分類が `build` なので、整地と撤去の額が資産(`infra`)に入るかは、束 E の `CAT_CLASS`(00-interfaces.md 2.1)の `build` の扱いに従う。束 F は独自の扱いを足さない。
 - 返事の文: 「車両センターを建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})」。整地と撤去が0円のときは今と同じ文にする。
 - 会社の評価で車両基地を建設費の半額に数える所(`economy.ts` 614行)は、今と同じく `centerCost` だけを数える。`economy.ts` は触らない(00-interfaces.md 5.3)。
-- メモ: `economy.ts` 615行付近で `centerCost × 0.5` を資産に足しているのが、`spend('build')` の `infra` と二重に数えている疑いがある(v2 からの既存の問題で、束 F の範囲外)。束 E と確かめる。
+- メモ: `economy.ts` 615行付近で `centerCost × 0.5` を資産に足しているのが、`spend('build')` の `infra` と二重に数えている(v2 からの既存の不具合で、束 F の範囲外)。束 E で直す(ユーザー決定 2027-01-01。E-staff-money.md の2章)。束 F の車両センターの建設と番線の追加の払いは、束 E の直しで `infra` に入れない形になる。
 
 ### 5.4 街への影響(束 H との約束)
 - 人口は `removeBuilding` が引くので、ふつうの撤去の道具と同じになる。
@@ -136,7 +136,7 @@ interface CenterSitePlan {
 16. 地下鉄の出入口のマスや、斜めの線路の角と交差する所では断られる(`canConnectRail` と同じ判定)。
 17. 撤去した建物ごとに `buildingDemolished` が1回ずつ出て、`pop` の合計が街の人口の減りと同じ(`new SimBus()` を渡して受け取る)。2×2・3×3 の建物は1回。街に属さない建物では出ない。
 18. 整地と撤去の明細が `terraform`・`demolish` で1件ずつ書かれ、合計が払った額と同じ。0円のときは書かれない(`Company.ledger` を差し替えて受け取る)。
-19. 車両センターの出入口の線路が道路と交わったときに `crossingAdded` が出る。このテストは束 I の線路を置く口ができてから書けるので、束 I の PR が先なら束 F の PR 2 で、PR 2 が先なら束 I の PR で足す。
+19. 車両センターの出入口の線路が道路と交わったときに `crossingAdded` が出る。このテストは束 I の `map.onCrossing` のフックができてから書けるので、束 I の PR が先なら束 F の PR 2 で、PR 2 が先なら束 I の PR で足す。
 画面(IT・ST): 道具の画面で左右を変えると範囲の表示が鏡写しになる。撤去と整地のマスが色で分かる。内訳の合計が実際に払った額と同じ。スマホでも押せる。
 
 ## 9. PR の分け方
@@ -148,8 +148,8 @@ interface CenterSitePlan {
 どちらも CHANGELOG の未リリースに1行足す。触るファイルが重なる所:
 - 束 D: `main.ts`・`index.html`・`protocol.ts`・`tools.ts`(束 D の R-22 が道具の画面を作り直す)。PR 2 の `tools.ts` の変更は、R-22 の前か後かを束 D と順番を合わせる。
 - 束 G の R-06(G-4)、束 E の R-35: `fleet.ts`。00-interfaces.md 5.3 の順番(G-4 が先、E の R-35 があと)の間に入らないよう、束 F の PR 2 は G-4 の前か、R-35 のあとに出す。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
-- 束 I: 線路を置く共通の処理(`crossingAdded` を出す)。PR 2 が先に出るときは `connectRail` のまま出し、束 I の PR で `layCenterTrack` も置き換えてもらう。
-- `sim.bus` と `Company.detail` は束 A(A4)・束 E(E1)が作る。PR 2 はそのあと。
+- 束 I: `connectRail` の中の `map.onCrossing` のフック(`crossingAdded` は `Simulation` がつなぐ)。束 F は `connectRail` をそのまま使うので、PR 2 と束 I の PR はどちらが先でもよい。
+- `sim.bus` と `Company.detail` は束 A の A0 が作る。PR 2 はそのあと。
 
 ## 10. 決めたこと(仮)と、気をつけること
 - 自社の施設・売りに出ている施設・産業の敷地も断る(2027-01-01 ユーザー決定、5.1)。
