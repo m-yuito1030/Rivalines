@@ -14,21 +14,27 @@ const STUBS: Record<string, string> = {
   pactl: 'exit 0',
   Xvfb: 'echo "Xvfb $*" >>"$LOG"; exec sleep 20',
   pulseaudio: 'exec sleep 20',
-  chromium: 'echo "chromium $*" >>"$LOG"; exec sleep 20',
+  chromium: 'echo "chromium $*" >>"$LOG"; [ "${FAKE_CHROME_EXIT:-0}" = 1 ] && exit 0; exec sleep 20',
   // Short waits in run.sh pass at once; the long ones (the stand-ins above, the picture check) are real
   sleep: 'case "$1" in 0*|1|2) exit 0 ;; esac; exec /bin/sleep "$@"',
   ffmpeg: `
 out="\${!#}"
 case " $* " in
 *" -frames:v 1 "*)
-  # One grey picture: all black while FAKE_FLAT=1, otherwise light and dark with a number that changes every time
+  # One grey picture: all black while FAKE_FLAT=1, light and dark but always the same while FAKE_STILL=1,
+  # otherwise light and dark with a number that changes every time
   n=$(( $(cat "$DIR/n" 2>/dev/null || echo 0) + 1 )); echo "$n" >"$DIR/n"
+  [ "\${FAKE_STILL:-0}" = 1 ] && n=0
   if [ "\${FAKE_FLAT:-0}" = 1 ]; then head -c 970 /dev/zero >"$out"
   else { head -c 97 /dev/zero; head -c 97 /dev/zero | tr '\\0' x; echo "$n"; } >"$out"; fi
   echo "look $n" >>"$LOG" ;;
 *)
   echo "encode $*" >>"$LOG"
-  case " $* " in *scale_vaapi*) [ "\${FAKE_VAAPI_FAIL:-0}" = 1 ] && { echo "vaapi failed" >&2; exit 1; } ;; esac
+  case " $* " in *scale_vaapi*)
+    # A failure in the filter, or one in sending the video that has nothing to do with the graphics chip
+    [ "\${FAKE_FAIL:-}" = vaapi ] && { echo "[Parsed_scale_vaapi_2] Failed to create processing pipeline" >&2; exit 1; }
+    [ "\${FAKE_FAIL:-}" = send ] && { echo "[tee] Slave muxer #0 failed: Connection refused" >&2; exit 1; } ;;
+  esac
   exit 0 ;;
 esac`,
 };
@@ -79,7 +85,7 @@ describe('run.sh', () => {
   });
 
   it('starts again the way before when the graphics chip fails at once', () => {
-    const r = run('fallback', { FAKE_VAAPI_FAIL: '1' });
+    const r = run('fallback', { FAKE_FAIL: 'vaapi' });
     expect(r.status).toBe(0);
     expect(r.encodes).toHaveLength(2);
     expect(r.encodes[0]).toContain('scale_vaapi');
@@ -96,11 +102,34 @@ describe('run.sh', () => {
     expect(chromium).not.toContain('swiftshader');
   });
 
-  it('starts the video anyway when the map does not show in time', () => {
-    const r = run('flat', { FAKE_FLAT: '1', MAP_WAIT: '3' });
-    expect(r.status).toBe(0);
-    expect(r.lines.filter((l) => l.startsWith('look '))).toHaveLength(3);
+  it('does not switch when sending fails for another reason', () => {
+    const r = run('send', { FAKE_FAIL: 'send' });
+    expect(r.status).not.toBe(0);
     expect(r.encodes).toHaveLength(1);
-    expect(r.stdout).toContain('3秒待っても地図が映らないので');
+    expect(r.encodes[0]).toContain('scale_vaapi');
+    expect(r.stdout).not.toContain('今までの方法で起動し直します');
+  });
+
+  it('ends without sending anything when the screen is still one flat colour in time', () => {
+    const r = run('flat', { FAKE_FLAT: '1', MAP_WAIT: '3' });
+    expect(r.status).toBe(1);
+    expect(r.lines.filter((l) => l.startsWith('look '))).toHaveLength(3);
+    expect(r.encodes).toHaveLength(0);
+    expect(r.stdout).toContain('3秒待っても画面が一色のままなので');
+  });
+
+  it('waits the whole time on a picture that does not change, then starts anyway', () => {
+    const r = run('still', { FAKE_STILL: '1', MAP_WAIT: '4' });
+    expect(r.status).toBe(0);
+    expect(r.lines.filter((l) => l.startsWith('look '))).toHaveLength(4);
+    expect(r.encodes).toHaveLength(1);
+    expect(r.stdout).toContain('4秒待っても地図が映らないので');
+  });
+
+  it('ends at once when the browser stops while waiting for the map', () => {
+    const r = run('chrome', { FAKE_CHROME_EXIT: '1', FAKE_FLAT: '1', MAP_WAIT: '200' });
+    expect(r.status).toBe(1);
+    expect(r.encodes).toHaveLength(0);
+    expect(r.stdout).toContain('Chromium が終わったので');
   });
 });

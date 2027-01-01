@@ -34,6 +34,7 @@ done
 export DISPLAY=:99
 rm -f "$RUN_DIR/.X99-lock"
 Xvfb :99 -screen 0 "${SIZE}x24" -nolisten tcp &
+xvfb_pid=$!
 sleep 2
 
 # A sound card that exists only in software: the browser plays the game's music into it, and ffmpeg records it from there
@@ -42,6 +43,7 @@ rm -rf "$XDG_RUNTIME_DIR"
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 pulseaudio -n --daemonize=no --exit-idle-time=-1 \
   -L module-native-protocol-unix -L "module-null-sink sink_name=stream rate=44100" 2>/dev/null & # it complains about the missing system bus
+pulse_pid=$!
 for _ in $(seq 40); do pactl info >/dev/null 2>&1 && break || sleep 0.5; done
 pactl info >/dev/null 2>&1 || { echo "音を出す準備ができませんでした。起動し直します" >&2; exit 1; }
 
@@ -57,6 +59,7 @@ chromium --no-sandbox --kiosk --user-data-dir="$RUN_DIR/profile" --no-first-run 
   --autoplay-policy=no-user-gesture-required \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   "${SITE}watch.html?stream=1&lang=ja" >"$RUN_DIR/chromium.log" 2>&1 &
+chrome_pid=$!
 
 # Takes one grey picture of the screen and prints how far apart its brightest and darkest points are, and a checksum of it.
 # Read it with $(look), not from a process substitution: wait -n at the end would also return when one of those ends
@@ -69,10 +72,22 @@ look() {
 }
 
 # The video starts once the map shows, so that the loading page and "connecting to the server" are not sent after a restart:
-# the picture is not one flat colour and has changed 3 times in a row. If it does not show in time, the video starts anyway
-waited=0 moved=0 last=""
+# the picture is not one flat colour and has changed 3 times in a row. If it does not show in time, the video starts anyway,
+# unless the screen is still one flat colour: then nothing is sent and the container starts again.
+# wait -n at the end does not see a part that stopped before it, so the parts are checked here
+waited=0 moved=0 last="" range=0
 while [ "$moved" -lt 3 ]; do
+  for part in "Xvfb $xvfb_pid" "PulseAudio $pulse_pid" "Chromium $chrome_pid"; do
+    if ! kill -0 "${part#* }" 2>/dev/null; then
+      echo "${part% *} が終わったので、起動し直します"
+      exit 1
+    fi
+  done
   if [ "$waited" -ge "$MAP_WAIT" ]; then
+    if [ "$range" -lt 10 ]; then
+      echo "${MAP_WAIT}秒待っても画面が一色のままなので、配信を始めずに起動し直します"
+      exit 1
+    fi
     echo "${MAP_WAIT}秒待っても地図が映らないので、このまま配信を始めます"
     break
   fi
@@ -110,15 +125,19 @@ encode() {
     -thread_queue_size 512 -f pulse -ac 2 -ar 44100 -i stream.monitor \
     -vf "$1" -c:v h264_vaapi -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k -g $((FPS * 2)) \
     -af aresample=async=1000 -c:a aac -b:a 160k \
-    "${out[@]}" 2>&1 | sed -u "$mask"
+    "${out[@]}" 2>&1 | sed -u "$mask" | tee "$RUN_DIR/encode.log"
 }
 # The colour change on the graphics chip may not work on every chip or driver. If ffmpeg fails within 10 seconds of starting
-# with it, start again the way before (the CPU changes the colours)
+# with it and says the failure was in the filter or VAAPI, start again the way before (the CPU changes the colours).
+# Other failures (such as a service not answering) do not switch, so that the heavier way does not stay on for days
 run_encoder() {
   if [ "$VAAPI_SCALE" = 1 ]; then
     local start=$SECONDS rc=0
     encode format=bgr0,hwupload,scale_vaapi=format=nv12 || rc=$?
-    if [ "$rc" -eq 0 ] || [ $((SECONDS - start)) -gt 10 ]; then return "$rc"; fi
+    if [ "$rc" -eq 0 ] || [ $((SECONDS - start)) -gt 10 ] ||
+      ! grep -qE 'scale_vaapi|hwupload|vaapi|VAAPI|Failed to' "$RUN_DIR/encode.log"; then
+      return "$rc"
+    fi
     echo "グラフィックスで色を変える方法では始められませんでした(終了コード ${rc})。今までの方法で起動し直します"
   fi
   encode format=nv12,hwupload
