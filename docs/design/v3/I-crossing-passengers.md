@@ -161,8 +161,16 @@
         stopId: number;               // 遅れが30分を超えた停留所
         lateMin: number;              // ゲームの時間の分
         mainReason: DelayReason | null; // その区間でいちばん長かった待ちの理由。分からなければ null
+      }
+    | {
+        kind: 'majorRepairDue';       // 束 E(R-35): 大規模修繕の時期が来た。中身は束 E が決める
+        tick: number;
+        target: { kind: 'stop' | 'depot' | 'facility' | 'vehicle'; id: number };
+        due: number;                  // 時期の日(`RepairDue.due` と同じ)
+        cost: number;                 // 大規模修繕の金額
       };
   ```
+- `majorRepairDue` は束 E が決めた種類で、形は E-staff-money.md の8章を正本にする。ほかの束が足す種類(目標の達成、公募の結果など)も、それぞれの束の PR で、この合併型に1つずつ足す。
 - `events.ts` という名前のファイルは、v3 で3つになる。`src/shared/sim/world/events.ts`(今ある。暦・天気・行事)、`src/shared/sim/events.ts`(束 A の `sim.bus`)、`src/shared/protocol/events.ts`(この型)。名前は変えない。置き場所がどれも 00-interfaces で決まっていて、変えるとほかの束の文書も直すことになるため。役割はフォルダで分かれ(`world` は世界の暦、`sim` は束どうしの通知、`protocol` は通信の型)、読み込むときは `import type { CompanyEvent } from '../protocol/events'` のように中身の名前で読むので、取り違えは型の検査で分かる。ファイルの先頭のコメントに、ほかの2つとの違いを1行ずつ書く。
 
 ## 5. R-38 乗客の増減、R-39 グラフ、R-40 遅延
@@ -339,8 +347,8 @@ develop-v3(f0d48ab)で、次の試験を手元で動かした。96×96 の平地
 | 順 | PR | 要件 | 主に触るファイル | 前に要るもの |
 |---|---|---|---|---|
 | 1 | バスの予約をやめる | R-36 の前提 | `motion.ts` | なし |
-| 2 | 踏切と遮断機 | R-36 | `crossings.ts`・`motion.ts`・`signalSystem.ts`・`transit.ts`・`gameMap.ts`・`roads.ts`・`rails.ts`・`simulation.ts`・`protocol.ts`・`transitLayer.ts` | 1、`sim.bus`(束 A の A4。なければ `NULL_BUS` で進める) |
-| 3 | 事故とログアウト、会社ごとの出来事の入れ物 | R-37 | `crossings.ts`・`motion.ts`・`transit.ts`・`simulation.ts`・`protocol/events.ts`・`server/`(振り分け) | 2、`Company.detail`(束 E の E1)、`Company.notices`(束 B) |
+| 2 | 踏切と遮断機 | R-36 | `crossings.ts`・`motion.ts`・`signalSystem.ts`・`transit.ts`・`gameMap.ts`・`roads.ts`・`rails.ts`・`simulation.ts`・`protocol.ts`・`transitLayer.ts` | 1、`sim.bus`(束 A の A0) |
+| 3 | 事故とログアウト、会社ごとの出来事の入れ物 | R-37 | `crossings.ts`・`motion.ts`・`transit.ts`・`simulation.ts`・`protocol/events.ts`・`server/`(振り分け) | 2、`Company.detail`(束 A の A0)、`Company.notices`(束 B の B1) |
 | 4 | 乗客の増減 | R-38 | `passengerFlow.ts`・`routing.ts`・`stopStats.ts`・`types.ts` | なし(1〜3と並行できる) |
 | 5 | 乗降客数のグラフ | R-39 | `stopStats.ts`・`passengerFlow.ts`・`motion.ts`・`transitStore.ts`・`server/commands/`・`infoPanel.ts`・`routePanel.ts` | 4 |
 | 6 | 遅延の記録と表示 | R-40 | `delays.ts`・`serviceOps.ts`・`motion.ts`・`routePanel.ts`・`listPanel.ts` | 3(経営の画面の列は R-21 のあと) |
