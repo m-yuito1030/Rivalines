@@ -61,6 +61,8 @@ import { PathPlanner } from './pathPlanner';
 import { Dispatcher } from './dispatcher';
 import { Motion } from './motion';
 import { PassengerFlow } from './passengerFlow';
+import { StopStats } from './stopStats';
+import type { StopMulFn } from './stopStats';
 import { TransitStore } from './transitStore';
 export * from './types';
 
@@ -79,6 +81,8 @@ export class Transit {
   readonly air = new AirTraffic(this);
   /** Passenger generation, waiting counts, boarding/alighting, catchment areas, and facility demand */
   readonly flow = new PassengerFlow(this);
+  /** Per-stop figures kept apart from Stop (home/office split, passenger multipliers) */
+  readonly stats = new StopStats((id) => this.stops.get(id));
   /** Save/load (turn Transit's state into a form for saving) */
   readonly store = new TransitStore(this);
 
@@ -128,7 +132,7 @@ export class Transit {
   cargoUnload?: (v: Vehicle, route: Route, stop: Stop) => void;
   router = new Router(
     () => this.realRoutes(),
-    (id) => (this.stops.get(id)?.pop ?? 0) + (this.stops.get(id)?.fpop ?? 0) + 1,
+    (id, band) => ((this.stops.get(id)?.pop ?? 0) + (this.stops.get(id)?.fpop ?? 0) + 1) * this.stats.destMul(id, band),
   );
   /** Array of stops (a cache, so the per-tick scan does not allocate) */
   stopList: Stop[] = [];
@@ -460,6 +464,7 @@ export class Transit {
     // A station is removed together with all its platform tracks
     for (const p of stationParts(s)) this.clearPart(p, !!s.under || !!p.under);
     this.stops.delete(id);
+    this.stats.drop(id);
     for (const i of this.stopTiles(s)) this.stopAt.delete(i * 3 + KIND_INDEX[s.kind]);
     for (const r of this.routes.values()) {
       const before = r.orders.length;
@@ -1280,6 +1285,16 @@ export class Transit {
 
   facilityDemand(s: Stop, tick: number): number {
     return this.flow.facilityDemand(s, tick);
+  }
+
+  /** A stop's passenger multiplier for an hour (0..23) on a weekday or a holiday: the home/office tables mixed by its catchment, times the registered multipliers */
+  stopDemandMul(stopId: number, hour: number, holiday: boolean): number {
+    return this.stats.stopDemandMul(stopId, hour, holiday, this.version);
+  }
+
+  /** Add a multiplier on stops' passengers (e.g. a landmark project). A second call with the same source replaces the first. Results are kept until transit.version changes; when a multiplier changes, register it again under the same source */
+  registerStopMul(source: string, fn: StopMulFn): void {
+    this.stats.registerStopMul(source, fn);
   }
 
   condHolds(v: Vehicle, route: Route, c: OrderCond, tick: number): boolean {

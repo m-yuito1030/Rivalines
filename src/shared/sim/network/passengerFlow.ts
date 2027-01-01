@@ -1,17 +1,18 @@
-import { POP_PER_LEVEL, popMul } from '../../world/town';
-import { popFactorOf } from '../../world/buildings';
+import { POP_PER_LEVEL, TIERS, popMul, townTier } from '../../world/town';
+import { isOffice, popFactorOf } from '../../world/buildings';
 import { FACILITY_SPECS, facilitiesNear, facilityAttract, hourFactor } from '../../world/facilities';
 import { FARE, fareDemand, fareMulOf } from './fares';
 import { facilityDayMul } from '../world/events';
 import { DEV } from '../economy/development';
-import { CATCH, DAY_TICKS, GEN_EVERY, OrderCond, PAX_RATE, Route, START_TOD, Stop, Vehicle, WAIT_CAP, todOf } from './types';
+import { CATCH, DAY_TICKS, GEN_EVERY, OrderCond, PAX_RATE, Route, START_TOD, Stop, Vehicle, WAIT_CAP, bandOf, dayOf, hourOf, todOf } from './types';
 import type { Transit } from './transit';
 import type { Facility } from '../../world/facilities';
 import { stationTile } from '../../world/stations';
 
-/** How many residents set out in each hour of the day, against an even spread. Few go out late at night, most in the morning and the evening; the day's total stays the same */
-export const RESIDENT_HOURS = [0.2, 0.1, 0.1, 0.1, 0.2, 0.5, 1.3, 1.9, 1.9, 1.3, 1, 1, 1, 1, 1, 1, 1, 1.8, 1.8, 1.6, 1.2, 1, 1, 1];
-const residentFactor = (tick: number): number => RESIDENT_HOURS[Math.floor((todOf(tick) / DAY_TICKS) * 24)] ?? 1;
+/** A stop counts as being in a town's centre within this share of the town's radius (cities and larger only) */
+const CENTRE_SHARE = 1 / 3;
+/** Town tier from which a centre draws more commuters in the morning (2 = city) */
+const CENTRE_TIER = 2;
 
 function stopCentres(s: Stop): [number, number][] {
   return [[s.x, s.y], ...(s.parts ?? []).map((p) => stationTile(p, p.tracks >> 1, p.len >> 1))];
@@ -26,6 +27,7 @@ export class PassengerFlow {
     const m = this.t.map;
     const R = CATCH[s.kind];
     let pop = 0;
+    let opop = 0;
     let best = 0;
     let bestPop = 0;
     const byTown = new Map<number, number>();
@@ -45,6 +47,7 @@ export class PassengerFlow {
           const tid = m.owner.get(i);
           const p = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(m.towns[tid - 1]);
           pop += p;
+          if (isOffice(b)) opop += p;
           const sum = (byTown.get(tid) ?? 0) + p;
           byTown.set(tid, sum);
           if (sum > bestPop) {
@@ -58,6 +61,9 @@ export class PassengerFlow {
     }
     s.pop = pop;
     if (best) s.townId = best;
+    const town = m.towns[s.townId - 1];
+    const centre = !!town && townTier(town) >= CENTRE_TIER && Math.hypot(s.x - town.x, s.y - town.y) <= TIERS[townTier(town)].radius * CENTRE_SHARE;
+    this.t.stats.setMix(s.id, pop, opop, centre);
     this.refreshIndustryCatchment(s, centres);
     const near = [...facs.values()];
     s.facs = near.map((f) => f.id);
@@ -125,8 +131,13 @@ export class PassengerFlow {
   generate(s: Stop, tick: number): void {
     const tbl = this.t.router.table(s.id, this.t.version);
     if (tbl.next.size === 0) return;
+    // Homes and offices follow their own hours, weekday or holiday, and the weather (R-38)
+    const hour = hourOf(tick);
+    const hm = this.t.stats.hourMul(this.t.map.seed, dayOf(tick), hour);
+    const opop = Math.min(s.pop, this.t.stats.opop(s.id));
     const n =
-      (s.pop * residentFactor(tick) + this.facilityDemand(s, tick)) *
+      ((s.pop - opop) * hm.res + opop * hm.off + this.facilityDemand(s, tick)) *
+        this.t.stats.extraMul(s.id, hour, hm.holiday, this.t.version) *
         PAX_RATE *
         GEN_EVERY *
         this.stopFareDemand(s.id) *
@@ -138,7 +149,8 @@ export class PassengerFlow {
     const room = WAIT_CAP[s.kind] - s.waiting;
     if (whole < 1 || room < 1) return;
     const total = Math.min(whole, Math.floor(room));
-    const { dests, cum } = tbl;
+    const { dests } = tbl;
+    const cum = tbl.cumBy[bandOf(hour)];
     const sum = cum[cum.length - 1];
     const picks = Math.min(3, dests.length);
     for (let k = 0; k < picks; k++) {

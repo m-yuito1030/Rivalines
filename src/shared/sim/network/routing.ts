@@ -1,4 +1,5 @@
 import type { Route } from './transit';
+import { BANDS } from './types';
 
 /** Cost of one transfer (in terms of number of stops) */
 export const TRANSFER_PENALTY = 6;
@@ -9,8 +10,8 @@ export interface RouteTable {
   next: Map<number, number>;
   /** List of destinations (the keys of next). For choosing a passenger's destination at random */
   dests: number[];
-  /** Destination weights (cumulative). A weak dependence on population. Computed once when the table is built */
-  cum: Float64Array;
+  /** Destination weights (cumulative), one array per time band (bandOf). A weak dependence on population, plus the band's pull (offices in the morning, homes in the evening). Computed once when the table is built */
+  cumBy: Float64Array[];
 }
 
 /**
@@ -23,7 +24,7 @@ export class Router {
 
   constructor(
     private getRoutes: () => Iterable<Route>,
-    private weightOf: (stopId: number) => number = () => 1,
+    private weightOf: (stopId: number, band: number) => number = () => 1,
   ) {}
 
   table(stopId: number, version: number): RouteTable {
@@ -99,12 +100,16 @@ export class Router {
     }
     open = [];
     const dests = [...next.keys()];
-    const cum = new Float64Array(dests.length);
-    let acc = 0;
-    dests.forEach((d, i) => {
-      acc += this.weightOf(d);
-      cum[i] = acc;
-    });
-    return { next, dests, cum };
+    const cumBy: Float64Array[] = [];
+    for (let b = 0; b < BANDS; b++) {
+      const cum = new Float64Array(dests.length);
+      let acc = 0;
+      dests.forEach((d, i) => {
+        acc += this.weightOf(d, b);
+        cum[i] = acc;
+      });
+      cumBy.push(cum);
+    }
+    return { next, dests, cumBy };
   }
 }
