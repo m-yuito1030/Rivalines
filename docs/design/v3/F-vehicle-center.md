@@ -149,7 +149,7 @@ interface CenterSitePlan {
 - 束 D: `main.ts`・`index.html`・`protocol.ts`・`tools.ts`(束 D の R-22 が道具の画面を作り直す)。PR 2 の `tools.ts` の変更は、R-22 の前か後かを束 D と順番を合わせる。
 - 束 G の R-06(G-4)、束 E の R-35: `fleet.ts`。00-interfaces.md 5.3 の順番(G-4 が先、E の R-35 があと)の間に入らないよう、束 F の PR 2 は G-4 の前か、R-35 のあとに出す。束 F は `buildCenter`・`centerTracks` の2つの関数だけを触る。
 - 束 I: `connectRail` の中の `map.onCrossing` のフック(`crossingAdded` は `Simulation` がつなぐ)。束 F は `connectRail` をそのまま使うので、PR 2 と束 I の PR はどちらが先でもよい。
-- `sim.bus` と `Company.detail` は束 A(A4)・束 E(E1)が作る。PR 2 はそのあと。
+- `sim.bus` と `Company.detail` は束 A の A0 が作る。PR 2 はそのあと。
 
 ## 10. 決めたこと(仮)と、気をつけること
 - 自社の施設・売りに出ている施設・産業の敷地も断る(2027-01-01 ユーザー決定、5.1)。

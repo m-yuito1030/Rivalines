@@ -235,8 +235,8 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 | `motion.ts` | 束 I の PR 1 → 2 → 3(束 I の中で1つずつ)→ G-4(`onFare` の引数だけ。`transit.ts` の順番に合わせて I の PR 3 のあと)。I の PR 5・6 は PR 3 のあとで、G-4 とは前後を問わず、あとから出す側が載せ直す → E5(発車のときの故障。I の PR 6 の `addWait` と G-4 のあと) |
 | `passengerFlow.ts` | 束 I の PR 4(平日と休日、時間帯の行き先など、大きく書き換える)→ PR 5 → PR 7。G-4(`onFare` の引数だけ)と H2(`dayPax` の1行)は、I の PR 4 のあとに載せる。I の PR 5・7 とは前後を問わず、あとから出す側が載せ直す |
 | `fleet.ts` | G の R-06(G-4)が先、E の R-35 があと |
-| `server/index.ts` | A0(2秒ごとの `drain()`)→ A1 → B1(起動の順番の形)→ K-1 → A2 → H3(最後のログインの本体)→ A4(DB への書き込み、起動の順番の中身、`setLastLogin` の呼び出し) |
-| `simulation.ts` | A0 が `sim.bus`・`records`・`ledger`、1日の締めの15段の枠と `DayClose` の型を作る。各束は6章の自分の番に呼び出しを足すだけ。`sim.bus` の登録はコンストラクタの決まった場所(A0 で作る)にまとめる |
+| `server/index.ts` | A0(2秒ごとの `drain()`)→ A1 → B1(起動の順番の形)→ K-1 → A2 → H3(最後のログインの本体と、会社がつないだとき・締めの前の `setLastLogin` の呼び出し)→ A4(DB への書き込み、起動の順番の中身、起動したときの全アカウント分の `setLastLogin`) |
+| `simulation.ts` | A0 が `sim.bus`・`records`・`ledger`、1日の締めの15段の枠と11番の `dayMetrics`、`DayClose` の型を作る。各束は6章の自分の番に呼び出しを足すだけ。`sim.bus` の登録はコンストラクタの決まった場所(A0 で作る)にまとめる |
 | 全体の最初 | 束 A の A0(土台の骨組み)は前提なしで、v3 のどの PR よりも先に出す。B1(起動の順番の形)、B2〜B4(`detail`)、E1、H1・H3、I の PR 2・3、G-3 などは A0 のあと(PM 決定。A0・A4・B1・H3 の順番の循環をなくすため) |
 
 ## 6. 1日の締めの順番
@@ -253,7 +253,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 8. 乗客の処理(I: 時間ごとの平均に混ぜる、停留所の魅力の決定)
 9. 修繕(E: 期限が過ぎた大規模修繕の自動の修繕、時期の知らせ)と、大型建設事業の工事の進みと維持費(J)
 10. 目標とシナリオ(J)。報酬はここで払う
-11. 会社ごとの数字 `dayMetrics` を1回だけ計算する(純資産など)。週間ランキング(`weekly.onDay`)・決算・`DayClose.companies` は、すべてこの値を使う。10番までに払った報酬・寄付などの `shiftBase` は、この前に済ませる
+11. 会社ごとの数字 `dayMetrics` を1回だけ計算する(純資産など)。この処理は束 A の A0 が作る(PM 決定)。週間ランキング(`weekly.onDay`)・決算・`DayClose.companies` は、すべてこの値を使う。10番までに払った報酬・寄付などの `shiftBase` は、この前に済ませる
 12. 週間ランキング(`weekly.onDay`)
 13. 産業の月の処理(今のまま)
 14. 決算(会社ごと。`CAT_CLASS` と 11番の値で計算)
@@ -272,7 +272,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 
 | 場面 | 決まり |
 |---|---|
-| 守られる期間 | 最後のログインから14日(企画書5・TOWN_GROWTH_DESIGN)。サーバーがつないだときと1日の締めの前に `sim.setLastLogin(id, day)` で渡す。`day` は現実の日付から求めた日の番号で、今の時刻はサーバーが渡す(シミュレーションは現実の時刻を読まない)。最後のログインは `world.sav` に入れる。守るかどうかは `sim.isProtected(id, day)` の1か所で決める |
+| 守られる期間 | 最後のログインから14日(企画書5・TOWN_GROWTH_DESIGN)。サーバーがつないだときと1日の締めの前に `sim.setLastLogin(id, day)` で渡す(この呼び出しは H3。起動したときに全アカウント分を渡すのは A4。PM 決定)。`day` は現実の日付から求めた日の番号で、今の時刻はサーバーが渡す(シミュレーションは現実の時刻を読まない)。最後のログインは `world.sav` に入れる。守るかどうかは `sim.isProtected(id, day)` の1か所で決める |
 | 1日の締めの中のつないでいる会社 | 締めの時点でつないでいる会社を入れ直す(日をまたいでつなぎっぱなしの会社を落とさない) |
 | 街の寂れ(H) | 守られている会社だけが運んでいた街は、その日を数えない |
 | 産業の30日(G) | 出資した会社が守られている日は数えない |
@@ -301,7 +301,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 7. `onFiscalClose` の廃止に合わせて、`history.test.ts`・`main.ts:613`・`economy.test.ts:327` を直す。
 8. schema.ts の手順の番号を、取り込む直前に付け直す決まりを書く。
 9. `server/index.ts` の順番を 5.3(A0 → A1 → B1 → K-1 → A2 → H3 → A4)に直す。A2 の「重なりなし」は直す。
-9a. 新しい PR「A0」(土台の骨組み)を作り、前提なしで最初に出す: `sim.bus` と `events.ts`、`sim.records` の骨組み(`enabled`・上限 50,000 件・DB がなければ `drain()` で捨てるだけ)、`Company.ledger` と `Company.detail` の口(E1 までは `records` に積むだけ)、`usage.lastDay` の置き場、1日の締めの15段の枠と `DayClose` の型、締めの順番を確かめる PT。A4 は DB への書き込み・起動の順番の中身・`setLastLogin` の呼び出し・グラフの期間にし、H3 と A2 のあとに出す(PM 決定)。
+9a. 新しい PR「A0」(土台の骨組み)を作り、前提なしで最初に出す: `sim.bus` と `events.ts`、`sim.records` の骨組み(`enabled`・上限 50,000 件・DB がなければ `drain()` で捨てるだけ)、`Company.ledger` と `Company.detail` の口(E1 までは `records` に積むだけ)、`usage.lastDay` の置き場、1日の締めの15段の枠と11番の `dayMetrics`、`DayClose` の型、締めの順番を確かめる PT。A4 は DB への書き込み・起動の順番の中身・起動したときの全アカウント分の `setLastLogin`・グラフの期間にし、H3 と A2 のあとに出す(PM 決定)。
 10. `sim.bus` の登録の場所を A0 で `Simulation` のコンストラクタに作る。
 11. `sim.setLastLogin` に渡す値を `server/usage.ts` の `lastAt` から取る口(8章)。
 
@@ -514,7 +514,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 5. `buildingDemolished` を受け、撤去で減った人口を「会社が建てたもので減った人口」として扱う(企画書20)。最低人口を下回ってもよいかを決めて書く。
 6. `TOWN_DAY` は `DayClose.towns` で渡す。ニュースは `records` の `townNews` に `townId` を付けて入れる。
 7. 再開発の分類 `invest`、明細 `invest_redevelopment`。economy.ts は E1 のあとに関数を足すだけにする(5.3。`invest` は E1 が表に入れる)。
-8. `sim.setLastLogin`・`isProtected`(8章)を H3 で入れ、`server/index.ts` の順番は 5.3。最後のログインの初期値は `server/usage.ts` の `lastAt` から取る。
+8. `sim.setLastLogin`・`isProtected`(8章)と、会社がつないだとき・締めの前の呼び出しを H3 で入れ(起動したときの全アカウント分は A4)、`server/index.ts` の順番は 5.3。最後のログインの初期値は `server/usage.ts` の `lastAt` から取る。
 9. 1日の締めの中のつないでいる会社を入れ直す(8章)。
 10. 1日の締めの7番。道路の直しも7番の中。
 11. 再開発の工事中は `District.state = 'building'`、囲いは地区の外周(束 C)。
@@ -672,7 +672,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 - `crossingAdded` は `GameMap.onCrossing` のフックで1か所から出す(5.1)。
 - `sim.companyEvents` と振り分けの処理は束 I の PR 3 で作る(1.5)。
 - 地図の表示の切り替えの入・切は端末に覚え、遅延の表示はその接続にだけ送る(10章 I の3b)。
-- 束 A の A0(土台の骨組み)を新しく作り、前提なしで最初に出す。A4 は DB への書き込み・起動の順番の中身・`setLastLogin` の呼び出し・グラフの期間で、H3 と A2 のあと。起動の順番の形は B1 が A0 のあとに作る(A0・A4・B1・H3 の順番の循環をなくすため)。
+- 束 A の A0(土台の骨組み)を新しく作り、前提なしで最初に出す。A4 は DB への書き込み・起動の順番の中身・起動したときの全アカウント分の `setLastLogin`・グラフの期間で、H3 と A2 のあと。起動の順番の形は B1 が A0 のあとに作る(A0・A4・B1・H3 の順番の循環をなくすため)。
 - `CompanyNotice` は `'v3-upgrade' | 'event'` の合併型(3章)。
 - `townFirstService` は `everServed` が false から true に変わったときだけ出す(5.1)。
 - 遅れの理由の型は `DelayReason`、渋滞は `'jam'`(5.2)。
