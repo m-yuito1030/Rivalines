@@ -134,7 +134,7 @@ describe('stream scripts', () => {
     expect(Array.isArray(r.tmpfs)).toBe(true);
     const hz = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }));
     expect(r.procs).toEqual([
-      { pid: 10, ppid: 1, name: 'chromium_x', rss_anon_kb: 1000, rss_shmem_kb: 500, cpu_s: 500 / hz, cpu_pct: 0, memfd: 2 },
+      { pid: 10, ppid: 1, name: 'chromium x', rss_anon_kb: 1000, rss_shmem_kb: 500, cpu_s: 500 / hz, cpu_pct: 0, memfd: 2 },
       { pid: 11, ppid: 1, name: 'Xvfb', rss_anon_kb: 0, rss_shmem_kb: 0, cpu_s: Number((3 / hz).toFixed(2)), cpu_pct: 0, memfd: 0 },
     ]);
   });
@@ -150,11 +150,19 @@ describe('test container', () => {
     expect(text).toMatch(/TEST_FILE: /);
   });
 
-  it('keeps the stream defaults in compose.yml', () => {
+  it('keeps fixed values in compose.yml, which set-key.sh recreates the stream from', () => {
     const text = readFileSync(join(__dirname, 'compose.yml'), 'utf8');
     expect(text).toMatch(/^name: rivalines-stream$/m);
-    expect(text).toContain('container_name: ${STREAM_NAME:-rivalines-stream}');
-    expect(text).toContain('restart: ${STREAM_RESTART:-unless-stopped}');
-    expect(text).toContain('mem_limit: ${STREAM_MEM:-2g}');
+    expect(text).toMatch(/^ {4}container_name: rivalines-stream$/m);
+    expect(text).toMatch(/^ {4}restart: unless-stopped$/m);
+    expect(text).toMatch(/^ {4}mem_limit: 2g$/m);
+    // Only the path of the key file (there from before) may come from a STREAM_ variable
+    expect(text.match(/\$\{STREAM_\w*/g)).toEqual(['${STREAM_ENV']);
+  });
+
+  it('test.sh always uses the test project', () => {
+    const text = readFileSync(join(__dirname, 'test.sh'), 'utf8');
+    expect(text).toContain('cd "$(dirname "$0")" && exec docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml "$@"');
+    execFileSync('bash', ['-n', join(__dirname, 'test.sh')]);
   });
 });

@@ -12,69 +12,79 @@ HZ="$(getconf CLK_TCK)"
 now_usec() { echo $(($(date +%s%N) / 1000)); }
 cpu_usec() { awk '$1 == "usage_usec" { print $2 }' "$CG/cpu.stat"; }
 
-# "pid ticks" for every process, where ticks = utime + stime. The name in stat may hold spaces, so the fields are read after the last ")"
+# "pid ticks" for every process (ticks = utime + stime), from one awk over the stat files.
+# The name in stat may hold spaces and brackets, so the fields are read after the last ")"
 ticks() {
-  local d line rest f
-  for d in "$PROC"/[0-9]*; do
-    [ "${d##*/}" = "$$" ] && continue
-    { read -r line <"$d/stat"; } 2>/dev/null || continue
-    rest="${line##*) }"
-    read -r -a f <<<"$rest"
-    # f[0] is the state (field 3), so utime (field 14) is f[11] and stime (field 15) is f[12]
-    echo "${d##*/} $((f[11] + f[12]))"
-  done
+  awk 'BEGIN {
+    for (i = 1; i < ARGC; i++) {
+      f = ARGV[i]
+      if ((getline line < f) > 0) {
+        p = 0
+        while ((j = index(substr(line, p + 1), ")")) > 0) p += j
+        split(substr(line, p + 2), x, " ")
+        # x[1] is the state (field 3), so utime (field 14) is x[12] and stime (field 15) is x[13]
+        n = split(f, parts, "/")
+        print parts[n - 1], x[12] + x[13]
+      }
+      close(f)
+    }
+  }' "$PROC"/[0-9]*/stat
 }
 
-# "pid ppid name rss_anon_kb rss_shmem_kb memfd" for every process (spaces in the name become "_", so each line splits into 6 fields)
-procs() {
-  local d pid key val name ppid anon shmem memfd fd link
-  for d in "$PROC"/[0-9]*; do
-    pid="${d##*/}"
-    [ "$pid" = "$$" ] && continue
-    name="?" ppid=0 anon=0 shmem=0 memfd=0
-    [ -r "$d/status" ] || continue
-    while IFS=$'\t' read -r key val; do
-      case "$key" in
-        Name:) name="${val// /_}" ;;
-        PPid:) ppid="$val" ;;
-        RssAnon:) anon="${val%% kB}" ;;
-        RssShmem:) shmem="${val%% kB}" ;;
-      esac
-    done <"$d/status" 2>/dev/null || continue
-    # Children of this script (the subshells and awk) are not part of the stream
-    [ "$ppid" = "$$" ] && continue
-    for fd in "$d"/fd/*; do
-      link="$(readlink "$fd" 2>/dev/null)" || continue
-      case "$link" in /memfd:*) memfd=$((memfd + 1)) ;; esac
-    done
-    echo "$pid $ppid $name ${anon// /} ${shmem// /} $memfd"
-  done
-}
-
+# The processes started by this script are measured too, so the work of looking at the processes stays outside the timed part
+k0="$(ticks)"
 t0="$(now_usec)"
 c0="$(cpu_usec)"
-k0="$(ticks)"
 sleep "$WAIT"
-t1="$(now_usec)"
 c1="$(cpu_usec)"
+t1="$(now_usec)"
 k1="$(ticks)"
-p1="$(procs)"
+
+memfd=""
+for d in "$PROC"/[0-9]*; do
+  memfd+="${d##*/} $(find "$d/fd" -lname '/memfd:*' 2>/dev/null | wc -l)"$'\n'
+done
 mem="$(cat "$CG/memory.stat")"
 oom="$(awk '$1 == "oom_kill" { print $2 }' "$CG/memory.events" 2>/dev/null || true)"
 tmpfs="$(df -P -k -t tmpfs 2>/dev/null | awk 'NR > 1 { print $6, $3 }' || true)"
 
 awk -v time="$(date -Iseconds)" -v t0="$t0" -v t1="$t1" -v c0="$c0" -v c1="$c1" -v hz="$HZ" -v oom="${oom:-0}" \
-  -v k0="$k0" -v k1="$k1" -v procs="$p1" -v mem="$mem" -v tmpfs="$tmpfs" '
+  -v k0="$k0" -v k1="$k1" -v memfd="$memfd" -v mem="$mem" -v tmpfs="$tmpfs" -v proc="$PROC" -v self="$$" '
   function esc(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); return s }
   function pct(usec) { return el > 0 ? sprintf("%.1f", usec * 100 / el) : "null" }
+  # True when the process is this script or was started by it
+  function ours(pid,   n) {
+    for (n = 0; n < 64 && pid != "" && pid != 0; n++) { if (pid == self) return 1; pid = ppid[pid] }
+    return 0
+  }
   BEGIN {
     el = t1 - t0
     n = split(mem, lines, "\n")
     for (i = 1; i <= n; i++) { split(lines[i], f, " "); m[f[1]] = f[2] + 0 }
     n = split(k0, lines, "\n")
     for (i = 1; i <= n; i++) { split(lines[i], f, " "); before[f[1]] = f[2] }
+    n = split(memfd, lines, "\n")
+    for (i = 1; i <= n; i++) { split(lines[i], f, " "); fds[f[1]] = f[2] + 0 }
+
+    # The processes alive at the end of the timed part, with their status
+    np = 0
     n = split(k1, lines, "\n")
-    for (i = 1; i <= n; i++) { split(lines[i], f, " "); after[f[1]] = f[2] }
+    for (i = 1; i <= n; i++) {
+      if (split(lines[i], f, " ") < 2) continue
+      pid = f[1]; after[pid] = f[2]
+      file = proc "/" pid "/status"
+      got = 0; name[pid] = "?"; ppid[pid] = 0; anon[pid] = 0; shmem[pid] = 0
+      while ((getline line < file) > 0) {
+        got = 1
+        t = index(line, "\t"); key = substr(line, 1, t - 1); val = substr(line, t + 1)
+        if (key == "Name:") name[pid] = val
+        else if (key == "PPid:") ppid[pid] = val + 0
+        else if (key == "RssAnon:") anon[pid] = val + 0
+        else if (key == "RssShmem:") shmem[pid] = val + 0
+      }
+      close(file)
+      if (got) order[++np] = pid
+    }
 
     printf "{\"time\":\"%s\",\"seconds\":%.1f,\"cpu_pct\":%s", time, el / 1e6, pct(c1 - c0)
     printf ",\"mem\":{\"anon\":%d,\"shmem\":%d,\"file\":%d,\"anon_shmem\":%d,\"anon_shmem_mib\":%.1f}", \
@@ -82,14 +92,14 @@ awk -v time="$(date -Iseconds)" -v t0="$t0" -v t1="$t1" -v c0="$c0" -v c1="$c1" 
     printf ",\"oom_kill\":%d", oom
 
     total = 0; out = ""
-    n = split(procs, lines, "\n")
-    for (i = 1; i <= n; i++) {
-      if (split(lines[i], f, " ") < 6) continue
-      pid = f[1]; total += f[6]
-      cpu = (pid in after) ? sprintf("%.2f", after[pid] / hz) : "null"
-      p = ((pid in after) && (pid in before)) ? pct((after[pid] - before[pid]) * 1e6 / hz) : "null"
-      out = out (out == "" ? "" : ",") sprintf("{\"pid\":%d,\"ppid\":%d,\"name\":\"%s\",\"rss_anon_kb\":%d,\"rss_shmem_kb\":%d,\"cpu_s\":%s,\"cpu_pct\":%s,\"memfd\":%d}", \
-        pid, f[2], esc(f[3]), f[4], f[5], cpu, p, f[6])
+    for (i = 1; i <= np; i++) {
+      pid = order[i]
+      if (ours(pid)) continue
+      total += fds[pid]
+      # A process that started during the timed part has no CPU for it
+      p = (pid in before) ? pct((after[pid] - before[pid]) * 1e6 / hz) : "null"
+      out = out (out == "" ? "" : ",") sprintf("{\"pid\":%d,\"ppid\":%d,\"name\":\"%s\",\"rss_anon_kb\":%d,\"rss_shmem_kb\":%d,\"cpu_s\":%.2f,\"cpu_pct\":%s,\"memfd\":%d}", \
+        pid, ppid[pid], esc(name[pid]), anon[pid], shmem[pid], after[pid] / hz, p, fds[pid])
     }
     printf ",\"memfd\":%d", total
 

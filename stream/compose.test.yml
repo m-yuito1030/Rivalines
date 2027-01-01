@@ -1,5 +1,5 @@
 # A short test next to the running stream: records to a file only and sends nothing. Use it together with compose.yml:
-#   docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml ...
+#   ./test.sh build | up -d | down   (docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml ...)
 # The project name and the container name differ from the stream's, so the running stream is left alone
 name: rivalines-stream-test
 services:
@@ -7,6 +7,7 @@ services:
     # Fixed on purpose: a test must never take the stream's name
     container_name: rivalines-stream-test
     restart: ${STREAM_RESTART:-no}
+    mem_limit: ${STREAM_MEM:-2g}
     environment:
       # Never send anything: no keys, and a recording instead
       YOUTUBE_STREAM_KEY: ""

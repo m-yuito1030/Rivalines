@@ -47,15 +47,14 @@ docker logs --tail 50 rivalines-stream
 cd stream
 mkdir -p ~/rivalines-stream-test          # 録画の置き場所(コンテナの /out)
 export RENDER_GID="$(getent group render | cut -d: -f3)" VIDEO_GID="$(getent group video | cut -d: -f3)"
-T="docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml"
-$T build
-TEST_FILE=/out/$(date +%Y%m%d-%H%M).mp4 SITE=http://192.168.1.200:8092/next/ $T up -d
+./test.sh build
+TEST_FILE=/out/$(date +%Y%m%d-%H%M).mp4 SITE=http://192.168.1.200:8092/next/ ./test.sh up -d
 docker logs -f rivalines-stream-test      # 録画が終わるとコンテナも終わる(既定は20秒。TEST_SECONDS で変える)
-$T down                                    # 必ず消す
+./test.sh down                             # 必ず消す
 ```
 
-- `-p rivalines-stream-test` と `-f compose.test.yml` は必ず付ける。付けないと、配信中のコンテナが作り直される。
-- 変えられる値: `STREAM_RESTART`(試験用の既定は `no`。上限で落ちたあとの起動し直しを確かめるときだけ `unless-stopped`)、`STREAM_MEM`(メモリの上限。既定は `2g`)、`STREAM_OUT`(録画の置き場所。既定は `~/rivalines-stream-test`)。
+- 試験用のコンテナは、必ず `./test.sh` で動かす。`test.sh` はいつも別のプロジェクト名(`rivalines-stream-test`)と `compose.test.yml` を付けるので、配信中のコンテナは作り直されない。`docker compose` をそのまま使わない。
+- 変えられる値(`compose.test.yml` だけにある。配信の `compose.yml` の値は固定): `STREAM_RESTART`(試験用の既定は `no`。上限で落ちたあとの起動し直しを確かめるときだけ `unless-stopped`)、`STREAM_MEM`(メモリの上限。既定は `2g`)、`STREAM_OUT`(録画の置き場所。既定は `~/rivalines-stream-test`)。
 - 録画の確かめ方: `ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 <録画>` でコマの数(20秒なら600)。`ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 <録画>` で映像と音の長さを比べる。色味は、変更の前と後の録画から同じ秒の1枚を `ffmpeg -ss 10 -i <録画> -frames:v 1 <画像>.png` で取り出して並べる。
 - 試験用のコンテナを動かしているあいだは配信が重くなるので、`docker logs --tail 50 rivalines-stream` でコマ落ちの警告が出ていないかを見る。
 
@@ -67,14 +66,14 @@ docker exec rivalines-stream-test measure.sh                           # 試験�
 docker exec -e MEASURE_SECONDS=60 rivalines-stream-test measure.sh     # 60秒の平均
 ```
 
-- 配信中のコンテナ(`rivalines-stream`)を測るのは、ユーザーの許可を取ってから。イメージを作り直す前なら `docker exec -i rivalines-stream bash -s < measure.sh` で、今のコンテナのまま測れる。
+- 配信中のコンテナ(`rivalines-stream`)を測るのは、ユーザーの許可を取ってから。イメージを作り直さずに、取り込み済みの `measure.sh` を `stream/` で `docker exec -i rivalines-stream bash -s < measure.sh` として渡して測る。
 - 1時間ごとに記録する cron を足すのも、ユーザーの許可を取ってから。
 - 出す値:
   - `cpu_pct`: コンテナ全体の CPU(cgroup の `cpu.stat` の `usage_usec` の差。100 で1コア分)
   - `mem.anon_shmem`・`mem.anon_shmem_mib`: 目標に使うメモリ(`memory.stat` の anon + shmem)。`mem.file` はページキャッシュで、配信の重さとは関係なく増えるので目標には使わない
   - `oom_kill`: メモリの上限でプロセスが終わらされた回数(`memory.events`)
   - `memfd`: 開いている memfd の数の合計。`tmpfs`: コンテナの中の tmpfs の使用量
-  - `procs`: プロセスごとの名前・親・RssAnon・RssShmem(kB)・CPU 時間の合計(秒)と、測った間の CPU・memfd の数
+  - `procs`: 測り終えたときにあるプロセスごとの名前・親・RssAnon・RssShmem(kB)・CPU 時間の合計(秒)と、測った間の CPU・memfd の数。測っている間に起きたプロセスは、測った間の CPU(`cpu_pct`)が `null` になる。測っている間に終わったプロセスは出ない
 - 企画書と同じ測り方: 同じ時間帯に10分ずつ3回(`MEASURE_SECONDS=600`)。
 
 ## 配信キーの扱い

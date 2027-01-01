@@ -141,7 +141,7 @@ PM の決定
 |---|---|
 | `stream/run.sh` | 4.1 のフィルター・`VAAPI_SCALE` と自動で戻す処理、4.4 の見張り(`oom_kill` の増加)・地図が映ってから ffmpeg を始める・終わり方(直接の子に合図、PPid で子孫を待つ、理由をファイルで知らせる)、4.5 の `ANGLE` の既定 |
 | `stream/measure.sh`(新規)、`stream/Dockerfile` | 5.1 の道具をイメージに入れる |
-| `stream/compose.yml` | 試験用に `container_name`・`restart`・`mem_limit` を環境変数で変えられるようにし、録画の出力先(`/out`)を試験用にだけ渡せるようにする(既定は今のまま) |
+| `stream/compose.yml`、`stream/compose.test.yml`(新規)、`stream/test.sh`(新規) | `compose.yml` は変えない(値は固定のまま。`set-key.sh` の作り直しが環境変数を拾わないように、`STREAM_` で始まる変数を足さない)。試験用の名前・`restart`・`mem_limit`・録画の出力先(`/out`)は `compose.test.yml` にだけ置き、`test.sh` から使う |
 | `stream/page-fix/fix.css` | `#lcd` の重ね合わせ(4.2 の4)。不具合が出ないと確かめられたときだけ変える |
 | `stream/README.md` | 測り方、試験用のコンテナの立て方、録画の比べ方、戻し方、配信キーの扱い |
 | `src/client/watch/main.ts` | 4.2 の配信のときだけの設定(作らない部品、名札、自分で描く、`structures` の受け取り) |
@@ -152,15 +152,15 @@ PM の決定
 `src/client/render/` は束 C が持つので、束 M は変えない(引数は束 C の PR 2 で入る)。束 C の描画の変更(チャンクの層、`chunkRenderer.ts` の引数)が入ったら、M-1 の道具で測り直す。
 
 ## 7. 試験用のコンテナ
-- `container_name` が固定なので、試験では compose のプロジェクト名とコンテナ名を変える(`docker compose -p rivalines-stream-test` と、`STREAM_NAME=rivalines-stream-test` で `container_name` を変える)。
-- 試験用は `restart: "no"` にする(`STREAM_RESTART` の環境変数で変え、既定は今の `unless-stopped`)。`unless-stopped` のままだと、録画が終わるたびに起動し直して録画をくり返すため。上限の試験(M-3)だけは、起動し直すことを確かめるので `unless-stopped` にし、確かめたらすぐ `docker compose -p rivalines-stream-test down` で消す。
+- `container_name` が固定なので、試験では compose のプロジェクト名とコンテナ名を変える。`stream/test.sh` が、いつも `docker compose -p rivalines-stream-test -f compose.yml -f compose.test.yml` で動かす(付け忘れを仕組みで防ぐ)。`compose.test.yml` はプロジェクト名とコンテナ名を `rivalines-stream-test` に固定する。
+- 試験用は `restart: "no"` にする(`compose.test.yml` の `STREAM_RESTART` で変える。メモリの上限は `STREAM_MEM`。どちらも `compose.yml` には置かない)。`unless-stopped` のままだと、録画が終わるたびに起動し直して録画をくり返すため。上限の試験(M-3)だけは、起動し直すことを確かめるので `unless-stopped` にし、確かめたらすぐ `./test.sh down` で消す。
 - 録画の出力先: 試験用のコンテナにだけ、手元のフォルダ(例: `~/rivalines-stream-test/`)を `/out` に渡し、`TEST_FILE=/out/<日時>.mp4` に書く。配信中のコンテナには渡さない。
-- 試験用のコンテナには配信キーを渡さず、`TEST_FILE` で録画だけをする(`STREAM_ENV` を空のファイルに向ける)。YouTube・Twitch には送らない。
+- 試験用のコンテナには配信キーを渡さず、`TEST_FILE` で録画だけをする(`compose.test.yml` でキーを空にする)。YouTube・Twitch には送らない。
 - 配信中のコンテナと同じ GPU とパソコンを使うので、短い時間(1回数分)だけ動かし、終わったらすぐ消す。そのあいだ配信の重さが増えるので、配信のコマ落ちがないかを記録から確かめる。
 - 配信そのもの(`rivalines-stream`)を止めたり作り直したりする必要があるとき(M-1〜M-3 を自宅に出すときなど)は、その都度ユーザーに時間を聞いてから行う。
 
 ## 8. PR の分け方
-1. M-1 測る道具: `measure.sh`、Dockerfile、README、compose の試験用の変数。今の数字を企画書と同じ測り方で取り直し、許可が出れば1時間ごとに約20時間記録して、PR に書く(4.3 の原因の切り分け)。
+1. M-1 測る道具: `measure.sh`、Dockerfile、README、試験用の `compose.test.yml` と `test.sh`。今の数字を企画書と同じ測り方で取り直し、許可が出れば1時間ごとに約20時間記録して、PR に書く(4.3 の原因の切り分け)。
 2. M-2 ffmpeg とソフトで描く道: 4.1 と 4.5 の本命。前後の CPU、20秒の録画のコマの数・音のずれ・色味。
 3. M-3 立ち直り: 4.4。`mem_limit` を小さくした試験用のコンテナ(例: 900m)で、上限で落ちたことを見張りがすぐ見つけて起動し直し、録画が続くこと、どのプロセスが終わったか、元の画面が映るまでの秒数、終わったあとの値。地図が映ってから ffmpeg を始めること。
 4. M-4 観戦ページ: 4.2。束 C の PR 2(`chunkRenderer.ts` の引数)のあと。自宅の v3 に向けた試験用のコンテナで、前後の CPU・メモリ・描画の時間。画質に関わるものは録画をユーザーに見てもらう。
