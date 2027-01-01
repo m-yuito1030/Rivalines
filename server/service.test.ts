@@ -6,7 +6,7 @@ import { DAY_TICKS, todOf } from '../src/shared/sim/network/transit';
 import { dirBetween } from '../src/shared/sim/network/types';
 import { connectRail } from '../src/shared/world/rails';
 import { MIN_TICKS, clearInterval, nextTrip, trainsMeet, tripMinutes, vehiclesNeeded } from '../src/shared/sim/network/service';
-import { RESIDENT_HOURS } from '../src/shared/sim/network/passengerFlow';
+import { RESIDENT_WEEKDAY } from '../src/shared/sim/network/types';
 import { RUNNING_RATE, vehiclePrice } from '../src/shared/sim/economy/economy';
 import { modelOf } from '../src/shared/data/models';
 import type { ServicePlan } from '../src/shared/protocol';
@@ -81,8 +81,8 @@ describe('simple timetable: the plan', () => {
     expect(vehiclesNeeded({ interval: 720, first: 0, last: null }, 3 * DAY_TICKS)).toBe(6);
   });
   it('keeps the number of residents who travel in a day', () => {
-    expect(RESIDENT_HOURS).toHaveLength(24);
-    expect(RESIDENT_HOURS.reduce((a, b) => a + b, 0)).toBeCloseTo(24, 6);
+    expect(RESIDENT_WEEKDAY).toHaveLength(24);
+    expect(RESIDENT_WEEKDAY.reduce((a, b) => a + b, 0)).toBeCloseTo(24, 6);
   });
 });
 
