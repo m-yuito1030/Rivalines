@@ -132,23 +132,19 @@ describe('少しずつ置く(サーバーの1回の処理を短くする)', () =
       const map = makeWorldMap(2048, 41);
       const ind = new Industries(map, new Transit(map));
       let n = 0;
-      let worst = 0;
       if (steps) {
         const g = ind.ensureRegionSteps(1, 0);
         for (;;) {
-          const t0 = performance.now();
           const r = g.next();
-          worst = Math.max(worst, performance.now() - t0);
           if (r.done) break;
           n++;
         }
       } else ind.ensureRegion(1, 0);
-      return { list: ind.save().list, n, worst };
+      return { list: ind.save().list, n };
     };
     const a = at(true);
     expect(a.list).toEqual(at(false).list);
     expect(a.n).toBeGreaterThan(500);
-    console.log(`steps ${a.n}, longest step ${a.worst.toFixed(1)} ms`);
   }, 120_000);
 });
 
