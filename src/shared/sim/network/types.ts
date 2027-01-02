@@ -212,6 +212,8 @@ export interface Vehicle {
   waited?: number;
   /** Simple timetable: the departure from the first stop it is running (absolute tick) */
   trip?: number;
+  /** Rail: stopped by a crossing accident until this tick (I-crossing-passengers.md 4.1) */
+  haltUntil?: number;
   /** Ticks spent in the depot since the last day close (halves the running cost for that time) */
   rested?: number;
 }

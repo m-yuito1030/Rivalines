@@ -23,6 +23,7 @@ import type { BuildCenterCmd } from './protocol/center';
 // --- 束 H ---
 // --- 束 I ---
 import type { FrameCrossings } from './protocol/crossing';
+import type { FrameEvents } from './protocol/events';
 // --- 束 J ---
 // --- 束 K ---
 import type { InitBuild } from './protocol/build';
@@ -399,7 +400,7 @@ export type ServerMsg =
       industry?: boolean;
     } & InitBuild)
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
-  | ({ type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] } & FrameCrossings)
+  | ({ type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] } & FrameCrossings & FrameEvents)
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }
   /** On connecting: every route, stop, depot, and signal */
   | { type: 'struct'; nextId: number; routes: unknown[]; stops: unknown[]; depots: unknown[]; signals: [number, number][]; grants?: [number, number[]][] }

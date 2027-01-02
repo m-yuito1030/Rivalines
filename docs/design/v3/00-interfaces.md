@@ -228,10 +228,10 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 
 | ファイル | 順番 |
 |---|---|
-| `trainOps.ts` | 束 G だけが触る(束 I は `transit.ts` の分割・併合の包みと `releaseAll` で `resync` を呼び、`trainOps.ts` は触らない)。G-4 は分割で積み荷の配列を新しく作り直す(`{...v}` の共有を避ける)。束 E の E5 も分割と併結の `built` の引き継ぎで触るので、G-4 のあとにする |
+| `trainOps.ts` | 束 G だけが触る(束 I は `transit.ts` の分割・併合の包みと `releaseAll` で `resync` を呼び、`trainOps.ts` は触らない。この呼び出しは I の PR 2 で入った)。G-4 は分割で積み荷の配列を新しく作り直す(`{...v}` の共有を避ける)。束 E の E5 も分割と併結の `built` の引き継ぎで触るので、G-4 のあとにする |
 | `towns.ts` | H だけが触る。G は 5.2 の関数を用意し、`towns.ts` の行は H の PR で足す |
 | `economy.ts` | A0(`Company.ledger`・`detail` の口だけ。最初)→ B2〜B4(取り込み済みの設計。A0 の `detail` を使う)→ E1(`CAT_CLASS`。2.1・2.2 の全部の分類を入れる)。E1 のあとは、E のほかの PR・D6(本社)・G-5(出資)・H7(再開発)・J(報酬・寄付の決算の差し引き)は、`simulation.ts` と同じく関数を足すだけにし、あとから出す側が載せ直す(並行できる。PM 決定)。`CAT_CLASS` の表は E1 のあと誰も触らない。F と A(A0 を除く)は触らない |
-| `transit.ts` | 束 I の PR 2(踏切、バス停を踏切に置かない)→ PR 3(ログアウトしたバス、分割・併合の包みと `releaseAll` の `resync`)→ G-4(`addRoute` の判定、既定の車種、`onFare` の引数)→ E4(`onFare` の受け手で分類を分ける。transit.ts は触らない)。H6(経路のマスの集合)は H5 のあとで、I の PR 3 と G-4 のあとに載せる。束 F の R-43(748行の1か所)は小さいので、先に出たものに載せ直す |
+| `transit.ts` | 束 I の PR 2(踏切、バス停を踏切に置かない、分割・併合の包みと `releaseAll` の `resync`。PR 3 の予定を前倒しで入れた)→ PR 3(ログアウトしたバス、事故で消えるバスの扱い、`onAccident`)→ G-4(`addRoute` の判定、既定の車種、`onFare` の引数)→ E4(`onFare` の受け手で分類を分ける。transit.ts は触らない)。H6(経路のマスの集合)は H5 のあとで、I の PR 3 と G-4 のあとに載せる。束 F の R-43(748行の1か所)は小さいので、先に出たものに載せ直す |
 | `motion.ts` | 束 I の PR 1 → 2 → 3(束 I の中で1つずつ)→ G-4(`onFare` の引数だけ。`transit.ts` の順番に合わせて I の PR 3 のあと)。I の PR 5・6 は PR 3 のあとで、G-4 とは前後を問わず、あとから出す側が載せ直す → E5(発車のときの故障。I の PR 6 の `addWait` と G-4 のあと) |
 | `passengerFlow.ts` | 束 I の PR 4(平日と休日、時間帯の行き先など、大きく書き換える)→ PR 5 → PR 7。G-4(`onFare` の引数だけ)と H2(`dayPax` の1行)は、I の PR 4 のあとに載せる。I の PR 5・7 とは前後を問わず、あとから出す側が載せ直す |
 | `fleet.ts` | G の R-06(G-4)が先、E の R-35 があと |

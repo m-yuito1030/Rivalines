@@ -4,6 +4,7 @@ import { Company } from '../../shared/sim/economy/economy';
 import { CHUNK, CHUNK_SHIFT } from '../../shared/world/tileLayer';
 import type { MyVeh, PlayerInfo, ServerMsg } from '../../shared/protocol';
 import type { CompanyNotice } from '../../shared/protocol/notices';
+import type { CompanyEvent } from '../../shared/protocol/events';
 import type { PactState } from '../../shared/sim/economy/pacts';
 import type { AuctionState } from '../../shared/sim/economy/auctions';
 import type { TownNews } from '../../shared/world/districts';
@@ -42,6 +43,8 @@ export class Mirror {
   /** The company's kept notices (v3). Ones that arrive before the screen sets the handler wait in `notices` */
   notices: CompanyNotice[] = [];
   private noticeHandler: ((list: CompanyNotice[]) => void) | null = null;
+  /** Called for each of the company's events in a frame (`frame.ev`) */
+  onEvent?: (ev: CompanyEvent) => void;
   setNoticeHandler(fn: (list: CompanyNotice[]) => void): void {
     this.noticeHandler = fn;
     if (this.notices.length) fn(this.notices);
@@ -118,6 +121,7 @@ export class Mirror {
         sim.transit.mirrorVehicles(msg.veh as unknown as (Partial<Omit<Vehicle, 'path' | 'cargo'>> & { id: number; path?: number[] })[], msg.gone);
         for (const [id, amt] of msg.earn ?? []) this.onEarn?.('veh', id, amt);
         for (const [id, amt] of msg.facEarn ?? []) this.onEarn?.('fac', id, amt);
+        for (const ev of msg.ev ?? []) this.onEvent?.(ev);
         break;
       case 'notices':
         this.notices = msg.list;

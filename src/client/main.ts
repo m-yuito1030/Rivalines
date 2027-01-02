@@ -24,9 +24,10 @@ import { PlayersWindow } from './app/playersWindow';
 import { Sheet } from './app/sheet';
 import { Windows, type ShellWindow } from './ui/shell/windows';
 import { navigate, setNavigator } from './ui/shell/navigate';
-import { initNotices } from './ui/shell/notice';
+import { initNotices, notifyEvent } from './ui/shell/notice';
 import { CompanyNotices } from './ui/companyNotices';
 import { restoreMapToggles } from './ui/shell/registry';
+import { registerCrossingEventTexts } from './ui/crossingEvents';
 import './ui/shell/shell.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
@@ -731,6 +732,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   // Kept notices (v3 update, events while away): shown until closed, then the server forgets them
   const companyNotices = new CompanyNotices((id) => net.ackNotice(id));
   mirror.setNoticeHandler((list) => companyNotices.receive(list));
+  // The company's events while connected (frame.ev): each bundle registers its words with registerEventText
+  registerCrossingEventTexts();
+  mirror.onEvent = (ev) => notifyEvent(ev);
   restoreMapToggles();
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) finPanel.toggle();

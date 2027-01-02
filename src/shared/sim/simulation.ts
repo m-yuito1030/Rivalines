@@ -17,12 +17,15 @@ import { FACILITY_SPECS } from '../world/facilities';
 import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
-import { assetValue, type FiscalReport } from './economy/economy';
+import { assetValue, type FiscalReport, vehiclePrice } from './economy/economy';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
 import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
 import { monthIndex } from './industry/economy';
 import { SimBus } from './events';
+import type { CompanyEvent } from '../protocol/events';
+import { ACCIDENT_HALT_TICKS, type CrossingAccident } from './network/crossings';
+import { modelOf } from '../data/models';
 import type { OldRival, Upgrades } from './upgrade/v3Upgrade';
 import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
 
@@ -102,11 +105,46 @@ function registerBusHandlers(sim: Simulation): void {
   sim.bus.on('crossingAdded', ({ x, y }) => sim.transit.crossings.add(x, y));
 }
 
+/** The most events kept for one company between two sends (a company that never takes them cannot grow it for ever) */
+const MAX_COMPANY_EVENTS = 50;
+
+/**
+ * Each company's events waiting to be sent (00-interfaces.md 1.5, I-crossing-passengers.md 4.4). Not saved.
+ * The server puts those of connected companies in `frame.ev` and moves the others to `Company.notices`
+ */
+export class CompanyEventQueue {
+  private readonly q = new Map<number, CompanyEvent[]>();
+
+  push(companyId: number, ev: CompanyEvent): void {
+    let list = this.q.get(companyId);
+    if (!list) this.q.set(companyId, (list = []));
+    list.push(ev);
+    if (list.length > MAX_COMPANY_EVENTS) list.splice(0, list.length - MAX_COMPANY_EVENTS);
+  }
+
+  /** The company's events, oldest first. Taking them empties its queue */
+  take(companyId: number): CompanyEvent[] {
+    const list = this.q.get(companyId);
+    if (!list) return [];
+    this.q.delete(companyId);
+    return list;
+  }
+
+  /** The companies that have events waiting */
+  pendingIds(): number[] {
+    return [...this.q.keys()];
+  }
+}
+
 export class Simulation {
   /** Events between the parts of the simulation (00-interfaces.md 1.1). Not saved */
   readonly bus = new SimBus();
   /** Events waiting to be written to the database (00-interfaces.md 1.2). Only the server enables it */
   readonly records = new Records();
+  /** Events of each company, for the server to send (00-interfaces.md 1.5). Not saved */
+  readonly companyEvents = new CompanyEventQueue();
+  /** A company's name as players see it (the server sets it; absent = no names, e.g. single player) */
+  companyName?: (id: number) => string;
   /** Tests only: called at the start of each of the 15 steps of the day close (00-interfaces.md 6) */
   onCloseStep?: (step: number) => void;
   /** Amounts earned by vehicles and facilities since the last send (so the screen can show which one earned; cleared at every send) */
@@ -258,6 +296,7 @@ export class Simulation {
       this.playerCompany(route.owner).pay('toll-out', toll);
       this.playerCompany(own).earn('toll-in', toll);
     };
+    this.transit.onAccident = (a) => this.crossingAccident(a);
     if (restore) {
       this.tick = restore.tick;
       this.speed = restore.speed;
@@ -478,6 +517,50 @@ export class Simulation {
     }
     this.lastSteps = n;
     this.lastMs = performance.now() - t0;
+  }
+
+  /**
+   * A train hit buses on a level crossing (I-crossing-passengers.md 4.2): the bus event, the money entry of the buses lost
+   * (no money moves), one event for each of the two companies, and a piece of town news
+   */
+  private crossingAccident(a: CrossingAccident): void {
+    const { x, y, trainCompanyId, busCompanyId, tick } = a;
+    const routeIds = [a.trainRouteId, ...a.busRouteIds.filter((r) => r !== a.trainRouteId)];
+    this.bus.emit('crossingAccident', { crossing: { x, y }, trainCompanyId, busCompanyId, routeIds, lostPassengers: a.lostPassengers, tick });
+    const companyOf = (id: number) => (this.multi && id ? this.playerCompany(id) : this.company);
+    const lost = a.buses.reduce((sum, v) => sum + vehiclePrice(modelOf(v.modelId), v.cars) * 0.5, 0);
+    companyOf(busCompanyId).detail('crossing_accident', Math.round(lost), { counterpartId: trainCompanyId, note: `${x},${y}` });
+    const name = (id: number) => this.companyName?.(id) ?? '';
+    if (this.multi) {
+      const base = { kind: 'crossingAccident', tick, crossing: { x, y }, haltTicks: ACCIDENT_HALT_TICKS } as const;
+      this.companyEvents.push(trainCompanyId, {
+        ...base,
+        role: 'train',
+        counterpartId: busCompanyId,
+        counterpartName: name(busCompanyId),
+        routeIds: [a.trainRouteId],
+        lostBuses: 0,
+        lostPassengers: 0,
+        lostFreight: 0,
+      });
+      this.companyEvents.push(busCompanyId, {
+        ...base,
+        role: 'bus',
+        counterpartId: trainCompanyId,
+        counterpartName: name(trainCompanyId),
+        routeIds: a.busRouteIds,
+        lostBuses: a.buses.length,
+        lostPassengers: a.lostPassengers,
+        lostFreight: a.lostFreight,
+      });
+    }
+    let town: Town | undefined;
+    let best = Infinity;
+    for (const t of this.map.towns) {
+      const d = (t.x - x) ** 2 + (t.y - y) ** 2;
+      if (d < best) [best, town] = [d, t];
+    }
+    this.pushNews({ kind: 'accident', town: town?.name ?? '', x, y, train: name(trainCompanyId), bus: name(busCompanyId) });
   }
 
   /** The recent news about the towns (newest last). Kept short; the clients show the latest */

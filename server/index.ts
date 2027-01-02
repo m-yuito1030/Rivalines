@@ -898,6 +898,7 @@ function tickLoop() {
 function broadcast(all: Client[], structure: boolean, second: boolean): void {
   watch.aim();
   repl.frame(all);
+  repl.parkEvents();
   if (structure) repl.structure(all);
   if (second) repl.misc(clients);
   if (second) watch.report(undefined, clients.size);
