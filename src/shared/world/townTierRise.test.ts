@@ -155,7 +155,7 @@ describe('ほかの街とぶつからない決まり', () => {
 });
 
 describe('倍率が上がったときの人口の節目のニュース', () => {
-  it('段階が上がって倍率で人口が増えると、その後の成長のときに越えた節目の pop のニュースが1回ずつ出る(段階のニュースは出さない)', () => {
+  it('段階が上がって倍率で人口が増えると、締めで越えた節目の pop のニュースが1回ずつ出る(ニュースの先が無くても止まらない)', () => {
     const sim = new Simulation(new GameMap(512, 7, generateTerrain({ size: 512, seed: 7 })));
     const t = sim.map.towns[0];
     t.tier = 1;
@@ -166,12 +166,19 @@ describe('倍率が上がったときの人口の節目のニュース', () => {
     raiseTownTier(t, 0, sim.bus);
     growTown(sim.map, t, 0, rng, 0, (e) => news.push(e));
     expect(news.filter((e) => e.kind === 'pop')).toEqual([]);
-    const h: TownsDayHost = { map: sim.map, bus: sim.bus, townsVer: 0 };
+    const h: TownsDayHost = { map: sim.map, bus: sim.bus, townsVer: 0, pushNews: (e) => news.push(e) };
     for (let d = 1; d <= RISE_DAYS; d++) townsDayClose(h, d);
     expect(t.pop).toBeGreaterThan(17000);
     growTown(sim.map, t, 0, rng, 0, (e) => news.push(e));
-    expect(news.filter((e) => e.kind === 'pop')).toEqual([{ kind: 'pop', town: t.name, n: 10000 }]);
-    expect(news.some((e) => (e.kind as string) === 'tier')).toBe(false);
+    expect(news.filter((e) => e.kind === 'pop')).toEqual([{ kind: 'pop', town: t.name, townId: t.id, x: t.x, y: t.y, n: 10000 }]);
+    // Without a sink the marks are still counted (the loop ends)
+    const u = sim.map.towns[1];
+    u.tier = 1;
+    u.pop = 9900;
+    u.milestone = 2;
+    raiseTownTier(u, 0, sim.bus);
+    for (let d = 1; d <= RISE_DAYS; d++) townsDayClose({ map: sim.map, bus: sim.bus, townsVer: 0 }, d);
+    expect(u.milestone).toBe(3);
   });
 });
 

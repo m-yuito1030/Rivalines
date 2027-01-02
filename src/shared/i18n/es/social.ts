@@ -118,4 +118,6 @@ export const ES_SOCIAL: Catalog = {
   'ja:単位は分です。「遅延」はダイヤより遅れた時間、ほかの列は1回の到着あたりの待ち時間です。':
     'En minutos. «Retraso» es el tiempo detrás del horario; las demás columnas son la espera por llegada.',
   'ja:遅延の大きい順': 'Mayor retraso primero',
+  'ja:車両の遅延': 'Retraso de los vehículos',
+  'ja:{min}分遅れ': '{min} min de retraso',
 };

@@ -116,4 +116,6 @@ export const EN_SOCIAL: Catalog = {
   'ja:単位は分です。「遅延」はダイヤより遅れた時間、ほかの列は1回の到着あたりの待ち時間です。':
     'In minutes. "Delay" is the time behind the timetable; the other columns are the wait per arrival.',
   'ja:遅延の大きい順': 'Largest delay first',
+  'ja:車両の遅延': 'Vehicle delays',
+  'ja:{min}分遅れ': '{min} min late',
 };

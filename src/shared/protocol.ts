@@ -24,7 +24,7 @@ import type { BuildCenterCmd } from './protocol/center';
 // --- 束 I ---
 import type { FrameCrossings } from './protocol/crossing';
 import type { FrameEvents } from './protocol/events';
-import type { RouteDelayMsg } from './protocol/delay';
+import type { RouteDelayMsg, SetDelayOverlayMsg, VehDelayField } from './protocol/delay';
 // --- 束 J ---
 // --- 束 K ---
 import type { InitBuild } from './protocol/build';
@@ -218,6 +218,7 @@ export type ClientMsg =
   // --- 束 H ---
   // --- 束 I ---
   | RouteDelayMsg
+  | SetDelayOverlayMsg
   // --- 束 J ---
   // --- 束 K ---
   | InstallGuideSeenMsg
@@ -239,7 +240,7 @@ export interface FlightMsg {
   sp?: number[];
 }
 
-export interface VehMsg {
+export interface VehMsg extends VehDelayField {
   id: number;
   routeId: number;
   modelId: string;

@@ -3,6 +3,16 @@ import type { RouteDelayData } from '../../protocol/delay';
 import { MIN_TICKS } from './service';
 import type { Route, Vehicle } from './types';
 
+/**
+ * How late the vehicle is now, in whole game minutes, for the map's delay display (I-crossing-passengers.md 5.5):
+ * how far behind the timetable it was at its last stop, plus what it has waited since (v.wr). Without a timetable, only the waits
+ */
+export function vehicleLateMin(v: Vehicle): number {
+  let t = v.lateBy ?? 0;
+  for (const w of v.wr ?? []) t += w;
+  return Math.floor(t / MIN_TICKS);
+}
+
 /** The reasons in the order of the records (`DelayReason`). A vehicle's `v.wr` holds the first four */
 export const DELAY_REASONS: readonly DelayReason[] = ['crossing', 'jam', 'signal', 'accident', 'breakdown'];
 /** Index of each reason in `v.wr` and in the records */
@@ -88,6 +98,8 @@ export class Delays {
     const l = this.legRec(routeId, order);
     s.n++;
     l.n++;
+    // How late it was at the previous stop no longer counts: a timetable route sets it again for this stop (noteLate)
+    v.lateBy = undefined;
     const wr = v.wr;
     if (!wr) return null;
     let main: DelayReason | null = null;

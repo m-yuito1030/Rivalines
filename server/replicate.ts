@@ -13,6 +13,7 @@ import { FacilitySync } from './facilitySync';
 import { StructSync } from './structSync';
 import { profitTotalOf } from '../src/shared/sim/economy/weekly';
 import type { CrossingChange } from '../src/shared/protocol/crossing';
+import { vehicleLateMin } from '../src/shared/sim/network/delays';
 
 /** Max side length (tiles) of the area one client may watch. Anything beyond is clipped */
 const MAX_VIEW = 512;
@@ -73,6 +74,8 @@ export interface Client {
   noticeSeq: number;
   /** The level crossings this client was told are closed (so only the changes are sent) */
   xc: Set<number>;
+  /** The map's delay display is on at this connection (setDelayOverlay; never for watchers, never saved): its frames carry `dl` on the company's own vehicles */
+  delayOn?: boolean;
 }
 
 /** The company as the screen gets it every second (notices go in their own `notices` message) */
@@ -274,6 +277,8 @@ export class Replicator {
       off: v.off ?? 0,
       back: v.back ?? 0,
     };
+    // Only what changes is sent (vehDelta), and the minutes change at most once a game minute: only vehicles in view, late or waiting, add to the frame
+    if (c.delayOn && !c.watcher && this.sim.transit.routes.get(v.routeId)?.owner === c.id) out.dl = vehicleLateMin(v);
     if (c.paths.get(v.id) !== pid) {
       out.path = Array.from(v.path);
       c.paths.set(v.id, pid);

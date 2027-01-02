@@ -349,6 +349,7 @@ body.debug #stats { display: block; }
 .pax-badge { position: fixed; left: 0; top: 0; pointer-events: none; font: 600 11px/1.2 monospace; padding: 1px 6px; border-radius: 6px; background: #000b; color: #fff; white-space: nowrap; will-change: transform; }
 .pax-badge .off { color: #ffb36b; }
 .pax-badge .on { color: #7fd0ff; }
+.delay-badge { color: #ffb36b; }
 
 #airportOpts .row { display: flex; gap: 6px; margin: 6px 0; }
 #airportOpts .row button { flex: 1; padding: 5px 8px; cursor: pointer; }

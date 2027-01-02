@@ -203,6 +203,7 @@ export class ServiceOps {
   private noteLate(v: Vehicle, r: Route, late: number, tick: number, main: DelayReason | null): void {
     const l = Math.max(0, Math.min(late, r.svc!.interval * MIN_TICKS));
     r.late = r.late * 0.8 + l * 0.2;
+    v.lateBy = late > 0 ? late : undefined;
     this.t.delays.late(r, v.order, late, tick, main);
   }
 

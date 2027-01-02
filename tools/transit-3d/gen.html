@@ -1,0 +1,167 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Renders the small transit things (R-26 second half, R-29) from procedural 3D models: bus stops (every form the player can pick, and the small stop drawn by the road pattern),
+// subway entrances (4 ways), signals (8 ways, with the lit lamps apart), level crossing gates (bars up, down and 3 angles between, and the lit warning lamps),
+// the people waiting (12 kinds x 2 ways), depot sheds (the inside, the walls and the roof apart), the box depots and the vehicle centre's office and buffer stops.
+// Parts the game colours (the roofs of stops and sheds, the canopy of an entrance, the band of a stop's sign) are drawn white on their own frame, to be tinted.
+// View and light are the same as tools/building-3d: 2:1 isometric (azimuth 45, elevation 30), light from the upper left, 2 sheet pixels per game pixel.
+// Axes: +x is the game's +u (lower right on screen), +z is +v (lower left). 1 unit = 1 tile; heights are given in game pixels (PXH units each).
+// Output: an atlas and the table { sc, w, h, f: { name: [x,y,w,h,anchorX,anchorY] } }. The names are listed in src/client/render/transitSprites.ts.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);
+const ONLY=P.get('only');
+const CW=420,CH=420,OX=210,OY=260;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const PI=Math.PI,PXH=1/39.19;
+const rgb=h=>[(h>>16)&255,(h>>8)&255,h&255];
+const col=c=>new THREE.Color().setRGB(c[0]/255,c[1]/255,c[2]/255,THREE.SRGBColorSpace);
+const MATS=new Map();
+const mat=(h,o={})=>{const k=h+JSON.stringify(o);let m=MATS.get(k);if(!m){m=new THREE.MeshStandardMaterial({color:col(rgb(h)),roughness:.7,metalness:.08,envMap:ENV,envMapIntensity:.35,...o});MATS.set(k,m)}return m};
+const metal=h=>mat(h,{metalness:.45,roughness:.4});
+const WHITE=mat(0xf4f4f2,{roughness:.55});
+const GLASS=mat(0x8fb5c9,{roughness:.1,metalness:.3,transparent:true,opacity:.55,envMapIntensity:1});
+const lit=h=>new THREE.MeshStandardMaterial({color:col(rgb(h)),emissive:col(rgb(h)),emissiveIntensity:1.2,roughness:.3});
+function add(K,geo,m,x,y,z,sh=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;K.add(o);return o}
+/** An oriented box as the game's box(): centre (cu,cv) in tiles, long axis (ax,ay), len x wid tiles, h px high from z px */
+function bx(K,cu,cv,ax,ay,len,wid,h,m,z=0){const o=add(K,new THREE.BoxGeometry(len,Math.max(.004,h*PXH),wid),m,cu,(z+h/2)*PXH,cv);o.rotation.y=-Math.atan2(ay,ax);return o}
+const DIRS=[[1,0],[Math.SQRT1_2,Math.SQRT1_2],[0,1],[-Math.SQRT1_2,Math.SQRT1_2],[-1,0],[-Math.SQRT1_2,-Math.SQRT1_2],[0,-1],[Math.SQRT1_2,-Math.SQRT1_2]];
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+
+// ---- bus stops: the same boxes as stopLayout (src/shared/sim/network/stopForm.ts), the roof and the sign's band on their own
+const PAD=0x77736b,PAD_TOP=0x9b9a91,ASPHALT=0x45484d,PAINT=0xf2f2ee,STEEL=0x4f5966,WOOD=0x765335,POLE=0x4a4a45,PLATE=0xe6e0c8,RAIL=0x9aa3ab;
+function stop(form,axis,dir){const K=new THREE.Group(),T=new THREE.Group();
+ const b=(cu,cv,ax,ay,len,wid,h,c,z=0)=>bx(c==='roof'||c==='accent'?T:K,cu-.5,cv-.5,ax,ay,len,wid,h,c==='roof'||c==='accent'?WHITE:c===0x8fb5c9?GLASS:c===STEEL||c===RAIL||c===POLE?metal(c):mat(c),z);
+ const shelter=(cu,cv,ax,ay,bu,bv)=>{const px=-ay,py=ax;for(const [la,wa] of[[-.2,-.1],[-.2,.1],[.2,-.1],[.2,.1]])b(cu+ax*la+px*wa,cv+ay*la+py*wa,ax,ay,.035,.035,11,STEEL,2.5);
+  b(cu+bu*.1,cv+bv*.1,ax,ay,.44,.03,9,0x8fb5c9,2.5);b(cu+bu*.06,cv+bv*.06,ax,ay,.3,.08,3,WOOD,2.5);b(cu+bu*.11,cv+bv*.11,ax,ay,.46,.015,1,STEEL,11.5);b(cu,cv,ax,ay,.5,.26,2,'roof',13.5)};
+ const sign=(cu,cv)=>{b(cu,cv,1,0,.05,.05,20,POLE,2.5);b(cu,cv,1,0,.22,.16,3,PLATE,22.5);b(cu,cv,1,0,.2,.05,2,'accent',25.5)};
+ if(form!=='end'){const ax=axis==='x'?1:0,ay=axis==='x'?0:1,left=axis==='x'?[0,-1]:[1,0],sg=form==='right'?-1:1,pu=left[0]*sg,pv=left[1]*sg;
+  const side=form==='through'?.34:.32,padW=form==='through'?.3:.36,cu=.5+pu*side,cv=.5+pv*side;
+  b(cu,cv,ax,ay,1,padW,2,PAD);b(cu,cv,ax,ay,.92,padW-.06,.5,PAD_TOP,2);
+  if(form==='through'){const lu=.5-pu*.1,lv=.5-pv*.1;b(lu,lv,ax,ay,.62,.025,.3,PAINT);b(lu-pu*.2,lv-pv*.2,ax,ay,.62,.025,.3,PAINT);for(const t of[-.26,-.1,.06,.22])b(lu-pu*.1+ax*t,lv-pv*.1+ay*t,ax,ay,.1,.19,.3,PAINT)}
+  else{const bu=.5+pu*.08,bv=.5+pv*.08;b(bu,bv,ax,ay,.8,.2,.3,ASPHALT);b(bu-pu*.11,bv-pv*.11,ax,ay,.8,.02,.4,PAINT);b(bu,bv,ax,ay,.02,.2,.4,PAINT)}
+  shelter(cu,cv,ax,ay,pu,pv);sign(cu+ax*.4-pu*.02,cv+ay*.4-pv*.02)}
+ else{const eu=DX[dir],ev=DY[dir],ax=Math.abs(eu),ay=Math.abs(ev),cu=.5-eu*.16,cv=.5-ev*.16;
+  b(cu,cv,ay,ax,.8,.3,2,PAD);b(cu,cv,ay,ax,.74,.24,.5,PAD_TOP,2);const lu=.5+eu*.1,lv=.5+ev*.1;b(lu,lv,ay,ax,.5,.3,.3,ASPHALT);b(lu,lv,ay,ax,.5,.025,.4,PAINT);b(lu+eu*.14,lv+ev*.14,ay,ax,.5,.025,.4,PAINT);
+  b(.5-eu*.31,.5-ev*.31,ay,ax,.8,.03,6,RAIL,2);b(cu+ay*.39,cv+ax*.39,ay,ax,.03,.3,6,RAIL,2);b(cu-ay*.39,cv-ax*.39,ay,ax,.03,.3,6,RAIL,2);
+  shelter(cu-eu*.02,cv-ev*.02,ay,ax,-eu,-ev);sign(cu+ay*.29,cv+ax*.29)}
+ return [K,T]}
+/** The small stop of a road without a picked form (its shelter only; origin = the shelter's centre), and its sign (origin = the pole) */
+function smallStop(ax,ay){const K=new THREE.Group(),T=new THREE.Group();bx(K,0,0,ax,ay,.58,.34,2,mat(PAD));bx(K,0,0,ax,ay,.5,.28,2.5,mat(PAD_TOP),2);
+ bx(K,-ay*.2,ax*.2,ax,ay,.08,.28,10,mat(0x4f5966),2.5);bx(K,ay*.2,-ax*.2,ax,ay,.08,.28,10,mat(0x4f5966),2.5);bx(K,-ay*.12,ax*.12,ax,ay,.4,.02,8,GLASS,3);bx(K,-ay*.09+ax*0,ax*.09,ax,ay,.4,.08,2,mat(WOOD),5);
+ bx(T,0,0,ax,ay,.7,.42,3,WHITE,12.5);return [K,T]}
+function smallSign(){const K=new THREE.Group(),T=new THREE.Group();bx(K,0,0,1,0,.06,.06,20,metal(POLE));bx(K,0,0,1,0,.24,.18,3,mat(PLATE),20);bx(T,0,0,1,0,.22,.05,2,WHITE,23);return [K,T]}
+
+// ---- subway entrance: stairs down under a canopy on four posts, the opening toward (DX[d],DY[d]); the canopy and the sign's plate on their own
+function entrance(d){const K=new THREE.Group(),T=new THREE.Group(),a=new THREE.Group(),t=new THREE.Group();K.add(a);T.add(t);a.rotation.y=t.rotation.y=Math.atan2(DX[d],DY[d]);
+ bx(a,0,0,1,0,.56,.4,9,mat(0x9aa0a8));bx(a,0,.15,1,0,.36,.12,6.5,mat(0x15181d),1.5);for(let i=0;i<4;i++)bx(a,0,.1+i*.025,1,0,.34,.025,1,mat(0x6a7078),1.5+i*1.4);
+ for(const s of[-1,1])bx(a,s*.19,.15,1,0,.03,.13,10,mat(0xb8bec6),0);
+ for(const [u,v] of[[-.26,-.2],[.26,-.2],[-.26,.2],[.26,.2]])bx(a,u,v,1,0,.05,.05,20,metal(0xc4c8ce));bx(t,0,0,1,0,.66,.5,3,WHITE,20);
+ bx(a,-.38,-.38,1,0,.04,.04,30,metal(0xdde3ea));bx(t,-.38,-.38,1,0,.22,.06,11,WHITE,26);bx(a,-.38,-.35,1,0,.12,.012,5,mat(0xffffff,{emissive:col([255,255,255]),emissiveIntensity:.3}),29);
+ return [K,T]}
+
+// ---- signal: a post and a two-sided board (the lenses on both faces, so the aspect reads from any side); origin = the foot of the post; f = the way the trains go
+function signal(f,lamp){const K=new THREE.Group(),L=new THREE.Group(),[fx,fy]=DIRS[f],px=-fy,py=fx;
+ bx(K,0,0,fx,fy,.13,.13,2,mat(0x85837b));bx(K,0,0,fx,fy,.055,.055,31,metal(0xaab1b4),2);bx(K,0,0,fx,fy,.085,.085,2,mat(0x555e64),6);
+ bx(K,0,0,fx,fy,.035,.17,19,mat(0x14191d,{roughness:.5}),14);bx(K,0,0,fx,fy,.025,.19,1,metal(0x697278),33);
+ for(const [z,c] of[[26.7,0xff5550],[19.3,0x54f6a3]])for(const s of[-1,1]){
+  bx(K,fx*s*.03,fy*s*.03,fx,fy,.03,.09,1,mat(0x4b555b),z+2.2);
+  const lens=add(lamp===c?L:K,new THREE.CylinderGeometry(.036,.036,.01,14),lamp===c?lit(c):mat(0x30393d,{roughness:.3}),fx*s*.022,z*PXH,fy*s*.022,false);lens.rotation.order='YXZ';lens.rotation.y=-Math.atan2(fy,fx);lens.rotation.z=PI/2}
+ return [K,L]}
+
+// ---- level crossing: one side (a post with the warning lamps and a crossbuck, and the bar); origin = the post; o = 0: the road runs along v (the bar lies along u)
+function gate(o,s,ang,litLamps){const K=new THREE.Group(),L=new THREE.Group();const A=o===0?[1,0]:[0,1],B=o===0?[0,1]:[1,0];
+ bx(K,0,0,1,0,.11,.11,1.5,mat(0x8b8a84));bx(K,0,0,1,0,.045,.045,17,metal(0xe8e8e4),1.5);for(let i=0;i<4;i++)bx(K,0,0,1,0,.048,.048,1.6,mat(0x1b1b1b),3+i*3.6);
+ bx(K,0,0,B[0],B[1],.04,.2,1,metal(0x3a3f44),13);
+ for(const t of[-1,1])for(const f of[-1,1]){const u=B[0]*t*.08+B[0]*f*.03,v=B[1]*t*.08+B[1]*f*.03;const lamp=add(litLamps?L:K,new THREE.SphereGeometry(.028,12,8),litLamps?lit(0xff3b30):mat(0x4a1c1a,{roughness:.3}),u,13.5*PXH,v,!litLamps)}
+ for(const r of[1,-1]){const m=bx(K,0,0,1,0,.16,.02,2.4,mat(0xf2d21f),17.5);m.rotation.set(0,-Math.atan2(A[1],A[0])+PI/4*0,r*.6,'YXZ')}
+ bx(K,0,0,1,0,.09,.09,5,mat(0x3a3f44),1.5).position.add(new THREE.Vector3(-A[0]*s*.06,0,-A[1]*s*.06));
+ // the bar: from a pivot beside the post toward the road (+s along A), lifted by ang (0 = down, PI/2 = up)
+ const y=new THREE.Group(),p=new THREE.Group();y.position.set(A[0]*s*.04,8*PXH,A[1]*s*.04);y.rotation.y=-Math.atan2(A[1]*s,A[0]*s);p.rotation.z=ang;y.add(p);K.add(y);
+ for(let k=0;k<4;k++){const m=add(p,new THREE.BoxGeometry(.15,.035,.03),mat(k%2?0x1b1b1b:0xffd21f),.075+k*.15,0,0)}
+ add(p,new THREE.BoxGeometry(.06,.05,.05),metal(0x555a60),-.02,0,0);
+ return [K,L]}
+
+// ---- people: 12 kinds (clothes and shape) x 2 ways; origin = the feet
+const CLOTH=[0xe74c3c,0x3498db,0x2ecc71,0xf1c40f,0x9b59b6,0x34495e,0xe67e22,0xecf0f1,0xd35b8a,0x1f7a8c,0x8a6d3b,0x556b2f];
+const LEGS=[0x2c3e50,0x3b3b3b,0x5d4e37,0x24344d];
+function person(k,f){const K=new THREE.Group(),g=new THREE.Group();K.add(g);g.rotation.y=f?-PI/2:0;const c=CLOTH[k],shape=k%3,skin=[0xf1c9a5,0xd9a87e,0xb98460][k%3],hair=[0x2a1f1a,0x4a3626,0x1c1c1c,0x7a5a3a][k%4];
+ if(shape===1){add(g,new THREE.CylinderGeometry(.02,.032,3.2*PXH,8),mat(c),0,1.6*PXH,0)}else for(const s of[-1,1])add(g,new THREE.BoxGeometry(.016,3.4*PXH,.018),mat(LEGS[k%4]),s*.012,1.7*PXH,0);
+ add(g,new THREE.BoxGeometry(.045,3*PXH,.03),mat(c),0,4.7*PXH,0);add(g,new THREE.SphereGeometry(.018,10,8),mat(skin),0,6.9*PXH,0);add(g,new THREE.SphereGeometry(.019,10,8,0,PI*2,0,PI/2),mat(hair),0,7.1*PXH,-.002);
+ if(shape===2)add(g,new THREE.BoxGeometry(.035,2.2*PXH,.018),mat(0x5a4632),0,4.8*PXH,-.024);
+ return K}
+
+// ---- depot sheds (transitLayer drawShed): a along the way out of the door, b across it. The walls facing the viewer, the inside (floor and far walls) and the roof apart
+const SHED_H=18,SHED_ROOF=5,WALL=0xd6cfc0;
+function shed(len,wid,over,f){const [dx,dy]=DIRS[f],l=len/2,w=wid/2,post=Math.min(.06,w*.25),t=.02;const IN=new THREE.Group(),FR=new THREE.Group(),RF=new THREE.Group();
+ const yaw=-Math.atan2(dy,dx);for(const g of[IN,FR,RF])g.rotation.y=yaw;
+ const faces=(nu,nv)=>nu+nv>.01;
+ const wm=mat(WALL),dark=mat(0x31353c),win=mat(0x7f9db5,{roughness:.2,metalness:.3});
+ const tri=(G,a,m)=>{const s=new THREE.Shape([new THREE.Vector2(-w,0),new THREE.Vector2(w,0),new THREE.Vector2(0,SHED_ROOF*PXH)]);const g=new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false});g.translate(0,0,-t/2);const o=add(G,g,m,a,SHED_H*PXH,0);o.rotation.y=PI/2};
+ // side walls (b = +-w)
+ for(const s of[-1,1]){const out=faces(-dy*s,dx*s),G=!over||out?FR:IN;add(G,new THREE.BoxGeometry(len,SHED_H*PXH,t),over&&!out?dark:wm,0,SHED_H*PXH/2,s*w);
+  if(out||!over)for(const a of len>.5?[-.5,0,.5]:[0])add(G,new THREE.BoxGeometry(.1,5*PXH,.004),win,a*l,10.5*PXH,s*(w+t/2+.002),false)}
+ // the back end (a = -l) and the door end (a = +l)
+ for(const e of[-1,1]){const out=faces(dx*e,dy*e),G=!over||out?FR:IN,m=over&&!out?dark:wm,a=l*e;
+  if(e<0){add(G,new THREE.BoxGeometry(t,SHED_H*PXH,wid),m,a,SHED_H*PXH/2,0)}
+  else{const top=SHED_H-2;for(const s of[-1,1])add(G,new THREE.BoxGeometry(t,SHED_H*PXH,post),m,a,SHED_H*PXH/2,s*(w-post/2));add(G,new THREE.BoxGeometry(t,2*PXH,wid),m,a,(top+1)*PXH,0);
+   if(!over){add(G,new THREE.BoxGeometry(t*.5,top*PXH,wid-2*post),mat(0x4a4f58),a+.004,top*PXH/2,0);for(let z=3;z<top;z+=3)add(G,new THREE.BoxGeometry(.004,.004,wid-2*post),mat(0x6b717c),a+.01,z*PXH,0,false)}}
+  tri(G,a,m)}
+ if(over){const fl=add(IN,new THREE.BoxGeometry(len,.004,wid),mat(0x2a2d33,{transparent:true,opacity:.55}),0,.002,0,false)}
+ // the roof: two slopes from the eaves to the ridge
+ const o=.03,eave=(SHED_H-.5)*PXH,ridge=(SHED_H+SHED_ROOF)*PXH,run=w+o,rise=ridge-eave,sw=Math.hypot(run,rise),ang=Math.atan2(rise,run);
+ for(const s of[-1,1]){const m=add(RF,new THREE.BoxGeometry(len+2*o,.012,sw),WHITE,0,(eave+ridge)/2,s*run/2);m.rotation.x=s*ang}
+ add(RF,new THREE.BoxGeometry(len+2*o,.014,.02),WHITE,0,ridge+.004,0);
+ return {IN,FR,RF}}
+
+// ---- box depot (no shed fits) and the vehicle centre's office and buffer stop; origin = the tile centre (the depot's body stands off the track by `off`)
+function boxDepot(kind,alongX){const K=new THREE.Group(),T=new THREE.Group();const len=kind==='r'?1:kind==='a'?.8:.6,off=kind==='a'?0:.34,h=kind==='a'?14:11,ax=alongX?1:0,ay=alongX?0:1;
+ const cu=alongX?0:off,cv=alongX?off:0;bx(K,cu,cv,ax,ay,len,.34,h,mat(WALL));bx(T,cu,cv,ax,ay,len+.08,.4,3,WHITE,h);
+ const fu=alongX?0:off-.175,fv=alongX?off-.175:0;bx(K,fu,fv,ax,ay,Math.min(.4,len*.5),.01,7,mat(0x3a3d44));
+ for(const a of[-.35,.35])bx(K,cu+ax*a*len-(alongX?0:.172),cv+ay*a*len-(alongX?.172:0),ax,ay,.08,.004,3,mat(0x7f9db5),6);
+ return [K,T]}
+function office(){const K=new THREE.Group(),T=new THREE.Group();bx(K,0,0,1,0,.6,.5,13,mat(WALL));bx(T,0,0,1,0,.68,.58,3,WHITE,13);
+ bx(K,.1,.252,1,0,.12,.006,8,mat(0x3a3d44));for(const a of[-.18,.22])bx(K,a,.252,1,0,.1,.006,4,mat(0x7f9db5),6);for(const v of[-.12,.12])bx(K,.302,v,0,1,.12,.006,4,mat(0x7f9db5),6);return [K,T]}
+function bufferStop(alongX){const K=new THREE.Group(),ax=alongX?1:0,ay=alongX?0:1;for(const s of[-1,1])bx(K,ax*s*.12,ay*s*.12,ax,ay,.04,.08,5,metal(0x55585e));bx(K,0,0,ax,ay,.36,.06,2.5,mat(0xc0392b),3);
+ for(const s of[-1,1])bx(K,ax*s*.1-ay*.04,ay*s*.1-ax*.04,ax,ay,.05,.03,1.6,mat(0xf2f2ee),3.5);return K}
+
+// ---- camera / light (same as tools/building-3d)
+const az=PI/4,el=PI/6,pxu=90.51;
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+const DEPTH=new THREE.MeshBasicMaterial({colorWrite:false});
+/** Only in the depth buffer (hides what is behind it) / only in the shadow map (casts its shadow, hides nothing) */
+const mask=G=>{const c=G.clone(true);c.traverse(o=>{if(o.isMesh){o.material=DEPTH;o.castShadow=true}});return c};
+const SHADOW=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+const shadowOnly=G=>{const c=G.clone(true);c.traverse(o=>{if(o.isMesh){o.material=SHADOW;o.castShadow=true}});return c};
+/** groups drawn; catcher = the size of a shadow catcher on the ground (0 = none) */
+function shoot(name,groups,catcher=0){const sc=new THREE.Scene();for(const g of groups)sc.add(g);
+ if(catcher){const sh=add(sc,new THREE.PlaneGeometry(catcher,catcher),new THREE.ShadowMaterial({opacity:.28}),0,.0005,0,false);sh.rotation.x=-PI/2}
+ const key=new THREE.DirectionalLight(0xfff1de,2.8);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(14));key.castShadow=true;key.shadow.mapSize.set(1024,1024);const s2=key.shadow.camera;s2.left=-2;s2.right=2;s2.top=2;s2.bottom=-2;s2.near=.5;s2.far=40;key.shadow.bias=-.0004;key.shadow.normalBias=.005;sc.add(key);
+ sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a6d5a,1.0));R.render(sc,cam);
+ tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ for(const g of groups)sc.remove(g);key.dispose();key.shadow.map?.dispose();
+ if(x1<0){console.log('empty',name);return}
+ if(x0===0||y0===0||x1===CW-1||y1===CH-1)console.log('clipped',name);
+ const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({name,c,w,h,ax:OX-x0,ay:OY-y0})}
+/** A thing and its white (tinted) part: the body with the white part only in the shadow map, the white part with the body in the depth buffer */
+function pair(name,[K,T],catcher){shoot(name,[K,shadowOnly(T)],catcher);if(T.children.length)shoot(name+'.roof',[T,mask(K)])}
+const want=k=>!ONLY||ONLY===k;
+if(want('stop')){for(const form of['left','right','through'])for(const a of['x','y'])pair(`stop.${form}.${a}`,stop(form,a),1.2);for(let d=0;d<4;d++)pair(`stop.end.${d}`,stop('end',null,d),1.2);
+ pair('stop.small.x',smallStop(1,0),.9);pair('stop.small.y',smallStop(0,1),.9);pair('stop.sign',smallSign(),.5)}
+if(want('ent'))for(let d=0;d<4;d++)pair(`ent.${d}`,entrance(d),1.1);
+if(want('sig'))for(let f=0;f<8;f++){shoot(`sig.${f}`,[signal(f,0)[0]],.5);for(const [n,c] of[['r',0xff5550],['g',0x54f6a3]]){const [K,L]=signal(f,c);shoot(`sig.${f}.${n}`,[L,mask(K)])}}
+if(want('xing'))for(let o=0;o<2;o++)for(const s of[-1,1]){const si=s>0?1:0;for(let a=0;a<5;a++)shoot(`xing.${o}.${si}.${a}`,[gate(o,s,PI/2*(1-a/4),false)[0]],.9);const [K,L]=gate(o,s,0,true);shoot(`xing.${o}.${si}.lit`,[L,mask(K)])}
+if(want('ppl'))for(let k=0;k<12;k++)for(let f=0;f<2;f++)shoot(`ppl.${k}.${f}`,[person(k,f)]);
+if(want('shed')){const KINDS={r:[.8,.5,true,[0,1,2,3,4,5,6,7]],b:[.8,.76,true,[0,2,4,6]],s:[.6,.46,false,[0,2,4,6]],t:[.22,.46,false,[0,2,4,6]]};
+ for(const [k,[len,wid,over,dirs]] of Object.entries(KINDS))for(const f of dirs){const {IN,FR,RF}=shed(len,wid,over,f),n=`shed.${k}.${f}`;
+  if(over){shoot(n+'.in',[IN,shadowOnly(FR),shadowOnly(RF)],1.4);shoot(n,[FR,mask(IN),shadowOnly(RF)])}else shoot(n,[FR,shadowOnly(RF)],1.4);shoot(n+'.roof',[RF,mask(FR),mask(IN)])}}
+if(want('dep')){for(const k of['r','b','a'])for(const a of['x','y'])pair(`dep.${k}.${a}`,boxDepot(k,a==='x'),1.3);pair('ctr.office',office(),1);for(const a of['x','y'])shoot(`ctr.stop.${a}`,[bufferStop(a==='x')],.5)}
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const W=2048;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>W){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const H=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+const meta={sc:.5,w:W,h:H,f:{}};for(const f of frames.slice().sort((p,q)=>p.name<q.name?-1:1))meta.f[f.name]=[f.x,f.y,f.w,f.h,f.ax,f.ay];
+window.RESULT={png:atlas.toDataURL('image/png'),meta,w:W,h:H};window.done=1;
+</script>

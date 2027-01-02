@@ -30,7 +30,7 @@ import {
 import type { SimBus } from '../sim/events';
 import type { DayTownFigures } from '../sim/records';
 import { isNumberedTownName, pickTownName } from './townNames';
-import { POP_MARKS, demolishMisfit, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
+import { demolishMisfit, notePopMarks, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
 
 /** The shares of the three sizes of housing-complex block: small (1x1), medium (2x2), large (3x3) */
 const DANCHI_SIZE_SHARE = [0.22, 0.43] as const; // the rest (35%) is large
@@ -446,8 +446,7 @@ function developDistricts(map: GameMap, town: Town, rng: () => number, site: Pla
     const before = town.pop;
     if (tryPlaceHouse(map, town, rng, { district: active, site, news })) demolishMisfit(map, town, active, rng, town.pop - before);
   }
-  if (town.milestone === undefined) town.milestone = POP_MARKS.filter((m) => town.pop >= m).length; // the marks it was born past are not news
-  while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone]) news?.({ kind: 'pop', town: town.name, n: POP_MARKS[town.milestone++] });
+  notePopMarks(town, news);
 }
 
 /**
@@ -555,7 +554,7 @@ export function* townsRegionSteps(map: GameMap, rx: number, ry: number, hook?: F
  * The multiplier is held at the old value and then moved to the new tier's over RISE_DAYS (advanceTownRise), so the population does not jump.
  * Returns false when the town is already at the top tier
  */
-export function raiseTownTier(town: Town, day: number, bus: SimBus): boolean {
+export function raiseTownTier(town: Town, day: number, bus: SimBus, news?: NewsSink): boolean {
   const from = townTier(town);
   if (from >= TIERS.length - 1) return false;
   const fromMul = popMul(town);
@@ -565,6 +564,7 @@ export function raiseTownTier(town: Town, day: number, bus: SimBus): boolean {
   town.rise = { day, fromMul, fromRadius };
   town.floor = Math.min(TIERS[from + 1].min, town.pop);
   bus.emit('townTierUp', { townId: town.id, from, to: from + 1, day });
+  news?.({ kind: 'tier', town: town.name, townId: town.id, x: town.x, y: town.y, n: from + 1 });
   return true;
 }
 
@@ -679,7 +679,7 @@ export function riseScore(t: Town): number {
 }
 
 /** Step 2 of the towns' day: in each region at most one town rises a tier, the one furthest past the conditions (then the smallest id) */
-function riseTowns(towns: Town[], day: number, bus: SimBus): void {
+function riseTowns(towns: Town[], day: number, bus: SimBus, news?: NewsSink): void {
   const capitals = new Set<number>();
   for (const t of towns) if (townTier(t) === TIERS.length - 1) capitals.add(regionKey(t));
   const best = new Map<number, { t: Town; score: number }>();
@@ -691,7 +691,7 @@ function riseTowns(towns: Town[], day: number, bus: SimBus): void {
     const b = best.get(k);
     if (!b || score > b.score) best.set(k, { t, score }); // towns are in id order, so a tie keeps the smaller id
   }
-  for (const { t } of best.values()) raiseTownTier(t, day, bus);
+  for (const { t } of best.values()) raiseTownTier(t, day, bus, news);
 }
 
 /** What the screen shows of a town, to tell whether the town list has to be sent again (H-towns.md 10) */
@@ -714,6 +714,8 @@ export interface TownsDayHost {
   routeTowns?(): ReadonlyMap<number, ReadonlySet<number>>;
   /** Every stop's catchment as [x, y, reach] squares (absent: no stops) */
   stopCatch?(): Iterable<readonly [number, number, number]>;
+  /** Where the towns' news goes (R-12; absent: nowhere) */
+  readonly pushNews?: NewsSink;
 }
 
 /**
@@ -734,8 +736,9 @@ function judgeDecline(sim: TownsDayHost, t: Town, day: number, served: number, f
   }
   const on = dc.streak >= declineDays(food);
   if (on) {
-    // The news of the start of the decline comes with H4; noticed is kept for it
-    if (!dc.on) dc.noticed = true;
+    // The news of the start of the decline, once until the town is served again
+    if (!dc.noticed) sim.pushNews?.({ kind: 'decline', town: t.name, townId: t.id, x: t.x, y: t.y });
+    dc.noticed = true;
     dc.on = true;
   } else {
     delete dc.on;
@@ -794,9 +797,13 @@ export function townsDayClose(sim: TownsDayHost, day: number): DayTownFigures[] 
   // 1. The day's records
   const served = towns.map((t) => closeTownRecords(t, day, sim.bus));
   // 2. Tier rises
-  riseTowns(towns, day, sim.bus);
-  // 3. Multiplier and extent of rising towns
-  for (const t of towns) if (t.rise) advanceTownRise(t, day);
+  riseTowns(towns, day, sim.bus, sim.pushNews);
+  // 3. Multiplier and extent of rising towns. A town the multiplier takes past a population mark gets its news now, not at its next growth
+  for (const t of towns)
+    if (t.rise) {
+      advanceTownRise(t, day);
+      notePopMarks(t, sim.pushNews);
+    }
   // 4. Decline. The stops' catchments are gathered only when a town declines
   const rng = makeRng((sim.map.seed ^ Math.imul(day + 1, 0x85ebca6b)) >>> 0);
   let catchs: (readonly [number, number, number])[] | undefined;

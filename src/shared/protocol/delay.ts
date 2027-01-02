@@ -25,3 +25,18 @@ export interface RouteDelayData {
   routeId: number;
   rows: RouteDelayRow[];
 }
+
+/**
+ * The map's delay display was switched on or off on this device (I-crossing-passengers.md 5.5). Kept per connection, never saved:
+ * while on, this connection alone gets `dl` on the company's own vehicles. Sent again right after reconnecting when it is on
+ */
+export interface SetDelayOverlayMsg {
+  type: 'setDelayOverlay';
+  on: boolean;
+}
+
+/** Added to a vehicle in a frame (VehMsg / VehDelta) */
+export interface VehDelayField {
+  /** Game minutes the vehicle is late now. Only the company's own vehicles, only to a connection whose delay display is on */
+  dl?: number;
+}
