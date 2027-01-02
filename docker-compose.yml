@@ -56,7 +56,8 @@ services:
     ports:
       - "${ADMIN_UI_BIND:-127.0.0.1}:${ADMIN_UI_HOST_PORT:-8093}:8095"
     volumes:
-      - v2-data:/data
+      - v3-data:/data
 volumes:
-  # The world and accounts. The name has "v2" in it because "multi-data" holds the data of the old version (v1): never use that here (v2 would convert v1's accounts)
-  v2-data:
+  # The world and accounts. scripts/home-deploy.sh makes it from a copy of "v2-data" on the first v3 run.
+  # "v2-data" stays as it was (v2's backup; going back to v2 is in docs/ENVIRONMENTS.md). "multi-data" holds v1's data: never use it here
+  v3-data:
