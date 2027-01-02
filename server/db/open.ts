@@ -44,7 +44,7 @@ const ASIDE = /\.(before-merge|broken)(-wal|-shm|-journal)?$|^accounts\.json\.be
  */
 export function openDataDb(dir: string, notice: (msg: string) => void = () => {}, now = Date.now()): DatabaseSync {
   const file = `${dir}/${DB_FILE}`;
-  if (!existsSync(file)) mustHaveAccounts(dir);
+  if (!existsSync(file)) mustHaveAccounts(dir); // before the file is made
   let db: DatabaseSync;
   try {
     db = openDatabase(file, SCHEMA);
@@ -54,6 +54,8 @@ export function openDataDb(dir: string, notice: (msg: string) => void = () => {}
   try {
     const check = String((db.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check);
     if (check !== 'ok') throw new Error(`${file} が壊れています。控えから戻してください: ${check}`);
+    // A first copy that failed leaves an empty file behind: until the copy is done (the mark), check the folder again as if there were none
+    if (meta(db, MERGED_V2_DB) === undefined && count(db, 'ACCOUNT') === 0) mustHaveAccounts(dir);
     mergeV2(db, dir, notice, now);
   } catch (e) {
     db.close();

@@ -136,7 +136,11 @@ if (process.env.WORLD_PREGEN === '1') {
 // Game speed (1 = one game day per 30 real minutes). Default 0.5 (one day per 60 minutes). Override with the SPEED env var
 sim.speed = Number(process.env.SPEED ?? 0.5);
 
-const saveWorld = (): Promise<void> => writeWorld(sim);
+/** Saving the world also writes the chat messages still waiting (they are written together every 2 s) */
+const saveWorld = (): Promise<void> => {
+  chat.flush();
+  return writeWorld(sim);
+};
 
 // ---- Connections ----
 /** Server-wide spacing between heavy operations (the next one is refused for 3x the time the last took) */
@@ -937,6 +941,7 @@ setInterval(() => {
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, () => {
     usage.flush();
+    chat.flush();
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
       .finally(() => {

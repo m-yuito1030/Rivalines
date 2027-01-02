@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Chat, CHAT_DAYS, CHAT_KEEP } from './chat';
 import { Announcements } from './announcements';
 import { SCHEMA } from './db/schema';
@@ -141,6 +141,24 @@ describe('チャットの保存', () => {
     const r = d.post(b, 'three', T + 60_000);
     expect(r.ok && r.msg.id).toBe(3);
     d.close();
+  });
+
+  it('発言は1件ずつではなく、まとめて1回のトランザクションで書く。閉じる前に残りを書き切る', () => {
+    const f = file();
+    const db = dbOf(f);
+    const exec = vi.spyOn(db, 'exec');
+    const c = new Chat(db, T);
+    const begins = () => exec.mock.calls.filter(([sql]) => String(sql).startsWith('BEGIN')).length;
+    for (let i = 0; i < 5; i++) c.post({ id: i + 1, name: 'n' }, `m${i}`, T + i);
+    expect(begins()).toBe(0);
+    c.flush();
+    expect(begins()).toBe(1);
+    expect(db.prepare('SELECT count(*) AS n FROM CHAT_MESSAGE').get()).toEqual({ n: 5 });
+    c.post(a, 'last', T + 10);
+    c.close();
+    expect(begins()).toBe(2);
+    expect(db.prepare('SELECT count(*) AS n FROM CHAT_MESSAGE').get()).toEqual({ n: 6 });
+    exec.mockRestore();
   });
 
   it('DBから読めなくても、チャットは使える(メモリの中だけ)', () => {

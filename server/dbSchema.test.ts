@@ -193,6 +193,7 @@ describe('だれが・いつ・何回変えたか', () => {
     const c = new Chat(db);
     c.hide(5);
     c.post({ id: 5, name: 'a' }, 'after');
+    c.flush(); // new messages are written every 2 s
     const shown = () => rows(db, 'SELECT MESSAGE_ID FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0');
     expect(shown()).toHaveLength(1101);
     await vi.waitFor(() => expect(shown()).toEqual([{ MESSAGE_ID: 1201 }]), 10_000);

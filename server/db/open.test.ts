@@ -248,6 +248,22 @@ describe('3つのDBを rivalines.db にまとめる', () => {
     expect(() => openDataDb(at)).toThrow(/accounts\.db を使えません/);
   });
 
+  it('PT-A-11 の続き: 最初の写しで止まったあと、accounts.db を移してから起動し直しても、空の rivalines.db では始まらない', () => {
+    v2();
+    writeFileSync(join(dir, 'accounts.db'), 'not a database, only a text that is long enough to be read as one');
+    expect(() => openDataDb(dir)).toThrow(/accounts\.db を使えません/);
+    expect(existsSync(join(dir, 'rivalines.db'))).toBe(true); // left empty by the start that stopped
+    renameSync(join(dir, 'accounts.db'), join(dir, 'accounts.db.moved-away'));
+    expect(() => openDataDb(dir)).toThrow(/空のアカウントで始めないよう止めました/);
+    // With the accounts back, the copy is done
+    const at = mkdtempSync(join(tmpdir(), 'one-db-good-'));
+    v2(at);
+    cpSync(join(at, 'accounts.db'), join(dir, 'accounts.db'));
+    const db = openDataDb(dir);
+    expect(rows(db, 'SELECT count(*) AS n FROM ACCOUNT')).toEqual([{ n: 2 }]);
+    db.close();
+  });
+
   it('PT-A-12: 壊れた rivalines.db では、分かるエラーを出して止まる', () => {
     writeFileSync(join(dir, 'rivalines.db'), 'not a database, only a text that is long enough to be read as one');
     expect(() => openDataDb(dir)).toThrow(/rivalines\.db を開けません。壊れていれば、控えから戻してください/);
