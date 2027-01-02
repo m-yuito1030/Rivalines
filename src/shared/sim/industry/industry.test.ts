@@ -124,12 +124,12 @@ describe('鉱山の月ごとの産出量', () => {
 
 describe('置き場所(世界の種で決まる)', () => {
   const world = (seed: number) => new Simulation(new GameMap(512, seed, generateTerrain({ size: 512, seed })), undefined, { multi: true, industry: true });
-  it('同じ種なら同じ産業が、同じ場所にできる。鉱山・製鋼所・工場がそろう', () => {
+  it('同じ種なら同じ産業が、同じ場所にできる。3つの流れの産業がそろう', () => {
     const a = world(5).industry!.list.map((i) => [i.id, i.kind, i.x, i.y]);
     const b = world(5).industry!.list.map((i) => [i.id, i.kind, i.x, i.y]);
     expect(a).toEqual(b);
     const kinds = new Set(a.map((x) => x[1]));
-    expect(kinds).toEqual(new Set(['mine', 'mill', 'factory']));
+    expect(kinds).toEqual(new Set(['mine', 'mill', 'factory', 'farm', 'port', 'foodplant', 'forest', 'sawmill']));
   });
   it('種が違えば、場所も違う', () => {
     const a = world(5).industry!.list.map((i) => [i.x, i.y]);
@@ -140,7 +140,7 @@ describe('置き場所(世界の種で決まる)', () => {
     const sim = world(5);
     for (const i of sim.industry!.list) {
       expect(sim.map.heightAt(i.x + 1, i.y + 1)).toBeGreaterThan(SEA_LEVEL);
-      if (i.kind !== 'factory') for (const t of sim.map.towns) expect(Math.hypot(t.x - i.x, t.y - i.y)).toBeGreaterThan(20);
+      if (i.kind !== 'factory' && i.kind !== 'port') for (const t of sim.map.towns) expect(Math.hypot(t.x - i.x, t.y - i.y)).toBeGreaterThan(20);
     }
   });
   it('産業の置き方は、街の成長の乱数を使わない(INDUSTRY を入れても、街は同じ)', () => {
@@ -360,7 +360,8 @@ describe('産業施設の敷地', () => {
     const road = map.road.get(stop.idx);
     const mill = { ...newIndustry(1, 'mill', 24, 22), stock: 37 };
     const mine = newIndustry(2, 'mine', 24, 23);
-    ind.restore({ v: 1, list: [mill, mine], towns: [], regions: [0], month: 0 });
+    // No regions: the v3 kinds are not placed, so only the two sites below are reserved
+    ind.restore({ v: 1, list: [mill, mine], towns: [], regions: [], month: 0 });
 
     expect(map.road.get(stop.idx)).toBe(road);
     expect(map.industryTiles.has(stop.idx)).toBe(false);
@@ -493,12 +494,12 @@ describe('月ごとの更新', () => {
 });
 
 describe('置き場所(種をいくつか変えても)', () => {
-  it('街のある区画には、鉱山・製鋼所・工場がそろう', () => {
+  it('街のある区画には、鉱山・製鋼所・工場と、農場・食品工場・森林・製材工場がそろう', () => {
     for (const seed of [777, 11, 23]) {
       const map = new GameMap(1024, seed, generateTerrain({ size: 1024, seed }));
       const sim = new Simulation(map, undefined, { multi: true, industry: true });
       const kinds = new Set(sim.industry!.list.map((i) => i.kind));
-      expect([seed, [...kinds].sort()]).toEqual([seed, ['factory', 'mill', 'mine']]);
+      for (const k of ['mine', 'mill', 'factory', 'farm', 'foodplant', 'forest', 'sawmill']) expect([seed, kinds.has(k as never)]).toEqual([seed, true]);
     }
   });
 });

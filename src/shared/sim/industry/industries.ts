@@ -15,11 +15,10 @@ import {
   INDUSTRY_SPECS,
   isTownCargo,
   TOWN_CARGO,
-  TOWN_CARGO_IN_PLAY,
   type TownCargo,
 } from './config';
 import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
-import { industrySiteFree, nearbyIndustrySite, placeIndustriesRegion, regionKey, regionsPerSide } from './placement';
+import { industrySiteFree, nearbyIndustrySite, placeIndustriesRegion, placeNewIndustriesRegion, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustrySaveV1, IndustryView, TownCargoState, TownDemand } from './types';
 
 export * from './config';
@@ -31,8 +30,7 @@ export function stopAccepts(stop: Stop, kindOf: (id: number) => IndustryKind | u
     const k = kindOf(id);
     for (const input of (k && INDUSTRY_SPECS[k].inputs) || []) out.add(input);
   }
-  // Only cargo that some placed industry makes (the food and wood chains are not placed yet)
-  if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) for (const k of TOWN_CARGO_IN_PLAY) out.add(k);
+  if (town && town.pop >= GOODS_MIN_POP && stop.pop > 0) for (const k of TOWN_CARGO) out.add(k);
   return out;
 }
 export * from './types';
@@ -56,7 +54,7 @@ function townFromV1(t: IndustrySaveV1['towns'][number]): TownDemand {
 }
 
 /**
- * The industries of a world (phase 1: iron ore -> steel -> goods -> towns).
+ * The industries of a world (the iron, food and wood chains, ending in towns).
  * Holds their state, places them region by region, runs production and the monthly update, and moves cargo between stops and vehicles.
  * It is created only when the world has industry turned on; without it nothing in the transit network changes.
  */
@@ -66,7 +64,10 @@ export class Industries {
   private unreserved = new Set<number>();
   private byRegion = new Map<number, Industry[]>();
   readonly towns = new Map<number, TownDemand>();
+  /** Regions whose iron chain has been placed */
   readonly regions = new Set<number>();
+  /** Regions whose v3 kinds (the food and wood chains) have been placed: apart from `regions`, so an old world gets them later */
+  readonly regions3 = new Set<number>();
   /** The month index the monthly update last ran for (-1: never) */
   month = -1;
   /** Increases when industries appear (the screen redraws them) */
@@ -99,13 +100,23 @@ export class Industries {
     l.push(ind);
   }
 
-  /** Place the industries of a region once, after its towns exist */
+  /** Place the industries of a region once, after its towns exist: the iron chain first, then the v3 kinds (each only once) */
   ensureRegion(rx: number, ry: number): void {
     const key = regionKey(this.map.size, rx, ry);
-    if (this.regions.has(key)) return;
-    this.regions.add(key);
-    for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) this.place(ind);
+    if (this.regions.has(key) && this.regions3.has(key)) return;
+    if (!this.regions.has(key)) {
+      this.regions.add(key);
+      for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) this.place(ind);
+    }
+    if (!this.regions3.has(key)) this.placeNew(key);
     this.version++;
+  }
+
+  /** The v3 kinds of a region, on free land only, away from the region's industries where they actually are */
+  private placeNew(key: number): void {
+    this.regions3.add(key);
+    const n = regionsPerSide(this.map.size);
+    for (const ind of placeNewIndustriesRegion(this.map, key % n, Math.floor(key / n), this.map.towns, this.byRegion.get(key) ?? [])) this.place(ind);
   }
 
   /** Place industries in every region that has towns (small maps at the start; old saves when industry is turned on) */
@@ -303,10 +314,20 @@ export class Industries {
   // ---------------------------------------------------------------- Save and screen
 
   save(): IndustrySave {
-    return { v: 2, list: this.list.map((i) => ({ ...i })), towns: [...this.towns.values()].map(copyTown), regions: [...this.regions], month: this.month };
+    return {
+      v: 2,
+      list: this.list.map((i) => ({ ...i })),
+      towns: [...this.towns.values()].map(copyTown),
+      regions: [...this.regions],
+      regions3: [...this.regions3],
+      month: this.month,
+    };
   }
 
-  /** Load a save: v2, or v1 from v2.x (a town's goods move to `by.goods`; the iron chain is read unchanged) */
+  /**
+   * Load a save: v2, or v1 from v2.x (a town's goods move to `by.goods`; the iron chain is read unchanged).
+   * Regions found before v3 get the food and wood chains now, on free land (roads, rails and buildings stay where they are)
+   */
   restore(d: IndustrySave | IndustrySaveV1): void {
     this.list.length = 0;
     this.byId.clear();
@@ -322,7 +343,8 @@ export class Industries {
     const stopsByIndustry = new Map<number, Stop[]>();
     if (overlapping.length) {
       for (const stop of this.t.stops.values()) {
-        if (stop.kind !== 'road') continue;
+        // Bus stops, and surface stations (they may carry freight from G-4 on)
+        if (stop.kind !== 'road' && (stop.kind !== 'rail' || stop.under)) continue;
         for (const id of stop.inds ?? []) {
           let stops = stopsByIndustry.get(id);
           if (!stops) stopsByIndustry.set(id, (stops = []));
@@ -339,11 +361,14 @@ export class Industries {
       // Keep it operating at the old location if every nearby footprint is occupied.
       this.place(ind);
     }
+    this.regions.clear();
+    for (const r of d.regions ?? []) this.regions.add(r);
+    this.regions3.clear();
+    for (const r of (d.v === 2 && d.regions3) || []) this.regions3.add(r);
+    for (const r of this.regions) if (!this.regions3.has(r)) this.placeNew(r);
     for (const s of this.t.stops.values()) if (!s.waypoint) this.t.flow.refreshIndustryCatchment(s);
     this.towns.clear();
     for (const t of d.towns ?? []) this.towns.set(t.id, d.v === 2 ? copyTown(t as TownDemand) : townFromV1(t as IndustrySaveV1['towns'][number]));
-    this.regions.clear();
-    for (const r of d.regions ?? []) this.regions.add(r);
     this.month = d.month ?? -1;
     this.version++;
   }
