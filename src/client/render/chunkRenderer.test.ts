@@ -208,10 +208,11 @@ describe('ChunkRenderer の引数 maxCacheMB・resolution(束 M との約束)と
       settle(r, viewAt(40, 40));
       settle(r, viewAt(200, 200));
     }
-    expect(keep.container.children.length + 0).toBeGreaterThan(0);
-    expect(keep.cacheMB).toBeGreaterThan(tight.cacheMB);
-    const perChunk = tight.cacheMB / tight.chunksVisible;
-    expect(tight.cacheMB).toBeLessThanOrEqual(perChunk * tight.chunksVisible + 0.001);
+    // Only the chunks of the present view are left with the tight cap: the same as a renderer that has only ever seen this view
+    const fresh = new ChunkRenderer(map);
+    settle(fresh, viewAt(200, 200));
+    expect(tight.cacheMB).toBeCloseTo(fresh.cacheMB, 6);
+    expect(keep.cacheMB).toBeGreaterThan(fresh.cacheMB);
   });
 
   it('区画1枚を描いた合計の時間と、空白の画面が埋まるまでの時間を数える', () => {
