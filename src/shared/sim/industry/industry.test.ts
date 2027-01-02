@@ -14,7 +14,8 @@ import { FREIGHT_MODELS, modelsFor } from '../../data/models';
 import { Transit } from '../network/transit';
 import { CARGO_FARE, cargoFare } from '../network/fares';
 import { Simulation } from '../simulation';
-import { IND_EVERY, IND_SIZE, INDUSTRY_SPECS, PRICE_MAX, PRICE_MIN, RATE_MIN, RATE_START } from './config';
+import { SimBus, type SimEvents } from '../events';
+import { GOODS_PER_POP_MONTH, IND_EVERY, IND_SIZE, INDUSTRY_SPECS, PRICE_MAX, PRICE_MIN, RATE_MIN, RATE_START, SUPPLY_DAYS, WOOD_PER_HOUSE } from './config';
 import { mineOutputMultiplier, produce, receive, stepPrice, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { Industries } from './industries';
 import { newIndustry, placeIndustriesRegion } from './placement';
@@ -501,5 +502,133 @@ describe('置き場所(種をいくつか変えても)', () => {
       const kinds = new Set(sim.industry!.list.map((i) => i.kind));
       for (const k of ['mine', 'mill', 'factory', 'farm', 'foodplant', 'forest', 'sawmill']) expect([seed, kinds.has(k as never)]).toEqual([seed, true]);
     }
+  });
+});
+
+/** A road from a factory to a town, with a bus to hear `cargoDelivered` (G-3) */
+function townLine() {
+  const size = 64;
+  const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
+  const town = { id: 1, name: '貨物試験市', x: 51, y: 11, pop: 500, houses: 1, roads: [], nextGrowth: Infinity, pax: 0 };
+  map.towns.push(town);
+  const house = map.idx(town.x, town.y);
+  map.building.set(house, 1);
+  map.owner.set(house, town.id);
+  for (let x = 7; x <= 52; x++) connect(map, x, 10, 1, false);
+  const t = new Transit(map);
+  const bus = new SimBus();
+  const got: SimEvents['cargoDelivered'][] = [];
+  bus.on('cargoDelivered', (e) => got.push(e));
+  const ind = new Industries(map, t, bus);
+  const mill = newIndustry(2, 'mill', 23, 12);
+  ind.place(mill);
+  const a = t.addStop(9, 10)!;
+  const b = t.addStop(23, 10)!;
+  const c = t.addStop(51, 10)!;
+  const r = t.addRoute([a.id, b.id, c.id], true)!;
+  r.owner = 7;
+  const v = t.addVehicle(r.id, 0, 0, { modelId: FREIGHT_MODELS[0].id })!;
+  /** Deliver `units` of `k` at the town's stop */
+  const toTown = (k: 'goods' | 'food' | 'lumber', units: number) => {
+    v.freight = [[k, units, a.id]];
+    v.load = units;
+    ind.unload(v, r, c);
+  };
+  return { map, town, ind, mill, a, b, c, r, v, got, toTown };
+}
+
+describe('街への効果の口(G-3)', () => {
+  it('PT-G3-1: 荷を下ろすと、会社・種類・量・行き先の付いた cargoDelivered が出る(街にも加工場にも)', () => {
+    const { ind, mill, a, b, r, v, got, toTown, town } = townLine();
+    v.freight = [['ore', 12, a.id]];
+    v.load = 12;
+    v.arrived = 345;
+    ind.unload(v, r, b);
+    expect(got).toEqual([{ companyId: 7, cargo: 'ore', units: 12, to: { kind: 'industry', id: mill.id }, tick: 345 }]);
+    toTown('food', 9);
+    expect(got[1]).toMatchObject({ companyId: 7, cargo: 'food', units: 9, to: { kind: 'town', id: town.id } });
+  });
+  it('PT-G3-2: 受けとる相手がいない荷は下ろさず、知らせも出ない', () => {
+    const { ind, a, c, r, v, got } = townLine();
+    v.freight = [['ore', 5, a.id]];
+    v.load = 5;
+    ind.unload(v, r, c);
+    expect(got).toEqual([]);
+    expect(v.load).toBe(5);
+  });
+  it('PT-G3-3: 出た cargoDelivered は、束 H の街の記録(dayCargo)にそのまま足される', () => {
+    const sim = new Simulation(new GameMap(64, 1, new Uint8Array(64 * 64).fill(SEA_LEVEL + 10)), undefined, { industry: true });
+    const town = { id: 1, name: '貨物試験市', x: 30, y: 30, pop: 500, houses: 1, roads: [], nextGrowth: Infinity, pax: 0 };
+    sim.map.towns.push(town);
+    const seen: number[] = [];
+    sim.bus.on('cargoDelivered', (e) => seen.push(e.units));
+    // The Simulation hands its own bus to the industries
+    (sim.industry as unknown as { bus: SimBus }).bus.emit('cargoDelivered', { companyId: 1, cargo: 'food', units: 4, to: { kind: 'town', id: 1 }, tick: 0 });
+    expect(seen).toEqual([4]);
+    expect(sim.map.towns[0].dayCargo).toBe(4);
+  });
+  it('PT-G3-4: townSupply は直近30日に届いた量で決まり、月初めの在庫の減りでは変わらない', () => {
+    const { ind, town, toTown } = townLine();
+    const need = town.pop * GOODS_PER_POP_MONTH; // 30 days of demand
+    expect(ind.townSupply(town.id, 'food')).toBe(0);
+    for (let day = 0; day < 10; day++) {
+      toTown('food', need / 20);
+      ind.daily();
+    }
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(0.5);
+    expect(ind.townSupply(town.id, 'lumber')).toBe(0);
+    ind.monthly(1);
+    expect(ind.townDemand(town.id, 'food').stock).toBe(0);
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(0.5);
+    toTown('food', need * 2);
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(0.5); // today is counted once the day closes
+    ind.daily();
+    expect(ind.townSupply(town.id, 'food')).toBe(1);
+    // After 30 days without deliveries, nothing is counted any more
+    for (let day = 0; day < SUPPLY_DAYS; day++) ind.daily();
+    expect(ind.townSupply(town.id, 'food')).toBe(0);
+    expect(ind.towns.get(town.id)!.got30.food).toEqual([]);
+  });
+  it('PT-G3-5: 30日より前に届いた分は数えない', () => {
+    const { ind, town, toTown } = townLine();
+    toTown('goods', 100);
+    for (let day = 0; day < SUPPLY_DAYS; day++) ind.daily();
+    expect(ind.towns.get(town.id)!.got30.goods.length).toBe(SUPPLY_DAYS + 1);
+    expect(ind.townSupply(town.id, 'goods')).toBeGreaterThan(0);
+    ind.daily();
+    expect(ind.townSupply(town.id, 'goods')).toBe(0);
+  });
+  it('PT-G3-5b: 締めのあと(7番)に読むと、終わった30日分がそろって数えられる', () => {
+    const { ind, town, toTown } = townLine();
+    const need = town.pop * GOODS_PER_POP_MONTH;
+    for (let day = 0; day < SUPPLY_DAYS + 5; day++) {
+      toTown('food', need / SUPPLY_DAYS);
+      ind.daily();
+    }
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(1, 10);
+    toTown('food', need); // during the day, today does not change it
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(1, 10);
+  });
+  it('PT-G3-6: consumeWood は木材の在庫があるときだけ使って true を返す', () => {
+    const { ind, town, toTown } = townLine();
+    expect(ind.consumeWood(town)).toBe(false);
+    toTown('lumber', WOOD_PER_HOUSE + 2);
+    expect(ind.consumeWood(town)).toBe(true);
+    expect(ind.townDemand(town.id, 'lumber').stock).toBe(2);
+    expect(ind.consumeWood(town)).toBe(false);
+    expect(ind.townDemand(town.id, 'lumber').stock).toBe(2);
+  });
+  it('PT-G3-7(R-57): 届いた量の記録はセーブで残り、記録のない古いセーブは 0 から始まる', () => {
+    const { ind, town, toTown, map } = townLine();
+    toTown('food', 30);
+    ind.daily();
+    const saved = JSON.parse(JSON.stringify(ind.save()));
+    const back = new Industries(map, new Transit(map));
+    back.restore(saved);
+    expect(back.townSupply(town.id, 'food')).toBeCloseTo(ind.townSupply(town.id, 'food'));
+    const old = new Industries(map, new Transit(map));
+    old.restore({ ...saved, towns: saved.towns.map(({ got30: _g, ...t }: { got30: unknown }) => t) });
+    expect(old.townSupply(town.id, 'food')).toBe(0);
+    expect(old.townDemand(town.id, 'food').stock).toBe(30);
   });
 });

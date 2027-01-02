@@ -1,4 +1,5 @@
 import type { GameMap } from '../../world/gameMap';
+import { NULL_BUS, type SimBus } from '../events';
 import type { Route, Stop, Transit, Vehicle } from '../network/transit';
 import { CATCH } from '../network/types';
 import { cargoFare, fareDemand, fareMulOf } from '../network/fares';
@@ -13,11 +14,13 @@ import {
   IND_SIZE,
   MAX_IND_SIZE,
   INDUSTRY_SPECS,
+  SUPPLY_DAYS,
+  WOOD_PER_HOUSE,
   isTownCargo,
   TOWN_CARGO,
   type TownCargo,
 } from './config';
-import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
+import { mineOutputMultiplier, produce, receive, townDemandOf, updateProcessorPrice, updateRate, updateTown } from './economy';
 import { drain, industrySiteFree, nearbyIndustrySite, placeIndustriesRegionSteps, placeNewIndustriesRegionSteps, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustrySaveV1, IndustryView, TownCargoState, TownDemand } from './types';
 
@@ -76,6 +79,8 @@ export class Industries {
   constructor(
     private readonly map: GameMap,
     private readonly t: Transit,
+    /** The simulation's event bus (00-interfaces.md 1.1): `cargoDelivered` goes out on it. Unit tests leave it out */
+    private readonly bus: SimBus = NULL_BUS,
   ) {
     t.industriesNear = (x0, y0, x1, y1) => this.near(x0, y0, x1, y1).map((i) => i.id);
     t.cargoLoad = (v, route, stop) => this.load(v, route, stop);
@@ -266,7 +271,9 @@ export class Industries {
         keep.push(lot);
         continue;
       }
-      const price = this.deliver(stop, k, units);
+      const { price, to } = this.deliver(stop, k, units);
+      // v.arrived is the tick of this arrival (set just before alighting)
+      if (to) this.bus.emit('cargoDelivered', { companyId: route.owner ?? 0, cargo: k, units, to, tick: v.arrived ?? 0 });
       const src = this.t.stops.get(from);
       const tiles = src ? Math.abs(src.x - stop.x) + Math.abs(src.y - stop.y) : 0;
       this.t.onFare?.(v.mode, cargoFare(k, units, tiles, price * fareMulOf(route)), v.routeId, v.id);
@@ -278,16 +285,19 @@ export class Industries {
     if (v.load < 0) v.load = 0;
   }
 
-  /** Hand cargo to whoever takes it at this stop. Returns the price multiplier paid */
-  private deliver(stop: Stop, k: CargoKey, units: number): number {
+  /** Hand cargo to whoever takes it at this stop. Returns the price multiplier paid, and who took it (none: nobody did) */
+  private deliver(stop: Stop, k: CargoKey, units: number): { price: number; to?: { kind: 'industry' | 'town'; id: number } } {
     if (isTownCargo(k)) {
       const town = this.map.towns[stop.townId - 1];
-      if (!town) return 1;
+      if (!town) return { price: 1 };
       const d = this.townDemand(town.id, k);
       d.stock += units;
       d.mGot += units;
+      const days = this.towns.get(town.id)!.got30[k];
+      if (!days.length) days.push(0);
+      days[days.length - 1] += units;
       town.pax += units * GOODS_GROWTH; // cargo delivered makes the town grow faster, like riders do
-      return d.price;
+      return { price: d.price, to: { kind: 'town', id: town.id } };
     }
     // The processor nearby that takes it and pays the most
     let best: Industry | undefined;
@@ -295,9 +305,43 @@ export class Industries {
       const ind = this.byId.get(id);
       if (ind && INDUSTRY_SPECS[ind.kind].inputs?.includes(k) && (!best || ind.price > best.price)) best = ind;
     }
-    if (!best) return 1;
+    if (!best) return { price: 1 };
     receive(best, units);
-    return best.price;
+    return { price: best.price, to: { kind: 'industry', id: best.id } };
+  }
+
+  /**
+   * How well a town is supplied with one cargo (0 to 1): what reached it in the last SUPPLY_DAYS finished days over its demand for that long.
+   * Today (the last entry, still going) is left out, so it reads the same all day, and a full 30 days right after the day close (step 7).
+   * Counted from deliveries, not the stock, so it does not jump when the stock is used up at the start of a month. H reads it
+   */
+  townSupply(townId: number, k: TownCargo): number {
+    const days = this.towns.get(townId)?.got30[k];
+    if (!days || days.length < 2) return 0;
+    let got = 0;
+    for (let i = 0; i < days.length - 1; i++) got += days[i];
+    const need = townDemandOf(this.map.towns[townId - 1]?.pop ?? 0) * (SUPPLY_DAYS / 30);
+    return Math.min(1, got / need);
+  }
+
+  /** Use WOOD_PER_HOUSE lumber from a town's stock for one extra house. False (nothing used) when it has less. H's growTown calls it */
+  consumeWood(town: { id: number }): boolean {
+    const c = this.towns.get(town.id)?.by.lumber;
+    if (!c || c.stock < WOOD_PER_HOUSE) return false;
+    c.stock -= WOOD_PER_HOUSE;
+    return true;
+  }
+
+  /** The industries' part of the day close (step 6 of 00-interfaces.md 6): the towns' deliveries move on by a day (SUPPLY_DAYS finished days and a new, empty today are kept). Work is per town, not per tick */
+  daily(): void {
+    for (const d of this.towns.values())
+      for (const k of TOWN_CARGO) {
+        const days = d.got30[k];
+        if (!days.length) continue;
+        days.push(0);
+        if (days.length > SUPPLY_DAYS + 1) days.splice(0, days.length - SUPPLY_DAYS - 1);
+        if (days.every((n) => n === 0)) days.length = 0;
+      }
   }
 
   /** A town's stock and price of one cargo type (made when first needed) */

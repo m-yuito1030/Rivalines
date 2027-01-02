@@ -277,7 +277,7 @@ export class Simulation {
     this.multi = !!opts.multi;
     this.rng = makeRng(map.seed ^ 0x5bd1e995);
     this.transit = new Transit(map, this.rng, this.bus);
-    if (opts.industry) this.industry = new Industries(map, this.transit);
+    if (opts.industry) this.industry = new Industries(map, this.transit, this.bus);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);
     this.facRng = makeRng(map.seed ^ 0x3c6ef372);
     this.transit.onFare = (mode, amount, routeId, vehicleId) => {
@@ -672,6 +672,7 @@ export class Simulation {
     if (this.multi) this.auctionDay(ended);
     // 6. Industries' day (G)
     step(6);
+    this.industry?.daily();
     // 7. Towns' day (H)
     step(7);
     const towns = townsDayClose(this, ended);
