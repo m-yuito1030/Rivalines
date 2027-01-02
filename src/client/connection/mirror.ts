@@ -6,7 +6,6 @@ import type { MyVeh, PlayerInfo, ServerMsg } from '../../shared/protocol';
 import type { CompanyNotice } from '../../shared/protocol/notices';
 import type { CompanyEvent } from '../../shared/protocol/events';
 import type { PactState } from '../../shared/sim/economy/pacts';
-import type { AuctionState } from '../../shared/sim/economy/auctions';
 import type { TownNews } from '../../shared/world/districts';
 import type { WeeklyState } from '../../shared/sim/economy/weekly';
 import type { GovInfo } from '../../shared/sim/economy/government';
@@ -23,8 +22,6 @@ export class Mirror {
   online: string[] = [];
   /** Pacts (through-running agreements) and proposals */
   pacts: PactState = { pacts: [], proposals: [], nextId: 1 };
-  /** Auctions and monopoly rights */
-  auctions: AuctionState = { lots: [], rights: [], nextId: 1 };
   /** Weekly ranking */
   weekly: WeeklyState = { week: 1, base: [] };
   /** The government's current state as sent by the server (null before the first message) */
@@ -161,7 +158,6 @@ export class Mirror {
         this.myVehicles = msg.myVehicles;
         this.online = msg.online;
         this.pacts = msg.pacts ?? this.pacts;
-        this.auctions = msg.auctions ?? this.auctions;
         this.weekly = msg.weekly ?? this.weekly;
         this.gov = msg.gov ?? this.gov;
         this.news = msg.news ?? this.news;

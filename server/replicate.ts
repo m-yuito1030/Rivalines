@@ -554,7 +554,6 @@ export class Replicator {
         players,
         online,
         pacts: sim.pacts.toJSON(),
-        auctions: sim.auctions.toJSON(),
         weekly: sim.weekly.toJSON(),
         gov: sim.govInfoFor(c.id),
         news: sim.news.slice(-20),

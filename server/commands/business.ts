@@ -100,18 +100,6 @@ export function facRedesign(cmd: Extract<Cmd, { t: 'facRedesign' }>, ctx: Comman
   return { ok: true, msg: tr('{name}のデザインを変更しました({cost})。大きさ・敷地はそのままです', { name: f.name, cost: yen(cost) }) };
 }
 
-/** bid */
-export function bid(cmd: Extract<Cmd, { t: 'bid' }>, ctx: CommandContext): CmdResult {
-  const tr = ctx.tr;
-  const { sim, co, who } = ctx;
-  const lot = sim.auctions.lots.find((l) => l.id === Number(cmd.lotId));
-  if (!lot) return fail(tr('競売が見つかりません'));
-  const amount = Math.floor(Number(cmd.amount));
-  if (!co.afford(amount)) return fail(tr('資金が足りません(入札額 {amount} / 現金 {co})', { amount: yen(amount), co: yen(co.cash) }));
-  const err = sim.auctions.bid(who, lot.id, amount);
-  return err ? fail(err) : { ok: true, msg: tr('{amount}で入札しました(締め切りまで あと{left}日。落札すると、その時点で支払います)', { amount: yen(amount), left: lot.left }) };
-}
-
 /** pact */
 export function pact(cmd: Extract<Cmd, { t: 'pact' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;

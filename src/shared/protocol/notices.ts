@@ -4,12 +4,17 @@
  * The server sends the unread ones in a `notices` message; the screen sends `notice-ack` when the player closes one.
  */
 import type { CompanyEvent } from './events';
+import type { FacilityType } from '../world/facilities';
 
 /** One refund of the v3 update (B2-B4 fill these) */
 export interface V3Refund {
   reason: 'rival' | 'right' | 'consult';
-  /** The rival's name, or the town and facility kind of a right */
+  /** The rival's name (rivals only) */
   name?: string;
+  /** A right's town name (the screen builds the text from town and facility, in the player's language) */
+  town?: string;
+  /** A right's facility kind */
+  facility?: FacilityType;
   amount: number;
 }
 

@@ -1,6 +1,7 @@
 import type { Simulation, SimState } from '../simulation';
 import { playerMetrics } from '../economy/weekly';
 import type { EntryKind } from '../records';
+import { FACILITY_SPECS, type FacilityType } from '../../world/facilities';
 import { type V3Refund, type V3UpgradeNotice, v3NoticeHasItems } from '../../protocol/notices';
 
 /**
@@ -50,7 +51,7 @@ export interface UpgradeCtx {
    * Pay a refund: `earn('refund', …)` (it is not counted as profit, sales or assets), one money entry, and a line in the notice.
    * Nothing is paid to a company that no longer exists
    */
-  refund(companyId: number, reason: V3Refund['reason'], amount: number, name?: string): void;
+  refund(companyId: number, reason: V3Refund['reason'], amount: number, name?: string, item?: Pick<V3Refund, 'town' | 'facility'>): void;
 }
 
 export interface UpgradeStep {
@@ -111,8 +112,50 @@ export const rivalsStep: UpgradeStep = {
   },
 };
 
-/** The steps, in the order they run. B3, B4, C, E and J each add their own step here */
-export const V3_STEPS: UpgradeStep[] = [rivalsStep];
+/** An auction lot as saves before v3 kept it. Bids were only paid at the deadline, so an open lot owes no one anything */
+export interface OldLot {
+  id: number;
+  townId: number;
+  type: FacilityType;
+  minBid: number;
+  left: number;
+  bid?: { who: number; amount: number };
+}
+/** A monopoly right as saves before v3 kept it */
+export interface OldRight {
+  townId: number;
+  type: FacilityType;
+  owner: number;
+  /** The winning bid that was paid */
+  paid: number;
+}
+/** The auctions and monopoly rights as saves before v3 kept them (`SimState.auctions`). Only read by the update */
+export interface OldAuctions {
+  lots?: OldLot[];
+  rights?: OldRight[];
+  nextId?: number;
+}
+
+/**
+ * B3 (R-16): the auctions and monopoly rights are removed. Each right is refunded to its holder in full (what was paid for it).
+ * Open lots are cancelled: their bids were never paid, so there is nothing to give back
+ */
+export const rightsStep: UpgradeStep = {
+  mark: 'v3Rights',
+  run(ctx) {
+    const a = ctx.restore.auctions;
+    for (const r of a?.rights ?? []) {
+      const town = ctx.sim.map.towns.find((t) => t.id === r.townId);
+      const kind = FACILITY_SPECS[r.type]?.name ?? r.type;
+      ctx.refund(r.owner, 'right', r.paid, town ? `${town.name}の${kind}` : kind, town ? { town: town.name, facility: r.type } : { facility: r.type });
+    }
+    const bids = (a?.lots ?? []).filter((l) => l.bid).length;
+    if (a?.lots?.length) ctx.log(`取り消した競売 ${a.lots.length}件(入札あり ${bids}件。返金なし)`);
+  },
+};
+
+/** The steps, in the order they run. B4, C, E and J each add their own step here */
+export const V3_STEPS: UpgradeStep[] = [rivalsStep, rightsStep];
 
 export interface UpgradeResult {
   /** Marks set by this call */
@@ -153,12 +196,14 @@ export function applyV3Upgrade(sim: Simulation, restore: SimState | undefined, s
     day,
     log: (m) => void log.push(m),
     draft,
-    refund(id, reason, amount, name) {
+    refund(id, reason, amount, name, item) {
       const co = sim.players.get(id);
       if (!co || !(amount > 0)) return;
       co.earn('refund', amount);
       co.detail(REFUND_ENTRY[reason], amount, name ? { note: name } : undefined);
-      draft(id).refunds.push(name ? { reason, name, amount } : { reason, amount });
+      // The note of the money entry is the Japanese text; the notice keeps a right's town and facility apart for the screen
+      if (item) draft(id).refunds.push({ reason, ...item, amount });
+      else draft(id).refunds.push(name ? { reason, name, amount } : { reason, amount });
     },
   };
   const done: UpgradeMark[] = [];
