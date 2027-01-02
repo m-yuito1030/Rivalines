@@ -98,18 +98,19 @@ describe('マニュアル(public/manual.html と manual.en.html)', () => {
     const jaUi = read('src/shared/i18n/ja/ui.ts');
     const enUi = read('src/shared/i18n/en/ui.ts');
     for (const [html, ui, names] of [
-      [ja, jaUi, ['バス停 (B)', '車両基地', '線路を自動敷設', '信号を並べる', '経営 (F)', '不動産物件', '入札・独占権', '経営分析', '統計 (I)', 'ランキング', 'ダイヤ']],
-      [
-        en,
-        enUi,
-        ['Bus stop (B)', 'Depot', 'Auto-lay track', 'Signal line', 'Finance (F)', 'Real estate', 'Bids & monopolies', 'Analysis', 'Statistics (I)', 'Rankings', 'Timetable'],
-      ],
+      [ja, jaUi, ['バス停 (B)', '車両基地', '線路を自動敷設', '信号を並べる', '経営 (F)', '不動産物件', '助言', '経営分析', '統計 (I)', 'ランキング', 'ダイヤ']],
+      [en, enUi, ['Bus stop (B)', 'Depot', 'Auto-lay track', 'Signal line', 'Finance (F)', 'Real estate', 'Advice', 'Analysis', 'Statistics (I)', 'Rankings', 'Timetable']],
     ] as const) {
       for (const n of names) {
         expect(ui, `画面の表示にない: ${n}`).toContain(n);
         expect(html.replace(/&amp;/g, '&'), `マニュアルにない: ${n}`).toContain(n);
       }
     }
+  });
+
+  it('v3 でなくした機能(競売・独占権・コンサル・競合会社の買収・子会社)の言葉がない', () => {
+    for (const w of ['競売', '入札', '独占権', 'コンサル', '競合会社', '子会社', 'メニュー ▾']) expect(ja, w).not.toContain(w);
+    for (const w of [/auction/i, /\bbids?\b/i, /monopol/i, /exclusive right/i, /consult/i, /\brivals?\b/i, /subsidiar/i, /Menu ▾/]) expect(en).not.toMatch(w);
   });
 
   it('メニュー・入口・紹介ページ・サイトマップから、マニュアルへ行ける。他社のゲーム名・商標がない', () => {

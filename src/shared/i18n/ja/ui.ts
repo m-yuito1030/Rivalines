@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const JA_UI: Catalog = {
   'ui.lang': '言語',
   'ui.rank.title': '時価総額で見た自社の順位です。クリックするとランキングが開きます。',
-  'ui.cash.title': '手元の現金です。クリックすると経営画面で売上や費用を確認したり、融資や買収の手続きをしたりできます。',
+  'ui.cash.title': '手元の現金です。クリックすると経営画面で売上や費用を確認したり、融資や施設の買収の手続きをしたりできます。',
   'ui.rating.title': '会社の評価が最低ランクまで下がると、施設の建設や路線の新設ができなくなります。',
   'ui.tool.pan.title': '移動 (V)',
   'ui.tool.pan': '✋ 移動',
@@ -107,11 +107,9 @@ export const JA_UI: Catalog = {
   'ui.rankBtn': '🏆 ランキング',
   'ui.saleBtn.title': '不動産物件：どの会社も所有していない売り出し中の施設を、評価額で購入できます。28日間買い手がつかない場合は取り壊されます。',
   'ui.saleBtn': '🏘 不動産物件',
-  'ui.consultBtn': '🧭 コンサル',
-  'ui.consultBtn.title': 'コンサル：毎月一定の料金で、優良物件・買収の候補・見直すべき路線など、いまやるべきことを教えてくれます。',
-  'ui.consult-modal.t1': 'コンサル',
-  'ui.aucBtn.title': '入札・独占権：街ごとの独占権を競売で取得できます。',
-  'ui.aucBtn': '🏷 入札・独占権',
+  'ui.adviceBtn': '🧭 助言',
+  'ui.adviceBtn.title': '助言：優良物件や見直すべき路線など、いまやるべきことを重要な順に教えてくれます。',
+  'ui.advice-modal.t1': '助言',
   'ui.anaBtn.title': '路線・停留所・施設ごとの収支や混雑状況を確認します。赤字のものから順に並びます。',
   'ui.anaBtn': '🧮 経営分析',
   'ui.statsBtn.title': '統計 (I)',
@@ -223,7 +221,6 @@ export const JA_UI: Catalog = {
   'ui.dia-modal.t1': 'ダイヤ',
   'ui.analysis-modal.t1': '経営分析',
   'ui.sale-modal.t1': '不動産物件',
-  'ui.auction-modal.t1': '入札・独占権',
   'ui.stats-modal.t1': '統計',
   'ui.startForm.t1': '名前またはメールアドレス',
   'ui.startForm.t2': 'パスワード',
@@ -275,7 +272,6 @@ export const JA_UI: Catalog = {
   'ui.bar.moreTools': '道具の一覧を開く',
   'ui.bar.mapView': '地図の表示',
   'ui.bar.addHome': 'ホーム画面に追加',
-  'ui.bar.addHomeHow': 'ブラウザのメニューから「ホーム画面に追加」を選ぶと、アプリのように開けます。',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

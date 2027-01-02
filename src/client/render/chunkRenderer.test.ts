@@ -4,12 +4,14 @@ import { CELLS, ChunkRenderer, type View } from './chunkRenderer';
 import { chunkBudget, FRAME_BUDGET } from './frameBudget';
 import { drawTerrainTile } from './terrainDraw';
 import { buildViaduct } from '../../shared/world/spans';
+import { drawIndustry, IndustrySites } from './industrySprites';
 
 const clock = vi.hoisted(() => ({ now: 1000, cellMs: 1 }));
 vi.mock('./terrainDraw', async (original) => ({
   ...(await original<typeof import('./terrainDraw')>()),
   drawTerrainTile: vi.fn(() => void (clock.now += clock.cellMs)),
 }));
+vi.mock('./industrySprites', async (original) => ({ ...(await original<typeof import('./industrySprites')>()), drawIndustry: vi.fn(() => true) }));
 vi.mock('./drawTile', async (original) => ({ ...(await original<typeof import('./drawTile')>()), drawBridgeTile: vi.fn(), drawRail: vi.fn(), drawAirTile: vi.fn() }));
 
 const drawn = vi.mocked(drawTerrainTile);
@@ -237,5 +239,26 @@ describe('3D の地面の試作(?ground3d)が読めていないとき', () => {
     m.rail.set(m.idx(128, 128), 10);
     settle(new ChunkRenderer(m), viewAt(128, 128));
     expect(drawRail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ChunkRenderer: 産業の敷地', () => {
+  it('敷地がかかるチャンクごとに1回だけ描く(チャンクの境をまたぐ敷地も欠けない)', () => {
+    const m = new GameMap(256, 1, new Uint8Array(256 * 256).fill(120));
+    const sites = new IndustrySites(
+      m,
+      () => {},
+      async () => null,
+    );
+    const mill = { id: 1, kind: 'mill' as const, x: 30, y: 14 }; // tiles 30..33 x 14..17: four chunks
+    sites.sync([mill]);
+    const r = new ChunkRenderer(m);
+    r.industries = sites;
+    const draw = vi.mocked(drawIndustry);
+    draw.mockClear();
+    const v = viewAt(31, 16);
+    settle(r, { ...v, left: v.left - 600, right: v.right + 600, top: v.top - 400, bottom: v.bottom + 400 });
+    expect(draw).toHaveBeenCalledTimes(4);
+    for (const c of draw.mock.calls) expect(c[3]).toMatchObject({ id: 1, kind: 'mill' });
   });
 });

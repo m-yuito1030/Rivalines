@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const PT_UI: Catalog = {
   'ui.lang': 'Idioma',
   'ui.rank.title': 'Sua posição por valor de mercado. Clique para ver a classificação.',
-  'ui.cash.title': 'Saldo em caixa. Clique para consultar receitas e despesas, pedir empréstimos ou comprar empresas.',
+  'ui.cash.title': 'Saldo em caixa. Clique para consultar receitas e despesas, pedir empréstimos ou comprar instalações.',
   'ui.rating.title': 'Se a empresa receber a nota mais baixa, você não poderá construir instalações nem abrir linhas.',
   'ui.tool.pan.title': 'Mover (V)',
   'ui.tool.pan': '✋ Mover',
@@ -113,11 +113,9 @@ export const PT_UI: Catalog = {
   'ui.rankBtn': '🏆 Rankings',
   'ui.saleBtn.title': 'Imóveis: compre instalações à venda que nenhuma empresa possui, pelo valor avaliado. Se ninguém comprar em 28 dias, é demolida.',
   'ui.saleBtn': '🏘 Imóveis',
-  'ui.consultBtn': '🧭 Consultor',
-  'ui.consultBtn.title': 'Consultor: por uma taxa mensal, ele diz o que fazer agora: boas propriedades, empresas que vale a pena comprar, linhas a corrigir e mais.',
-  'ui.consult-modal.t1': 'Consultor',
-  'ui.aucBtn.title': 'Lances e monopólios: ganhe direitos exclusivos em uma cidade em leilão.',
-  'ui.aucBtn': '🏷 Lances e monopólios',
+  'ui.adviceBtn': '🧭 Dicas',
+  'ui.adviceBtn.title': 'Dicas: o que fazer agora, o mais importante primeiro: boas propriedades, linhas a corrigir e mais.',
+  'ui.advice-modal.t1': 'Dicas',
   'ui.anaBtn.title': 'Confira o saldo e a lotação de cada linha, parada ou instalação. As que dão prejuízo aparecem primeiro.',
   'ui.anaBtn': '🧮 Análise',
   'ui.statsBtn.title': 'Estatísticas (I)',
@@ -232,7 +230,6 @@ export const PT_UI: Catalog = {
   'ui.dia-modal.t1': 'Horário',
   'ui.analysis-modal.t1': 'Análise',
   'ui.sale-modal.t1': 'Imóveis',
-  'ui.auction-modal.t1': 'Lances e monopólios',
   'ui.stats-modal.t1': 'Estatísticas',
   'ui.startForm.t1': 'Nome ou e-mail',
   'ui.startForm.t2': 'Senha',
@@ -269,7 +266,6 @@ export const PT_UI: Catalog = {
   'ui.bar.moreTools': 'Mostrar a lista de ferramentas',
   'ui.bar.mapView': 'Exibição do mapa',
   'ui.bar.addHome': 'Adicionar à Tela de Início',
-  'ui.bar.addHomeHow': 'Escolha “Adicionar à Tela de Início” no menu do navegador para abrir o jogo como um app.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
@@ -287,5 +283,56 @@ export const PT_UI: Catalog = {
   'ja:新しい版を読み込んでいます': 'Carregando a nova versão',
   'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
     'Se recarregar não atualizar o jogo, feche totalmente o app ou o navegador e abra de novo.',
+  // The steps of "Add to Home Screen" (installGuide.ts)
+  'ja:「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。': 'Toque em “Adicionar”. Abra o jogo pelo ícone na Tela de Início para jogar em tela cheia.',
+  'ja:メニューを下にスクロールし、「ホーム画面に追加」をタップします。': 'Role o menu para baixo e toque em “Adicionar à Tela de Início”.',
+  'ja:iPhone(Safari)': 'iPhone (Safari)',
+  'ja:画面の下にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Toque no botão Compartilhar na parte de baixo da tela. Se não o vir, toque no botão do menu da página (…) e depois em “Compartilhar”.',
+  'ja:iPad(Safari)': 'iPad (Safari)',
+  'ja:画面の上(アドレスバーの右)にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Toque no botão Compartilhar na parte de cima da tela (à direita da barra de endereço). Se não o vir, toque no botão do menu da página (…) e depois em “Compartilhar”.',
+  'ja:iPhone・iPad(Chrome・Edge・Firefox)': 'iPhone e iPad (Chrome, Edge, Firefox)',
+  'ja:アドレスバーにある共有ボタンをタップします。': 'Toque no botão Compartilhar na barra de endereço.',
+  'ja:iOS 16.4 より前の iPhone・iPad では、Safari 以外のブラウザからは追加できません。Safari で開き直してから追加してください。':
+    'Em iPhone ou iPad com iOS anterior ao 16.4, só o Safari consegue adicionar à Tela de Início. Abra o jogo no Safari e adicione por lá.',
+  'ja:Android(Chrome・Edge)': 'Android (Chrome, Edge)',
+  'ja:アドレスバーの右にあるその他アイコン(︙)をタップします。': 'Toque no ícone Mais (︙) à direita da barra de endereço.',
+  'ja:「ホーム画面に追加」または「インストールしてショートカットを作成」をタップします。': 'Toque em “Adicionar à tela inicial” ou “Instalar app”.',
+  'ja:確認画面で「インストール」または「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Na confirmação, toque em “Instalar” ou “Adicionar”. Abra o jogo pelo ícone na tela inicial para jogar em tela cheia.',
+  'ja:Android(Firefox)': 'Android (Firefox)',
+  'ja:画面の右上または右下にあるメニューボタン(︙)をタップします。': 'Toque no botão de menu (︙) no canto superior direito ou inferior direito da tela.',
+  'ja:「インストール」または「ホーム画面に追加」をタップします。': 'Toque em “Instalar” ou “Adicionar à tela inicial”.',
+  'ja:確認画面で「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Na confirmação, toque em “Adicionar”. Abra o jogo pelo ícone na tela inicial para jogar em tela cheia.',
+  'ja:パソコン(Chrome・Edge)': 'Computador (Chrome, Edge)',
+  'ja:アドレスバーの右にあるインストール アイコンをクリックします。': 'Clique no ícone de instalação à direita da barra de endereço.',
+  'ja:確認画面で「インストール」をクリックします。': 'Na confirmação, clique em “Instalar”.',
+  'ja:Rivalines が別のウィンドウで開きます。次からは、スタートメニューやデスクトップのアイコンから開けます。':
+    'O Rivalines abre em uma janela própria. Depois disso, você pode abri-lo pelo menu Iniciar ou pelo ícone da área de trabalho.',
+  'ja:Mac(Safari)': 'Mac (Safari)',
+  'ja:メニューバーの「ファイル」から「Dockに追加」を選びます。': 'Na barra de menus, escolha Arquivo > “Adicionar ao Dock”.',
+  'ja:名前を確かめて、「追加」をクリックします。': 'Confira o nome e clique em “Adicionar”.',
+  'ja:Dock のアイコンから開くと、Rivalines が別のウィンドウで開きます。': 'Abra o Rivalines pelo ícone no Dock e ele abrirá em uma janela própria.',
+  'ja:ホーム画面に追加する': 'Adicionar à Tela de Início',
+  'ja:パソコンにインストールする': 'Instalar no computador',
+  'ja:Dockに追加する': 'Adicionar ao Dock',
+  'ja:ホーム画面に追加すると、Rivalines をアプリのように全画面で使えます。': 'Na Tela de Início, o Rivalines funciona como um app, em tela cheia.',
+  'ja:パソコンにインストールすると、Rivalines をアプリのように別のウィンドウで使えます。': 'Instalado no computador, o Rivalines funciona como um app, em uma janela própria.',
+  'ja:Dockに追加すると、Rivalines をアプリのように別のウィンドウで使えます。': 'No Dock, o Rivalines funciona como um app, em uma janela própria.',
+  'ja:{device}の手順です。': 'Estes são os passos para {device}.',
+  'ja:このブラウザでは、このボタンからもインストールできます。押すと、ブラウザの確認画面が表示されます。':
+    'Neste navegador, você também pode instalar com este botão. Ele abre a confirmação do navegador.',
+  'ja:このブラウザでは、このボタンからも追加できます。押すと、ブラウザの確認画面が表示されます。':
+    'Neste navegador, você também pode adicionar com este botão. Ele abre a confirmação do navegador.',
+  'ja:インストール': 'Instalar',
+  'ja:ホーム画面に追加': 'Adicionar à Tela de Início',
+  'ja:このブラウザでは追加の手順を案内できません。': 'Não conseguimos mostrar os passos para este navegador.',
+  'ja:ほかの端末の手順': 'Passos para outros dispositivos',
+  'ja:この案内が自動で表示されるのは今回だけです。あとで見るときは、「その他」の「ホーム画面に追加」を開いてください。':
+    'Este guia só abre sozinho desta vez. Para vê-lo de novo, abra “Adicionar à Tela de Início” em “Mais”.',
+  'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'Você pode abrir este guia a qualquer momento em “Adicionar à Tela de Início”, dentro de “Mais”.',
+  'ja:閉じてワールドに入る': 'Fechar e entrar no mundo',
   // --- 束 M ---
 };

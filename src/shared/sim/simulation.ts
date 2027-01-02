@@ -16,7 +16,7 @@ import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './econom
 import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
-import { assetValue, type FiscalReport, vehiclePrice } from './economy/economy';
+import { assetValue, vehiclePrice } from './economy/economy';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
 import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
@@ -105,6 +105,11 @@ function registerBusHandlers(sim: Simulation): void {
   // --- I: crossings ---
   sim.map.onCrossing = (x, y) => sim.bus.emit('crossingAdded', { x, y });
   sim.bus.on('crossingAdded', ({ x, y }) => sim.transit.crossings.add(x, y));
+  // --- I: delays. No big delay is told on the routes of an accident for a while; big delays go to the company (multiplayer) ---
+  sim.bus.on('crossingAccident', ({ routeIds, tick }) => sim.transit.delays.accident(routeIds, tick));
+  sim.transit.delays.onBigDelay = (companyId, ev) => {
+    if (sim.multi) sim.companyEvents.push(companyId, ev);
+  };
   // --- H: towns ---
   sim.bus.on('cargoDelivered', ({ units, to }) => {
     const t = to.kind === 'town' ? sim.map.towns[to.id - 1] : undefined;
@@ -619,26 +624,23 @@ export class Simulation {
     const name = (id: number) => this.companyName?.(id) ?? '';
     if (this.multi) {
       const base = { kind: 'crossingAccident', tick, crossing: { x, y }, haltTicks: ACCIDENT_HALT_TICKS } as const;
-      this.companyEvents.push(trainCompanyId, {
-        ...base,
-        role: 'train',
-        counterpartId: busCompanyId,
-        counterpartName: name(busCompanyId),
-        routeIds: [a.trainRouteId],
-        lostBuses: 0,
-        lostPassengers: 0,
-        lostFreight: 0,
-      });
-      this.companyEvents.push(busCompanyId, {
-        ...base,
-        role: 'bus',
-        counterpartId: trainCompanyId,
-        counterpartName: name(trainCompanyId),
-        routeIds: a.busRouteIds,
-        lostBuses: a.buses.length,
-        lostPassengers: a.lostPassengers,
-        lostFreight: a.lostFreight,
-      });
+      const bus = { role: 'bus', routeIds: a.busRouteIds, lostBuses: a.buses.length, lostPassengers: a.lostPassengers, lostFreight: a.lostFreight } as const;
+      if (trainCompanyId === busCompanyId) {
+        // Its own train and bus: one notice, told from the bus's side (what was lost), with the train's route among the routes
+        this.companyEvents.push(busCompanyId, { ...base, ...bus, counterpartId: 0, counterpartName: '', routeIds });
+      } else {
+        this.companyEvents.push(trainCompanyId, {
+          ...base,
+          role: 'train',
+          counterpartId: busCompanyId,
+          counterpartName: name(busCompanyId),
+          routeIds: [a.trainRouteId],
+          lostBuses: 0,
+          lostPassengers: 0,
+          lostFreight: 0,
+        });
+        this.companyEvents.push(busCompanyId, { ...base, ...bus, counterpartId: trainCompanyId, counterpartName: name(trainCompanyId) });
+      }
     }
     let town: Town | undefined;
     let best = Infinity;
@@ -766,6 +768,7 @@ export class Simulation {
     const towns = townsDayClose(this, ended);
     // 8. Passengers (I)
     step(8);
+    this.transit.delays.dayClose((id) => this.transit.stops.has(id), this.tick);
     // 9. Repairs (E) and large construction projects (J)
     step(9);
     // 10. Goals and scenarios (J). Rewards are paid here
@@ -806,13 +809,12 @@ export class Simulation {
       } else {
         const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit));
         fiscal.push({ companyId: 0, report: rep });
-        this.onFiscalClose?.(rep);
       }
     }
     // 15. Income and profit per day for each route (fare income - vehicle running cost), and the day's summary
     step(15);
     const figures: DayRouteFigures[] = [];
-    const keep = !!(this.onDayClosed || this.onDayClose);
+    const keep = !!this.onDayClosed;
     const fleet = new Map<number, { modelId: string; cars: number; rested?: number }[]>();
     for (const v of this.transit.fleet()) (fleet.get(v.routeId) ?? fleet.set(v.routeId, []).get(v.routeId)!).push(v);
     for (const r of this.transit.routes.values()) {
@@ -829,8 +831,7 @@ export class Simulation {
     }
     for (const v of this.transit.vehicles) v.rested = 0;
     for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
-    this.onDayClose?.({ day: ended, routes: figures, companies: [...metrics.values()], towns, fiscal });
-    this.onDayClosed?.(ended, figures);
+    this.onDayClosed?.({ day: ended, routes: figures, companies: [...metrics.values()], towns, fiscal });
     this.onlineToday.clear();
     for (const id of this.online) this.onlineToday.add(id);
   }
@@ -896,12 +897,11 @@ export class Simulation {
     return { policy, next: policyOfMonth(seed, nm.y, nm.m), stance, treasury: this.gov.treasury, size, levy, changeDay };
   }
 
-  /** Called when a day has been closed, with that day's figures per route (the server keeps them as long-term records) */
-  onDayClosed?: (day: number, routes: DayRouteFigures[]) => void;
-  /** Called at the end of each day close with the day's summary (00-interfaces.md 1.4). Replaces onDayClosed and onFiscalClose in A4 */
-  onDayClose?: (close: DayClose) => void;
-  /** Called when a fiscal close (year end) happens */
-  onFiscalClose?: (report: FiscalReport) => void;
+  /**
+   * Called at the end of each day close (step 15) with the day's summary: routes, companies, towns and the fiscal closes of the day (00-interfaces.md 1.4).
+   * The server writes it to the database. One receiver: a second one wraps the first (see HistoryDb.attach)
+   */
+  onDayClosed?: (close: DayClose) => void;
 
   /** In-game date and time. Starts at 06:00 on April 1, 2026 and advances one day at a time on the real calendar. Includes the period (period N) and the quarter */
   get date() {

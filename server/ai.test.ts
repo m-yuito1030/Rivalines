@@ -7,6 +7,7 @@ import { planRoad, planRoadSteps } from '../src/shared/sim/ai/roadPlanner';
 import { autoRailPath, autoRailPathSteps } from '../src/shared/world/rails';
 import { CONN } from '../src/shared/world/directions';
 import { AiPlanner, NEAR_START } from './ai';
+import { modelOf } from '../src/shared/data/models';
 import { Accounts } from './accounts';
 import { Replicator } from './replicate';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -273,4 +274,63 @@ describe('AI companies on the huge map', () => {
     }
     expect(sim.transit.vehicles.length).toBeGreaterThan(0);
   }, 120_000);
+});
+
+describe('AI 会社の貨物の路線', () => {
+  // One shared run with industry (4 companies: bus/aggressive, rail/cautious, estate/aggressive, general/cautious)
+  let sim: Simulation;
+  let ai: AiPlanner;
+  beforeAll(() => {
+    sim = new Simulation(makeWorldMap(2048, 20260401), undefined, { multi: true, industry: true });
+    ai = new AiPlanner(sim, 4);
+    ai.init();
+    sim.setOnline(ai.ids);
+    for (let i = 0; i < 45_000; i++) {
+      sim.step();
+      ai.step();
+    }
+  }, 240_000);
+  const freightOf = (id: number) => [...sim.transit.routes.values()].filter((r) => r.owner === id && r.freight);
+
+  it('バス専門と総合の会社が、上限の本数まで貨物バスの路線を作り、貨物を運ぶ', () => {
+    const bus = AI_ID_BASE; // aggressive: up to 2
+    const general = AI_ID_BASE + 3; // cautious: up to 1
+    expect(freightOf(bus)).toHaveLength(2);
+    expect(freightOf(general)).toHaveLength(1);
+    for (const id of [bus, general]) {
+      expect(ai.freightRoutes(id)).toBe(freightOf(id).length);
+      for (const r of freightOf(id)) {
+        const vs = sim.transit.vehicles.filter((v) => v.routeId === r.id);
+        expect(vs.length).toBeGreaterThan(0);
+        expect(vs.every((v) => modelOf(v.modelId).freight)).toBe(true);
+        // Each route stops at an industry (the cargo is picked up there)
+        expect(r.orders.some((o) => sim.transit.stops.get(o.stopId)?.inds?.length)).toBe(true);
+      }
+    }
+    // Cargo has been carried: the industries these routes stop at sent some of their output to the stops
+    const served = new Set([bus, general].flatMap((id) => freightOf(id).flatMap((r) => r.orders.flatMap((o) => sim.transit.stops.get(o.stopId)?.inds ?? []))));
+    expect(sim.industry!.list.some((i) => served.has(i.id) && i.mShip + i.lastShare > 0)).toBe(true);
+  });
+
+  it('鉄道と不動産の会社は貨物を運ばない。慎重な会社は手元の資金を残す', () => {
+    expect(freightOf(AI_ID_BASE + 1)).toHaveLength(0);
+    expect(freightOf(AI_ID_BASE + 2)).toHaveLength(0);
+    expect(sim.playerCompany(AI_ID_BASE + 3).cash).toBeGreaterThan(9_000_000); // the reserve is 12M
+    for (const id of ai.ids) expect(sim.playerCompany(id).cash).toBeGreaterThanOrEqual(0);
+  });
+
+  it('起動し直したあと(何も保存しない)、今ある貨物の路線の数から続ける', () => {
+    const again = new AiPlanner(sim, 4);
+    again.init();
+    for (const id of ai.ids) expect(again.freightRoutes(id)).toBe(freightOf(id).length);
+  });
+
+  it('貨物の計画をあきらめても、街の組の失敗には入れない', () => {
+    const fresh = new AiPlanner(sim, 1);
+    const s = (fresh as unknown as { states: { failed: Set<string>; failedFreight: Set<string> }[] }).states[0];
+    const leg = { from: 17, cargo: 'ore' as const, to: { kind: 'industry' as const, id: 18 }, dist: 40, score: 1 };
+    (fresh as unknown as { giveUp(s: unknown, p: unknown): number }).giveUp(s, { type: 'freight', leg });
+    expect(s.failed.size).toBe(0);
+    expect([...s.failedFreight]).toEqual(['17>industry18']);
+  });
 });

@@ -109,6 +109,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   const townTexts = new Map<number, Text>();
 
   let state: Watch | null = null;
+  transitLayer.setCompanyColors((id) => state?.companies.find((c) => c.id === id)?.color);
   /** Cut straight to the next spot (instead of gliding) when the camera changes what it looks at */
   let cut = true;
   /** When the present shot began to be shown */

@@ -19,7 +19,7 @@ import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
 import { BusStopPicker } from './app/busStopPicker';
 import { BottomBar } from './app/bottomBar';
-import { openAddToHome } from './app/otherMenu';
+import { keepInstallPrompt, openInstallGuide } from './app/installGuide';
 import { toolForKey } from './app/toolGroups';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
@@ -56,6 +56,7 @@ import { ForSalePanel } from './ui/forSalePanel';
 import { AdvicePanel } from './ui/advicePanel';
 import { ForSaleLabels } from './app/forSaleLabels';
 import { IndustryLabels } from './app/industryLabels';
+import { IndustrySites } from './render/industrySprites';
 import { FinancePanel } from './ui/financePanel';
 import { RankingPanel } from './ui/rankingPanel';
 import { DiagramPanel } from './ui/diagramPanel';
@@ -85,6 +86,8 @@ import type { GameMap } from '../shared/world/gameMap';
 // The theme goes last, so that it decides the look over the layout style sheets
 import './ui/theme.css';
 
+// The browser offers its install prompt soon after the page opens: keep it for the steps of "Add to Home Screen"
+keepInstallPrompt();
 await initI18n();
 startIcons(document.body);
 const toggleMusic = initMusic();
@@ -493,6 +496,11 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   );
   const forSaleLabels = new ForSaleLabels(labels, map, () => sim.day);
   const industryLabels = mirror.industryOn ? new IndustryLabels(labels, map, () => mirror.industries) : null;
+  // Industry sites are drawn into the chunks (the atlas is loaded when the first one comes into view)
+  const industrySites = mirror.industryOn ? new IndustrySites(map, (x, y) => chunks.markDirty(x, y)) : null;
+  chunks.industries = industrySites;
+  transitLayer.setIndustries(industrySites);
+  transitLayer.setCompanyColors((id) => mirror.players.find((p) => p.id === id)?.color);
 
   (window as unknown as Record<string, unknown>).__mp = { map, sim, camera, net, mirror };
   if (import.meta.env.DEV)
@@ -605,7 +613,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => mirror.pacts,
     () => mirror.players,
   );
-  sim.onFiscalClose = (r) => {
+  sim.onDayClosed = (close) => {
+    const r = close.fiscal.find((f) => f.companyId === 0)?.report; // single player: the one company is ID 0
+    if (!r) return;
     tools.onMessage?.(
       tr('第{period}期決算({from}〜{to}): 当期純利益 {net}、法人税 {tax}、配当 {dividend}。経営画面(F)で決算書を確認できます', {
         period: r.period,
@@ -719,7 +729,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const companyNotices = new CompanyNotices((id) => net.ackNotice(id));
   mirror.setNoticeHandler((list) => companyNotices.receive(list));
   // The company's events while connected (frame.ev): each bundle registers its words with registerEventText
-  registerCrossingEventTexts();
+  registerCrossingEventTexts(transit);
   mirror.onEvent = (ev) => notifyEvent(ev);
   restoreMapToggles();
   window.addEventListener('keydown', (e) => {
@@ -765,11 +775,11 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     item('manual', '📖', 'ui.manualBtn', 40, openManual),
     item('music', '🎵', 'ui.musicBtn', 50, toggleMusic),
     item('settings', '⚙', 'ui.menuBtn', 60, () => settingsSheet.open()),
-    item('home', '📱', 'ui.bar.addHome', 70, () => openAddToHome(() => tools.onMessage?.(locale().t('ui.bar.addHomeHow')))),
+    item('home', '📱', 'ui.bar.addHome', 70, () => void openInstallGuide()),
     item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
     item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
     item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),
-    item('advice', '🧭', 'ui.consultBtn', 140, () => advicePanel.toggle()),
+    item('advice', '🧭', 'ui.adviceBtn', 140, () => advicePanel.toggle()),
   ])
     registerOtherItem(it);
   // On a phone the bar has room for five buttons only: these windows are in "More" too
@@ -833,6 +843,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     paxBadges.update();
     moneyFloat.tick();
     const view = camera.update(dt);
+    industrySites?.sync(mirror.industries);
     chunks.update(view);
     const tC = performance.now();
     tools.draw();

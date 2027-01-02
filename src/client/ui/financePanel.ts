@@ -21,7 +21,7 @@ import { STAFF, staffRatio } from '../../shared/sim/economy/staff';
 import { net } from '../connection/net';
 import { PACT_DISCOUNTS, type PactState } from '../../shared/sim/economy/pacts';
 import type { PlayerInfo } from '../../shared/protocol';
-import { HISTORY_ASK_SEC, type FiscalHistoryData } from '../../shared/protocol/history';
+import { type CompanyHistoryData, type CompanyHistoryRow, HISTORY_ASK_SEC, HISTORY_RANGES, type FiscalHistoryData, type HistoryRange } from '../../shared/protocol/history';
 import { FACILITY_SPECS, facilityUpkeep } from '../../shared/world/facilities';
 import type { GameMap } from '../../shared/world/gameMap';
 import { type RatingState, ratingName } from '../../shared/sim/economy/rating';
@@ -42,6 +42,11 @@ export class FinancePanel extends ModalPanel {
   private olderDone = false;
   /** "前の期" stays off until then (the server answers one question per HISTORY_ASK_SEC) */
   private olderWait = 0;
+  /** The range chosen for the graphs and the server's days for it (null = the days world.sav keeps: 60 of the share price, 30 of income and expenses) */
+  private range: HistoryRange | 0 = 0;
+  private rangeRows: CompanyHistoryRow[] | null = null;
+  /** The range buttons stay off until then (the server answers one question per HISTORY_ASK_SEC) */
+  private rangeWait = 0;
   constructor(
     modal: HTMLElement,
     private body: HTMLElement,
@@ -69,6 +74,8 @@ export class FinancePanel extends ModalPanel {
       const pb = (e.target as HTMLElement).closest<HTMLElement>('[data-pact]');
       if (pb) return this.pact(pb);
       if ((e.target as HTMLElement).closest('[data-fh]')) return this.askOlder();
+      const rb = (e.target as HTMLElement).closest<HTMLElement>('[data-range]');
+      if (rb) return this.askRange(Number(rb.dataset.range) as HistoryRange);
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fa]');
       if (b) this.act(b);
     });
@@ -97,6 +104,22 @@ export class FinancePanel extends ModalPanel {
     });
   }
 
+  /** The graphs over `days` game days. Until the answer comes (or when it has no rows, or says 'limit') the graphs stay as they are */
+  private askRange(days: HistoryRange): void {
+    const now = Date.now();
+    if (now < this.rangeWait || !HISTORY_RANGES.includes(days)) return;
+    this.rangeWait = now + HISTORY_ASK_SEC * 1000;
+    setTimeout(() => this.render(), HISTORY_ASK_SEC * 1000 + 50);
+    this.render();
+    void net.companyHistory(days).then((r) => {
+      const rows = (r.data as CompanyHistoryData | undefined)?.rows ?? [];
+      if (!r.ok || !rows.length) return;
+      this.range = days;
+      this.rangeRows = rows;
+      this.render();
+    });
+  }
+
   private act(b: HTMLElement): void {
     const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu';
     void net
@@ -111,10 +134,14 @@ export class FinancePanel extends ModalPanel {
     const limit = c.maxLoan(c.credit, assets);
     const rate = c.interestRate(c.credit);
     const sum = (l: Record<string, number>, cats: readonly string[]) => cats.reduce((a, k) => a + (l[k] ?? 0), 0);
-    const histRev = c.history.reduce((a, d) => a + d.revenue, 0);
-    const histCost = c.history.reduce((a, d) => a + d.cost, 0);
-    const maxBar = Math.max(1, ...c.history.map((d) => Math.max(d.revenue, d.cost)));
-    const bars = c.history
+    const days = this.rangeRows ?? c.history;
+    const stocks = this.rangeRows?.map((d) => d.stock) ?? c.stockHistory;
+    const histRev = days.reduce((a, d) => a + d.revenue, 0);
+    const histCost = days.reduce((a, d) => a + d.cost, 0);
+    const maxBar = Math.max(1, ...days.map((d) => Math.max(d.revenue, d.cost)));
+    const off = Date.now() < this.rangeWait ? 'disabled' : '';
+    const ranges = HISTORY_RANGES.map((n) => `<button data-range="${n}" class="${this.range === n ? 'on' : ''}" ${off}>${tr('{left}日', { left: n })}</button>`).join('');
+    const bars = days
       .map(
         (d) =>
           `<div class="fbar" title="${tr('{day}日目 売上{d} 費用{d2}', { day: d.day + 1, d: yen(d.revenue), d2: yen(d.cost) })}"><i class="r" style="height:${Math.round((d.revenue / maxBar) * 100)}%"></i><i class="c" style="height:${Math.round((d.cost / maxBar) * 100)}%"></i></div>`,
@@ -133,11 +160,12 @@ export class FinancePanel extends ModalPanel {
     <h3 style="display:none"></h3>
     <div class="frow">${tr('借入:')} ${[1, 5, 20].map((m) => `<button data-fa="borrow" data-amount="${m * LOAN_STEP}">${yen(m * LOAN_STEP)}</button>`).join('')}
       ${tr('返済:')} ${[1, 5].map((m) => `<button data-fa="repay" data-amount="${m * LOAN_STEP}">${yen(m * LOAN_STEP)}</button>`).join('')}<button data-fa="repay" data-amount="0">${tr('全額')}</button></div>
-    <h3>${tr('株価の推移(直近{length}日)', { length: c.stockHistory.length })}</h3>
-    ${this.stockChart(c.stockHistory)}
-    <h3>${tr('収支(直近{length}日 / 今日)', { length: c.history.length })}</h3>
+    <h3>${tr('株価の推移(直近{length}日)', { length: stocks.length })}</h3>
+    <div class="frow">${ranges}</div>
+    ${this.stockChart(stocks)}
+    <h3>${tr('収支(直近{length}日 / 今日)', { length: days.length })}</h3>
     <div class="fbars">${bars || `<span class="muted">${tr('1日が終わると表示されます')}</span>`}</div>
-    <div class="muted">${tr('緑=売上 赤=費用。直近{length}日: 売上 {histRev} / 費用 {histCost} / 損益', { length: c.history.length, histRev: yen(histRev), histCost: yen(histCost) })} <b class="${histRev - histCost < 0 ? 'neg' : ''}">${yen(histRev - histCost)}</b></div>
+    <div class="muted">${tr('緑=売上 赤=費用。直近{length}日: 売上 {histRev} / 費用 {histCost} / 損益', { length: days.length, histRev: yen(histRev), histCost: yen(histCost) })} <b class="${histRev - histCost < 0 ? 'neg' : ''}">${yen(histRev - histCost)}</b></div>
     <table><tr><th>${tr('分類')}</th><th>${tr('今日')}</th><th>${tr('累計')}</th></tr>
       <tr><th colspan="3">${tr('売上')}</th></tr>
       ${REVENUE_CATS.map((k) => `<tr><td>${tr(CAT_LABEL[k]!)}</td><td>${yen(c.today[k] ?? 0)}</td><td>${yen(c.total[k] ?? 0)}</td></tr>`).join('')}

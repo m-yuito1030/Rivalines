@@ -35,18 +35,20 @@ const full: Account = {
 /** A start of the server: the database of the folder, and the store on it */
 const store = () => new AccountStore(openDataDb(dir), json);
 const small: Account = { id: 1, name: 'Taro', salt: 'a', hash: 'b', createdAt: 1, color: 0 };
+/** An account moved from the JSON file is not new: it is not shown the steps of "Add to Home Screen" (K-2) */
+const moved = (a: Account): Account => ({ ...a, installGuideSeen: true });
 
 describe('アカウントのDB', () => {
   it('JSONの全項目をそのまま移し、元のファイルは残す。次のIDは引き継ぎ、accounts.nextid は消える', () => {
     const text = JSON.stringify([full, small]);
     writeFileSync(json, text);
     writeFileSync(join(dir, 'accounts.nextid'), '9'); // IDs 4-8 were used by people who left
-    expect(store().load()).toEqual({ list: [small, full], nextId: 9 });
+    expect(store().load()).toEqual({ list: [moved(small), moved(full)], nextId: 9 });
     expect(() => JSON.parse(readFileSync(json, 'utf8'))).toThrow(); // a version from before the database stops here instead of starting with no accounts
     expect(readFileSync(`${json}.before-db`, 'utf8')).toBe(text);
     expect(statSync(db).mode & 0o777).toBe(0o600);
     expect(existsSync(join(dir, 'accounts.nextid'))).toBe(false);
-    expect(store().load()).toEqual({ list: [small, full], nextId: 9 }); // the second start
+    expect(store().load()).toEqual({ list: [moved(small), moved(full)], nextId: 9 }); // the second start
   });
 
   it('移した直後、名前を変える前に止まっても、次の起動で続きができる', () => {
@@ -56,7 +58,7 @@ describe('アカウントのDB', () => {
     store().load();
     renameSync(`${json}.before-db`, json);
     utimesSync(json, at, at); // as it was before the rename
-    expect(store().load().list).toEqual([small]);
+    expect(store().load().list).toEqual([moved(small)]);
     expect(existsSync(`${json}.before-db`)).toBe(true);
   });
 
@@ -67,7 +69,7 @@ describe('アカウントのDB', () => {
       expect(readFileSync(json, 'utf8')).toBe(bad);
     }
     writeFileSync(json, JSON.stringify([small]));
-    expect(store().load().list).toEqual([small]);
+    expect(store().load().list).toEqual([moved(small)]);
   });
 
   it('DBがなくなった・壊れた・別のJSONが置かれたときは、空のアカウントで始めずに止まる', () => {
@@ -93,7 +95,7 @@ describe('アカウントのDB', () => {
 
   it('文字の半分や、位置の欠けた古いデータでも移せる', () => {
     writeFileSync(json, '[{"id":1,"name":"Taro","salt":"a","hash":"b","createdAt":1,"color":0,"company":"x\\ud83d","last":{"x":null,"y":2}}]');
-    expect(store().load().list).toEqual([{ ...small, company: 'x\ufffd' }]);
+    expect(store().load().list).toEqual([moved({ ...small, company: 'x\ufffd' })]);
   });
 
   it('移行の前のファイルは14日で消える(退会した人の情報を残さない)', () => {
@@ -107,7 +109,7 @@ describe('アカウントのDB', () => {
     utimesSync(kept, days(15), days(15));
     store().load();
     expect(existsSync(kept)).toBe(false);
-    expect(store().load().list).toEqual([small]);
+    expect(store().load().list).toEqual([moved(small)]);
   });
 
   it('保存できなかった登録は、なかったことになる(同じ名前でやり直せる)', async () => {

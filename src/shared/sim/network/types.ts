@@ -1,4 +1,5 @@
 import type { CenterShape } from '../../world/vehicleCenter';
+import type { DelaysSave } from './delays';
 import { DX8, DY8 } from '../../world/directions';
 import type { Mode } from '../../data/models';
 import type { StationInfo } from '../../world/stations';
@@ -214,6 +215,8 @@ export interface Vehicle {
   trip?: number;
   /** Rail: stopped by a crossing accident until this tick (I-crossing-passengers.md 4.1) */
   haltUntil?: number;
+  /** Ticks waited since the last stop, per reason: crossing, jam, signal, accident (I-crossing-passengers.md 5.5). Back to 0 only on arrival */
+  wr?: number[];
   /** Ticks spent in the depot since the last day close (halves the running cost for that time) */
   rested?: number;
 }
@@ -281,6 +284,8 @@ export interface TransitSave {
   grants?: [number, number[]][];
   depots?: Depot[];
   vehicles: (Omit<Vehicle, 'path' | 'cargo'> & { path: number[]; cargo: [number, number][] })[];
+  /** Delay records (R-40). Absent in older saves */
+  delays?: DelaysSave;
 }
 
 /** Timetable period choices */

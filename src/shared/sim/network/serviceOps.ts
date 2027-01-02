@@ -1,3 +1,4 @@
+import type { DelayReason } from '../../protocol/events';
 import { type VehicleModel, clampCars, freightMismatch, modelOf } from '../../data/models';
 import { type Band, type LineLimits, type Setting, MARGIN, MIN_TICKS, holdUntil, moveHolds, nextTrip, orderKey, planLap, runsTight, tripAt, vehiclesNeeded } from './service';
 import { DAY_TICKS } from './types';
@@ -170,7 +171,7 @@ export class ServiceOps {
    * A vehicle on a simple timetable arrived at order v.order. Sets how long it stays.
    * Returns true if it went to the depot, or set off for it (the vehicle is no longer in service).
    */
-  arrive(v: Vehicle, r: Route, tick: number, skipped: boolean): boolean {
+  arrive(v: Vehicle, r: Route, tick: number, skipped: boolean, main: DelayReason | null = null): boolean {
     const s = r.svc!;
     if (s.key !== orderKey(r.orders)) this.refresh(r);
     const order = r.orders[v.order];
@@ -184,7 +185,7 @@ export class ServiceOps {
       s.claimed = trip;
       v.trip = trip;
       v.until = Math.max(ready, trip);
-      this.noteLate(r, ready - trip);
+      this.noteLate(v, r, ready - trip, tick, main);
       return false;
     }
     // A conditional jump left the plan: just stop for the usual time until the next lap
@@ -193,13 +194,16 @@ export class ServiceOps {
     if (v.trip !== undefined) {
       const planned = v.trip + (s.at[v.order] ?? 0) + holdUntil(tripAt(s, v.trip), v.order);
       v.until = Math.max(ready, planned);
-      this.noteLate(r, ready - planned);
+      this.noteLate(v, r, ready - planned, tick, main);
     }
     return false;
   }
 
-  private noteLate(r: Route, late: number): void {
-    r.late = r.late * 0.8 + Math.max(0, Math.min(late, r.svc!.interval * MIN_TICKS)) * 0.2;
+  /** How late the vehicle is at its stop: the route's figure, and the stop's delay record (which tells the company of a big delay) */
+  private noteLate(v: Vehicle, r: Route, late: number, tick: number, main: DelayReason | null): void {
+    const l = Math.max(0, Math.min(late, r.svc!.interval * MIN_TICKS));
+    r.late = r.late * 0.8 + l * 0.2;
+    this.t.delays.late(r, v.order, late, tick, main);
   }
 
   /** The depot a route's vehicles rest in: the nearest of the company's that they can leave for the first stop from */

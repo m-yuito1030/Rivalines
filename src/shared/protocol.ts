@@ -11,7 +11,7 @@ import type { GovInfo } from './sim/economy/government';
 import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
 // ===== v3: 束ごとの区切り。各束は自分の区切りの中に型の読み込み(`src/shared/protocol/<名前>.ts`)を1行だけ足す(00-interfaces 7章) =====
 // --- 束 A ---
-import type { FiscalHistoryMsg } from './protocol/history';
+import type { CompanyHistoryMsg, FiscalHistoryMsg } from './protocol/history';
 // --- 束 B ---
 import type { NoticeAckMsg, NoticesMsg } from './protocol/notices';
 // --- 束 C ---
@@ -24,9 +24,11 @@ import type { BuildCenterCmd } from './protocol/center';
 // --- 束 I ---
 import type { FrameCrossings } from './protocol/crossing';
 import type { FrameEvents } from './protocol/events';
+import type { RouteDelayMsg } from './protocol/delay';
 // --- 束 J ---
 // --- 束 K ---
 import type { InitBuild } from './protocol/build';
+import type { InitInstall, InstallGuideSeenMsg } from './protocol/install';
 // --- 束 M ---
 // ===== ここまで =====
 export type Pt = { x: number; y: number };
@@ -204,6 +206,7 @@ export type ClientMsg =
   // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
   // --- 束 A ---
   | FiscalHistoryMsg
+  | CompanyHistoryMsg
   // --- 束 B ---
   | NoticeAckMsg
   // --- 束 C ---
@@ -213,8 +216,10 @@ export type ClientMsg =
   // --- 束 G ---
   // --- 束 H ---
   // --- 束 I ---
+  | RouteDelayMsg
   // --- 束 J ---
   // --- 束 K ---
+  | InstallGuideSeenMsg
   // --- 束 M ---
   // ===== v2 からあるもの =====
   | { type: 'readRelease'; id: number }
@@ -397,7 +402,8 @@ export type ServerMsg =
       start: Pt | null;
       version?: string;
       industry?: boolean;
-    } & InitBuild)
+    } & InitBuild &
+      InitInstall)
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | ({ type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] } & FrameCrossings & FrameEvents)
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }

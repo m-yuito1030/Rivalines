@@ -1,0 +1,98 @@
+/* The steps of "Add to Home Screen" (installGuide.ts). On the sign-up window's style (register.css) */
+.install-guide .box {
+  width: 780px;
+}
+.install-guide .ig-muted {
+  color: #555;
+  font-size: 13px;
+}
+.install-guide .ig-prompt {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #eef5fd;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.install-guide .ig-prompt p {
+  flex: 1;
+}
+.install-guide .ig-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  counter-reset: ig;
+}
+.install-guide .ig-steps li {
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  counter-increment: ig;
+}
+.install-guide .ig-steps li p::before {
+  content: counter(ig);
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1467c8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.install-guide .ig-pic {
+  display: grid;
+  place-items: center;
+  background: #eef3f9;
+  padding: 6px 0;
+}
+.install-guide .ig-pic svg {
+  max-width: 100%;
+  height: auto;
+}
+.install-guide .ig-others summary {
+  cursor: pointer;
+  color: var(--link);
+}
+.install-guide .ig-others ul {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.install-guide .ig-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  min-height: 0;
+  color: var(--link);
+  text-decoration: underline;
+  text-align: left;
+  font-size: 14px;
+}
+@media (max-width: 820px) {
+  .install-guide .ig-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .install-guide .ig-steps li {
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+  }
+  .install-guide .ig-prompt {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .install-guide .ig-pic svg {
+    width: auto;
+    height: 64px;
+  }
+}
+.install-guide .box:focus {
+  outline: none;
+}

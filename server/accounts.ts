@@ -33,6 +33,8 @@ export interface Account {
   eh?: string;
   sealed?: string;
   rc?: string;
+  /** The steps of "Add to Home Screen" were shown (or the account was made before they existed) */
+  installGuideSeen?: boolean;
 }
 
 const kdf = (pw: string, salt: Buffer) => new Promise<Buffer>((res, rej) => scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
@@ -314,6 +316,19 @@ export class Accounts {
     const a = this.byId(id);
     if (!a || (a.releaseSeen ?? 0) >= latest) return;
     a.releaseSeen = latest;
+    this.save(id);
+  }
+
+  /** Whether to show the steps of "Add to Home Screen" when this account enters the world */
+  needsInstallGuide(id: number): boolean {
+    const a = this.byId(id);
+    return !!a && !a.installGuideSeen;
+  }
+
+  markInstallGuideSeen(id: number): void {
+    const a = this.byId(id);
+    if (!a || a.installGuideSeen) return;
+    a.installGuideSeen = true;
     this.save(id);
   }
 

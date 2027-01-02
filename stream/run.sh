@@ -19,6 +19,13 @@ MAP_WAIT="${MAP_WAIT:-60}"
 # Working files (the tests point this elsewhere)
 RUN_DIR="${RUN_DIR:-/tmp}"
 FRAME="$RUN_DIR/frame.raw"
+# Why the watchers below ended the container (oom, flat or still), for the log
+STOP="$RUN_DIR/stream-stop"
+rm -f "$STOP"
+# The container's memory counters, and how often to look at them
+CG="${CGROUP_DIR:-/sys/fs/cgroup}"
+PROC="${PROC_DIR:-/proc}"
+OOM_EVERY="${OOM_EVERY:-5}"
 if [ -z "$TEST_FILE" ] && [ -z "$YT" ] && [ -z "$TW" ]; then
   echo "ストリーム キーがありません。stream/set-key.sh で設定してください" >&2
   sleep 60
@@ -30,6 +37,66 @@ until curl -fsS -m 10 "${SITE}api/status" 2>/dev/null | grep -q '"watch":true'; 
   echo "観戦ページの準備を待っています: ${SITE}"
   sleep 30
 done
+
+# How many times a process in this container has been ended for going over the memory limit
+# Prints nothing when the file cannot be read
+oom_kills() {
+  awk '$1 == "oom_kill" { print $2 }' "$CG/memory.events" 2>/dev/null || :
+}
+oom_start=$(oom_kills)
+[ -n "$oom_start" ] || echo "メモリの上限の回数が読めないので、上限の見張りは使えません"
+
+# "pid name" for every process started by this script, at any depth, from the Name and PPid in each status file.
+# The process doing the looking (and what it starts) is left out
+descendants() {
+  awk -v root="$$" -v self="$BASHPID" 'BEGIN {
+    for (i = 1; i < ARGC; i++) {
+      f = ARGV[i]; name = ""; pp = ""; zombie = 0
+      while ((getline line < f) > 0) {
+        if (line ~ /^Name:/) name = substr(line, 7)
+        else if (line ~ /^State:[ \t]*Z/) zombie = 1
+        else if (line ~ /^PPid:/) { pp = substr(line, 7) + 0; break }
+      }
+      close(f)
+      # One that has ended but not been collected (its parent is gone, and this script is the first process) holds nothing
+      if (pp == "" || zombie) continue
+      n = split(f, parts, "/"); pid = parts[n - 1]
+      parent[pid] = pp; names[pid] = name
+    }
+    for (pid in parent) {
+      p = pid
+      while (p in parent && p != root && p != self) p = parent[p]
+      if (p == root && pid != root && pid != self) print pid, names[pid]
+    }
+  }' "$PROC"/[0-9]*/status
+}
+
+# On the way out: a signal to the parts this script started and to everything they started in turn (the browser and
+# the sound start their own; listed first, as they would lose their parent), then up to 5 seconds for all of them to end,
+# and a forced end for whatever is still there
+stop_all() {
+  trap - EXIT
+  local pid name left
+  left=$(descendants)
+  for pid in ${xvfb_pid-} ${pulse_pid-} ${chrome_pid-} ${enc_pid-} ${picture_pid-} ${memory_pid-}; do
+    kill -TERM "$pid" 2>/dev/null || :
+  done
+  while read -r pid name; do
+    [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null || :
+  done <<<"$left"
+  for _ in $(seq 10); do
+    left=$(descendants)
+    [ -z "$left" ] && return
+    sleep 0.5
+  done
+  # Looked at again just before, so that only what is still this script's is ended
+  while read -r pid name; do
+    [ -n "$pid" ] || continue
+    echo "終わらないので強制終了します: ${name} (${pid})"
+    kill -KILL "$pid" 2>/dev/null || :
+  done <<<"$(descendants)"
+}
+trap stop_all EXIT
 
 export DISPLAY=:99
 rm -f "$RUN_DIR/.X99-lock"
@@ -97,6 +164,7 @@ while [ "$moved" -lt 3 ]; do
   if [ "$range" -ge 10 ] && [ "$sum" != "$last" ]; then moved=$((moved + 1)); else moved=0; fi
   last=$sum
 done
+[ "$moved" -ge 3 ] && echo "地図が映ったので、配信を始めます(${waited}秒待ちました)"
 
 if [ -n "$TEST_FILE" ]; then
   out=(-t "${TEST_SECONDS:-20}" -y "$TEST_FILE")
@@ -143,6 +211,7 @@ run_encoder() {
   encode format=nv12,hwupload
 }
 run_encoder &
+enc_pid=$!
 
 # The browser can fail to open the page (a busy machine right after a boot) or stop drawing, and the video then goes on showing nothing.
 # Ends when the picture has been one flat colour for 2 minutes, or has not changed at all for 5 (the clock on it always moves)
@@ -156,12 +225,41 @@ watch_picture() {
     if [ "$sum" = "$last" ]; then still=$((still + 1)); else still=0; fi
     last=$sum
     if [ "$flat" -ge 4 ] || [ "$still" -ge 10 ]; then
+      if [ "$flat" -ge 4 ]; then echo flat >"$STOP"; else echo still >"$STOP"; fi
       echo "画面が映っていないか、止まっているので、起動し直します"
       return
     fi
   done
 }
 watch_picture &
+picture_pid=$!
 
-# Whichever stops first (screen, browser, encoder or the check above) ends the container
-wait -n
+# Over the memory limit, the kernel ends the biggest process in the container: most likely one of the browser's helpers,
+# not the browser itself, so nothing above would notice until the picture check (minutes of a broken picture).
+# The kernel's count is read every few seconds instead, and the container starts again as soon as it goes up
+watch_memory() {
+  local now
+  while sleep "$OOM_EVERY"; do
+    now=$(oom_kills)
+    # A read that fails is skipped
+    [ -n "$now" ] || continue
+    if [ "$now" -gt "$oom_start" ]; then
+      echo oom >"$STOP"
+      echo "メモリの上限に達して、プロセスが終わらされました(${oom_start} → ${now} 回)。起動し直します"
+      return
+    fi
+  done
+}
+if [ -n "$oom_start" ]; then
+  watch_memory &
+  memory_pid=$!
+fi
+
+# Whichever stops first (screen, browser, encoder or the checks above) ends the container
+rc=0
+wait -n || rc=$?
+if [ -s "$STOP" ]; then
+  echo "止まった理由: $(cat "$STOP")"
+  rc=1
+fi
+exit "$rc"

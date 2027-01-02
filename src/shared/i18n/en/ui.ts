@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const EN_UI: Catalog = {
   'ui.lang': 'Language',
   'ui.rank.title': 'Your rank by market value. Click to see the full rankings.',
-  'ui.cash.title': 'Cash on hand. Click to review revenue and expenses, take out loans or buy companies.',
+  'ui.cash.title': 'Cash on hand. Click to review revenue and expenses, take out loans or buy facilities.',
   'ui.rating.title': 'At the lowest company rating, you can’t build facilities or open new routes.',
   'ui.tool.pan.title': 'Pan (V)',
   'ui.tool.pan': '✋ Pan',
@@ -112,11 +112,9 @@ export const EN_UI: Catalog = {
   'ui.rankBtn': '🏆 Rankings',
   'ui.saleBtn.title': 'Real estate: buy facilities for sale that no company owns, at their appraised value. If nobody buys one within 28 days, it is demolished.',
   'ui.saleBtn': '🏘 Real estate',
-  'ui.consultBtn': '🧭 Consultant',
-  'ui.consultBtn.title': 'Consultant: for a monthly fee, it tells you what to do now: good properties, companies worth buying, routes to fix and more.',
-  'ui.consult-modal.t1': 'Consultant',
-  'ui.aucBtn.title': 'Bids and monopolies: win exclusive rights in a town at auction.',
-  'ui.aucBtn': '🏷 Bids & monopolies',
+  'ui.adviceBtn': '🧭 Advice',
+  'ui.adviceBtn.title': 'Advice: what to do now, most important first: good properties, routes to fix and more.',
+  'ui.advice-modal.t1': 'Advice',
   'ui.anaBtn.title': 'Check finances and crowding by route, stop or facility. Those running at a loss appear first.',
   'ui.anaBtn': '🧮 Analysis',
   'ui.statsBtn.title': 'Statistics (I)',
@@ -230,7 +228,6 @@ export const EN_UI: Catalog = {
   'ui.dia-modal.t1': 'Timetable',
   'ui.analysis-modal.t1': 'Analysis',
   'ui.sale-modal.t1': 'Real estate',
-  'ui.auction-modal.t1': 'Bids & monopolies',
   'ui.stats-modal.t1': 'Statistics',
   'ui.startForm.t1': 'Name or email',
   'ui.startForm.t2': 'Password',
@@ -267,7 +264,6 @@ export const EN_UI: Catalog = {
   'ui.bar.moreTools': 'Show the list of tools',
   'ui.bar.mapView': 'Map view',
   'ui.bar.addHome': 'Add to Home Screen',
-  'ui.bar.addHomeHow': 'Choose “Add to Home Screen” in your browser’s menu to open the game like an app.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
@@ -285,5 +281,56 @@ export const EN_UI: Catalog = {
   'ja:新しい版を読み込んでいます': 'Loading the new version',
   'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
     'If reloading does not update the game, close the app or browser completely and open it again.',
+  // The steps of "Add to Home Screen" (installGuide.ts)
+  'ja:「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。': 'Tap “Add”. Open the game from the icon on your Home Screen to play in full screen.',
+  'ja:メニューを下にスクロールし、「ホーム画面に追加」をタップします。': 'Scroll down the menu and tap “Add to Home Screen”.',
+  'ja:iPhone(Safari)': 'iPhone (Safari)',
+  'ja:画面の下にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Tap the Share button at the bottom of the screen. If you can’t see it, tap the Page Menu button (…), then tap “Share”.',
+  'ja:iPad(Safari)': 'iPad (Safari)',
+  'ja:画面の上(アドレスバーの右)にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Tap the Share button at the top of the screen (to the right of the address bar). If you can’t see it, tap the Page Menu button (…), then tap “Share”.',
+  'ja:iPhone・iPad(Chrome・Edge・Firefox)': 'iPhone and iPad (Chrome, Edge, Firefox)',
+  'ja:アドレスバーにある共有ボタンをタップします。': 'Tap the Share button in the address bar.',
+  'ja:iOS 16.4 より前の iPhone・iPad では、Safari 以外のブラウザからは追加できません。Safari で開き直してから追加してください。':
+    'On an iPhone or iPad with iOS earlier than 16.4, only Safari can add to the Home Screen. Open the game in Safari, then add it.',
+  'ja:Android(Chrome・Edge)': 'Android (Chrome, Edge)',
+  'ja:アドレスバーの右にあるその他アイコン(︙)をタップします。': 'Tap the More icon (︙) to the right of the address bar.',
+  'ja:「ホーム画面に追加」または「インストールしてショートカットを作成」をタップします。': 'Tap “Add to Home screen” or “Install app”.',
+  'ja:確認画面で「インストール」または「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'In the confirmation, tap “Install” or “Add”. Open the game from the icon on your home screen to play in full screen.',
+  'ja:Android(Firefox)': 'Android (Firefox)',
+  'ja:画面の右上または右下にあるメニューボタン(︙)をタップします。': 'Tap the menu button (︙) at the top right or bottom right of the screen.',
+  'ja:「インストール」または「ホーム画面に追加」をタップします。': 'Tap “Install” or “Add to Home screen”.',
+  'ja:確認画面で「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'In the confirmation, tap “Add”. Open the game from the icon on your home screen to play in full screen.',
+  'ja:パソコン(Chrome・Edge)': 'Computer (Chrome, Edge)',
+  'ja:アドレスバーの右にあるインストール アイコンをクリックします。': 'Click the install icon at the right of the address bar.',
+  'ja:確認画面で「インストール」をクリックします。': 'In the confirmation, click “Install”.',
+  'ja:Rivalines が別のウィンドウで開きます。次からは、スタートメニューやデスクトップのアイコンから開けます。':
+    'Rivalines opens in its own window. From then on, you can open it from the Start menu or the desktop icon.',
+  'ja:Mac(Safari)': 'Mac (Safari)',
+  'ja:メニューバーの「ファイル」から「Dockに追加」を選びます。': 'In the menu bar, choose File > “Add to Dock”.',
+  'ja:名前を確かめて、「追加」をクリックします。': 'Check the name, then click “Add”.',
+  'ja:Dock のアイコンから開くと、Rivalines が別のウィンドウで開きます。': 'Open Rivalines from its icon in the Dock, and it opens in its own window.',
+  'ja:ホーム画面に追加する': 'Add to Home Screen',
+  'ja:パソコンにインストールする': 'Install on your computer',
+  'ja:Dockに追加する': 'Add to Dock',
+  'ja:ホーム画面に追加すると、Rivalines をアプリのように全画面で使えます。': 'Add Rivalines to your Home Screen to use it like an app, in full screen.',
+  'ja:パソコンにインストールすると、Rivalines をアプリのように別のウィンドウで使えます。': 'Install Rivalines on your computer to use it like an app, in its own window.',
+  'ja:Dockに追加すると、Rivalines をアプリのように別のウィンドウで使えます。': 'Add Rivalines to the Dock to use it like an app, in its own window.',
+  'ja:{device}の手順です。': 'These are the steps for {device}.',
+  'ja:このブラウザでは、このボタンからもインストールできます。押すと、ブラウザの確認画面が表示されます。':
+    'In this browser you can also install with this button. It opens the browser’s confirmation.',
+  'ja:このブラウザでは、このボタンからも追加できます。押すと、ブラウザの確認画面が表示されます。':
+    'In this browser you can also add with this button. It opens the browser’s confirmation.',
+  'ja:インストール': 'Install',
+  'ja:ホーム画面に追加': 'Add to Home Screen',
+  'ja:このブラウザでは追加の手順を案内できません。': 'We can’t show the steps for this browser.',
+  'ja:ほかの端末の手順': 'Steps for other devices',
+  'ja:この案内が自動で表示されるのは今回だけです。あとで見るときは、「その他」の「ホーム画面に追加」を開いてください。':
+    'These steps open by themselves only this once. To see them again, open “Add to Home Screen” in “More”.',
+  'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'You can open these steps at any time from “Add to Home Screen” in “More”.',
+  'ja:閉じてワールドに入る': 'Close and enter the world',
   // --- 束 M ---
 };

@@ -6,6 +6,7 @@ import type { Transit } from '../../shared/sim/network/transit';
 import { FACILITY_SPECS } from '../../shared/world/facilities';
 import { TIERS, townTier } from '../../shared/world/town';
 import { RANKS } from '../../shared/sim/network/transit';
+import { MIN_TICKS } from '../../shared/sim/network/service';
 import { net } from '../connection/net';
 import { modelOf } from '../../shared/data/models';
 import type { MyVeh } from '../../shared/protocol';
@@ -34,6 +35,8 @@ export class ListPanel extends ModalPanel {
   private openGroups = new Set<string>(['t4', 't3', 't2', 'e-rail', 'e-bus', 'e-air', 'e-way', 'd-rail', 'd-road', 'd-air']);
   private q = '';
   private mineOnly = true;
+  /** Vehicles tab: routes with the largest delay first (R-40), each with its delay */
+  private byLate = false;
   private last = '';
 
   constructor(
@@ -75,6 +78,9 @@ export class ListPanel extends ModalPanel {
       if (t.dataset.lq !== undefined) {
         this.q = t.value.trim();
         this.last = '';
+        this.render(true);
+      } else if (t.dataset.llate !== undefined) {
+        this.byLate = t.checked;
         this.render(true);
       } else if (t.dataset.lmine !== undefined) {
         this.mineOnly = t.checked;
@@ -145,7 +151,7 @@ export class ListPanel extends ModalPanel {
           routeId,
           (g = {
             key: `v${routeId}`,
-            title: `${{ road: '🚌', rail: '🚆', air: '✈' }[mode]} ${r?.name ?? tr('路線{routeId}', { routeId })}${r?.rank ? ` [${RANKS[r.rank].name}]` : ''}`,
+            title: `${{ road: '🚌', rail: '🚆', air: '✈' }[mode]} ${r?.name ?? tr('路線{routeId}', { routeId })}${r?.rank ? ` [${RANKS[r.rank].name}]` : ''}${this.byLate && r ? ` ${tr('/ 遅延')} ${tr('{late}分', { late: Math.round(r.late / MIN_TICKS) })}` : ''}`,
             items: [],
           }),
         );
@@ -157,13 +163,15 @@ export class ListPanel extends ModalPanel {
         y,
       });
     }
-    return [...by.values()].sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+    const late = (g: Group) => this.transit.routes.get(Number(g.key.slice(1)))?.late ?? 0;
+    return [...by.values()].sort((a, b) => (this.byLate ? late(b) - late(a) : 0) || a.title.localeCompare(b.title, 'ja'));
   }
 
   render(force = false): void {
     const groups = this.tab === 'town' ? this.townGroups() : this.tab === 'equip' ? this.equipGroups() : this.vehGroups();
     let html = `<div class="ltabs"><button data-ltab="town" class="${this.tab === 'town' ? 'on' : ''}">${tr('🏘 街 ({length})', { length: this.map.towns.length })}</button><button data-ltab="equip" class="${this.tab === 'equip' ? 'on' : ''}">${tr('🧰 機器・施設')}</button><button data-ltab="veh" class="${this.tab === 'veh' ? 'on' : ''}">${tr('🚆 車両 ({length})', { length: this.myVehicles().length })}</button>`;
     html += `<input data-lq placeholder="${tr('名前で検索')}" value="${esc(this.q)}" style="margin-left:auto;width:11em">`;
+    if (this.tab === 'veh') html += `<label class="muted"><input type="checkbox" data-llate ${this.byLate ? 'checked' : ''}> ${tr('遅延の大きい順')}</label>`;
     if (this.tab === 'equip') html += `<label class="muted"><input type="checkbox" data-lmine ${this.mineOnly ? 'checked' : ''}> ${tr('自社のみ')}</label>`;
     html += '</div>';
     for (const gr of groups) {

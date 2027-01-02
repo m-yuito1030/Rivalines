@@ -4,6 +4,7 @@ import { FARE, fareMulOf, linearFareMul } from './fares';
 import { DECEL_TILES, Route, Stop, TrainPoint, Vehicle, dirBetween, nearestDiff, todOf } from './types';
 import { flightAt, speedAt } from './flightPath';
 import type { Transit } from './transit';
+import { Delays } from './delays';
 
 /** One tick of movement for running vehicles (road, rail, air), plus arrival, alighting, and position computation */
 export class Motion {
@@ -41,6 +42,7 @@ export class Motion {
         v.t = Math.min(v.t, 0.999);
         v.stuck++;
         v.waited = (v.waited ?? 0) + 1;
+        Delays.wait(v, 'crossing');
         return true;
       }
       const owner = this.t.lane.get(nk);
@@ -49,6 +51,7 @@ export class Motion {
         v.t = Math.min(v.t, 0.999);
         v.stuck++;
         v.waited = (v.waited ?? 0) + 1;
+        Delays.wait(v, 'jam');
         return true;
       }
       v.t -= 1;
@@ -106,6 +109,25 @@ export class Motion {
     return Math.max(0.2, Math.min(sf, dec));
   }
 
+  /**
+   * Rail: whether the track to the next tile broke, or a track on the path changed. If so, releases the reservations ahead and
+   * searches again from where the head is (true)
+   */
+  private railAheadChanged(v: Vehicle, route: Route, tick: number): boolean {
+    if (v.pi >= v.path.length - 1) return false;
+    const m = this.t.map;
+    const cur = v.path[v.pi];
+    const nxt = v.path[v.pi + 1];
+    const d = dirBetween(cur, nxt, m.size);
+    if (d >= 0 && m.railNext(cur, d) === nxt && !this.t.dispatch.takeReplan(v, route)) return false;
+    for (let i = v.pi + 1; i < v.path.length; i++) if (this.t.reserved.get(v.path[i]) === v.id && !v.trail.includes(v.path[i])) this.t.reserved.delete(v.path[i]);
+    v.path = Float64Array.of(cur);
+    v.pi = 0;
+    v.t = 0;
+    this.t.dispatch.depart(v, route, tick, false);
+    return true;
+  }
+
   stepRail(v: Vehicle, route: Route, tick: number): boolean {
     const m = this.t.map;
     const s = m.size;
@@ -114,6 +136,9 @@ export class Motion {
         // Stopped by a crossing accident: keeps its reservations, so trains behind stop at the signals. Not counted in the leg time
         v.t = 0;
         v.waited = (v.waited ?? 0) + 1;
+        Delays.wait(v, 'accident');
+        // Still look at the track ahead: one removed or changed while it stands makes it search again (it stays stopped)
+        this.railAheadChanged(v, route, tick);
         return true;
       }
       v.haltUntil = undefined;
@@ -123,6 +148,7 @@ export class Motion {
       v.t = 0;
       v.stuck++; // stopped at a red signal
       v.waited = (v.waited ?? 0) + 1;
+      Delays.wait(v, 'signal');
       return true;
     }
     const xs = this.t.crossings;
@@ -147,26 +173,13 @@ export class Motion {
       if (left)
         xs.leave(v); // the tail left a crossing: its gates go up (unless the train still needs them)
       else if (xs.tiles.size) xs.advance(v);
-      if (xs.tiles.has(cur)) {
-        xs.collide(v, cur, tick); // the head came onto a crossing: buses still on it are hit
-        if (v.haltUntil !== undefined) {
-          v.t = 0;
-          return true;
-        }
-      }
-      if (v.pi < v.path.length - 1) {
-        const nxt = v.path[v.pi + 1];
-        const d = dirBetween(cur, nxt, s);
-        if (d < 0 || m.railNext(cur, d) !== nxt || this.t.dispatch.takeReplan(v, route)) {
-          // The track ahead broke / a track on the path changed: release reservations and search again
-          for (let i = v.pi + 1; i < v.path.length; i++) if (this.t.reserved.get(v.path[i]) === v.id && !v.trail.includes(v.path[i])) this.t.reserved.delete(v.path[i]);
-          v.path = Float64Array.of(cur);
-          v.pi = 0;
-          v.t = 0;
-          this.t.dispatch.depart(v, route, tick, false);
-          return true;
-        }
-      }
+      // The head came onto a crossing: buses still on it are hit, and the train stops there (after the checks of the track ahead below,
+      // so a track removed while it stands still makes it search again rather than vanish)
+      if (xs.tiles.has(cur)) xs.collide(v, cur, tick);
+      const halted = v.haltUntil !== undefined;
+      if (halted) v.t = 0;
+      if (this.railAheadChanged(v, route, tick)) return true;
+      if (halted) return true;
     }
     if (v.pi >= v.path.length - 1) {
       v.t = 0;
@@ -218,6 +231,8 @@ export class Motion {
     v.stuck = 0;
     const order = route.orders[v.order];
     const stop = this.t.stops.get(order.stopId);
+    // The waits since the last stop go to the delay records of this stop (the only place v.wr goes back to 0)
+    const main = stop ? this.t.delays.arrive(v, route.id, v.order, stop.id) : null;
     // Measure the leg (only when arriving at the next stopping stop without a conditional jump)
     if (v.from !== undefined && v.departedAt !== undefined && v.from < route.orders.length && this.t.realAfter(route, v.from) === v.order) {
       // A train held at a red signal, or for a free track, is not travelling: counted in, one long wait would make the timetable ask for more trains.
@@ -248,7 +263,7 @@ export class Motion {
     }
     if (route.svc) {
       const skipped = cameFrom !== undefined && cameFrom < route.orders.length && this.t.realAfter(route, cameFrom) !== v.order;
-      this.t.service.arrive(v, route, tick, skipped);
+      this.t.service.arrive(v, route, tick, skipped, main);
       return;
     }
     let until = tick + order.dwell;
@@ -258,6 +273,7 @@ export class Motion {
       const diff = nearestDiff(order.departTod + v.offset, todOf(tick), P);
       const late = Math.max(0, tick + order.dwell - (tick + diff));
       route.late = route.late * 0.8 + late * 0.2;
+      this.t.delays.late(route, v.order, late, tick, main);
       until = Math.max(until, tick + diff);
     }
     v.until = until;

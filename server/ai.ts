@@ -10,13 +10,17 @@ import { listedFacilities } from '../src/shared/sim/facility/listings';
 import { AI_ID_BASE, AI_MAX, AI_PROFILES, type AiKind, type AiStyle } from '../src/shared/sim/economy/aiCompanies';
 import { hash01 } from '../src/shared/sim/world/events';
 import { planRoadSteps, type Tile } from '../src/shared/sim/ai/roadPlanner';
-import { TRAIN_MODELS, clampCars, modelOf } from '../src/shared/data/models';
+import { FREIGHT_MODELS, TRAIN_MODELS, clampCars, modelOf } from '../src/shared/data/models';
+import { freightLegs, type FreightLeg } from '../src/shared/sim/industry/chains';
+import { IND_SIZE } from '../src/shared/sim/industry/config';
+import type { Industry } from '../src/shared/sim/industry/types';
+import { CATCH } from '../src/shared/sim/network/types';
 import { facilityValue, vehiclePrice } from '../src/shared/sim/economy/economy';
 import { execute } from './commands/index';
 import { PRICES } from './economyApi';
 import { hasSub } from '../src/shared/world/subway';
 import { subwayCost, subwayLine } from '../src/shared/world/subway';
-import { lineTiles } from '../src/shared/world/roads';
+import { canConnect, lineTiles } from '../src/shared/world/roads';
 
 /** Game ticks between one AI action and the next, before the company's style speeds it up or slows it down */
 export const AI_STEP_TICKS = 100;
@@ -41,11 +45,25 @@ const STATION_LEN = 5;
 /** How each style plays. Aggressive: fast, thin cash, borrows, long and many lines. Cautious: slow, a cash reserve, short and few lines */
 export const STYLES: Record<
   AiStyle,
-  { pace: number; reserve: number; borrow: boolean; maxRoutes: number; maxDist: number; wantBonus: number; cooldown: number; estateMax: number; railCars: number }
+  {
+    pace: number;
+    reserve: number;
+    borrow: boolean;
+    maxRoutes: number;
+    maxDist: number;
+    wantBonus: number;
+    cooldown: number;
+    estateMax: number;
+    railCars: number;
+    /** Freight routes (cargo buses) a bus or general company runs at most (provisional) */
+    maxFreight: number;
+  }
 > = {
-  aggressive: { pace: 0.6, reserve: 3_000_000, borrow: true, maxRoutes: 8, maxDist: 320, wantBonus: 1, cooldown: 600, estateMax: 14, railCars: 6 },
-  cautious: { pace: 1.6, reserve: 12_000_000, borrow: false, maxRoutes: 4, maxDist: 220, wantBonus: 0, cooldown: 3600, estateMax: 6, railCars: 4 },
+  aggressive: { pace: 0.6, reserve: 3_000_000, borrow: true, maxRoutes: 8, maxDist: 320, wantBonus: 1, cooldown: 600, estateMax: 14, railCars: 6, maxFreight: 2 },
+  cautious: { pace: 1.6, reserve: 12_000_000, borrow: false, maxRoutes: 4, maxDist: 220, wantBonus: 0, cooldown: 3600, estateMax: 6, railCars: 4, maxFreight: 1 },
 };
+/** A bus company picks a freight route once for every this many passenger routes it has made (provisional) */
+const FREIGHT_EVERY = 2;
 /** The most an aggressive company borrows in total */
 const BORROW_CAP = 25_000_000;
 const BORROW_STEP = 5_000_000;
@@ -58,10 +76,8 @@ interface Edge {
   b: Tile;
 }
 
-interface BusProject {
-  type: 'bus';
-  a: Town;
-  b: Town;
+/** A project that lays a road between two ends and runs buses on it: passengers between two towns, or cargo (FreightProject) */
+interface RoadProject {
   path: Tile[];
   /** The road search in progress (stage 'plan'): it is advanced a little each action, so planning never stalls the server */
   search?: Generator<void, Tile[] | null>;
@@ -74,6 +90,18 @@ interface BusProject {
   routeId?: number;
   want: number;
   model: string;
+}
+
+interface BusProject extends RoadProject {
+  type: 'bus';
+  a: Town;
+  b: Town;
+}
+
+/** A freight route by cargo bus: the same steps as a bus route, between an industry and the place that takes its cargo */
+interface FreightProject extends RoadProject {
+  type: 'freight';
+  leg: FreightLeg;
 }
 
 interface RailProject {
@@ -95,7 +123,8 @@ interface RailProject {
   search?: Generator<void, { x: number; y: number; d: number }[] | null>;
 }
 
-type Project = BusProject | RailProject;
+type RoadKindProject = BusProject | FreightProject;
+type Project = RoadKindProject | RailProject;
 
 interface AiState {
   id: number;
@@ -106,8 +135,12 @@ interface AiState {
   /** Towns this company already links, and the town pairs it has linked (as "a-b") */
   connected: Set<number>;
   failed: Set<string>;
+  /** Freight legs given up on (as "industry>town12" / "industry>industry34"), kept apart from the town pairs */
+  failedFreight: Set<string>;
   project?: Project;
   routes: number;
+  /** Freight routes, counted apart from the passenger routes */
+  freightRoutes: number;
   /** Counts what a general company has done, to rotate through bus, real estate, and rail */
   turn: number;
   /** How many home towns it has given up on (a home with no town it can reach is replaced by the next biggest town) */
@@ -115,6 +148,13 @@ interface AiState {
 }
 
 const pairKey = (a: Town, b: Town) => (a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`);
+const legKey = (l: FreightLeg) => `${l.from}>${l.to.kind}${l.to.id}`;
+/** Whether a bus stop at a tile has the industry in its catchment (the stop's square of CATCH.road around it touches the industry's square) */
+const catches = (t: Tile, ind: Industry) => {
+  const r = CATCH.road;
+  const end = IND_SIZE[ind.kind] - 1;
+  return t.x >= ind.x - r && t.x <= ind.x + end + r && t.y >= ind.y - r && t.y <= ind.y + end + r;
+};
 /** Direction (0-7) from a tile to a neighbouring one */
 const dirOf = (a: Tile, b: Tile) => DX8.findIndex((dx, k) => dx === b.x - a.x && DY8[k] === b.y - a.y);
 const dist = (a: Tile, b: Tile) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -135,7 +175,19 @@ export class AiPlanner {
     const n = Math.max(0, Math.min(AI_MAX, Math.floor(count)));
     for (let i = 0; i < n; i++) {
       const p = AI_PROFILES[i];
-      this.states.push({ id: AI_ID_BASE + i, kind: p.kind, style: p.style, nextAt: 0, connected: new Set(), failed: new Set(), routes: 0, turn: 0, homeTries: 0 });
+      this.states.push({
+        id: AI_ID_BASE + i,
+        kind: p.kind,
+        style: p.style,
+        nextAt: 0,
+        connected: new Set(),
+        failed: new Set(),
+        failedFreight: new Set(),
+        routes: 0,
+        freightRoutes: 0,
+        turn: 0,
+        homeTries: 0,
+      });
     }
   }
 
@@ -153,6 +205,17 @@ export class AiPlanner {
       this.sim.playerCompany(s.id);
       s.nextAt = this.sim.tick + 60 + i * 40;
     });
+    // Nothing is saved: after a restart, count the freight routes the company already runs (passenger routes start from 0, as before)
+    for (const r of this.sim.transit.routes.values()) {
+      if (!r.freight) continue;
+      const s = this.states.find((x) => x.id === r.owner);
+      if (s) s.freightRoutes++;
+    }
+  }
+
+  /** How many freight routes a company counts as its own (for the tests) */
+  freightRoutes(id: number): number {
+    return this.states.find((s) => s.id === id)?.freightRoutes ?? 0;
   }
 
   /** Call every game tick (cheap when nothing is due) */
@@ -179,9 +242,19 @@ export class AiPlanner {
 
   /** One action for one company. Returns how many ticks to wait before the next */
   private act(s: AiState): number {
-    if (s.project) return s.project.type === 'bus' ? this.busStep(s, s.project) : this.railStep(s, s.project);
+    if (s.project) return s.project.type === 'rail' ? this.railStep(s, s.project) : this.busStep(s, s.project);
     const st = STYLES[s.style];
-    const kind: AiKind = s.kind === 'general' ? (['bus', 'estate', 'rail', 'estate'] as const)[s.turn++ % 4] : s.kind;
+    const kind: AiKind | 'freight' = s.kind === 'general' ? (['bus', 'estate', 'freight', 'rail', 'estate'] as const)[s.turn++ % 5] : s.kind;
+    // Freight is decided before the passenger route limit: a general company on its turn, a bus company at its limit or every few routes
+    const freightDue = s.freightRoutes < st.maxFreight && (s.routes >= st.maxRoutes || s.freightRoutes < Math.floor(s.routes / FREIGHT_EVERY));
+    if (kind === 'freight' || (kind === 'bus' && s.kind === 'bus' && freightDue)) {
+      const p = s.freightRoutes < st.maxFreight ? this.startFreight(s) : null;
+      if (p) {
+        s.project = p;
+        return AI_STEP_TICKS;
+      }
+      if (kind === 'freight') return this.estateStep(s);
+    }
     if (kind === 'estate') return this.estateStep(s);
     if (s.routes >= st.maxRoutes) return s.kind === 'general' ? this.estateStep(s) : TICKS_PER_DAY;
     const p = kind === 'rail' ? this.startRail(s) : this.startBus(s);
@@ -191,7 +264,8 @@ export class AiPlanner {
   }
 
   private giveUp(s: AiState, p: Project): number {
-    s.failed.add(pairKey(p.a, p.b));
+    if (p.type === 'freight') s.failedFreight.add(legKey(p.leg));
+    else s.failed.add(pairKey(p.a, p.b));
     s.project = undefined;
     return RETRY;
   }
@@ -240,27 +314,29 @@ export class AiPlanner {
 
   /** The road tiles of two towns that are closest to each other */
   private townEnds(a: Town, b: Town): { a: Tile; b: Tile } | null {
-    const map = this.sim.map;
-    const closest = (t: Town, to: Town): Tile | null => {
-      let best: Tile | null = null;
-      let bd = Infinity;
-      const step = Math.max(1, Math.floor(t.roads.length / 800));
-      for (let k = 0; k < t.roads.length; k += step) {
-        const i = t.roads[k];
-        if (map.road.get(i) === 0) continue;
-        const x = i % map.size;
-        const y = Math.floor(i / map.size);
-        const d = Math.hypot(x - to.x, y - to.y);
-        if (d < bd) {
-          bd = d;
-          best = { x, y };
-        }
-      }
-      return best;
-    };
-    const ta = closest(a, b);
-    const tb = closest(b, a);
+    const ta = this.closestRoad(a, b);
+    const tb = this.closestRoad(b, a);
     return ta && tb ? { a: ta, b: tb } : null;
+  }
+
+  /** The road tile of a town closest to a point */
+  private closestRoad(t: Town, to: Tile): Tile | null {
+    const map = this.sim.map;
+    let best: Tile | null = null;
+    let bd = Infinity;
+    const step = Math.max(1, Math.floor(t.roads.length / 800));
+    for (let k = 0; k < t.roads.length; k += step) {
+      const i = t.roads[k];
+      if (map.road.get(i) === 0) continue;
+      const x = i % map.size;
+      const y = Math.floor(i / map.size);
+      const d = Math.hypot(x - to.x, y - to.y);
+      if (d < bd) {
+        bd = d;
+        best = { x, y };
+      }
+    }
+    return best;
   }
 
   // ---- bus ----
@@ -289,14 +365,14 @@ export class AiPlanner {
     };
   }
 
-  private busStep(s: AiState, p: BusProject): number {
+  private busStep(s: AiState, p: RoadKindProject): number {
     switch (p.stage) {
       case 'plan':
         return this.planBus(s, p);
       case 'road':
         return this.layRoad(s, p);
       case 'stops':
-        return this.placeBusStops(s, p);
+        return p.type === 'freight' ? this.placeFreightStops(s, p) : this.placeBusStops(s, p);
       case 'depot':
         return this.placeDepot(s, p, 'road', p.path, 1, 20);
       case 'route':
@@ -317,7 +393,7 @@ export class AiPlanner {
   }
 
   /** The road search, a little at a time. When it ends, check the money and start laying the road */
-  private planBus(s: AiState, p: BusProject): number {
+  private planBus(s: AiState, p: RoadKindProject): number {
     const r = this.advance(p.search!);
     if (!r.done) return PLAN_STEP_TICKS;
     p.search = undefined;
@@ -334,7 +410,7 @@ export class AiPlanner {
   }
 
   /** The planned road no longer fits (something was built on it meanwhile): search again from where the road stops, up to twice, before giving the pair up */
-  private replan(s: AiState, p: BusProject): number {
+  private replan(s: AiState, p: RoadKindProject): number {
     const from = p.path[p.cursor];
     const to = p.path[p.path.length - 1];
     if ((p.replans ?? 0) >= 2 || !from) return this.giveUp(s, p);
@@ -345,7 +421,7 @@ export class AiPlanner {
     return PLAN_STEP_TICKS;
   }
 
-  private layRoad(s: AiState, p: BusProject): number {
+  private layRoad(s: AiState, p: RoadKindProject): number {
     const map = this.sim.map;
     const co = this.sim.playerCompany(s.id);
     let laid = 0;
@@ -385,7 +461,7 @@ export class AiPlanner {
     return AI_STEP_TICKS;
   }
 
-  private buyBuses(s: AiState, p: BusProject): number {
+  private buyBuses(s: AiState, p: RoadKindProject): number {
     const t = this.sim.transit;
     const have = t.vehicles.filter((v) => v.routeId === p.routeId).length;
     if (have >= p.want) return this.finish(s, p);
@@ -393,6 +469,121 @@ export class AiPlanner {
     const r = execute(this.sim, s.id, { t: 'buyVehicle', routeId: p.routeId!, modelId: p.model, cars: 1, depotId: this.ownDepot(s, 'road', p.path[0]) });
     if (!r.ok && have === 0) return this.giveUp(s, p); // not even one bus could run: the route is no use
     return AI_STEP_TICKS * 3;
+  }
+
+  // ---- freight (cargo buses) ----
+
+  /** The best freight leg around the home town that the company has not tried or already runs, with a road planned between its two ends */
+  private startFreight(s: AiState): FreightProject | null {
+    const sim = this.sim;
+    const ind = sim.industry;
+    if (!ind || !s.home) return null;
+    const t = sim.transit;
+    // Industries a freight route already stops at: the company's own are left out, anyone else's count half (in freightLegs)
+    const served = new Set<number>();
+    const mine = new Set<number>();
+    for (const r of t.routes.values()) {
+      if (!r.freight) continue;
+      for (const o of r.orders)
+        for (const id of t.stops.get(o.stopId)?.inds ?? []) {
+          served.add(id);
+          if (r.owner === s.id) mine.add(id);
+        }
+    }
+    const start = this.startTown();
+    const towns = this.nearStart().filter((x) => x !== start && x.roads.length > 3);
+    const st = STYLES[s.style];
+    const leg = freightLegs({ near: (x0, y0, x1, y1) => ind.near(x0, y0, x1, y1), towns, served }, s.home, st.maxDist).find(
+      (l) => !mine.has(l.from) && !s.failedFreight.has(legKey(l)),
+    );
+    if (!leg) return null;
+    const from = ind.get(leg.from)!;
+    const dest = leg.to.kind === 'industry' ? ind.get(leg.to.id) : undefined;
+    const town = leg.to.kind === 'town' ? towns.find((x) => x.id === leg.to.id) : undefined;
+    const destAt = dest ? { x: dest.x, y: dest.y } : town ? { x: town.x, y: town.y } : undefined;
+    const a = destAt && this.industryEnd(from, destAt);
+    const b = dest ? a && this.industryEnd(dest, a) : town && a ? this.closestRoad(town, a) : null;
+    if (!a || !b) {
+      s.failedFreight.add(legKey(leg));
+      return null;
+    }
+    return {
+      type: 'freight',
+      leg,
+      path: [],
+      search: planRoadSteps(sim.map, a, b),
+      cursor: 0,
+      stage: 'plan',
+      stops: [],
+      want: 1 + st.wantBonus,
+      model: (st.wantBonus ? FREIGHT_MODELS[1] : FREIGHT_MODELS[0]).id,
+    };
+  }
+
+  /** A tile beside an industry for the end of the road (a stop there serves it): an existing road first, else open land, nearest to `toward` */
+  private industryEnd(ind: Industry, toward: Tile): Tile | null {
+    const map = this.sim.map;
+    const size = IND_SIZE[ind.kind];
+    const reach = CATCH.road - 1;
+    const cand: { t: Tile; score: number }[] = [];
+    for (let y = ind.y - reach; y < ind.y + size + reach; y++)
+      for (let x = ind.x - reach; x < ind.x + size + reach; x++) {
+        if (x >= ind.x && x < ind.x + size && y >= ind.y && y < ind.y + size) continue;
+        if (!map.inBounds(x, y) || map.levelAt(x, y) <= 0) continue;
+        const i = map.idx(x, y);
+        if (map.surfaceBuildingAt(i) || map.rail.get(i)) continue;
+        cand.push({ t: { x, y }, score: dist({ x, y }, toward) - (map.road.get(i) ? 1000 : 0) });
+      }
+    cand.sort((u, v) => u.score - v.score);
+    for (const { t } of cand) if ([0, 1, 2, 3].some((d) => canConnect(map, t.x, t.y, d, true))) return t;
+    return null;
+  }
+
+  /** The stops of a freight route: one serving the industry at the start of the road, one at the end serving the industry or the town that takes the cargo */
+  private placeFreightStops(s: AiState, p: FreightProject): number {
+    const sim = this.sim;
+    const ind = sim.industry!;
+    const from = ind.get(p.leg.from);
+    const dest = p.leg.to.kind === 'industry' ? ind.get(p.leg.to.id) : undefined;
+    const len = p.path.length;
+    const tryAt = (order: number[], fits: (t: Tile) => boolean, serves: (id: number) => boolean): number | null => {
+      for (const i of order) {
+        const t = p.path[i];
+        if (!fits(t)) continue;
+        const r = execute(sim, s.id, { t: 'ensureStop', x: t.x, y: t.y, kind: 'road' });
+        if (!r.ok || r.id === undefined) continue;
+        if (serves(r.id)) return r.id;
+        // A new stop that serves nothing here is no use: take it away again
+        const st = sim.transit.stops.get(r.id);
+        if (r.msg && st && ![...sim.transit.routes.values()].some((x) => x.orders.some((o) => o.stopId === r.id))) sim.transit.removeStop(r.id);
+      }
+      return null;
+    };
+    const first = Array.from({ length: Math.min(12, len) }, (_, i) => i);
+    const last = Array.from({ length: Math.min(12, len) }, (_, i) => len - 1 - i);
+    const stopOf = (id: number) => sim.transit.stops.get(id);
+    const sa = from
+      ? tryAt(
+          first,
+          (t) => catches(t, from),
+          (id) => !!stopOf(id)?.inds?.includes(from.id),
+        )
+      : null;
+    const sb = dest
+      ? tryAt(
+          last,
+          (t) => catches(t, dest),
+          (id) => !!stopOf(id)?.inds?.includes(dest.id),
+        )
+      : tryAt(
+          last,
+          () => true,
+          (id) => (stopOf(id)?.pop ?? 0) > 0 && stopOf(id)?.townId === p.leg.to.id,
+        );
+    if (sa === null || sb === null || sa === sb) return this.giveUp(s, p);
+    p.stops = [sa, sb];
+    p.stage = 'depot';
+    return AI_STEP_TICKS;
   }
 
   // ---- steps shared by bus and rail ----
@@ -428,8 +619,8 @@ export class AiPlanner {
   }
 
   private makeRoute(s: AiState, p: Project): number {
-    const stops = p.type === 'bus' ? p.stops : p.stations;
-    const r = execute(this.sim, s.id, { t: 'routeCreate', stops });
+    const stops = p.type === 'rail' ? p.stations : p.stops;
+    const r = execute(this.sim, s.id, { t: 'routeCreate', stops, ...(p.type === 'freight' ? { freight: true } : {}) });
     if (!r.ok || r.id === undefined) return this.giveUp(s, p);
     p.routeId = r.id;
     p.stage = 'fleet';
@@ -438,9 +629,12 @@ export class AiPlanner {
 
   /** A project is done: remember the towns as linked, and rest a while before the next */
   private finish(s: AiState, p: Project): number {
-    s.connected.add(p.a.id);
-    s.connected.add(p.b.id);
-    s.routes++;
+    if (p.type === 'freight') s.freightRoutes++;
+    else {
+      s.connected.add(p.a.id);
+      s.connected.add(p.b.id);
+      s.routes++;
+    }
     s.project = undefined;
     return STYLES[s.style].cooldown;
   }

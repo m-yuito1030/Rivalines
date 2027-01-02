@@ -142,7 +142,7 @@ describe('通報', () => {
 });
 
 describe('会社の削除(sim.removePlayer)', () => {
-  it('施設は売り出し物件になり、停留所・提携・競りの入札・許可が片付く。他社のものは残る', () => {
+  it('施設は売り出し物件になり、停留所・提携・許可が片付く。他社のものは残る', () => {
     const size = 128;
     const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));
     const sim = new Simulation(map, undefined, { multi: true });

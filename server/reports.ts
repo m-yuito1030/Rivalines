@@ -4,7 +4,7 @@
  * A failure of the database never stops the game: it is logged.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { OPERATOR, SYSTEM } from './sqlite';
+import { OPERATOR, SYSTEM, transaction } from './sqlite';
 
 export interface Report {
   id: number;
@@ -95,12 +95,13 @@ export class Reports {
   forget(id: number, now = Date.now()): void {
     this.run(
       '退会した人の通報の削除',
-      () => {
-        this.db.prepare('DELETE FROM PLAYER_REPORT WHERE TARGET_ID = ?').run(id);
-        this.db
-          .prepare(`UPDATE PLAYER_REPORT SET REPORTER_NAME = '', UPDATED_BY = ?, UPDATED_AT = ?, UPDATE_COUNT = UPDATE_COUNT + 1 WHERE REPORTER_ID = ? AND REPORTER_NAME <> ''`)
-          .run(SYSTEM, now, id);
-      },
+      () =>
+        transaction(this.db, () => {
+          this.db.prepare('DELETE FROM PLAYER_REPORT WHERE TARGET_ID = ?').run(id);
+          this.db
+            .prepare(`UPDATE PLAYER_REPORT SET REPORTER_NAME = '', UPDATED_BY = ?, UPDATED_AT = ?, UPDATE_COUNT = UPDATE_COUNT + 1 WHERE REPORTER_ID = ? AND REPORTER_NAME <> ''`)
+            .run(SYSTEM, now, id);
+        }),
       undefined,
     );
   }

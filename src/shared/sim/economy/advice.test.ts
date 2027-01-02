@@ -8,8 +8,8 @@ import { adviceTips } from './advice';
 
 const flat = (): GameMap => new GameMap(160, 1, new Uint8Array(160 * 160).fill(SEA_LEVEL + 10));
 
-describe('コンサル', () => {
-  it('路線が一つもないときは、最初にやることを教える。契約していない会社では画面に出ない(出すかどうかは画面側)', () => {
+describe('助言(adviceTips)', () => {
+  it('路線が一つもないときは、最初にやることを教える', () => {
     const m = flat();
     const tips = adviceTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 0 });
     expect(tips[0].kind).toBe('start');

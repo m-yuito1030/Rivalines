@@ -7,12 +7,12 @@
  * A failure here must never stop the game: it is logged, and the day is skipped.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { playerMetrics } from '../src/shared/sim/economy/weekly';
 import type { CmdResult } from '../src/shared/protocol';
-import { HISTORY_ASK_SEC } from '../src/shared/protocol/history';
+import { type CompanyHistoryRow, HISTORY_ASK_SEC, HISTORY_RANGES } from '../src/shared/protocol/history';
 import type { FiscalReport } from '../src/shared/sim/economy/economy';
-import type { DayFiscal } from '../src/shared/sim/records';
-import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
+import type { DayClose, DayFiscal, RecordEvent } from '../src/shared/sim/records';
+import { type Simulation, TICKS_PER_DAY } from '../src/shared/sim/simulation';
+import { writeRecords } from './db/records';
 import { AUDIT, SYSTEM, transaction, upsert } from './sqlite';
 
 /** The steps of the v2 file history.db, kept only to bring an old file to its last form before it is copied into rivalines.db (db/open.ts). Add nothing here: new steps go to db/schema.ts */
@@ -168,6 +168,10 @@ export interface CompanyDay {
   companies: number;
 }
 
+/** The day-close receivers HistoryDb.attach made, and what each simulation had before the first of them */
+const RECORDERS = new WeakSet<(close: DayClose) => void>();
+const OTHERS = new WeakMap<Simulation, ((close: DayClose) => void) | undefined>();
+
 export class HistoryDb {
   private world = 0;
   private constructor(private readonly db: DatabaseSync) {}
@@ -187,17 +191,30 @@ export class HistoryDb {
       upsert(this.db, 'WORLD', ['WORLD_ID'], ['SEED', 'MAP_SIZE'])([this.world, seed, size], SYSTEM, Date.now());
     } else this.world = last.id;
     this.keepFiscal(sim);
-    // The day's fiscal closes come in DayClose, just before onDayClosed (A4 moves the whole record to DayClose)
-    let fiscal: DayFiscal[] = [];
-    sim.onDayClose = (close) => void (fiscal = close.fiscal);
-    sim.onDayClosed = (day, routes) => {
+    // A receiver set before the records still gets the day close (it is not replaced). Attaching again replaces only the earlier records
+    const current = sim.onDayClosed;
+    const before = current && RECORDERS.has(current) ? OTHERS.get(sim) : current;
+    OTHERS.set(sim, before);
+    const recorder = (close: DayClose) => {
+      before?.(close);
       try {
-        this.record(sim, day, routes, fiscal);
+        this.record(sim, close);
       } catch (e) {
-        console.error(`[history] ${day}日目を記録できませんでした:`, (e as Error).message);
+        console.error(`[history] ${close.day}日目を記録できませんでした:`, (e as Error).message);
       }
-      fiscal = [];
     };
+    RECORDERS.add(recorder);
+    sim.onDayClosed = recorder;
+  }
+
+  /** The world being recorded (0 until attach) */
+  get worldId(): number {
+    return this.world;
+  }
+
+  /** Write what the game handed over in sim.records (one transaction; see db/records.ts). Throws when the database fails */
+  writeRecords(events: readonly RecordEvent[], now = Date.now()): void {
+    writeRecords(this.db, this.world, events, now);
   }
 
   private putFiscal(rows: DayFiscal[], now: number): void {
@@ -230,8 +247,12 @@ export class HistoryDb {
     ).map((r) => ({ ...r }));
   }
 
-  /** One closed day. After a restart from an older save the same day may close again: the later figures replace the earlier ones */
-  private record(sim: Simulation, day: number, routes: DayRouteFigures[], fiscal: DayFiscal[] = []): void {
+  /**
+   * One closed day, in one transaction. After a restart from an older save the same day may close again: the later figures replace the earlier ones.
+   * Cash, loan, net worth and passengers are the day close's own figures (step 11), so the screen, the rankings and the database agree
+   */
+  private record(sim: Simulation, close: DayClose): void {
+    const { day, routes, fiscal } = close;
     const w = this.world;
     const order = [...sim.players].sort((a, b) => b[1].marketCap - a[1].marketCap).map(([id]) => id);
     const rank = new Map(order.map((id, i) => [id, i + 1]));
@@ -239,14 +260,16 @@ export class HistoryDb {
       const now = Date.now();
       upsert(this.db, 'RECORD_DAY', ['WORLD_ID', 'GAME_DAY'], ['RECORDED_AT'])([w, day, now], SYSTEM, now);
       const company = upsert(this.db, 'COMPANY_DAY', ['WORLD_ID', 'COMPANY_ID', 'GAME_DAY'], Object.keys(COMPANY_DAY_COLUMNS));
-      for (const id of sim.online) {
+      for (const f of close.companies) {
+        const id = f.id;
         const c = sim.players.get(id);
         const d = c?.history.at(-1);
         if (!c || d?.day !== day) continue;
-        const m = playerMetrics(sim, id);
-        const figures = [d.revenue, d.cost, c.cash, c.loan, m.nw, c.stock, c.marketCap, c.credit, sim.ratingOf(id).score, m.pax, rank.get(id) ?? 0, order.length];
+        const figures = [d.revenue, d.cost, f.cash, f.loan, f.netWorth, c.stock, c.marketCap, c.credit, sim.ratingOf(id).score, f.pax, rank.get(id) ?? 0, order.length];
         company([w, id, day, ...figures], SYSTEM, now);
       }
+      const town = upsert(this.db, 'TOWN_DAY', ['WORLD_ID', 'TOWN_ID', 'GAME_DAY'], ['POPULATION', 'TOWN_TIER']);
+      for (const t of close.towns) town([w, t.townId, day, t.pop, t.tier], SYSTEM, now);
       const route = upsert(this.db, 'ROUTE', ['WORLD_ID', 'ROUTE_ID'], ['COMPANY_ID', 'ROUTE_NAME', 'TRANSPORT_MODE', 'LAST_GAME_DAY']);
       const routeDay = upsert(this.db, 'ROUTE_DAY', ['WORLD_ID', 'GAME_DAY', 'ROUTE_ID'], ['REVENUE', 'RUNNING_COST', 'TOLL_PAID', 'TOTAL_PASSENGERS']);
       for (const f of routes) {
@@ -280,6 +303,18 @@ export class HistoryDb {
     ).reverse();
   }
 
+  /** A company's days in this world from day `from` on, oldest first: what the graphs of the management screen need (companyHistory) */
+  range(id: number, from: number): CompanyHistoryRow[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT GAME_DAY AS day, STOCK_PRICE AS stock, REVENUE AS revenue, COST AS cost FROM COMPANY_DAY
+           WHERE WORLD_ID = ? AND COMPANY_ID = ? AND GAME_DAY >= ? AND DELETE_FLAG = 0 ORDER BY GAME_DAY LIMIT ?`,
+        )
+        .all(this.world, id, from, Math.max(...HISTORY_RANGES)) as unknown as CompanyHistoryRow[]
+    ).map((r) => ({ ...r }));
+  }
+
   /** How much is kept, for the operator */
   counts(): Record<string, number> {
     return Object.fromEntries(Object.entries(COUNTED).map(([name, t]) => [name, (this.db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n]));
@@ -292,6 +327,7 @@ export class HistoryDb {
         upsert(this.db, 'LEAVING_COMPANY', ['COMPANY_ID'], [])([id], by, Date.now());
         this.db.prepare('DELETE FROM WEEKLY_RESULT WHERE COMPANY_ID = ?').run(id);
         this.db.prepare('DELETE FROM FINANCIAL_REPORT WHERE COMPANY_ID = ?').run(id); // one row per game year: few
+        for (const t of ['GOAL_ACHIEVEMENT', 'SCENARIO_COMPLETION']) this.db.prepare(`DELETE FROM ${t} WHERE COMPANY_ID = ?`).run(id); // a few dozen at most
       });
       this.sweep();
     } catch (e) {
@@ -327,6 +363,10 @@ export class HistoryDb {
       this.db.prepare('DELETE FROM WEEKLY_RESULT WHERE WORLD_ID = ? AND RECORDED_GAME_DAY = ?').run(old.world, old.day);
       // Routes that have no days left (a small table: one row per route)
       this.db.prepare('DELETE FROM ROUTE WHERE WORLD_ID = ? AND LAST_GAME_DAY = ?').run(old.world, old.day);
+      // The towns' days and what happened up to the end of that day (the oldest day goes first, so nothing older is left)
+      this.db.prepare('DELETE FROM TOWN_DAY WHERE WORLD_ID = ? AND GAME_DAY <= ?').run(old.world, old.day);
+      const end = endTickOf(old.day);
+      for (const t of ['TOWN_NEWS', 'MONEY_ENTRY']) this.db.prepare(`DELETE FROM ${t} WHERE WORLD_ID = ? AND GAME_TICK < ?`).run(old.world, end);
     });
     return true;
   }
@@ -355,8 +395,12 @@ export class HistoryDb {
         this.db.prepare('DELETE FROM COMPANY_DAY WHERE WORLD_ID = ? AND COMPANY_ID = ? AND GAME_DAY >= ? AND GAME_DAY < ?').run(world, company, day, day + days);
         const routes = this.db.prepare('SELECT ROUTE_ID AS route FROM ROUTE WHERE COMPANY_ID = ? AND WORLD_ID = ?').all(company, world) as { route: number }[];
         for (let d = day; d < day + days; d++) for (const { route } of routes) del.run(world, d, route);
+        this.db
+          .prepare('DELETE FROM MONEY_ENTRY WHERE COMPANY_ID = ? AND WORLD_ID = ? AND GAME_TICK >= ? AND GAME_TICK < ?')
+          .run(company, world, endTickOf(day - 1), endTickOf(day + days - 1));
       } else {
-        // The routes themselves go last: they say what is still to be deleted
+        // The routes themselves go last: they say what is still to be deleted. Money entries outside the recorded days go here too
+        this.db.prepare('DELETE FROM MONEY_ENTRY WHERE COMPANY_ID = ?').run(company);
         this.db.prepare('DELETE FROM ROUTE WHERE COMPANY_ID = ?').run(company);
         this.db.prepare('DELETE FROM LEAVING_COMPANY WHERE COMPANY_ID = ?').run(company);
       }
@@ -370,6 +414,27 @@ export class HistoryDb {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
+}
+
+/** The first tick of the next day: day `day` ends just before it (Simulation.day counts from 06:00 of the first day) */
+const endTickOf = (day: number): number => (day + 1) * TICKS_PER_DAY - TICKS_PER_DAY / 4;
+
+/**
+ * The answer to `companyHistory` (protocol/history.ts): the company's own days of the last `days` game days (30, 90 or 180), oldest first.
+ * Limited like fiscalHistory, and counted apart from it
+ */
+export function askCompany(history: HistoryDb | null, id: number, days: unknown, today: number, asked: Map<string, number>, now = Date.now()): CmdResult {
+  const last = asked.get('companyHistory');
+  if (last !== undefined && now - last < HISTORY_ASK_SEC * 1000) return { ok: false, msg: 'limit', data: { rows: [] } };
+  asked.set('companyHistory', now);
+  let rows: CompanyHistoryRow[] = [];
+  if (history && HISTORY_RANGES.includes(days as never))
+    try {
+      rows = history.range(id, today - (days as number));
+    } catch (e) {
+      console.error('[history] 会社の推移を読めませんでした:', (e as Error).message);
+    }
+  return { ok: true, data: { rows } };
 }
 
 /**

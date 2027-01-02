@@ -68,16 +68,17 @@
 | Net worth | 純資産 | — | |
 | Staff training | 研修 | — | 会社全体のレベル(0〜5) |
 | Staff (employees) | 従業員 | — | |
-| Consultant | コンサル | — | |
+| Advice | 助言 | — | いまやるべきことを重要な順に出す画面(無料) |
+| Consultant | コンサル | — | v3 で廃止(有料の契約)。過去の費用の区分「コンサル料」だけに残る |
 | Real estate | 不動産物件 | — | |
 | Partnership | 提携 | — | 通行料の割引の契約 |
 
 ## 競売・登録・その他
 | 英語 | 日本語(統一表記) | 使わない表記 | 備考 |
 |---|---|---|---|
-| Auction | 競売 | 競り | 街ごとの独占権の競売 |
-| Bid | 入札 | — | |
-| Exclusive right | 独占権 | — | |
+| Auction | 競売 | 競り | 街ごとの独占権の競売。v3 で廃止 |
+| Bid | 入札 | — | v3 で廃止 |
+| Exclusive right | 独占権 | — | v3 で廃止 |
 | Sign up | 新規登録 | — | |
 | Log in / Log out | ログイン / ログアウト | — | |
 | Account | アカウント | — | |

@@ -12,13 +12,15 @@ import { drawBridgeTile } from './drawTile';
 import { modelOf } from '../../shared/data/models';
 import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
-import { CONN, DX8, DY8 } from '../../shared/world/directions';
+import { CONN, DX, DX8, DY, DY8 } from '../../shared/world/directions';
 import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
-import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
+import { type StopQueue, roadShape, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts, stationTiles } from '../../shared/world/stations';
 import { GHOST_BUILDING_ALPHA, type View } from './chunkRenderer';
+import type { IndustrySites } from './industrySprites';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
+import { dir8, loadTransitSprites, mulColor, shedFrameName, transitFrame, transitSpritesReady } from './transitSprites';
 
 const shade = (c: number, k: number) => {
   const r = Math.min(255, ((c >> 16) & 255) * k) | 0;
@@ -52,6 +54,52 @@ const PHASES = 5;
 /** Height of a depot shed's walls, and of its roof above them (px): a bus or a train fits under it */
 const SHED_H = 18;
 const SHED_ROOF = 5;
+/** The colour of stops and entrances of no company (and the roof of a stop before v3), and of a selected thing */
+const DEFAULT_STOP = 0x2f7dd1;
+const SELECTED = 0xff9a2f;
+/** Seconds a crossing's bars take to go down or up */
+const GATE_SEC = 0.8;
+
+/** Sprites of one part of the static redraw, reused from one redraw to the next (begin, take one per thing, end hides the rest) */
+class StaticSprites {
+  readonly c = new Container();
+  private list: Sprite[] = [];
+  private used = 0;
+  constructor() {
+    this.c.sortableChildren = true;
+  }
+  begin(): void {
+    this.used = 0;
+  }
+  take(): Sprite {
+    let sp = this.list[this.used];
+    if (!sp) {
+      sp = new Sprite();
+      this.c.addChild(sp);
+      this.list.push(sp);
+    }
+    this.used++;
+    sp.visible = true;
+    return sp;
+  }
+  end(): void {
+    for (let i = this.used; i < this.list.length; i++) this.list[i].visible = false;
+  }
+  clear(): void {
+    this.begin();
+    this.end();
+  }
+}
+
+/** A person waiting, drawn every frame among the vehicles (the kind of person and the way they face are decided by their number) */
+interface Waiting {
+  u: number;
+  v: number;
+  lvl: number;
+  z: number;
+  k: number;
+  f: number;
+}
 
 export class TransitLayer {
   readonly g = new Container();
@@ -60,6 +108,22 @@ export class TransitLayer {
   private infraRail = new Graphics();
   private infraFac = new Graphics();
   private infraDep = new Graphics();
+  /** The sprites of the static redraw (tools/transit-3d): bus stops, subway entrances, and depots with signals, each above its Graphics layer */
+  private stopSpr = new StaticSprites();
+  private railSpr = new StaticSprites();
+  private depSpr = new StaticSprites();
+  /** People waiting at bus stops and at stations and airports (filled by the static redraw, drawn every frame) */
+  private crowdRoad: Waiting[] = [];
+  private crowdRail: Waiting[] = [];
+  private crowdOut: Waiting[] = this.crowdRoad;
+  /** Signal heads of the last static redraw: their lit lamp is put every frame, so a change of aspect does not redraw the signal */
+  private sigHeads: { node: number; u: number; v: number; lvl: number; f: number }[] = [];
+  /** Crossing -> how far its bars are down (0 up .. 1 down), moved every frame toward down while the server says it is closed */
+  private gates = new Map<number, number>();
+  private gatesAt = 0;
+  private spritesAsked = false;
+  /** The colour of a company (its stops' roofs); undefined = unknown (the default blue) */
+  private colorOf: (owner: number) => number | undefined = () => undefined;
   private veh = new Container();
   private air = new Graphics();
   /** The selected vehicle's path (arrows) */
@@ -133,9 +197,12 @@ export class TransitLayer {
     this.g.addChild(
       this.stations.ground,
       this.infra,
+      this.stopSpr.c,
       this.infraRail,
+      this.railSpr.c,
       this.infraFac,
       this.infraDep,
+      this.depSpr.c,
       this.shad,
       this.veh,
       this.roofG,
@@ -147,6 +214,46 @@ export class TransitLayer {
   }
 
   private daylight = 0xffffff;
+
+  /** Industry sites, so their tall parts are redrawn over the vehicles and stations behind them (worlds with industry only) */
+  setIndustries(sites: IndustrySites | null): void {
+    this.front.industries = sites;
+  }
+
+  /** Where the colour of a company comes from (the roofs of its bus stops) */
+  setCompanyColors(colorOf: (owner: number) => number | undefined): void {
+    this.colorOf = colorOf;
+  }
+
+  private stopColor(s: { owner?: number }): number {
+    const c = s.owner ? this.colorOf(s.owner) : undefined;
+    return c ?? DEFAULT_STOP;
+  }
+
+  /** Put a frame of the transit atlas on a static layer at (u,v,lvl). false when the atlas is not loaded (then the caller draws boxes) */
+  private placeStatic(pool: StaticSprites, name: string, u: number, v: number, lvl: number, tint = 0xffffff, z = 0): boolean {
+    const e = transitFrame(name);
+    if (!e) return false;
+    const sp = pool.take();
+    sp.texture = e.tex;
+    sp.anchor.set(e.ax, e.ay);
+    sp.scale.set(e.sc);
+    sp.tint = tint;
+    sp.position.set(this.wx(u, v), this.wy(u, v, lvl));
+    sp.zIndex = (u + v) * 64 + z;
+    return true;
+  }
+
+  /** Put a frame of the transit atlas among the vehicles. tint = its own colour (multiplied by the daylight); light = a lamp, not darkened at night */
+  private putFrame(name: string, u: number, v: number, lvl: number, zBias = 0, lift = 0, tint?: number, light = false): boolean {
+    const e = transitFrame(name);
+    if (!e) return false;
+    this.putTex(e, u, v, lvl, zBias, lift, e.sc);
+    const sp = this.sprites[this.spritesUsed - 1];
+    if (light) sp.tint = tint ?? 0xffffff;
+    else if (tint !== undefined) sp.tint = mulColor(this.daylight, tint);
+    return true;
+  }
 
   /** Colour of the light at this time of day (see Daylight). The vehicles are tinted one by one, not their layer: their lamps (added later) are not tinted */
   setDaylight(tint: number): void {
@@ -275,8 +382,14 @@ export class TransitLayer {
 
   /** One person (body + head). The color is decided by the index */
   private person(u: number, v: number, lvl: number, z: number, idx: number, salt: number): void {
+    const h = (idx * 2654435761 + salt * 40503) >>> 8;
+    // With the sprites, people are drawn every frame among the vehicles (see drawCrowd)
+    if (transitSpritesReady()) {
+      this.crowdOut.push({ u, v, lvl, z, k: h % 12, f: (h >> 4) & 1 });
+      return;
+    }
     const colors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6, 0x34495e, 0xe67e22, 0xecf0f1];
-    const c = colors[((idx * 2654435761 + salt * 40503) >>> 8) % colors.length];
+    const c = colors[h % colors.length];
     this.box(u, v, lvl, 1, 0, 0.07, 0.07, 7.5, c, z);
     this.box(u, v, lvl, 1, 0, 0.056, 0.056, 3.2, 0xf1c9a5, z + 7.5);
   }
@@ -287,8 +400,12 @@ export class TransitLayer {
     const y = s.y;
     // A stop with a form the player picked (and a road that still fits it) is drawn by that form
     const lay = s.form ? stopLayout(s.form, road) : null;
+    const sprites = transitSpritesReady();
     if (lay) {
-      for (const b of lay.boxes) this.box(x + b.cu, y + b.cv, lvl, b.ax, b.ay, b.len, b.wid, b.h, b.color === 'accent' ? color : b.color, b.z);
+      const sh = roadShape(road);
+      const key = sh.shape === 'straight' ? `stop.${s.form}.${sh.axis}` : sh.shape === 'end' ? `stop.end.${sh.dir}` : '';
+      if (sprites && this.placeStatic(this.stopSpr, key, x + 0.5, y + 0.5, lvl)) this.placeStatic(this.stopSpr, `${key}.roof`, x + 0.5, y + 0.5, lvl, color, 1);
+      else for (const b of lay.boxes) this.box(x + b.cu, y + b.cv, lvl, b.ax, b.ay, b.len, b.wid, b.h, b.color === 'accent' ? color : b.color, b.z);
       return lay.queue;
     }
     const rc = road & 15;
@@ -312,7 +429,11 @@ export class TransitLayer {
       shelter = [x + 0.78, y + 0.78, 1, 0];
     }
 
-    if (shelter) {
+    if (shelter && sprites) {
+      const [cu, cv, ax] = shelter;
+      this.placeStatic(this.stopSpr, `stop.small.${ax ? 'x' : 'y'}`, cu, cv, lvl);
+      this.placeStatic(this.stopSpr, `stop.small.${ax ? 'x' : 'y'}.roof`, cu, cv, lvl, color, 1);
+    } else if (shelter) {
       const [cu, cv, ax, ay] = shelter;
       this.box(cu, cv, lvl, ax, ay, 0.58, 0.34, 2, 0x77736b);
       this.box(cu, cv, lvl, ax, ay, 0.5, 0.28, 2.5, 0x9b9a91, 2);
@@ -326,6 +447,11 @@ export class TransitLayer {
     // outer corner rather than being drawn over the road centre.
     const su = shelter ? shelter[0] + (shelter[2] ? 0.38 : 0.1) : x + 0.82;
     const sv = shelter ? shelter[1] - (shelter[3] ? 0.38 : 0.1) : y + 0.82;
+    if (sprites) {
+      this.placeStatic(this.stopSpr, 'stop.sign', su, sv, lvl);
+      this.placeStatic(this.stopSpr, 'stop.sign.roof', su, sv, lvl, color, 1);
+      return null;
+    }
     this.box(su, sv, lvl, 1, 0, 0.06, 0.06, 20, 0x4a4a45);
     this.box(su, sv, lvl, 1, 0, 0.24, 0.18, 3, 0xe6e0c8, 20);
     this.box(su, sv, lvl, 1, 0, 0.22, 0.05, 2, color, 23);
@@ -449,7 +575,16 @@ export class TransitLayer {
    * (The station itself is underground, so on the surface only this is seen.)
    */
   private drawEntrance(x: number, y: number, lvl: number, sel: boolean): void {
-    const canopy = sel ? 0xff9a2f : 0x2f7dd1;
+    const canopy = sel ? SELECTED : DEFAULT_STOP;
+    if (transitSpritesReady()) {
+      // The stairs open toward a road beside the tile (the one facing the viewer first), else toward the viewer
+      const m = this.map;
+      const d = [2, 1, 0, 3].find((k) => m.inBounds(x + DX[k], y + DY[k]) && m.road.get(m.idx(x + DX[k], y + DY[k]))) ?? 2;
+      if (this.placeStatic(this.railSpr, `ent.${d}`, x + 0.5, y + 0.5, lvl)) {
+        this.placeStatic(this.railSpr, `ent.${d}.roof`, x + 0.5, y + 0.5, lvl, canopy, 1);
+        return;
+      }
+    }
     // The stairwell: a low concrete block with a dark opening on the front
     this.box(x + 0.5, y + 0.5, lvl, 1, 0, 0.56, 0.4, 9, 0x9aa0a8);
     this.box(x + 0.5, y + 0.64, lvl, 1, 0, 0.36, 0.14, 6, 0x15181d, 2);
@@ -576,6 +711,13 @@ export class TransitLayer {
   }
 
   draw(view: View, highlight: Set<number>): void {
+    if (!this.spritesAsked) {
+      // The atlas is read when the layer is first drawn; until then (and if it fails) the boxes are drawn. Loaded, the static part is redrawn with it
+      this.spritesAsked = true;
+      void loadTransitSprites().then((ok) => {
+        if (ok) this.infraVer = -1;
+      });
+    }
     this.air.clear();
     this.shad.clear();
     // The buildings redrawn in front of stations and depots belong to the surface: in the underground view (where the surface is a grey ghost) they
@@ -591,6 +733,9 @@ export class TransitLayer {
       this.infraFac.clear();
       this.infraDep.clear();
       this.roofG.clear();
+      for (const p of [this.stopSpr, this.railSpr, this.depSpr]) p.clear();
+      this.crowdRoad.length = this.crowdRail.length = 0;
+      this.sigHeads = [];
       this.infraView = null;
       this.frontSteps = null;
       this.phase = PHASES;
@@ -666,13 +811,21 @@ export class TransitLayer {
     if (phase === 0) {
       this.infra.clear();
       this.gfx = this.infra;
+      this.stopSpr.begin();
+      this.crowdRoad.length = 0;
+      this.crowdOut = this.crowdRoad;
       this.drawInfraStops(view, this.pendHighlight, true);
+      this.stopSpr.end();
       this.perf.roads.add(performance.now() - t0);
     } else if (phase === 1) {
       this.infraRail.clear();
       this.roofG.clear();
       this.gfx = this.infraRail;
+      this.railSpr.begin();
+      this.crowdRail.length = 0;
+      this.crowdOut = this.crowdRail;
       this.drawInfraStops(view, this.pendHighlight, false);
+      this.railSpr.end();
       this.perf.rails.add(performance.now() - t0);
     } else if (phase === 2) {
       this.infraFac.clear();
@@ -682,7 +835,10 @@ export class TransitLayer {
     } else {
       this.infraDep.clear();
       this.gfx = this.infraDep;
+      this.depSpr.begin();
+      this.sigHeads = [];
       this.drawInfraDepots(view, this.pendHighlight);
+      this.depSpr.end();
       this.perf.depots.add(performance.now() - t0);
     }
     this.gfx = this.infra;
@@ -725,7 +881,7 @@ export class TransitLayer {
       const sel = highlight.has(s.id);
       const col = sel ? 0xff9a2f : 0x2f7dd1;
       if (s.kind === 'road') {
-        const queue = this.drawBusStop(s, lvl, col, m.road.get(s.idx));
+        const queue = this.drawBusStop(s, lvl, sel ? SELECTED : this.stopColor(s), m.road.get(s.idx));
         // People waiting at a bus stop (lined up on the sidewalk)
         const n = this.crowdShown(s, this.crowdTarget(s, 10, 4), this.shownDt);
         for (let i = 0; i < n; i++) {
@@ -797,6 +953,11 @@ export class TransitLayer {
       const alongX = d.kind === 'air' ? true : !!(bits & (CONN(1) | CONN(3))) && !(bits & (CONN(0) | CONN(2)));
       const ax = alongX ? 1 : 0;
       const ay = alongX ? 0 : 1;
+      const kind = d.kind === 'rail' ? 'r' : d.kind === 'air' ? 'a' : 'b';
+      if (this.placeStatic(this.depSpr, `dep.${kind}.${alongX ? 'x' : 'y'}`, d.x + 0.5, d.y + 0.5, lvl)) {
+        this.placeStatic(this.depSpr, `dep.${kind}.${alongX ? 'x' : 'y'}.roof`, d.x + 0.5, d.y + 0.5, lvl, roof, 1);
+        continue;
+      }
       const len = d.kind === 'rail' ? 1.0 : d.kind === 'air' ? 0.8 : 0.6;
       const off = d.kind === 'air' ? 0 : 0.34;
       const cu = d.x + 0.5 + (alongX ? 0 : off);
@@ -826,7 +987,9 @@ export class TransitLayer {
           const fy = DY8[d] * k;
           const cu = sx0 + 0.5 - fx * 0.38 + fy * 0.3;
           const cv = sy0 + 0.5 - fy * 0.38 - fx * 0.3;
-          this.drawSignal(cu, cv, lvl, fx, fy, red);
+          const f = dir8(fx, fy);
+          if (this.placeStatic(this.depSpr, `sig.${f}`, cu, cv, lvl)) this.sigHeads.push({ node, u: cu, v: cv, lvl, f });
+          else this.drawSignal(cu, cv, lvl, fx, fy, red);
         }
       }
     }
@@ -1038,7 +1201,12 @@ export class TransitLayer {
     const nearDepot = (wx: number, wy: number) => wx > view.left - yardMargin && wx < view.right + yardMargin && wy > view.top - yardMargin && wy < view.bottom + yardMargin;
     this.drawParked(m, inView, nearDepot);
     this.drawSheds(m, inView, nearDepot, highlight);
-    if (!this.underground) this.drawCrossings(m, inView);
+    this.drawCrowd();
+    this.drawSignalLamps();
+    if (!this.underground) {
+      if (transitSpritesReady()) this.drawGates3d(m, inView);
+      else this.drawCrossings(m, inView);
+    }
     this.drawDecks(m);
     this.gfx = this.infra;
     this.hideSprites(this.spritesUsed);
@@ -1058,6 +1226,50 @@ export class TransitLayer {
       if (!inView(this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, 0))) continue;
       const ns = (m.road.get(i) & 5) !== 0; // the road runs north-south, so the bars lie east-west
       this.put(`xing|${ns ? 1 : 0}|${phase}`, () => this.drawGates(ns, phase), x + 0.5, y + 0.5, m.surfaceLevel(x, y), 2);
+    }
+  }
+
+  /** The people waiting (see person), from the last static redraw */
+  private drawCrowd(): void {
+    for (const list of [this.crowdRoad, this.crowdRail]) for (const p of list) this.putFrame(`ppl.${p.k}.${p.f}`, p.u, p.v, p.lvl, 1, p.z);
+  }
+
+  /** The lit lamp of each signal drawn by the last static redraw, by its aspect now. Lamps are lights: not darkened at night */
+  private drawSignalLamps(): void {
+    for (const h of this.sigHeads) this.putFrame(`sig.${h.f}.${this.transit.signalIsRed(h.node) ? 'r' : 'g'}`, h.u, h.v, h.lvl, 1, 0, undefined, true);
+  }
+
+  /**
+   * The gates of every crossing in view (sprites): the bars go down over GATE_SEC while the server says the crossing is closed (Crossings.shown) and up after,
+   * and the warning lamps of the two posts flash in turn while they are not up
+   */
+  private drawGates3d(m: GameMap, inView: (x: number, y: number) => boolean): void {
+    const now = performance.now();
+    const step = Math.min(0.25, (now - (this.gatesAt || now)) / 1000) / GATE_SEC;
+    this.gatesAt = now;
+    const shown = this.transit.crossings.shown;
+    const phase = Math.floor(now / 500) % 2;
+    for (const i of this.gates.keys()) if (!this.transit.crossings.tiles.has(i) && !shown.has(i)) this.gates.delete(i);
+    for (const i of new Set([...this.transit.crossings.tiles, ...shown])) {
+      const closed = shown.has(i);
+      const was = this.gates.get(i) ?? 0;
+      const down = Math.max(0, Math.min(1, was + (closed ? step : -step)));
+      if (down > 0) this.gates.set(i, down);
+      else this.gates.delete(i);
+      const x = m.xOf(i);
+      const y = m.yOf(i);
+      if (!inView(this.wx(x + 0.5, y + 0.5), this.wy(x + 0.5, y + 0.5, 0))) continue;
+      const ns = (m.road.get(i) & 5) !== 0; // the road runs north-south, so the bars lie east-west
+      const lvl = m.surfaceLevel(x, y);
+      const a = Math.round(down * 4);
+      for (const side of [-1, 1]) {
+        // (a, b) = along the bar, across it: the post stands at the left of the traffic coming in
+        const pu = x + 0.5 + (ns ? -side * 0.36 : side * 0.44);
+        const pv = y + 0.5 + (ns ? side * 0.44 : -side * 0.36);
+        const name = `xing.${ns ? 0 : 1}.${side > 0 ? 1 : 0}`;
+        this.putFrame(`${name}.${a}`, pu, pv, lvl, 2);
+        if ((closed || down > 0) && side > 0 === (phase === 0)) this.putFrame(`${name}.lit`, pu, pv, lvl, 3, 0, undefined, true);
+      }
     }
   }
 
@@ -1234,13 +1446,20 @@ export class TransitLayer {
       const end = sidingTiles(d.x, d.y, c, k).at(-1)!;
       if (!inView(this.wx(end[0] + 0.5, end[1] + 0.5), this.wy(end[0] + 0.5, end[1] + 0.5, 0))) continue;
       const [ax, ay] = centerTile(0, 0, c, 1, 0);
-      this.box(end[0] + 0.5 + ax * 0.3, end[1] + 0.5 + ay * 0.3, m.surfaceLevel(end[0], end[1]), Math.abs(ay), Math.abs(ax), 0.36, 0.1, 5, 0xc0392b);
+      const bu = end[0] + 0.5 + ax * 0.3;
+      const bv = end[1] + 0.5 + ay * 0.3;
+      if (!this.placeStatic(this.depSpr, `ctr.stop.${Math.abs(ay) ? 'x' : 'y'}`, bu, bv, m.surfaceLevel(end[0], end[1])))
+        this.box(bu, bv, m.surfaceLevel(end[0], end[1]), Math.abs(ay), Math.abs(ax), 0.36, 0.1, 5, 0xc0392b);
     }
     // The office: on the empty corner beside the entrance (only when nothing else stands there)
     const [ox, oy] = centerTile(d.x, d.y, c, 0, 1);
     if (c.tracks < 2 || !m.inBounds(ox, oy) || (!d.under && (m.building.get(m.idx(ox, oy)) || m.road.get(m.idx(ox, oy)) || m.rail.get(m.idx(ox, oy))))) return;
     if (!inView(this.wx(ox + 0.5, oy + 0.5), this.wy(ox + 0.5, oy + 0.5, 0))) return;
     const lvl = m.surfaceLevel(ox, oy);
+    if (this.placeStatic(this.depSpr, 'ctr.office', ox + 0.5, oy + 0.5, lvl)) {
+      this.placeStatic(this.depSpr, 'ctr.office.roof', ox + 0.5, oy + 0.5, lvl, sel ? SELECTED : 0x5d7a99, 1);
+      return;
+    }
     this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.6, 0.5, 13, 0xd6cfc0);
     this.box(ox + 0.5, oy + 0.5, lvl, 1, 0, 0.68, 0.58, 3, sel ? 0xff9a2f : 0x5d7a99, 13);
   }
@@ -1270,6 +1489,13 @@ export class TransitLayer {
       const raised = viaductLevel(m, m.idx(p.x, p.y)) && !d.under ? 64 : 0; // as the trains on the viaduct
       // Depth of the front corner of the shed, so that whatever is inside it is behind its walls
       const front = ((Math.abs(p.dx) + Math.abs(p.dy)) * (p.len / 2) + (Math.abs(p.dy) + Math.abs(p.dx)) * (p.wid / 2)) * 64;
+      const name = shedFrameName(p, d.kind === 'rail');
+      if (transitFrame(name)) {
+        if (p.over) this.putFrame(`${name}.in`, p.u, p.v, lvl, raised - front);
+        this.putFrame(name, p.u, p.v, lvl, raised + (p.over ? front * 0.6 : 0));
+        this.putFrame(`${name}.roof`, p.u, p.v, lvl, raised + (p.over ? front * 0.6 : 0) + 0.5, 0, roof);
+        continue;
+      }
       if (p.over) this.put(`shed|in|${key}`, () => this.drawShedInside(p), p.u, p.v, lvl, raised - front);
       this.put(`shed|${roof}|${key}`, () => this.drawShed(p, roof), p.u, p.v, lvl, raised + (p.over ? front * 0.6 : 0));
     }

@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Simulation, TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { openDataDb } from './db/open';
-import { HISTORY_DAYS, HistoryDb, LEGACY, askFiscal } from './history';
+import { HISTORY_DAYS, HistoryDb, LEGACY, askCompany, askFiscal } from './history';
+import type { CompanyHistoryData } from '../src/shared/protocol/history';
 import type { FiscalReport } from '../src/shared/sim/economy/economy';
+import type { DayClose, DayFiscal, DayRouteFigures, RecordEvent } from '../src/shared/sim/records';
 import { openDatabase } from './sqlite';
 
 let dir: string;
@@ -35,6 +37,17 @@ const world = (): Simulation => {
   sim.transit.routes.set(7, { id: 7, name: '本線', color: 0, mode: 'rail', modelId: '', period: 1, order: [], owner: 1, carried: 12, dayRevenue: 500, dayToll: 20 } as never);
   return sim;
 };
+/** The summary of a day close made by hand: the online companies with their cash as it is now */
+const dayClose = (sim: Simulation, day: number, routes: DayRouteFigures[] = [], fiscal: DayFiscal[] = []): DayClose => ({
+  day,
+  routes,
+  fiscal,
+  towns: [],
+  companies: [...sim.online].map((id) => {
+    const c = sim.players.get(id)!;
+    return { id, cash: c.cash, loan: c.loan, assets: 0, netWorth: c.cash - c.loan, pax: 0, profit: 0 };
+  }),
+});
 /** Run up to the next day close */
 const closeDay = (sim: Simulation): void => {
   const day = sim.day;
@@ -60,7 +73,7 @@ describe('長期の記録', () => {
         c.history.push({ day: d, revenue: d, cost: 0 });
         if (c.history.length > 30) c.history.shift();
       }
-      sim.onDayClosed!(d, []);
+      sim.onDayClosed!(dayClose(sim, d));
     }
     expect(h.company(1, 100)).toHaveLength(41);
     expect(h.company(1, 5).map((r) => r.day)).toEqual([36, 37, 38, 39, 40]);
@@ -74,7 +87,7 @@ describe('長期の記録', () => {
     const h = open();
     h.attach(sim, false);
     sim.players.get(1)!.cash = 777;
-    sim.onDayClosed!(0, []);
+    sim.onDayClosed!(dayClose(sim, 0));
     expect(h.company(1)).toHaveLength(1);
     expect(h.company(1)[0].cash).toBe(777);
     expect(h.counts().worlds).toBe(1);
@@ -120,7 +133,7 @@ describe('長期の記録', () => {
     const sim = world();
     h.attach(sim, true);
     const r = (id: number, owner: number) => ({ route: { id, name: 'r', mode: 'bus', owner, carried: 1 }, revenue: 1, running: 1, toll: 0 }) as never;
-    for (const d of [0, 1, 19, 20, 21, 57]) sim.onDayClosed!(d, [r(1, 1), r(2, 1), r(3, 2)]);
+    for (const d of [0, 1, 19, 20, 21, 57]) sim.onDayClosed!(dayClose(sim, d, [r(1, 1), r(2, 1), r(3, 2)]));
     h.forget(1);
     while (h.step());
     expect(h.counts()).toMatchObject({ routes: 1, route_day: 6 });
@@ -160,6 +173,11 @@ describe('長期の記録', () => {
       'SELECT WORLD_ID, GAME_DAY FROM RECORD_DAY WHERE RECORDED_AT < 1 ORDER BY RECORDED_AT LIMIT 1',
       'DELETE FROM WEEKLY_RESULT WHERE WORLD_ID = 1 AND RECORDED_GAME_DAY = 1',
       ...['ROUTE_DAY', 'COMPANY_DAY', 'RECORD_DAY'].map((t) => `DELETE FROM ${t} WHERE WORLD_ID = 1 AND GAME_DAY = 1`),
+      'SELECT GAME_DAY, STOCK_PRICE FROM COMPANY_DAY WHERE WORLD_ID = 1 AND COMPANY_ID = 1 AND GAME_DAY >= 20 ORDER BY GAME_DAY LIMIT 180',
+      'DELETE FROM TOWN_DAY WHERE WORLD_ID = 1 AND GAME_DAY <= 1',
+      ...['TOWN_NEWS', 'MONEY_ENTRY'].map((t) => `DELETE FROM ${t} WHERE WORLD_ID = 1 AND GAME_TICK < 100`),
+      'DELETE FROM MONEY_ENTRY WHERE COMPANY_ID = 1 AND WORLD_ID = 1 AND GAME_TICK >= 1 AND GAME_TICK < 100',
+      ...['MONEY_ENTRY', 'GOAL_ACHIEVEMENT', 'SCENARIO_COMPLETION'].map((t) => `DELETE FROM ${t} WHERE COMPANY_ID = 1`),
     ]) {
       const plan = db
         .prepare(`EXPLAIN QUERY PLAN ${q}`)
@@ -183,7 +201,7 @@ describe('長期の記録', () => {
     const close = (d: number, week: number, routes: number[]) => {
       for (const id of [1, 2]) sim.players.get(id)!.history.push({ day: d, revenue: d, cost: 0 });
       sim.weekly.last = { week, rows: [{ id: 1, nw: 1, pax: 1, profit: 1 }] } as never;
-      sim.onDayClosed!(d, routes.map(route));
+      sim.onDayClosed!(dayClose(sim, d, routes.map(route)));
     };
     close(1, 1, [1, 2]); // route 2 is gone after this day
     clock.mockReturnValue(now + 86_400_000);
@@ -241,8 +259,7 @@ describe('PT-A-25: 決算の記録と古い決算の問い合わせ', () => {
     expect(count()).toBe(10);
     // periods 1 and 2 only in the database (older than what world.sav keeps)
     for (const p of [1, 2]) {
-      sim.onDayClose!({ day: p, routes: [], companies: [], towns: [], fiscal: [{ companyId: 1, report: report(p) }] });
-      sim.onDayClosed!(p, []);
+      sim.onDayClosed!(dayClose(sim, p, [], [{ companyId: 1, report: report(p) }]));
     }
     expect(count()).toBe(12);
     h.attach(sim, false); // a restart: nothing is put in twice
@@ -257,5 +274,121 @@ describe('PT-A-25: 決算の記録と古い決算の問い合わせ', () => {
     expect(askFiscal(null, 1, 3, new Map(), T)).toEqual({ ok: true, data: { rows: [] } });
     h.forget(1);
     expect(count()).toBe(0);
+  });
+});
+
+describe('A4: 記録のテーブルと1日の締め', () => {
+  const q = (sql: string) =>
+    data!
+      .prepare(sql)
+      .all()
+      .map((x) => ({ ...x }));
+  const n = (t: string) => (data!.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n;
+  const events = (companyId: number, tick: number): RecordEvent[] => [
+    { kind: 'money', companyId, tick, entryKind: 'gift_out', amount: 5000, counterpartId: 9, note: 'お祝い' },
+    { kind: 'goal', companyId, goalId: 3, day: 4 },
+    { kind: 'scenario', companyId, scenarioId: 2, day: 4 },
+    { kind: 'townNews', newsId: 100 + companyId, tick, townId: 7, x: 10, y: 11, newsKind: 'tierUp', args: { to: 3 } },
+  ];
+
+  it('PT-A-26: records.enabled が true のとき、4種の出来事がまとめ書きで各テーブルに入る。false なら何も残らない', () => {
+    const sim = world();
+    const h = open();
+    h.attach(sim, true);
+    for (const e of events(1, 50)) sim.records.push(e);
+    expect(sim.records.size).toBe(0); // off: nothing is kept
+    sim.records.enabled = true;
+    for (const e of events(1, 50)) sim.records.push(e);
+    sim.playerCompany(2).detail('hire', -300);
+    h.writeRecords(sim.records.drain(), 1234);
+    const w = h.worldId;
+    expect(q('SELECT WORLD_ID, COMPANY_ID, GAME_TICK, ENTRY_KIND, AMOUNT, COUNTERPART_ID, NOTE_TEXT, CREATED_AT FROM MONEY_ENTRY ORDER BY ENTRY_ID')).toEqual([
+      { WORLD_ID: w, COMPANY_ID: 1, GAME_TICK: 50, ENTRY_KIND: 'gift_out', AMOUNT: 5000, COUNTERPART_ID: 9, NOTE_TEXT: 'お祝い', CREATED_AT: 1234 },
+      { WORLD_ID: w, COMPANY_ID: 2, GAME_TICK: sim.tick, ENTRY_KIND: 'hire', AMOUNT: -300, COUNTERPART_ID: null, NOTE_TEXT: null, CREATED_AT: 1234 },
+    ]);
+    expect(q('SELECT WORLD_ID, COMPANY_ID, GOAL_ID, ACHIEVED_AT, GAME_DAY FROM GOAL_ACHIEVEMENT')).toEqual([
+      { WORLD_ID: w, COMPANY_ID: 1, GOAL_ID: 3, ACHIEVED_AT: 1234, GAME_DAY: 4 },
+    ]);
+    expect(q('SELECT COMPANY_ID, SCENARIO_ID, COMPLETED_AT, GAME_DAY FROM SCENARIO_COMPLETION')).toEqual([{ COMPANY_ID: 1, SCENARIO_ID: 2, COMPLETED_AT: 1234, GAME_DAY: 4 }]);
+    expect(q('SELECT NEWS_ID, GAME_TICK, TOWN_ID, TILE_X, TILE_Y, NEWS_KIND, NEWS_ARGS FROM TOWN_NEWS')).toEqual([
+      { NEWS_ID: 101, GAME_TICK: 50, TOWN_ID: 7, TILE_X: 10, TILE_Y: 11, NEWS_KIND: 'tierUp', NEWS_ARGS: '{"to":3}' },
+    ]);
+    // The same goal written again (a restart from an older save) is not doubled
+    h.writeRecords(events(1, 50).slice(1));
+    expect([n('GOAL_ACHIEVEMENT'), n('SCENARIO_COMPLETION'), n('TOWN_NEWS')]).toEqual([1, 1, 1]);
+  });
+
+  it('PT-A-27: COMPANY_DAY の現金・借入・純資産・乗客は DayClose.companies の値。街の行は TOWN_DAY に入る', () => {
+    const sim = world();
+    const h = open();
+    let seen: DayClose | undefined;
+    sim.onDayClosed = (c) => void (seen = c); // a receiver set before the records is still called
+    h.attach(sim, true);
+    h.attach(sim, false); // attaching again does not record twice
+    closeDay(sim);
+    const f = seen!.companies.find((c) => c.id === 1)!;
+    expect(h.company(1)[0]).toMatchObject({ cash: f.cash, loan: f.loan, net_worth: f.netWorth, passengers: f.pax });
+    expect(q('SELECT UPDATE_COUNT FROM COMPANY_DAY WHERE COMPANY_ID = 1')).toEqual([{ UPDATE_COUNT: 0 }]);
+    sim.onDayClosed!({ ...dayClose(sim, 1), towns: [{ townId: 4, pop: 1200, tier: 2 }] });
+    expect(q('SELECT WORLD_ID, TOWN_ID, GAME_DAY, POPULATION, TOWN_TIER FROM TOWN_DAY WHERE TOWN_ID = 4')).toEqual([
+      { WORLD_ID: h.worldId, TOWN_ID: 4, GAME_DAY: 1, POPULATION: 1200, TOWN_TIER: 2 },
+    ]);
+  });
+
+  it('PT-A-29: アカウントを消すと、目標・シナリオ・明細・決算の行も消え、ほかの会社の行は残る', () => {
+    const sim = world();
+    const h = open();
+    h.attach(sim, true);
+    h.writeRecords([...events(1, 50), ...events(2, 60)]);
+    sim.onDayClosed!(dayClose(sim, 0, [], [{ companyId: 1, report: { period: 1 } as FiscalReport }]));
+    h.forget(1);
+    while (h.step());
+    for (const t of ['GOAL_ACHIEVEMENT', 'SCENARIO_COMPLETION', 'MONEY_ENTRY', 'FINANCIAL_REPORT'])
+      expect(q(`SELECT COMPANY_ID FROM ${t}`), t).toEqual(t === 'FINANCIAL_REPORT' ? [] : [{ COMPANY_ID: 2 }]);
+  });
+
+  it(`${HISTORY_DAYS}日を過ぎた日の街の行・ニュース・明細が消え、あとの日の物は残る`, () => {
+    const now = 1_800_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const sim = world();
+    const h = open();
+    h.attach(sim, true);
+    const town = [{ townId: 1, pop: 1, tier: 0 }];
+    sim.onDayClosed!({ ...dayClose(sim, 3), towns: town });
+    h.writeRecords(events(1, 3 * TICKS_PER_DAY)); // day 3
+    clock.mockReturnValue(now + 86_400_000);
+    sim.onDayClosed!({ ...dayClose(sim, 4), towns: town });
+    h.writeRecords([{ kind: 'money', companyId: 1, tick: 4 * TICKS_PER_DAY, entryKind: 'hire', amount: 1 }]); // day 4
+    while (h.step(5, now + HISTORY_DAYS * 86_400_000 + 1));
+    expect(q('SELECT GAME_DAY FROM TOWN_DAY')).toEqual([{ GAME_DAY: 4 }]);
+    expect([n('TOWN_NEWS'), n('MONEY_ENTRY')]).toEqual([0, 1]);
+    expect([n('GOAL_ACHIEVEMENT'), n('SCENARIO_COMPLETION')]).toEqual([1, 1]); // kept while the account is
+    clock.mockRestore();
+  });
+
+  it('PT-A-30: companyHistory は 30・90・180 日の範囲の自社の行を返す。10秒以内の2回目は limit、fiscalHistory は別に数える', () => {
+    const sim = world();
+    const h = open();
+    h.attach(sim, true);
+    for (let d = 0; d < 200; d++) {
+      for (const id of [1, 2]) sim.players.get(id)!.history.push({ day: d, revenue: d, cost: 1 });
+      sim.onDayClosed!(dayClose(sim, d));
+    }
+    const rows = (r: ReturnType<typeof askCompany>) => (r.data as CompanyHistoryData).rows;
+    const T = 1_000_000;
+    for (const days of [30, 90, 180]) {
+      const r = askCompany(h, 1, days, 200, new Map(), T);
+      expect(r.ok).toBe(true);
+      expect(rows(r).map((x) => x.day)).toEqual(Array.from({ length: days }, (_, i) => 200 - days + i));
+      expect(rows(r)[0]).toEqual({ day: 200 - days, stock: sim.players.get(1)!.stock, revenue: 200 - days, cost: 1 });
+    }
+    expect(rows(askCompany(h, 3, 30, 200, new Map(), T))).toEqual([]); // offline company: no days, and never another's
+    expect(rows(askCompany(h, 1, 365, 200, new Map(), T))).toEqual([]); // only the three ranges
+    const asked = new Map<string, number>();
+    expect(askCompany(h, 1, 30, 200, asked, T).ok).toBe(true);
+    expect(askCompany(h, 1, 90, 200, asked, T + 9_999)).toEqual({ ok: false, msg: 'limit', data: { rows: [] } });
+    expect(askFiscal(h, 1, 3, asked, T + 9_999).ok).toBe(true);
+    expect(askCompany(h, 1, 90, 200, asked, T + 10_000).ok).toBe(true);
+    expect(askCompany(null, 1, 30, 200, new Map(), T)).toEqual({ ok: true, data: { rows: [] } });
   });
 });
