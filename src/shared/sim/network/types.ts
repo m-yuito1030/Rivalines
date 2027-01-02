@@ -217,6 +217,8 @@ export interface Vehicle {
   haltUntil?: number;
   /** Ticks waited since the last stop, per reason: crossing, jam, signal, accident (I-crossing-passengers.md 5.5). Back to 0 only on arrival */
   wr?: number[];
+  /** Timetable routes: ticks it was behind the timetable at its last stop (for the map's delay display; cleared on arrival) */
+  lateBy?: number;
   /** Ticks spent in the depot since the last day close (halves the running cost for that time) */
   rested?: number;
 }

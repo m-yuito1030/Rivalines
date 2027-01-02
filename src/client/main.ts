@@ -13,6 +13,7 @@ import { CenterPicker } from './app/centerPicker';
 import { BulldozeOptions } from './app/bulldozeOptions';
 import { MoneyFloat, type ToScreen } from './app/moneyFloat';
 import { PaxBadges } from './app/paxBadges';
+import { DelayBadges } from './app/delayBadges';
 import { bulldozeTargets, clickTarget } from './app/bulldozeTargets';
 import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
@@ -313,6 +314,12 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   };
   const moneyFloat = new MoneyFloat($('cash'), yen, toScreen);
   const paxBadges = new PaxBadges(transit, toScreen, () => camera.zoom);
+  const delayBadges = new DelayBadges(
+    transit,
+    toScreen,
+    () => camera.zoom,
+    (min) => tr('{min}分遅れ', { min }),
+  );
   // Money earned by the company's own vehicles and facilities shows as a green plus above whatever earned it
   mirror.onEarn = (kind, id, amount) => {
     if (kind === 'veh') {
@@ -456,6 +463,18 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     set: (on) => (chunks.seeThrough = transitLayer.seeThrough = on),
   };
   registerMapToggle(seeThrough);
+  // The company's vehicles' delays on the map (R-40): the server sends them to this connection only while it is on. A reconnect reloads the page, and the restore below sends it again
+  registerMapToggle({
+    id: 'delay',
+    label: () => tr('車両の遅延'),
+    icon: '⏱',
+    order: 20,
+    get: () => delayBadges.on,
+    set: (on) => {
+      delayBadges.on = on;
+      net.setDelayOverlay(on);
+    },
+  });
   const toggleSeeThrough = () => switchMapToggle(seeThrough, !chunks.seeThrough);
   // Back to the surface: the button shown only underground, and PageUp. A subway tool keeps the view underground, so it is put away too
   const toSurface = () => {
@@ -841,6 +860,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     const tB = performance.now();
     transit.smoothMirror(); // smoothly interpolate the server's 10 Hz state to 60 fps
     paxBadges.update();
+    delayBadges.update();
     moneyFloat.tick();
     const view = camera.update(dt);
     industrySites?.sync(mirror.industries);
