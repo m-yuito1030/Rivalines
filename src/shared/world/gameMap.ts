@@ -164,6 +164,16 @@ export class GameMap {
   airVer = 0;
   /** Notification when a tile changes (to regenerate drawing) */
   onTouch: ((x: number, y: number) => void) | null = null;
+  /**
+   * Called by `connect` (roads.ts) and `connectRail` (rails.ts) when a surface tile becomes a level crossing (road and rail on it) that was not one before.
+   * The simulation passes it on as `crossingAdded` (00-interfaces.md 5.1). Empty on the screen and in tests. Not saved
+   */
+  onCrossing?: (x: number, y: number) => void;
+
+  /** Whether a surface tile is a level crossing: a road and a surface rail on it (not on a bridge or in a tunnel). A deck or subway on the same tile is another layer */
+  isLevelCrossing(i: number): boolean {
+    return (this.road.get(i) & 15) !== 0 && (this.rail.get(i) & 15) !== 0 && this.span.get(i) === 0;
+  }
   /** Tiles edited by terraforming (index -> height). Terrain is regenerated from the seed, so only the differences are saved */
   readonly edits = new Map<number, number>();
   /** Which tiles of each chunk are edited (so one chunk can be looked up without going through every edit in the world) */

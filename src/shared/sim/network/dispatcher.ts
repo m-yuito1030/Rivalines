@@ -7,8 +7,10 @@ export class Dispatcher {
 
   /** Depart toward the next order (noroute if there is no path) */
   depart(v: Vehicle, route: Route, tick: number, advance: boolean): void {
-    if (v.back !== undefined) return this.departBack(v, route, tick);
-    this.departInner(v, route, tick, advance, route.orders.length);
+    if (v.back !== undefined) this.departBack(v, route, tick);
+    else this.departInner(v, route, tick, advance, route.orders.length);
+    // The path (or the way the train faces) may have changed: close the level crossings again for it, including those just past a station
+    if (v.mode === 'rail') this.t.crossings.resync(v);
   }
 
   departInner(v: Vehicle, route: Route, tick: number, advance: boolean, n: number): void {

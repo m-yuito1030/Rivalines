@@ -127,6 +127,8 @@ export const PT_SERVER: Catalog = {
   'ja:地下鉄の深さがそろっていません': 'O trilho do metrô ali não está todo na mesma profundidade.',
   'ja:マップの外です': 'Isso está fora do mapa.',
   'ja:橋・トンネルの上には置けません': 'Você não pode colocar isso sobre uma ponte ou túnel.',
+  'ja:バス停は踏切の上には置けません。踏切の前後の道路に置いてください':
+    'Não é possível colocar um ponto de ônibus em uma passagem de nível. Coloque-o na estrada antes ou depois da passagem.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください': 'Um ponto de ônibus vai sobre uma rua. Construa uma rua primeiro, ou clique em uma rua.',
   'ja:駅は直線の線路の上に置きます': 'Uma estação vai sobre trilho reto.',
   'ja:空港のターミナルの上に置いてください': 'Coloque sobre um terminal de aeroporto.',

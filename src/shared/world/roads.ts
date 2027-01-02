@@ -38,12 +38,16 @@ export function connect(map: GameMap, x: number, y: number, d: number, oneway: b
   const a = map.idx(x, y);
   const b = map.idx(nx, ny);
   const od = opposite(d);
+  const wasA = map.isLevelCrossing(a);
+  const wasB = map.isLevelCrossing(b);
   map.road.set(a, map.road.get(a) | (CONN(d) | OUT(d)));
   map.road.set(b, map.road.get(b) | CONN(od));
   if (oneway) map.road.set(b, map.road.get(b) & ~OUT(od));
   else map.road.set(b, map.road.get(b) | OUT(od));
   map.touch(x, y);
   map.touch(nx, ny);
+  if (!wasA && map.isLevelCrossing(a)) map.onCrossing?.(x, y);
+  if (!wasB && map.isLevelCrossing(b)) map.onCrossing?.(nx, ny);
   return true;
 }
 

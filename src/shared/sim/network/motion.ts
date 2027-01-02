@@ -36,6 +36,13 @@ export class Motion {
       const nxt0 = v.path[v.pi + 1];
       const d0 = dirBetween(cur0, nxt0, s);
       const nk = nxt0 * 4 + d0;
+      if (this.crossingClosed(v, cur0)) {
+        // The gates are down ahead: wait before the crossing (never round them, however long it takes)
+        v.t = Math.min(v.t, 0.999);
+        v.stuck++;
+        v.waited = (v.waited ?? 0) + 1;
+        return true;
+      }
       const owner = this.t.lane.get(nk);
       if (owner !== undefined && owner !== v.id && v.stuck < 300) {
         // The vehicle ahead is in the same lane: wait instead of overtaking (congestion)
@@ -77,6 +84,17 @@ export class Motion {
   }
 
   /**
+   * Whether a bus about to leave tile `cur` must wait for the gates: it is entering a crossing from outside, and the gates of that crossing
+   * (the tiles in a row, when the road crosses several tracks) are down. A bus already on the crossing goes on
+   */
+  private crossingClosed(v: Vehicle, cur: number): boolean {
+    const xs = this.t.crossings;
+    if (!xs.tiles.size || xs.tiles.has(cur)) return false;
+    for (let k = v.pi + 1; k < v.path.length && xs.tiles.has(v.path[k]); k++) if (xs.isClosed(v.path[k])) return true;
+    return false;
+  }
+
+  /**
    * Rail acceleration/deceleration: after departure it speeds up gradually from a low speed (about ACCEL_TICKS), and brakes from DECEL_TILES tiles before a stop.
    * Before the end of the path (a station) it slows to at least 25% of full speed.
    */
@@ -98,6 +116,7 @@ export class Motion {
       v.waited = (v.waited ?? 0) + 1;
       return true;
     }
+    const xs = this.t.crossings;
     const hop = v.pi < v.path.length - 1 && dirBetween(v.path[v.pi], v.path[v.pi + 1], s) >= 4 ? Math.SQRT2 : 1;
     v.t += (v.speed * this.staffMul(route) * this.railSpeedFactor(v)) / hop;
     while (v.t >= 1 && v.pi < v.path.length - 1) {
@@ -110,10 +129,15 @@ export class Motion {
         return false;
       }
       v.trail.unshift(cur);
+      let left = false;
       while (v.trail.length > v.len) {
         const r = v.trail.pop()!;
         if (this.t.reserved.get(r) === v.id) this.t.reserved.delete(r);
+        if (xs.tiles.has(r)) left = true;
       }
+      if (left)
+        xs.leave(v); // the tail left a crossing: its gates go up (unless the train still needs them)
+      else if (xs.tiles.size) xs.advance(v);
       if (v.pi < v.path.length - 1) {
         const nxt = v.path[v.pi + 1];
         const d = dirBetween(cur, nxt, s);

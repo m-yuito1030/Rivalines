@@ -111,6 +111,10 @@ export class Mirror {
       case 'frame':
         sim.tick = msg.tick;
         for (const r of msg.tiles) this.setTile(r);
+        for (const [i, on] of msg.xc ?? []) {
+          if (on) sim.transit.crossings.shown.add(i);
+          else sim.transit.crossings.shown.delete(i);
+        }
         sim.transit.mirrorVehicles(msg.veh as unknown as (Partial<Omit<Vehicle, 'path' | 'cargo'>> & { id: number; path?: number[] })[], msg.gone);
         for (const [id, amt] of msg.earn ?? []) this.onEarn?.('veh', id, amt);
         for (const [id, amt] of msg.facEarn ?? []) this.onEarn?.('fac', id, amt);

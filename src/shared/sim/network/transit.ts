@@ -2,6 +2,7 @@ import type { StructDelta } from '../../protocol';
 import { CenterOps } from './centerOps';
 import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
+import { Crossings } from './crossings';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
@@ -88,6 +89,8 @@ export class Transit {
 
   /** Signals and blocks (rail reservations) */
   readonly signalsSys = new SignalSystem(this);
+  /** Level crossings and their gates (I-crossing-passengers.md 3) */
+  readonly crossings = new Crossings(this);
   /** Train formation operations (split, couple, depart while held) */
   readonly trainOps = new TrainOps(this);
   /** Editing a route's orders (insert, delete, reorder, share) */
@@ -154,7 +157,9 @@ export class Transit {
   constructor(
     readonly map: GameMap,
     readonly rng: () => number = makeRng(1),
-  ) {}
+  ) {
+    this.crossings.rebuild();
+  }
 
   /** The next ID to hand out (for multiplayer broadcast) */
   get idCounter(): number {
@@ -444,6 +449,7 @@ export class Transit {
     const node = m.node(idx, u);
     if (!this.tileValid(kind, node)) return null;
     if (!u && m.over.get(idx)) return null; // no room for a stop below a bridge
+    if (kind === 'road' && m.isLevelCrossing(idx) && !this.stopAtTile(x, y, kind, u)) return null; // no bus stop on a level crossing (old ones stay)
     const ex = this.stopAtTile(x, y, kind, u);
     if (ex) return ex;
     if (form && (kind !== 'road' || !canPlaceForm(form, m.road.get(idx)))) return null;
@@ -532,6 +538,7 @@ export class Transit {
   }
 
   releaseAll(vid: number): void {
+    this.crossings.release(vid);
     for (const [k, val] of this.reserved) if (val === vid) this.reserved.delete(k);
     for (const [k, val] of this.lane) if (val === vid) this.lane.delete(k);
   }
@@ -1021,6 +1028,7 @@ export class Transit {
     }
     v.trail = trail;
     for (const t of trail) this.reserved.set(t, v.id);
+    this.crossings.resync(v);
     return true;
   }
 
@@ -1162,7 +1170,13 @@ export class Transit {
   }
 
   splitTrain(vid: number, k: number, tick: number): Vehicle | null {
-    return this.trainOps.splitTrain(vid, k, tick);
+    const b = this.trainOps.splitTrain(vid, k, tick);
+    if (b) {
+      const a = this.vehicles.find((x) => x.id === vid);
+      if (a) this.crossings.resync(a);
+      this.crossings.resync(b);
+    }
+    return b;
   }
 
   departHeld(vid: number, tick: number): boolean {
@@ -1174,7 +1188,10 @@ export class Transit {
   }
 
   coupleTrains(aId: number, bId: number): boolean {
-    return this.trainOps.coupleTrains(aId, bId);
+    if (!this.trainOps.coupleTrains(aId, bId)) return false;
+    const a = this.vehicles.find((x) => x.id === aId);
+    if (a) this.crossings.resync(a);
+    return true;
   }
 
   trainsNear(stopId: number, r = 9): Vehicle[] {

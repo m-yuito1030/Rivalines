@@ -10,6 +10,7 @@ import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
 import { StructSync } from './structSync';
 import { profitTotalOf } from '../src/shared/sim/economy/weekly';
+import type { CrossingChange } from '../src/shared/protocol/crossing';
 
 /** Max side length (tiles) of the area one client may watch. Anything beyond is clipped */
 const MAX_VIEW = 512;
@@ -66,6 +67,8 @@ export interface Client {
   lastDiscover: number;
   /** The company's last notice number this client was sent (-1: none sent yet) */
   noticeSeq: number;
+  /** The level crossings this client was told are closed (so only the changes are sent) */
+  xc: Set<number>;
 }
 
 /** The company as the screen gets it every second (notices go in their own `notices` message) */
@@ -124,6 +127,7 @@ export class Replicator {
       townsAt: 0,
       lastDiscover: 0,
       noticeSeq: -1,
+      xc: new Set(),
     };
   }
 
@@ -293,11 +297,32 @@ export class Replicator {
     return x >= x0 && x <= x1 && y >= y0 && y <= y1;
   }
 
+  /**
+   * Level crossings whose gates went down [tile, 1] or up [tile, 0] in this client's view since its last frame (I-crossing-passengers.md 3.5).
+   * Leaving the view counts as going up, and coming into view as going down, so a new or moved view gets every closed one in it. Watchers get them too
+   */
+  private crossingChanges(c: Client, closed: number[]): CrossingChange[] {
+    const m = this.sim.map;
+    const { x0, y0, x1, y1 } = c.view;
+    const now = new Set<number>();
+    for (const i of closed) {
+      const x = m.xOf(i);
+      const y = m.yOf(i);
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) now.add(i);
+    }
+    const out: CrossingChange[] = [];
+    for (const i of c.xc) if (!now.has(i)) out.push([i, 0]);
+    for (const i of now) if (!c.xc.has(i)) out.push([i, 1]);
+    c.xc = now;
+    return out;
+  }
+
   /** About 10 Hz: in-view vehicles, changed tiles, and newly visible chunks */
   frame(clients: Iterable<Client>): void {
     const sim = this.sim;
     const dirtyTiles = [...this.dirty];
     this.dirty.clear();
+    const closed = sim.transit.crossings.closedTiles();
     for (const c of clients) {
       const { x0, y0, x1, y1 } = c.view;
       if (x1 <= x0 && y1 <= y0) continue; // this client has not reported a view yet
@@ -331,6 +356,7 @@ export class Replicator {
         present.add(v.id);
         veh.push(this.vehDelta(c, this.vehMsg(c, v), full));
       }
+      const xc = this.crossingChanges(c, closed);
       const gone: number[] = [];
       for (const id of c.paths.keys()) if (!present.has(id)) gone.push(id);
       for (const id of gone) {
@@ -349,7 +375,7 @@ export class Replicator {
         const f = sim.map.facilities.find((x) => x.id === fid);
         if (f && f.playerId === c.id && amt >= 1) facEarn.push([fid, Math.round(amt)]);
       }
-      this.send(c, { type: 'frame', tick: sim.tick, veh, gone, tiles, ...(earn.length ? { earn } : {}), ...(facEarn.length ? { facEarn } : {}) });
+      this.send(c, { type: 'frame', tick: sim.tick, veh, gone, tiles, ...(xc.length ? { xc } : {}), ...(earn.length ? { earn } : {}), ...(facEarn.length ? { facEarn } : {}) });
       // Ask for the towns around the view (made little by little in the server loop)
       const now = Date.now();
       if (!c.watcher && now - c.lastDiscover > 1000) {

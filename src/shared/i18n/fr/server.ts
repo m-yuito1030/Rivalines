@@ -129,6 +129,8 @@ export const FR_SERVER: Catalog = {
   'ja:地下鉄の深さがそろっていません': "La voie de métro n'est pas toute à la même profondeur.",
   'ja:マップの外です': 'Ceci est hors de la carte.',
   'ja:橋・トンネルの上には置けません': 'Impossible de le placer sur un pont ou un tunnel.',
+  'ja:バス停は踏切の上には置けません。踏切の前後の道路に置いてください':
+    'Impossible de placer un arrêt de bus sur un passage à niveau. Placez-le sur la route avant ou après le passage.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください': "Un arrêt de bus se place sur une route. Posez d'abord une route, ou cliquez sur une route.",
   'ja:駅は直線の線路の上に置きます': 'Une gare se place sur une voie droite.',
   'ja:空港のターミナルの上に置いてください': "Placez-le sur un terminal d'aéroport.",

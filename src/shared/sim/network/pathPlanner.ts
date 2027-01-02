@@ -37,6 +37,7 @@ export class PathPlanner {
       this.t.netLogFloor = this.t.netLog[drop - 1].gen;
       this.t.netLog.splice(0, drop);
     }
+    this.t.crossings.recheck(rects); // a crossing whose road or track was removed is no longer one
     if (rects.some((r) => r.x0 < 0)) return; // a change to the whole network (area unknown) does not mark trains (only the cache)
     const s = this.t.map.size;
     const points = new Set<number>();

@@ -92,6 +92,7 @@ export class SignalSystem {
     }
     for (let i = v.resTo + 1; i <= end; i++) this.t.reserved.set(v.path[i], v.id);
     v.resTo = end;
+    if (this.t.crossings.tiles.size) this.t.crossings.resync(v); // crossings just past a red signal close now
     return true;
   }
 

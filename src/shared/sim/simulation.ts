@@ -83,7 +83,9 @@ export const CITY_EVERY = 1800;
  * Each bundle adds its `sim.bus.on(...)` lines here, in its own block. Called once at the end of the constructor, when every part exists
  */
 function registerBusHandlers(sim: Simulation): void {
-  void sim;
+  // --- I: crossings ---
+  sim.map.onCrossing = (x, y) => sim.bus.emit('crossingAdded', { x, y });
+  sim.bus.on('crossingAdded', ({ x, y }) => sim.transit.crossings.add(x, y));
 }
 
 export class Simulation {

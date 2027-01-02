@@ -126,6 +126,7 @@ export const EN_SERVER: Catalog = {
   'ja:地下鉄の深さがそろっていません': 'The subway track there is not all at one depth.',
   'ja:マップの外です': 'That is outside the map.',
   'ja:橋・トンネルの上には置けません': 'You cannot place it on a bridge or tunnel.',
+  'ja:バス停は踏切の上には置けません。踏切の前後の道路に置いてください': 'Bus stops cannot be placed on a level crossing. Place it on the road before or after the crossing.',
   'ja:バス停は道路の上に置きます。先に道路を引くか、道路の上をクリックしてください': 'A bus stop goes on a road. Lay a road first, or click on a road.',
   'ja:駅は直線の線路の上に置きます': 'A station goes on a straight track.',
   'ja:空港のターミナルの上に置いてください': 'Place it on an airport terminal.',

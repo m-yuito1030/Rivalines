@@ -43,10 +43,16 @@ export function connectRail(map: GameMap, x: number, y: number, d: number, slope
   if (!canConnectRail(map, x, y, d, slope)) return false;
   const nx = x + DX8[d];
   const ny = y + DY8[d];
-  map.rail.set(map.idx(x, y), map.rail.get(map.idx(x, y)) | CONN(d));
-  map.rail.set(map.idx(nx, ny), map.rail.get(map.idx(nx, ny)) | CONN(opposite8(d)));
+  const a = map.idx(x, y);
+  const b = map.idx(nx, ny);
+  const wasA = map.isLevelCrossing(a);
+  const wasB = map.isLevelCrossing(b);
+  map.rail.set(a, map.rail.get(a) | CONN(d));
+  map.rail.set(b, map.rail.get(b) | CONN(opposite8(d)));
   map.touch(x, y);
   map.touch(nx, ny);
+  if (!wasA && map.isLevelCrossing(a)) map.onCrossing?.(x, y);
+  if (!wasB && map.isLevelCrossing(b)) map.onCrossing?.(nx, ny);
   return true;
 }
 
