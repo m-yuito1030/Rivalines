@@ -3,6 +3,7 @@ import { CenterOps } from './centerOps';
 import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
 import { type CrossingAccident, Crossings } from './crossings';
+import { Delays } from './delays';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
@@ -92,6 +93,8 @@ export class Transit {
   readonly signalsSys = new SignalSystem(this);
   /** Level crossings and their gates (I-crossing-passengers.md 3) */
   readonly crossings = new Crossings(this);
+  /** Delay records and the big-delay notices (I-crossing-passengers.md 5.5, 5.6) */
+  readonly delays = new Delays((id) => this.routes.get(id));
   /** Train formation operations (split, couple, depart while held) */
   readonly trainOps = new TrainOps(this);
   /** Editing a route's orders (insert, delete, reorder, share) */

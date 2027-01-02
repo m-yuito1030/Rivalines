@@ -7,6 +7,7 @@ import { layCenterTrack } from '../../world/vehicleCenter';
 import { CompanyEventQueue, Simulation } from '../simulation';
 import { ACCIDENT_HALT_TICKS, CROSSING_LEAD_TICKS, type CrossingAccident } from './crossings';
 import { Transit, type Vehicle } from './transit';
+import { WR } from './delays';
 
 const flat = (size = 96) => new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
 
@@ -369,6 +370,114 @@ describe('事故', () => {
     expect(accidents[0]).toMatchObject({ lostFreight: 12, lostPassengers: 0 });
     expect(bus.freight).toEqual([]);
     expect(fares).toEqual([]);
+  });
+});
+
+/** A multiplayer simulation with the track and the road of crossingWorld */
+function simWorld() {
+  const sim = new Simulation(flat(), undefined, { multi: true });
+  sim.companyName = (id) => `会社${id}`;
+  const m = sim.map;
+  for (let i = 0; i < m.size * m.size; i++) m.building.set(i, 0);
+  for (let x = 5; x < 60; x++) connectRail(m, x, 20, 1);
+  for (let y = 5; y < 40; y++) connect(m, 30, y, 2, false);
+  return { sim, m, tr: sim.transit, X: m.idx(30, 20) };
+}
+
+describe('事故のあと(束 I の PR 6)', () => {
+  it('貨物バスが事故で消えても cargoDelivered は出ない', () => {
+    const { sim, m, tr, X } = simWorld();
+    const delivered: unknown[] = [];
+    sim.bus.on('cargoDelivered', (p) => delivered.push(p));
+    tr.actor = 2;
+    const { bus, t: t0 } = busOnCrossing(tr, m, X);
+    bus.freight = [['goods' as never, 12, 0]];
+    bus.load = 12;
+    tr.actor = 1;
+    const train = addTrain(tr, 7, 58, t0);
+    let t = t0;
+    for (; t < t0 + 6000 && train.haltUntil === undefined; t++) tr.step(t);
+    expect(train.haltUntil).toBeDefined();
+    for (let k = 0; k < 200; k++) tr.step(t++);
+    expect(delivered).toEqual([]);
+  });
+
+  it('止まっている電車の haltUntil と待ちの理由は、保存して読み込んでも残り、時間が来ると走り出す', () => {
+    const { m, tr, X } = crossingWorld();
+    const { t: t0 } = busOnCrossing(tr, m, X);
+    const train = addTrain(tr, 7, 58, t0);
+    let t = t0;
+    for (; t < t0 + 6000 && train.haltUntil === undefined; t++) tr.step(t);
+    for (let k = 0; k < 10; k++) tr.step(t++);
+    const saved = JSON.parse(JSON.stringify(tr.store.save()));
+    const tr2 = new Transit(m);
+    tr2.store.restore(saved);
+    const v = tr2.vehicles.find((x) => x.id === train.id)!;
+    expect(v.haltUntil).toBe(train.haltUntil);
+    expect(v.wr![WR.accident]).toBe(train.wr![WR.accident]);
+    const at = v.pi;
+    while (t < v.haltUntil! - 1) tr2.step(t++);
+    expect(v.pi).toBe(at);
+    for (let k = 0; k < 60; k++) tr2.step(t++);
+    expect(v.haltUntil).toBeUndefined();
+    expect(headX(m, v)).toBeGreaterThan(31);
+  });
+
+  it('止まっている間に先の線路を消すと、電車は消えずに経路を探し直す', () => {
+    const { m, tr, X } = crossingWorld();
+    const { t: t0 } = busOnCrossing(tr, m, X);
+    const train = addTrain(tr, 7, 58, t0);
+    let t = t0;
+    for (; t < t0 + 6000 && train.haltUntil === undefined; t++) tr.step(t);
+    const ahead = train.path[train.pi + 1];
+    m.rail.set(ahead, 0);
+    tr.step(t++);
+    expect(train.path.includes(ahead)).toBe(false);
+    for (let k = 0; k < ACCIDENT_HALT_TICKS + 100; k++) tr.step(t++);
+    expect(tr.vehicles.includes(train)).toBe(true);
+  });
+
+  it('同じ会社の電車とバスの事故は、知らせが1件で、相手の名前は入らない', () => {
+    const { sim, m, tr, X } = simWorld();
+    tr.actor = 1;
+    const { t: t0, route: busRoute } = busOnCrossing(tr, m, X);
+    const train = addTrain(tr, 7, 58, t0);
+    for (let t = t0; t < t0 + 6000 && train.haltUntil === undefined; t++) tr.step(t);
+    const ev = sim.companyEvents.take(1);
+    expect(ev).toEqual([
+      expect.objectContaining({ kind: 'crossingAccident', role: 'bus', counterpartId: 0, counterpartName: '', lostBuses: 1, routeIds: [train.routeId, busRoute.id] }),
+    ]);
+  });
+
+  it('事故で止まった時間は、電車が次に着いた停留所の「事故」の記録に入り、v.wr は着いたときに0に戻る', () => {
+    const { m, tr, X } = crossingWorld();
+    const { t: t0 } = busOnCrossing(tr, m, X);
+    const train = addTrain(tr, 7, 58, t0);
+    const to = tr.routes.get(train.routeId)!.orders[1].stopId;
+    let t = t0;
+    for (; t < t0 + 6000 && train.haltUntil === undefined; t++) tr.step(t);
+    for (let k = 0; k < 6000 && train.state === 'move'; k++) tr.step(t++);
+    expect(tr.delays.stopWaits(to)[WR.accident]).toBeGreaterThanOrEqual(ACCIDENT_HALT_TICKS - 2);
+    expect(train.wr![WR.accident]).toBe(0);
+    const row = tr.delays.ofRoute(tr.routes.get(train.routeId)!).rows[1];
+    expect(row.waitMin[WR.accident]).toBeGreaterThan(100);
+  });
+
+  it('踏切で待ったバスの時間は「踏切」の理由で、着いた停留所に入る', () => {
+    const { m, tr, X } = crossingWorld();
+    const a = tr.addStop(30, 8)!;
+    const b = tr.addStop(30, 35)!;
+    const bus = tr.addVehicle(tr.addRoute([a.id, b.id])!.id, 0)!;
+    addTrain(tr, 29, 58);
+    let waited = 0;
+    for (let t = 1; t < 6000 && tr.delays.stopWaits(b.id)[WR.crossing] === 0; t++) {
+      tr.step(t);
+      waited = Math.max(waited, bus.wr?.[WR.crossing] ?? 0);
+    }
+    expect(waited).toBeGreaterThan(0);
+    expect(tr.delays.stopWaits(b.id)[WR.crossing]).toBe(waited);
+    void m;
+    void X;
   });
 });
 

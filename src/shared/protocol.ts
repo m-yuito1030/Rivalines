@@ -24,6 +24,7 @@ import type { BuildCenterCmd } from './protocol/center';
 // --- 束 I ---
 import type { FrameCrossings } from './protocol/crossing';
 import type { FrameEvents } from './protocol/events';
+import type { RouteDelayMsg } from './protocol/delay';
 // --- 束 J ---
 // --- 束 K ---
 import type { InitBuild } from './protocol/build';
@@ -215,6 +216,7 @@ export type ClientMsg =
   // --- 束 G ---
   // --- 束 H ---
   // --- 束 I ---
+  | RouteDelayMsg
   // --- 束 J ---
   // --- 束 K ---
   | InstallGuideSeenMsg

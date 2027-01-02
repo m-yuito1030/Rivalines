@@ -11,6 +11,9 @@ import { net } from '../connection/net';
 import { fleetOf, loadOf } from '../../shared/sim/network/fleet';
 import { type AirportChoice, airportChoices } from './airportChoices';
 import type { Cmd } from '../../shared/protocol';
+import type { RouteDelayData } from '../../shared/protocol/delay';
+import { DELAY_REASONS } from '../../shared/sim/network/delays';
+import { delayReasonName } from './crossingEvents';
 
 const esc = (s: string) => s.replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -70,6 +73,8 @@ export class RoutePanel {
   private openRoute = -1;
   /** Whether the detailed settings of a route are shown (remembered between visits) */
   private more = localStorage.getItem(MORE_KEY) === '1';
+  /** The route whose delays are shown, and the last answer of the server (asked when the button is pressed) */
+  private delay: { routeId: number; data?: RouteDelayData } | null = null;
   private seen = -1;
   private seenBuild = '';
   /** When the close button is pressed (main adds the processing that closes the panel) */
@@ -362,7 +367,9 @@ export class RoutePanel {
         <button data-act="oins" data-r="${r.id}" data-o="${r.orders.length}" title="${tr('路線の最後に停留所を追加')}">${tr('＋停留所')}</button>
         <button data-act="timetable" data-r="${r.id}">${tr('ダイヤを設定')}</button>
         <button data-act="more" aria-expanded="${this.more}">${this.more ? '▼' : '▶'} ${tr('くわしい設定')}</button>
+        <button data-act="delay" data-r="${r.id}" aria-expanded="${this.delay?.routeId === r.id}">${this.delay?.routeId === r.id ? '▼' : '▶'} ${tr('遅延の原因')}</button>
       </div>
+      ${this.delay?.routeId === r.id ? this.delayHtml(this.delay.data) : ''}
       ${
         this.more
           ? `      <div class="rm">
@@ -384,6 +391,27 @@ export class RoutePanel {
       <div class="rm" data-tollrow="${r.id}" hidden></div>
       ${rows}
       <div class="rm muted">${tr('車両:')} <span data-vehs="${r.id}">${this.vehicleList(r)}</span></div></div>`;
+  }
+
+  /**
+   * The delays of the route per stop (I-crossing-passengers.md 5.7): minutes behind the timetable, and the waits per arrival by reason.
+   * Only the reasons that happened get a column, so it fits a phone. Stops where the vehicles lost 10 minutes or more are in red
+   */
+  private delayHtml(d: RouteDelayData | undefined): string {
+    if (!d) return '';
+    const rows = d.rows.filter((x) => !this.transit.stops.get(x.stopId)?.waypoint);
+    const used = DELAY_REASONS.map((_, k) => rows.some((x) => x.waitMin[k] > 0));
+    const hasLate = rows.some((x) => x.lateMin !== null);
+    if (!hasLate && !used.some(Boolean)) return `<div class="rm muted">${tr('遅延の記録はまだありません。')}</div>`;
+    const head = `<tr><th>${tr('停留所')}</th>${hasLate ? `<th>${tr('遅延')}</th>` : ''}${DELAY_REASONS.map((k, i) => (used[i] ? `<th>${delayReasonName(k)}</th>` : '')).join('')}</tr>`;
+    const body = rows
+      .map((x) => {
+        const big = (x.lateMin ?? 0) >= 10 || x.waitMin.reduce((a, b) => a + b, 0) >= 10;
+        const cells = x.waitMin.map((w, i) => (used[i] ? `<td>${w ? w.toFixed(1) : '-'}</td>` : '')).join('');
+        return `<tr${big ? ' class="neg"' : ''}><td>${this.stopName(x.stopId)}</td>${hasLate ? `<td>${x.lateMin === null ? '-' : x.lateMin.toFixed(1)}</td>` : ''}${cells}</tr>`;
+      })
+      .join('');
+    return `<div class="rm"><table class="delays" style="border-collapse:collapse;font-size:12px;text-align:right">${head}${body}</table><div class="muted">${tr('単位は分です。「遅延」はダイヤより遅れた時間、ほかの列は1回の到着あたりの待ち時間です。')}</div></div>`;
   }
 
   /** The vehicles in view by number; otherwise where they are */
@@ -441,6 +469,17 @@ export class RoutePanel {
     } else if (act === 'more') {
       this.more = !this.more;
       localStorage.setItem(MORE_KEY, this.more ? '1' : '0');
+      this.transit.version++;
+    } else if (act === 'delay') {
+      if (this.delay?.routeId === rid) this.delay = null;
+      else {
+        const d = (this.delay = { routeId: rid } as { routeId: number; data?: RouteDelayData });
+        void net.routeDelay(rid).then((r) => {
+          if (this.delay !== d || !r.ok) return;
+          d.data = r.data as RouteDelayData;
+          this.transit.version++;
+        });
+      }
       this.transit.version++;
     } else if (act === 'pick') {
       this.openRoute = this.openRoute === rid ? -1 : rid;
