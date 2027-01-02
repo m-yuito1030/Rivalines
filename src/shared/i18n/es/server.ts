@@ -260,4 +260,12 @@ export const ES_SERVER: Catalog = {
   'ja:高架の上に2番線以上の駅を置くには、番線と同じ数の高架を、すき間なく並べて架けてください':
     'Para colocar una estación de dos o más vías en alto, construye juntos, sin huecos, tantos viaductos como vías tenga la estación',
   'ja:高さの違う高架にまたがる駅は造れません': 'La estación quedaría sobre viaductos de distinta altura',
+  // --- 束 E(E1) ---
+  'ja:熟練度が100のため、これ以上は研修できません': 'La experiencia ya es 100, así que no se puede formar más',
+  'ja:従業員を研修しました。熟練度が {skill} になりました': 'Personal formado. La experiencia es ahora {skill}',
+  'ja:採用できるのは、いまの応募者の {can}人までです': 'Puede contratar como máximo a los {can} candidatos actuales',
+  'ja:{n}人を採用しました({cost})': 'Se contrató a {n} personas ({cost})',
+  'ja:足りない従業員を自動で採用するようにしました': 'El personal que falte se contratará automáticamente',
+  'ja:従業員の自動の採用を止めました': 'Contratación automática detenida',
+  'ja:この操作は v3 でなくなりました。画面を読み込み直してください': 'Esta acción se eliminó en la v3. Vuelva a cargar la página',
 };

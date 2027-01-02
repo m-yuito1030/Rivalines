@@ -253,4 +253,12 @@ export const EN_SERVER: Catalog = {
   'ja:高架の上に2番線以上の駅を置くには、番線と同じ数の高架を、すき間なく並べて架けてください':
     'To place a station with two or more tracks on viaducts, build as many viaducts side by side, without gaps, as the station has tracks',
   'ja:高さの違う高架にまたがる駅は造れません': 'The station would stand on viaducts of different heights',
+  // --- 束 E(E1) ---
+  'ja:熟練度が100のため、これ以上は研修できません': 'Skill is already 100, so no more training is possible',
+  'ja:従業員を研修しました。熟練度が {skill} になりました': 'Staff trained. Skill is now {skill}',
+  'ja:採用できるのは、いまの応募者の {can}人までです': 'You can hire at most the {can} current applicants',
+  'ja:{n}人を採用しました({cost})': 'Hired {n} people ({cost})',
+  'ja:足りない従業員を自動で採用するようにしました': 'Missing staff will now be hired automatically',
+  'ja:従業員の自動の採用を止めました': 'Automatic hiring stopped',
+  'ja:この操作は v3 でなくなりました。画面を読み込み直してください': 'This action was removed in v3. Please reload the page',
 };

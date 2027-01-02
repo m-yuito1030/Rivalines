@@ -11,7 +11,7 @@ export interface RatingParts {
   flow: number;
   /** Punctuality (average delay against the timetable) */
   punctual: number;
-  /** Enough skilled staff for everything the company runs (see staff.ts), and staff training */
+  /** Enough skilled staff for everything the company runs (see staff.ts) */
   staff: number;
   /** Efficient operation: vehicles well loaded, routes in the black */
   efficiency: number;
@@ -35,12 +35,10 @@ export interface UsageSnap {
   routes: [number, number][];
 }
 
-/** What a company's staff looks like (computed by the caller from the company's own staff, skill and training) */
+/** What a company's staff looks like (computed by the caller from the company's own staff and skill) */
 export interface StaffQuality {
   /** Skill-weighted share of the needed staff that is there (0..1) */
   ratio: number;
-  /** Staff training level (0..5) */
-  training: number;
   /** Average skill of the staff (0..100). Left out: counts as fully skilled */
   skill?: number;
 }
@@ -50,10 +48,9 @@ export const RATING_WEIGHTS = {
   withTimetable: { coverage: 0.2, waiting: 0.2, flow: 0.2, punctual: 0.15, staff: 0.15, efficiency: 0.1 },
   withoutTimetable: { coverage: 0.25, waiting: 0.25, flow: 0.25, punctual: 0, staff: 0.15, efficiency: 0.1 },
 } as const;
-/** Staff score: the staff ratio counts for STAFF_BASE, the skill for STAFF_SKILL and each training level for STAFF_PER_TRAINING (the three sum to 1 at best) */
+/** Staff score: the staff ratio counts for STAFF_BASE and the skill for STAFF_SKILL (the two sum to 1 at best) */
 export const STAFF_BASE = 0.6;
-export const STAFF_SKILL = 0.25;
-export const STAFF_PER_TRAINING = 0.03;
+export const STAFF_SKILL = 0.4;
 /** A vehicle carrying at least this share of its seats counts as fully used */
 export const GOOD_LOAD = 0.6;
 /** The most points taken off for unused stops and vehicles (when all of them are unused) */
@@ -168,8 +165,8 @@ export function measureRating(map: GameMap, t: Transit, scope: RatingScope = {})
     }
   }
   const punctual = lateN ? Math.max(0, 1 - lateSum / lateN / (DAY_TICKS / 24)) : 1;
-  // Staff: enough skilled people, and training on top (5 levels reach 1)
-  const staff = scope.staff ? Math.min(1, scope.staff.ratio * STAFF_BASE + (STAFF_SKILL * (scope.staff.skill ?? 100)) / 100 + STAFF_PER_TRAINING * scope.staff.training) : 1;
+  // Staff: enough people, and their skill (full staff at full skill reach 1)
+  const staff = scope.staff ? Math.min(1, scope.staff.ratio * STAFF_BASE + (STAFF_SKILL * (scope.staff.skill ?? 100)) / 100) : 1;
   // Efficiency: vehicles carry a good share of their seats, and routes are not losing money
   let loadSum = 0;
   let loadN = 0;

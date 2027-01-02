@@ -182,7 +182,8 @@ export type Cmd =
   | { t: 'orderShift'; routeId: number; from: number; delta: number }
   | {
       t: 'fin';
-      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'acquire' | 'sell';
+      /** `hire`: hire `amount` people from the applicants. `auto-hire`: amount 1 = on, 0 = off. `train`: train the whole staff now. `budget-hire` and `budget-edu` were removed in v3 (refused with a reason) */
+      op: 'borrow' | 'repay' | 'payout' | 'train' | 'hire' | 'auto-hire' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'acquire' | 'sell';
       amount?: number;
       id?: number;
     };

@@ -6,8 +6,8 @@ import { airportAt } from '../../world/airports';
 import type { Transit } from '../network/transit';
 
 /**
- * Staff. Every vehicle, station, airport, depot and facility needs a number of employees. The company hires them (a hiring fee per person,
- * and applicants come in proportion to the advertising budget), pays a wage every day, and trains them (education raises the skill).
+ * Staff. Every vehicle, station, airport, depot and facility needs a number of employees. The company hires them from the applicants (a hiring fee per person;
+ * advertising brings more applicants while auto hire fills a shortage), pays a wage every day, and trains them (training raises the skill).
  * When there are not enough skilled staff, vehicles run slower, fewer passengers come, and facilities earn less.
  */
 export const STAFF = {
@@ -18,13 +18,18 @@ export const STAFF = {
   /** Applicants per day without advertising, and one more applicant per this much advertising money per day */
   baseApplicants: 3,
   adPerApplicant: 5_000,
+  /** Applicants wait at most this many days' worth (provisional) */
+  applicantDays: 7,
   /** Skill of a new hire (0..100) and the daily fall of the skill of the whole staff (people forget, the work changes) */
   newSkill: 30,
   skillDecay: 0.1,
-  /** Education: one skill point per employee costs this much */
-  eduPerPoint: 1_000,
-  /** Passenger demand gained at full skill over a new hire's skill (education pays back through this; see Company.serviceMul) */
-  skillDemand: 0.1,
+  /** Training: this much per employee raises the skill of the whole staff by trainStep (provisional) */
+  trainPerHead: 50_000,
+  trainStep: 8,
+  /** Passenger demand gained at full skill over a new hire's skill (training pays back through this; see Company.serviceMul) */
+  skillDemand: 0.15,
+  /** Running costs saved at full skill over a new hire's skill (see Company.costMul; provisional) */
+  skillCostCut: 0.1,
   /** Share of employees who leave each day */
   quit: 0.003,
   /** Hiring stops when the staff is this many times the number needed (plus a few) */
@@ -33,16 +38,15 @@ export const STAFF = {
   minStart: 10,
   /** The speed / traffic / sales of a company with no staff at all (it rises up to 1 with the staff ratio) */
   floor: 0.25,
-  /** Choices for the three daily budgets (yen per day) */
+  /** Choices for the daily advertising budget (yen per day) */
   budgets: [0, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000],
 } as const;
 
+/** The daily advertising budget, spent only while auto hire fills a shortage. (Before v3 there were hiring and education budgets too: they are read once and dropped) */
 export interface StaffBudget {
-  hire: number;
   ad: number;
-  edu: number;
 }
-export const DEFAULT_BUDGET: StaffBudget = { hire: 100_000, ad: 50_000, edu: 0 };
+export const DEFAULT_BUDGET: StaffBudget = { ad: 50_000 };
 
 const AIRCRAFT_CREW = { S: 4, M: 8, L: 14 } as const;
 const AIRPORT_STAFF = { legacy: 4, S: 8, M: 20, L: 50, H: 120 } as const;

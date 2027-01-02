@@ -336,4 +336,9 @@ export const FR_UI: Catalog = {
   'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'Vous pouvez ouvrir ce guide à tout moment depuis « Sur l’écran d’accueil » dans « Plus ».',
   'ja:閉じてワールドに入る': 'Fermer et entrer dans le monde',
   // --- 束 M ---
+  // --- 束 E(E1) ---
+  'ja:研修のレベル(レベル{level})は引き継がれません。v3 の研修は、実施するとすぐに熟練度が上がります。':
+    'Votre niveau de formation (niveau {level}) n’est pas conservé. Dans la v3, une formation relève aussitôt l’expérience.',
+  'ja:車両基地・車両センター・施設の資産の数え方を直したため、純資産が {before} から {after} になりました。':
+    'Nous avons corrigé la prise en compte des dépôts, centres de maintenance et installations dans l’actif : votre actif net passe de {before} à {after}.',
 };

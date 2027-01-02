@@ -118,10 +118,15 @@ export function vehOffset(cmd: Extract<Cmd, { t: 'vehOffset' }>, ctx: CommandCon
   return { ok: true };
 }
 
-/** Pay for a center or a track: one build payment, plus a money entry each for the levelling and the removal of buildings (when not 0) */
+/**
+ * Pay for a center or a track: the build payments, plus a money entry each for the levelling and the removal of buildings (when not 0).
+ * The center itself is not booked as infrastructure, since its valuation already counts it in net worth; the levelling and the removal are (E-staff-money.md 2)
+ */
 function payCenter(ctx: CommandContext, cost: CenterBuildPlan['cost']): void {
   const { co } = ctx;
-  co.spend('build', cost.total);
+  const clear = cost.total - cost.build;
+  co.pay('build', Math.round(cost.build * co.buildMul), { infra: false });
+  co.pay('build', Math.round(clear * co.buildMul));
   // The entries show what was actually paid (a national policy can make building cheaper or dearer)
   if (cost.terraform) co.detail('terraform', Math.round(cost.terraform * co.buildMul));
   if (cost.demolish) co.detail('demolish', Math.round(cost.demolish * co.buildMul));

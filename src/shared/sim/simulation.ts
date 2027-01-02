@@ -16,7 +16,7 @@ import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './econom
 import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
-import { assetValue, vehiclePrice } from './economy/economy';
+import { assetValue, isSlotTick, slotIndex, vehiclePrice } from './economy/economy';
 import { spawnCityBusiness } from './facility/cityBusiness';
 import { placePublicFacilities, placeTownHall } from './facility/publicFacilities';
 import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
@@ -88,8 +88,8 @@ export const COMPANY_NEWS_KEEP = 30;
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
 export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_DAY = 30 * 60 * TICKS_PER_SECOND;
-/** The staff side of a company's rating: the skill-weighted share of the needed staff (from the last day close) and the training level */
-const staffQuality = (c: Company): StaffQuality => ({ ratio: Math.max(0, Math.min(1, (c.staffMul - STAFF.floor) / (1 - STAFF.floor))), training: c.training, skill: c.skill });
+/** The staff side of a company's rating: the skill-weighted share of the needed staff (from the last day close) and the skill */
+const staffQuality = (c: Company): StaffQuality => ({ ratio: Math.max(0, Math.min(1, (c.staffMul - STAFF.floor) / (1 - STAFF.floor))), skill: c.skill });
 /** Interval (ticks) for updating the company rating */
 export const RATING_EVERY = 600;
 /** Interval (ticks) for attempting migration */
@@ -184,6 +184,8 @@ export class Simulation {
   readonly pacts = new Pacts();
   /** Multiplayer: weekly ranking */
   readonly weekly = new Weekly();
+  /** The figures of the last day close's step 11 (not saved: after a restart they are counted afresh until the next close) */
+  private lastMetrics = new Map<number, DayCompanyFigures>();
   /** Multiplayer: the government (policies and the levy on large companies are derived from the date; only the treasury is state) */
   readonly gov = new Government();
   /** Industry (only when the world has it turned on: INDUSTRY=1). Absent = passengers only, exactly as before */
@@ -703,8 +705,19 @@ export class Simulation {
       spawnCityBusiness(this.map, this.transit, this.rng, 0.35);
       placePublicFacilities(this.map, this.transit, this.pubRng);
     }
-    // The day close happens at 0:00 when the calendar date changes (the start is 6:00, so the first is 3/4 of a day after the start)
+    // The day close happens at 0:00 when the calendar date changes (the start is 6:00, so the first is 3/4 of a day after the start).
+    // The money slots of the tick come first: on the tick of the close, as its step 1
     if ((this.tick + TICKS_PER_DAY / 4) % TICKS_PER_DAY === 0) this.closeDay((this.tick + TICKS_PER_DAY / 4) / TICKS_PER_DAY - 1);
+    else this.moneySlots();
+  }
+
+  /** The money slots that fall on this tick (E-staff-money.md 5): each online company has 144 a day, shifted by its ID (the single-player company counts as ID 0) */
+  private moneySlots(): void {
+    if (!this.multi) {
+      if (isSlotTick(this.tick, 0)) this.company.staffSlot(slotIndex(this.tick));
+      return;
+    }
+    for (const id of this.online) if (isSlotTick(this.tick, id)) this.players.get(id)?.staffSlot(slotIndex(this.tick));
   }
 
   /**
@@ -718,6 +731,7 @@ export class Simulation {
     this.beforeDayClose?.();
     // 1. Payments at the 10-minute marks that fall on this tick (E). They come before the day close even for the same company
     step(1);
+    this.moneySlots();
     // 2. Facility visitor sales (decided by surrounding population, stops, rivals, and advertising). Booked as today's before closing the day
     step(2);
     dailyVisitors(
@@ -751,9 +765,9 @@ export class Simulation {
         if (first) FIRST_OWNER.id = id;
         first = false;
         c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
-        c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, id);
+        c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, id, this.lastMetrics.get(id)?.assets);
       }
-    } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score);
+    } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score, undefined, this.lastMetrics.get(0)?.assets);
     // 4. The government (month-end levy and payouts)
     step(4);
     if (this.multi) this.governmentDay(ended);
@@ -776,6 +790,7 @@ export class Simulation {
     // 11. Each company's figures, worked out once (the weekly ranking and DayClose use these)
     step(11);
     const metrics = this.dayMetrics();
+    this.lastMetrics = metrics;
     // 12. Weekly ranking
     step(12);
     if (this.multi)
@@ -799,15 +814,16 @@ export class Simulation {
       if (this.multi) {
         // Corporate tax: large companies pay a higher rate, depending on the government's stance and policy
         const cls = classify(this.rankedOnline());
+        // The fiscal close uses the figures of step 11 (a company closes its books only while online, so it has them)
         const policy = policyOfDay(this.map.seed, ended);
         const stance = stanceOfDay(this.map.seed, ended);
         for (const [id, c] of this.players) {
           if (!this.online.has(id)) continue;
           c.taxRate = corporateTaxRate(TAX_RATE, cls.get(id) ?? 'none', policy, stance);
-          fiscal.push({ companyId: id, report: c.closeFiscalYear(pa, assetValue(this.map, this.transit, id)) });
+          fiscal.push({ companyId: id, report: c.closeFiscalYear(pa, metrics.get(id)?.assets ?? assetValue(this.map, this.transit, id)) });
         }
       } else {
-        const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit));
+        const rep = this.company.closeFiscalYear(pa, metrics.get(0)?.assets ?? assetValue(this.map, this.transit));
         fiscal.push({ companyId: 0, report: rep });
       }
     }
@@ -857,13 +873,16 @@ export class Simulation {
     return out;
   }
 
-  /** The online companies with their net assets (for the government's size classes) */
+  /**
+   * The online companies with their net assets (for the government's size classes). The net worth is the one of the last day close's step 11
+   * (00-interfaces.md 6), so all the assets are not counted again; a company without one yet (just connected, or just after a restart) is counted now
+   */
   private rankedOnline(): { id: number; netWorth: number }[] {
     const out: { id: number; netWorth: number }[] = [];
     for (const id of this.online) {
       if (isAiId(id)) continue; // the government's size classes are for players only
       const c = this.players.get(id);
-      if (c) out.push({ id, netWorth: c.netWorth(assetValue(this.map, this.transit, id)) });
+      if (c) out.push({ id, netWorth: this.lastMetrics.get(id)?.netWorth ?? c.netWorth(assetValue(this.map, this.transit, id)) });
     }
     return out;
   }
@@ -873,8 +892,14 @@ export class Simulation {
     const seed = this.map.seed;
     if (calendarOf(ended).month !== calendarOf(ended + 1).month) {
       const r = this.gov.monthly(this.rankedOnline(), policyOfDay(seed, ended), stanceOfDay(seed, ended));
-      for (const [id, amount] of r.levies) this.players.get(id)?.pay('levy', amount);
-      for (const [id, amount] of r.subsidies) this.players.get(id)?.earn('subsidy', amount);
+      for (const [id, amount] of r.levies) {
+        this.players.get(id)?.pay('levy', amount);
+        this.players.get(id)?.detail('gov_levy', amount);
+      }
+      for (const [id, amount] of r.subsidies) {
+        this.players.get(id)?.earn('subsidy', amount);
+        this.players.get(id)?.detail('gov_redistribution', amount);
+      }
     }
     const next = POLICIES[policyOfDay(seed, ended + 1)].buildMul;
     for (const c of this.players.values()) c.buildMul = next;

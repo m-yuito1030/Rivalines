@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CompanyNotices } from './companyNotices';
+import { CompanyNotices, v3NoticeBody } from './companyNotices';
 import { NoticeStack, type Notice } from './shell/notice';
 import { registerEventText, resetRegistry } from './shell/registry';
 import type { CompanyNotice } from '../../shared/protocol/notices';
@@ -39,5 +39,14 @@ describe('会社への知らせの表示(B1)', () => {
     expect(show.mock.calls[0][0]).toMatchObject({ key: 'company-notice:7', title: '踏切事故', mode: 'stay' });
     show.mock.calls[0][0].onClose();
     expect(ack).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('v3 への更新のお知らせの行(E1)', () => {
+  it('研修のレベルと資産の数え方の直しを、項目があるときだけ書く', () => {
+    const body = v3NoticeBody({ id: 1, kind: 'v3-upgrade', day: 3, refunds: [], training: 4, assetFix: { before: 10_000_000, after: 9_000_000 } });
+    expect(body).toContain('レベル4');
+    expect(body).toContain('純資産が');
+    expect(v3NoticeBody({ id: 2, kind: 'v3-upgrade', day: 3, refunds: [] })).toBe('');
   });
 });

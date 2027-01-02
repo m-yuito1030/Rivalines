@@ -178,7 +178,8 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     if (type === 'stationmall' && !nearRailStop(t.stops.values(), plan, STATIONMALL_RANGE))
       return fail(tr('駅ビルは鉄道の駅から{STATIONMALL_RANGE}タイル以内にだけ建てられます', { STATIONMALL_RANGE }));
     const cost = sprite ? facilityCost(type, size) : spec.cost;
-    const bad = charge(cost, 'build', spec.name);
+    // Not booked as infrastructure: the facility's valuation already counts it in net worth (E-staff-money.md 2)
+    const bad = charge(cost, 'build', spec.name, { infra: false });
     if (bad) return bad;
     const f = placeFacility(map, plan, type);
     f.playerId = who;
@@ -192,7 +193,8 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const r = t.addDepot(x, y, cmd.kind, typeof cmd.under === 'boolean' ? cmd.under : undefined);
     if (!r.depot) return fail(tr('車両基地を置けません: {reason}', { reason: tr(r.reason ?? '') }));
     const cost = r.depot.kind === 'road' ? PRICES.depotRoad : r.depot.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir;
-    if (!co.spend('build', cost)) {
+    // Not booked as infrastructure: the depot's valuation already counts it in net worth (E-staff-money.md 2)
+    if (!co.spend('build', cost, { infra: false })) {
       t.removeDepot(r.depot.id);
       return fail(tr('資金が足りません(車両基地 {cost})', { cost: yen(cost) }));
     }

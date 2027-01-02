@@ -152,7 +152,7 @@ export const PT_PANELS: Catalog = {
   'ja:従業員教育': 'Treinamento de equipe',
   'ja:従業員の給料': 'Salários da equipe',
   'ja:採用費': 'Custos de contratação',
-  'ja:従業員(採用・広告・教育)': 'Equipe (contratação, publicidade, treinamento)',
+  'ja:従業員(採用・広告・研修)': 'Equipe (contratação, publicidade, treinamento)',
   'ja:車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。':
     'Veículos, estações, aeroportos, garagens e suas instalações têm, cada um, um número necessário de funcionários. Quando faltam, os veículos ficam mais lentos e os passageiros e as vendas das instalações caem.',
   'ja:従業員 / 必要数': 'Funcionários / necessários',
@@ -166,7 +166,8 @@ export const PT_PANELS: Catalog = {
   'ja:広告費(1日):': 'Publicidade (por dia):',
   'ja:教育費(1日):': 'Treinamento (por dia):',
   'ja:1人採用するごとに {fee} かかります': 'Cada contratação custa {fee}.',
-  'ja:多いほど応募が増えます。必要数に届くと採用は止まります': 'Mais dinheiro traz mais candidatos. A contratação para quando você tem funcionários suficientes.',
+  'ja:自動で採用している間、足りない人数がいるときだけかかります。多いほど応募が増えます':
+    'Cobrado só durante a contratação automática, quando falta equipe. Quanto mais, mais candidatos',
   'ja:熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります':
     'Aumenta a habilidade. Novos contratados começam com habilidade baixa, e ela cai lentamente com o tempo.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
@@ -187,11 +188,9 @@ export const PT_PANELS: Catalog = {
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'O caixa está baixo ({cash}). Tome um empréstimo (tela de Finanças) ou revise as linhas com prejuízo.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Linha sem veículo: {name}. Compre um veículo, ou exclua se não estiver em uso.',
-  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
-    'Faltam funcionários (necessário {need}, atual {have}). O desempenho caiu para {pct}%. Aumente os orçamentos de contratação e publicidade na tela de Finanças.',
+  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で「足りない人数を自動で採用する」を選び、広告費の予算を上げましょう。':
+    'Falta equipe ({have} de {need} necessários). A eficiência caiu para {pct}%. Na tela de finanças, ative “Contratar automaticamente a equipe que faltar” e aumente o orçamento de publicidade.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Parada congestionada: {name} ({pct}% esperando). Adicione veículos ou outra linha.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    'Você ainda não treinou sua equipe. O treinamento reduz os custos operacionais e aumenta os passageiros.',
   'ja:コンサル料': 'Taxa de consultoria',
   'ja:研修レベル': 'Nível de treinamento',
   'ja:効果(現在)': 'Efeito (atual)',
@@ -699,4 +698,12 @@ export const PT_PANELS: Catalog = {
   'ja:運行の効率': 'Eficiência operacional',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} parada(s) quase não são usadas e baixam a avaliação',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} veículo(s) quase não levam passageiros e baixam a avaliação',
+  // --- 束 E(E1) ---
+  'ja:足りない人数を自動で採用する': 'Contratar automaticamente a equipe que faltar',
+  'ja:貨物の運賃(貨物バス)': 'Fretes (ônibus de carga)',
+  'ja:貨物の運賃(貨物列車)': 'Fretes (trens de carga)',
+  'ja:修繕費': 'Reparos',
+  'ja:研修する({cost})': 'Treinar a equipe ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'A experiência da sua equipe está caindo. O treinamento a aumenta, reduz o custo operacional e traz mais passageiros.',
 };

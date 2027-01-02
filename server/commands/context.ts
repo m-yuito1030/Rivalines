@@ -31,9 +31,9 @@ export class CommandContext {
   /** Whether the tile holds a stop or depot (facilities cannot be placed there) */
   facOcc = (i: number): boolean => !!this.t.stopAtTile(i % this.map.size, Math.floor(i / this.map.size)) || !!this.t.depotAtTile(i % this.map.size, Math.floor(i / this.map.size));
 
-  /** Pay construction costs and the like. If the player cannot pay, returns a failure result */
-  charge = (cost: number, cat: string, what: string): CmdResult | null =>
-    this.co.spend(cat, cost)
+  /** Pay construction costs and the like. If the player cannot pay, returns a failure result. `opts.infra`: see Company.spend */
+  charge = (cost: number, cat: string, what: string, opts?: { infra?: false }): CmdResult | null =>
+    this.co.spend(cat, cost, opts)
       ? null
       : fail(this.tr('資金が足りません({what} {cost} / 現金 {cash})。経営画面(F)で融資を受けられます', { what: this.tr(what), cost: yen(cost), cash: yen(this.co.cash) }));
 

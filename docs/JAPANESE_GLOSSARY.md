@@ -66,7 +66,7 @@
 | Share price | 株価 | — | |
 | Market cap | 時価総額 | — | |
 | Net worth | 純資産 | — | |
-| Staff training | 研修 | — | 会社全体のレベル(0〜5) |
+| Staff training | 研修 | — | 費用を払うと、すぐに会社全体の熟練度が上がる(v3。v2 は会社全体のレベル0〜5) |
 | Staff (employees) | 従業員 | — | |
 | Advice | 助言 | — | いまやるべきことを重要な順に出す画面(無料) |
 | Consultant | コンサル | — | v3 で廃止(有料の契約)。過去の費用の区分「コンサル料」だけに残る |

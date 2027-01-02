@@ -151,7 +151,7 @@ export const EN_PANELS: Catalog = {
   'ja:従業員教育': 'Staff training',
   'ja:従業員の給料': 'Staff wages',
   'ja:採用費': 'Hiring fees',
-  'ja:従業員(採用・広告・教育)': 'Staff (hiring, advertising, education)',
+  'ja:従業員(採用・広告・研修)': 'Staff (hiring, advertising, training)',
   'ja:車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。':
     'Vehicles, stations, airports, depots and your facilities each need a number of employees. When there are too few, vehicles slow down and passengers and facility sales fall.',
   'ja:従業員 / 必要数': 'Employees / needed',
@@ -165,7 +165,8 @@ export const EN_PANELS: Catalog = {
   'ja:広告費(1日):': 'Advertising (per day):',
   'ja:教育費(1日):': 'Education (per day):',
   'ja:1人採用するごとに {fee} かかります': 'Each hire costs {fee}.',
-  'ja:多いほど応募が増えます。必要数に届くと採用は止まります': 'More money brings more applicants. Hiring stops once you have enough staff.',
+  'ja:自動で採用している間、足りない人数がいるときだけかかります。多いほど応募が増えます':
+    'Charged only while hiring automatically and short of staff. More brings more applicants',
   'ja:熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります': 'Raises skill. New hires start with low skill, and skill slowly falls over time.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
     'Good property: {name}. Price {price}, sales {income}/day: pays for itself in about {days} days (demolished in {left} days).',
@@ -185,11 +186,9 @@ export const EN_PANELS: Catalog = {
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'Cash is low ({cash}). Take a loan (Finance screen) or review routes that lose money.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Route with no vehicle: {name}. Buy a vehicle, or delete it if unused.',
-  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
-    'Not enough staff (need {need}, have {have}). Performance has fallen to {pct}%. Raise the hiring and advertising budgets in the Finance screen.',
+  'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で「足りない人数を自動で採用する」を選び、広告費の予算を上げましょう。':
+    'Not enough staff ({have} of {need} needed). Work efficiency has dropped to {pct}%. In the Finance screen, turn on “Hire missing staff automatically” and raise the advertising budget.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Crowded stop: {name} ({pct}% waiting). Add vehicles or another route.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    'You have not trained your staff yet. Training lowers running costs and brings more passengers.',
   'ja:コンサル料': 'Consulting fees',
   'ja:研修レベル': 'Training level',
   'ja:効果(現在)': 'Effect (current)',
@@ -691,4 +690,12 @@ export const EN_PANELS: Catalog = {
   'ja:運行の効率': 'Operating efficiency',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} stop(s) are barely used, lowering your rating',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} vehicle(s) carry almost no passengers, lowering your rating',
+  // --- 束 E(E1) ---
+  'ja:足りない人数を自動で採用する': 'Hire missing staff automatically',
+  'ja:貨物の運賃(貨物バス)': 'Freight fares (freight buses)',
+  'ja:貨物の運賃(貨物列車)': 'Freight fares (freight trains)',
+  'ja:修繕費': 'Repairs',
+  'ja:研修する({cost})': 'Train staff ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'Your staff’s skill is falling. Training raises it, which lowers running costs and brings more passengers.',
 };

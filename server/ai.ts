@@ -42,6 +42,10 @@ const HUGE_SIZE = 8192;
 /** The platform length of the stations a railway builds */
 const STATION_LEN = 5;
 
+/** An AI company trains its staff when the skill is below this and it has this many times the cost in cash (provisional) */
+const AI_TRAIN_BELOW = 50;
+const AI_TRAIN_CASH = 5;
+
 /** How each style plays. Aggressive: fast, thin cash, borrows, long and many lines. Cautious: slow, a cash reserve, short and few lines */
 export const STYLES: Record<
   AiStyle,
@@ -202,7 +206,8 @@ export class AiPlanner {
     const start = this.startTown();
     if (this.states.length && start) this.sim.discoverNear(start.x, start.y, 1);
     this.states.forEach((s, i) => {
-      this.sim.playerCompany(s.id);
+      // AI companies hire by the auto-hire switch (E-staff-money.md 11)
+      this.sim.playerCompany(s.id).autoHire = true;
       s.nextAt = this.sim.tick + 60 + i * 40;
     });
     // Nothing is saved: after a restart, count the freight routes the company already runs (passenger routes start from 0, as before)
@@ -242,6 +247,7 @@ export class AiPlanner {
 
   /** One action for one company. Returns how many ticks to wait before the next */
   private act(s: AiState): number {
+    this.staffStep(s);
     if (s.project) return s.project.type === 'rail' ? this.railStep(s, s.project) : this.busStep(s, s.project);
     const st = STYLES[s.style];
     const kind: AiKind | 'freight' = s.kind === 'general' ? (['bus', 'estate', 'freight', 'rail', 'estate'] as const)[s.turn++ % 5] : s.kind;
@@ -261,6 +267,13 @@ export class AiPlanner {
     if (!p) return s.kind === 'general' ? this.estateStep(s) : RETRY * 2;
     s.project = p;
     return AI_STEP_TICKS;
+  }
+
+  /** Staff: keep auto hire on (an old save may have it off), and train when the skill is low and there is plenty of cash (E-staff-money.md 11) */
+  private staffStep(s: AiState): void {
+    const co = this.sim.playerCompany(s.id);
+    if (!co.autoHire) execute(this.sim, s.id, { t: 'fin', op: 'auto-hire', amount: 1 });
+    if (co.skill < AI_TRAIN_BELOW && co.cash >= co.trainCost * AI_TRAIN_CASH) execute(this.sim, s.id, { t: 'fin', op: 'train' });
   }
 
   private giveUp(s: AiState, p: Project): number {

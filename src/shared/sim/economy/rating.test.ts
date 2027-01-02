@@ -4,7 +4,7 @@ import { GameMap } from '../../world/gameMap';
 import { connect } from '../../world/roads';
 import { makeRng } from '../../world/towns';
 import { Simulation } from '../simulation';
-import { LOCK_BELOW, LOCK_RELEASE, RATING_START, idleCounts, measureRating, newRating, ratingName, stepRating, takeUsage } from './rating';
+import { LOCK_BELOW, LOCK_RELEASE, RATING_START, STAFF_BASE, STAFF_SKILL, idleCounts, measureRating, newRating, ratingName, stepRating, takeUsage } from './rating';
 import { migrateStep, servedAreas } from '../world/migration';
 import { Transit, WAIT_CAP } from '../network/transit';
 
@@ -72,20 +72,19 @@ describe('会社の評価', () => {
 });
 
 describe('評価の新しい項目', () => {
-  it('人手が足りず研修もないと、人手と技能の項目が下がり、研修で上がる', () => {
+  it('人手が足りないと人手と技能の項目が下がる。段階の項目はなく、人数が足りて熟練度が100なら1', () => {
     const { map, tr } = line();
-    const full = measureRating(map, tr, { staff: { ratio: 1, training: 0 } })!;
-    const short = measureRating(map, tr, { staff: { ratio: 0.3, training: 0 } })!;
-    const trained = measureRating(map, tr, { staff: { ratio: 0.3, training: 5 } })!;
+    const full = measureRating(map, tr, { staff: { ratio: 1, skill: 100 } })!;
+    const short = measureRating(map, tr, { staff: { ratio: 0.3, skill: 100 } })!;
     expect(short.parts.staff).toBeLessThan(full.parts.staff);
     expect(short.target).toBeLessThan(full.target);
-    expect(trained.parts.staff).toBeGreaterThan(short.parts.staff);
-    expect(trained.target).toBeGreaterThan(short.target);
+    expect(full.parts.staff).toBeCloseTo(measureRating(map, tr, {})!.parts.staff); // the same as no staff side at all (full marks)
+    expect(STAFF_BASE + STAFF_SKILL).toBe(1);
   });
   it('熟練度が高いほど人手と技能の項目が上がる', () => {
     const { map, tr } = line();
-    const low = measureRating(map, tr, { staff: { ratio: 1, training: 0, skill: 30 } })!;
-    const high = measureRating(map, tr, { staff: { ratio: 1, training: 0, skill: 100 } })!;
+    const low = measureRating(map, tr, { staff: { ratio: 1, skill: 30 } })!;
+    const high = measureRating(map, tr, { staff: { ratio: 1, skill: 100 } })!;
     expect(high.parts.staff).toBeGreaterThan(low.parts.staff);
     expect(high.target).toBeGreaterThan(low.target);
   });

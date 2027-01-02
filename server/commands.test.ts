@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
 import { SEA_LEVEL } from '../src/shared/world/constants';
-import { TOLL, TRAINING, trainingCost } from '../src/shared/sim/economy/economy';
+import { TOLL } from '../src/shared/sim/economy/economy';
 import { STAFF } from '../src/shared/sim/economy/staff';
 import { DEV, devCost, devIncome } from '../src/shared/sim/economy/development';
 import { execute } from './commands/index';
@@ -496,28 +496,54 @@ describe('JGRPP風の線路・信号・車両操作', () => {
     expect(execute(sim, 2, { t: 'routeReplace', routeId: rt.id! }).ok).toBe(false);
   });
 
-  it('従業員教育: 費用を払って研修し、日数が過ぎるとレベルが上がる。効果は運行費と乗客に出る', () => {
+  it('研修: 人数に比例した費用を払うと、その場で熟練度が上がる。100なら断る。資金不足も断る', () => {
     const sim = world();
     sim.setOnline([1]);
     const co = sim.playerCompany(1);
+    sim.records.enabled = true;
+    co.staff = 20;
+    co.skill = 50;
     const cash = co.cash;
     const r = execute(sim, 1, { t: 'fin', op: 'train' });
     expect(r.ok).toBe(true);
-    expect(co.cash).toBe(cash - trainingCost(0));
-    expect(co.training).toBe(0); // 完了まではそのまま
-    expect(execute(sim, 1, { t: 'fin', op: 'train' }).ok).toBe(false); // 研修中
-    for (let d = 0; d < TRAINING.days; d++) co.endOfDay(d, sim.map, sim.transit, 50, 1);
-    expect(co.training).toBe(1);
-    expect(co.trainingPending).toBeUndefined();
-    expect(co.costMul).toBeCloseTo(1 - TRAINING.costCut);
-    expect(co.serviceMul).toBeCloseTo(1 + TRAINING.demandUp + STAFF.skillDemand); // a full-skill staff adds its own demand
-    co.endOfDay(TRAINING.days, sim.map, sim.transit, 50, 1);
-    expect(co.total.training).toBe(trainingCost(0) + TRAINING.dailyPerLevel); // レベル1の研修費(毎日)も払う
+    expect(co.cash).toBe(cash - 20 * STAFF.trainPerHead);
+    expect(co.skill).toBe(50 + STAFF.trainStep);
+    expect(sim.records.drain().filter((e) => e.kind === 'money' && e.entryKind === 'training')).toHaveLength(1);
     co.cash = 0;
-    expect(execute(sim, 1, { t: 'fin', op: 'train' }).ok).toBe(false); // 資金不足
-    co.training = TRAINING.max;
+    expect(execute(sim, 1, { t: 'fin', op: 'train' })).toMatchObject({ ok: false, msg: expect.stringContaining('資金が足りません') });
+    co.skill = 100;
     co.cash = 1e9;
-    expect(execute(sim, 1, { t: 'fin', op: 'train' }).ok).toBe(false); // 最高レベル
+    expect(execute(sim, 1, { t: 'fin', op: 'train' })).toMatchObject({ ok: false, msg: expect.stringContaining('熟練度が100') });
+  });
+
+  it('採用: 応募者の数まで、その場で雇う。自動の採用の切り替え。古い予算のコマンドは断る', () => {
+    const sim = world();
+    sim.setOnline([1]);
+    const co = sim.playerCompany(1);
+    sim.records.enabled = true;
+    co.staff = 10;
+    co.applicants = 3.6;
+    const cash = co.cash;
+    expect(execute(sim, 1, { t: 'fin', op: 'hire', amount: 4 })).toMatchObject({ ok: false, msg: expect.stringContaining('3人まで') });
+    expect(execute(sim, 1, { t: 'fin', op: 'hire', amount: 0 }).ok).toBe(false);
+    expect(execute(sim, 1, { t: 'fin', op: 'hire', amount: 1.5 }).ok).toBe(false);
+    expect(execute(sim, 1, { t: 'fin', op: 'hire', amount: 3 }).ok).toBe(true);
+    expect(co.staff).toBe(13);
+    expect(co.cash).toBe(cash - 3 * STAFF.hireFee);
+    expect(co.applicants).toBeCloseTo(0.6);
+    expect(sim.records.drain().filter((e) => e.kind === 'money' && e.entryKind === 'hire')).toHaveLength(1);
+    co.applicants = 5;
+    co.cash = STAFF.hireFee - 1;
+    expect(execute(sim, 1, { t: 'fin', op: 'hire', amount: 1 })).toMatchObject({ ok: false, msg: expect.stringContaining('資金が足りません') });
+    expect(execute(sim, 1, { t: 'fin', op: 'auto-hire', amount: 0 }).ok).toBe(true);
+    expect(co.autoHire).toBe(false);
+    expect(execute(sim, 1, { t: 'fin', op: 'auto-hire', amount: 1 }).ok).toBe(true);
+    expect(co.autoHire).toBe(true);
+    expect(execute(sim, 1, { t: 'fin', op: 'auto-hire', amount: 2 }).ok).toBe(false);
+    for (const op of ['budget-hire', 'budget-edu'] as const)
+      expect(execute(sim, 1, { t: 'fin', op, amount: 50_000 })).toMatchObject({ ok: false, msg: expect.stringContaining('読み込み直して') });
+    expect(execute(sim, 1, { t: 'fin', op: 'budget-ad', amount: 100_000 }).ok).toBe(true);
+    expect(co.staffBudget.ad).toBe(100_000);
   });
 
   it('沿線開発: 自社の停留所の開発度を上げる(建設費を払い、乗客と不動産収入が増える)。他社・経由点・最高は不可', () => {
