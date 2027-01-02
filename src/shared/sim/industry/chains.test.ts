@@ -4,7 +4,7 @@ import { generateTerrain } from '../../world/terrain';
 import { CARGO_FARE } from '../network/fares';
 import type { Stop } from '../network/transit';
 import { Simulation } from '../simulation';
-import { CHAINS } from './chains';
+import { CHAINS, freightLegs, type FreightSource } from './chains';
 import { CARGO_KEYS, CARGO_NAMES, INDUSTRY_SPECS, type IndustryKind, PER_REGION, TOWN_CARGO } from './config';
 import { produce } from './economy';
 import { Industries, stopAccepts } from './industries';
@@ -99,5 +99,40 @@ describe('古いセーブ(産業のセーブ v1)を読む', () => {
     expect(a.townDemand(1)).toMatchObject({ lastGot: 3, mGot: 0 });
     expect(a.townDemand(1).stock).toBeLessThan(500);
     expect(a.save().towns[0].by).not.toHaveProperty('food');
+  });
+});
+
+describe('AI が運ぶ候補(freightLegs)', () => {
+  const src = (list: ReturnType<typeof newIndustry>[], towns: FreightSource['towns'], served?: Set<number>): FreightSource => ({
+    near: (x0, y0, x1, y1) => list.filter((i) => i.x + 4 >= x0 && i.x <= x1 && i.y + 4 >= y0 && i.y <= y1),
+    towns,
+    served,
+  });
+  it('生産している産業ごとに、受けとるいちばん近い相手を1つ選ぶ。在庫のない加工場と範囲の外は選ばない', () => {
+    const mine = newIndustry(1, 'mine', 100, 100);
+    const millNear = newIndustry(2, 'mill', 140, 100);
+    const millFar = newIndustry(3, 'mill', 100, 180);
+    const factory = newIndustry(4, 'factory', 500, 500); // out of reach
+    const farm = newIndustry(5, 'farm', 60, 100); // no food plant within reach
+    const legs = freightLegs(src([mine, millNear, millFar, factory, farm], []), { x: 100, y: 100 }, 120);
+    expect(legs).toHaveLength(1);
+    expect(legs[0]).toMatchObject({ from: 1, cargo: 'ore', to: { kind: 'industry', id: 2 } });
+    expect(legs[0].dist).toBeCloseTo(Math.hypot(41, 1), 5); // centre to centre
+    // A mill with ore in stock makes steel; the nearest factory is too far
+    millNear.stock = 50;
+    expect(freightLegs(src([mine, millNear, factory], []), { x: 100, y: 100 }, 120).map((l) => l.from)).toEqual([1]);
+  });
+  it('街が受けとる貨物は、人口 300 以上の街へ。すでに貨物の路線が停まっている産業は、点数が半分', () => {
+    const plant = newIndustry(8, 'foodplant', 100, 100);
+    plant.stock = 10;
+    plant.lastProd = 300;
+    const towns = [
+      { id: 1, x: 120, y: 101, pop: 100 },
+      { id: 2, x: 160, y: 101, pop: 900 },
+    ];
+    const [leg] = freightLegs(src([plant], towns), { x: 100, y: 100 }, 200);
+    expect(leg).toMatchObject({ from: 8, cargo: 'food', to: { kind: 'town', id: 2 } });
+    const [half] = freightLegs(src([plant], towns, new Set([8])), { x: 100, y: 100 }, 200);
+    expect(half.score).toBeCloseTo(leg.score / 2, 5);
   });
 });
