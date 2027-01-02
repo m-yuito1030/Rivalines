@@ -277,5 +277,12 @@ export const DE_UI: Catalog = {
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  'ja:新しい版に更新します': 'Update auf die neue Version',
+  'ja:{n}秒後に画面を再読み込みします。': 'Die Seite wird in {n} Sekunden neu geladen.',
+  'ja:完了した操作はサーバーに保存されています。線路を引いている途中など、完了していない操作は取り消されます。':
+    'Abgeschlossene Aktionen sind auf dem Server gespeichert. Noch nicht abgeschlossene Aktionen, etwa ein Gleis, das du gerade verlegst, werden verworfen.',
+  'ja:新しい版を読み込んでいます': 'Die neue Version wird geladen',
+  'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
+    'Wenn das Neuladen nicht aktualisiert, schließe die App oder den Browser ganz und öffne sie erneut.',
   // --- 束 M ---
 };

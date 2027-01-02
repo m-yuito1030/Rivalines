@@ -56,4 +56,18 @@ describe('入口(gateway)の設定', () => {
     const vps = read('docker-compose.vps.yml');
     expect(vps.match(/networks: \[[^\]]*\bmail\b[^\]]*\]/g)).toEqual(['networks: [default, mail]', 'networks: [mail]']);
   });
+  it('版の署名(build.json)は保存させず、ないときは 404。安全のヘッダーも付ける(R-53)', () => {
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+    const line = (path: string) => `location = ${path} { try_files $uri =404; add_header Cache-Control "no-store"; include /etc/nginx/conf.d/security-headers.inc; }`;
+    const gateway = read('deploy/nginx.gateway.conf');
+    expect(gateway).toContain(line('/build.json'));
+    expect(gateway).toContain(line('/live/build.json'));
+    expect(read('nginx.conf')).toContain(line('/build.json'));
+    // The signature reaches the images, and the portal reads its own before portal.js
+    for (const f of ['docker-compose.yml', 'docker-compose.vps.yml']) expect(read(f).match(/\$\{BUILD_COMMIT:-\}/g), f).toHaveLength(2);
+    expect(read('Dockerfile').match(/ARG BUILD_COMMIT/g)).toHaveLength(3);
+    const portal = read('portal/index.html');
+    expect(portal.indexOf('portal-build.js')).toBeGreaterThan(-1);
+    expect(portal.indexOf('portal-build.js')).toBeLessThan(portal.indexOf('portal.js"'));
+  });
 });

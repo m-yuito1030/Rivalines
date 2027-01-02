@@ -29,6 +29,8 @@ services:
     build:
       context: .
       target: gateway
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-} # the signature of the build (K-app-shell.md 2.2). Empty: the build time is used
       additional_contexts:
         live: ${LIVE_SRC:-.} # the production code. By default this place (git pull). scripts/install-maintenance.sh points it at a separate checkout
     container_name: rivalines-web
@@ -63,6 +65,7 @@ services:
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
+      BUILD_COMMIT: "${BUILD_COMMIT:-}" # shown as env.build in /api/status (the same commit as the pages)
       # The human check (Cloudflare Turnstile) at sign-up and login. Off when either is empty. The secret key is only written in .env
       TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
       TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"

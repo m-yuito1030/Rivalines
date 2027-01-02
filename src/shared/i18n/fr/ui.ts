@@ -275,5 +275,12 @@ export const FR_UI: Catalog = {
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  'ja:新しい版に更新します': 'Mise à jour vers la nouvelle version',
+  'ja:{n}秒後に画面を再読み込みします。': 'La page sera rechargée dans {n} secondes.',
+  'ja:完了した操作はサーバーに保存されています。線路を引いている途中など、完了していない操作は取り消されます。':
+    'Les actions terminées sont enregistrées sur le serveur. Les actions en cours, comme une voie en train d’être posée, seront annulées.',
+  'ja:新しい版を読み込んでいます': 'Chargement de la nouvelle version',
+  'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
+    'Si le rechargement ne met pas à jour le jeu, fermez complètement l’application ou le navigateur, puis rouvrez-le.',
   // --- 束 M ---
 };

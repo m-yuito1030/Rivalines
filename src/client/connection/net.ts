@@ -1,7 +1,7 @@
 import { lang, localizeMoney, tr } from '../i18n';
 import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol';
 
-/** Not the old version's key: v1 runs on the same domain (/v1/) with its own accounts, so the two logins must not overwrite each other */
+/** The key of the saved login. It has kept this name since v2, when v1 still ran on the same domain; v1 was retired in v3. Renaming it would log everyone out, so it stays */
 const SESSION = 'rivalines-v2-session';
 
 /** What login, sign-up and recovery answer. `recoveryCode` and `pending` come only with a sign-up */

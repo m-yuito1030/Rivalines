@@ -24,6 +24,7 @@ import type { BuildCenterCmd } from './protocol/center';
 // --- 束 I ---
 // --- 束 J ---
 // --- 束 K ---
+import type { InitBuild } from './protocol/build';
 // --- 束 M ---
 // ===== ここまで =====
 export type Pt = { x: number; y: number };
@@ -385,7 +386,17 @@ export type ServerMsg =
   /** A new announcement has been posted (the client fetches /api/announcements) */
   | { type: 'notice' }
   /** industry: the world has industry turned on (freight routes, cargo, industries on the map) */
-  | { type: 'init'; releases?: ReleaseState; you: string; id: number; world: { size: number; seed: number }; tick: number; start: Pt | null; version?: string; industry?: boolean }
+  | ({
+      type: 'init';
+      releases?: ReleaseState;
+      you: string;
+      id: number;
+      world: { size: number; seed: number };
+      tick: number;
+      start: Pt | null;
+      version?: string;
+      industry?: boolean;
+    } & InitBuild)
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | { type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] }
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }

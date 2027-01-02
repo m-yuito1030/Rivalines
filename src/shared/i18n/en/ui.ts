@@ -274,5 +274,12 @@ export const EN_UI: Catalog = {
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  'ja:新しい版に更新します': 'Updating to the new version',
+  'ja:{n}秒後に画面を再読み込みします。': 'The page will reload in {n} seconds.',
+  'ja:完了した操作はサーバーに保存されています。線路を引いている途中など、完了していない操作は取り消されます。':
+    'Completed actions are saved on the server. Actions still in progress, such as a track you are laying, will be canceled.',
+  'ja:新しい版を読み込んでいます': 'Loading the new version',
+  'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
+    'If reloading does not update the game, close the app or browser completely and open it again.',
   // --- 束 M ---
 };

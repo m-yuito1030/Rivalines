@@ -22,3 +22,9 @@
   z-index: 99; width: max-content; max-width: 88vw; background: #fff4ce; color: #382900;
   padding: 8px 12px; border: 1px solid #996e00; border-radius: 6px; pointer-events: auto;
 }
+#updateBar small { display: block; font-size: 12px; opacity: .85; }
+/* While playing: the countdown before the page switches to the new version (versionGuardPage.ts) */
+#versionSwitch { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0a1e3c59; pointer-events: auto; }
+#versionSwitch > div { width: min(25rem, calc(100vw - 32px)); padding: 18px 20px; text-align: center; color: var(--ink); background: var(--card); border: 1px solid var(--frame); border-radius: 10px; box-shadow: 0 14px 50px #07152966; font: 15px/1.6 var(--font); }
+#versionSwitch p { margin: 8px 0; }
+#versionSwitch small { color: var(--muted); font-size: 12px; }

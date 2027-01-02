@@ -276,5 +276,12 @@ export const ES_UI: Catalog = {
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  'ja:新しい版に更新します': 'Actualizando a la nueva versión',
+  'ja:{n}秒後に画面を再読み込みします。': 'La página se recargará en {n} segundos.',
+  'ja:完了した操作はサーバーに保存されています。線路を引いている途中など、完了していない操作は取り消されます。':
+    'Las acciones completadas están guardadas en el servidor. Las que aún estén en curso, como una vía que estés trazando, se cancelarán.',
+  'ja:新しい版を読み込んでいます': 'Cargando la nueva versión',
+  'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
+    'Si al recargar no se actualiza, cierra por completo la aplicación o el navegador y vuelve a abrirlo.',
   // --- 束 M ---
 };
