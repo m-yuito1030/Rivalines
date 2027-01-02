@@ -54,6 +54,15 @@ export class Weekly {
   }
 
   /**
+   * Move a company's net-worth baseline by dNw, so money that is not play (the v3 refund, rewards, donations) does not count
+   * as this week's gain (B-removals.md 3.3; bundle J's `weekly.offset`). A company without a baseline takes one later, so nothing changes
+   */
+  shiftBase(id: number, dNw: number): void {
+    const b = this.base.get(id);
+    if (b && Number.isFinite(dNw)) this.base.set(id, { ...b, nw: b.nw + dNw });
+  }
+
+  /**
    * Day close (day = the day just closed). On the last day of a week, finalize the result and start counting again.
    * A company without a baseline (one that joined midway) starts counting from that day. Returns the result when finalized
    */

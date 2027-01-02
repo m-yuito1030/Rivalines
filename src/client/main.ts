@@ -25,6 +25,7 @@ import { Sheet } from './app/sheet';
 import { Windows, type ShellWindow } from './ui/shell/windows';
 import { navigate, setNavigator } from './ui/shell/navigate';
 import { initNotices } from './ui/shell/notice';
+import { CompanyNotices } from './ui/companyNotices';
 import { restoreMapToggles } from './ui/shell/registry';
 import './ui/shell/shell.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
@@ -741,6 +742,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     }
   });
   initNotices(navigate);
+  // Kept notices (v3 update, events while away): shown until closed, then the server forgets them
+  const companyNotices = new CompanyNotices((id) => net.ackNotice(id));
+  mirror.setNoticeHandler((list) => companyNotices.receive(list));
   restoreMapToggles();
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) finPanel.toggle();
