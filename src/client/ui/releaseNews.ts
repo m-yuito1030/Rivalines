@@ -2,6 +2,7 @@ import './releaseNews.css';
 import { editions } from '../../shared/releaseNews';
 import { $, esc } from '../app/dom';
 import { BASE, net } from '../connection/net';
+import { startPlayingChecks } from '../app/versionGuardPage';
 import { lang, onLangChange, tr } from '../i18n';
 
 const labels = {
@@ -16,8 +17,15 @@ const labels = {
   th: ['ข่าว Rivalines', 'ประวัติการอัปเดต', 'ยังไม่ได้อ่าน'],
 };
 
-export function promptReload(version: string) {
-  $('updateText').textContent = tr('新しい版({version})が出ました。画面を再読み込みしてください。', { version });
+/** stuck: reloading by itself did not bring the new version (the version guard gave up), so also say what else to try */
+export function promptReload(version: string, stuck = false) {
+  const text = $('updateText');
+  text.textContent = tr('新しい版({version})が出ました。画面を再読み込みしてください。', { version });
+  if (stuck) {
+    const more = document.createElement('small');
+    more.textContent = tr('再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。');
+    text.append(more);
+  }
   const button = $<HTMLButtonElement>('updateReload');
   button.textContent = tr('再読み込み');
   button.onclick = () => location.reload();
@@ -68,17 +76,16 @@ export function initReleaseNews() {
   onLangChange(render);
   render();
   if (state.seen < state.latest) open();
-  // The socket may survive a deployment. Keep the game running until the player reloads.
-  window.setInterval(async () => {
-    if (document.hidden) return;
+  // The socket may survive a deployment. The version guard compares the build every 5 minutes (and reloads by itself when it differs);
+  // after a check that did not reload, a release issue this page does not know (news added without a new version) still shows the bar
+  startPlayingChecks(async () => {
     try {
       const response = await fetch(BASE + 'api/status', { cache: 'no-store' });
       if (!response.ok) return;
       const { env } = await response.json();
-      if (env?.gameVersion && (env.gameVersion !== __APP_VERSION__ || env.latestRelease > state.latest))
-        promptReload(env.gameVersion === __APP_VERSION__ ? env.gameVersion + ' #' + env.latestRelease : env.gameVersion);
+      if (env?.latestRelease > state.latest) promptReload(__APP_VERSION__ + ' #' + env.latestRelease);
     } catch {
       /* A temporary outage is handled by the connection screen. */
     }
-  }, 300000);
+  });
 }

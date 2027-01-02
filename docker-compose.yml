@@ -9,6 +9,8 @@ services:
     build:
       context: .
       target: gateway
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-} # the signature of the build (K-app-shell.md 2.2). Empty: the build time is used
       additional_contexts:
         live: .
     container_name: ${PROJECT:-simulator-multi}-web
@@ -47,6 +49,7 @@ services:
       ENV_NAME: live
       ENV_LABEL: メインワールド
       APP_VERSION: "${LIVE_VERSION:-dev}"
+      BUILD_COMMIT: "${BUILD_COMMIT:-}" # shown as env.build in /api/status (the same commit as the pages)
       # The operator's screen (a browser page). The port is published to this machine only; never open it to the internet (docs/OPERATIONS.md)
       ADMIN_UI_PORT: "8095"
       ADMIN_UI_HOST: "0.0.0.0" # inside the container; who can reach it is decided by `ports` below

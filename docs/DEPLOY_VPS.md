@@ -45,11 +45,13 @@
     bash scripts/backup.sh
     git fetch --tags
     git checkout v2.1.0                                                    # 出す版
-    LIVE_VERSION=v2.1.0 docker compose -f docker-compose.vps.yml up -d --build
+    LIVE_VERSION=v2.1.0 BUILD_COMMIT=$(git rev-parse --short=7 HEAD) docker compose -f docker-compose.vps.yml up -d --build
 
 別の Caddy に HTTPS を任せている VPS(上の 4b)では、**`-f docker-compose.proxy.yml` も必ず付ける**。付けないと、作り直した入口の部品が Caddy の通り道から外れて、サイトが 502 になる。
 
-    LIVE_VERSION=v2.1.0 docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
+    LIVE_VERSION=v2.1.0 BUILD_COMMIT=$(git rev-parse --short=7 HEAD) docker compose -f docker-compose.vps.yml -f docker-compose.proxy.yml up -d --build
+
+`BUILD_COMMIT` は版の署名に使う。開いたままの画面は、配っている `build.json` の署名と比べて、違えば自分で読み込み直す。付け忘れると作った時刻の値になり、読み込み直しは働くが、作るたびに1回読み込み直しが起きる。
 
 サーバーは終了の合図を受けると世界を保存してから止まる。
 

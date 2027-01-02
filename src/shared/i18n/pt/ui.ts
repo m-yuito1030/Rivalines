@@ -276,5 +276,12 @@ export const PT_UI: Catalog = {
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  'ja:新しい版に更新します': 'Atualizando para a nova versão',
+  'ja:{n}秒後に画面を再読み込みします。': 'A página será recarregada em {n} segundos.',
+  'ja:完了した操作はサーバーに保存されています。線路を引いている途中など、完了していない操作は取り消されます。':
+    'As ações concluídas estão salvas no servidor. As ações ainda em andamento, como um trilho que você está construindo, serão canceladas.',
+  'ja:新しい版を読み込んでいます': 'Carregando a nova versão',
+  'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
+    'Se recarregar não atualizar o jogo, feche totalmente o app ou o navegador e abra de novo.',
   // --- 束 M ---
 };

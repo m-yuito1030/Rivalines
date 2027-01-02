@@ -59,6 +59,8 @@ const ENV_LABEL = process.env.ENV_LABEL ?? 'メインワールド';
 const APP_VERSION = process.env.APP_VERSION ?? 'dev';
 /** Game version (package.json). Sent to the client on every connect so a stale open page can prompt a reload */
 const GAME_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+/** The signature of this build (`<version>+<commit>`, K-app-shell.md 2.2). For checking a deployment and the operator's screen; the pages compare with their own build.json */
+const BUILD_ID = `${GAME_VERSION}+${process.env.BUILD_COMMIT?.trim().slice(0, 7) || 'dev'}`;
 
 mkdirSync(DATA, { recursive: true });
 /** Held for as long as this process lives: a second server on the same data stops here */
@@ -696,6 +698,7 @@ server.on('upgrade', (req, socket, head) => {
         tick: sim.tick,
         start: accounts.byId(a.id)?.last ?? null,
         version: GAME_VERSION,
+        build: BUILD_ID,
         ...(sim.industry ? { industry: true } : {}),
       }),
     );
@@ -823,7 +826,7 @@ function status() {
   return {
     captcha: captcha ? { provider: 'turnstile', siteKey: captcha.siteKey } : null,
     mail: recovery.mailEnabled,
-    env: { gameVersion: GAME_VERSION, latestRelease, name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION },
+    env: { gameVersion: GAME_VERSION, build: BUILD_ID, latestRelease, name: ENV_NAME, label: ENV_LABEL, version: APP_VERSION },
     tick: sim.tick,
     date: `${d.year}/${d.month}/${d.day}`,
     world: { size: SIZE, seed: SEED },

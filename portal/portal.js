@@ -73,6 +73,7 @@
       failed: 'Failed.',
       noConnect: 'Cannot connect to the server.',
       captchaWait: 'Please complete the human check first.',
+      reloading: 'Loading the new version',
     },
     de: {
       imgAlt: 'Rivalines: eine Stadt mit Hochhäusern, an der Züge und Magnetschwebebahnen vorbeifahren',
@@ -140,6 +141,7 @@
       failed: 'Fehlgeschlagen.',
       noConnect: 'Verbindung zum Server nicht möglich.',
       captchaWait: 'Bitte schließe zuerst die Prüfung ab, dass du ein Mensch bist.',
+      reloading: 'Die neue Version wird geladen',
     },
     fr: {
       imgAlt: 'Rivalines : une ville aux grands immeubles, longée par des trains et des trains à sustentation magnétique',
@@ -207,6 +209,7 @@
       failed: 'Échec.',
       noConnect: 'Impossible de se connecter au serveur.',
       captchaWait: "Veuillez d'abord terminer la vérification humaine.",
+      reloading: 'Chargement de la nouvelle version',
     },
     es: {
       imgAlt: 'Rivalines: una ciudad de rascacielos junto a la que circulan trenes y trenes maglev',
@@ -274,6 +277,7 @@
       failed: 'Ha fallado.',
       noConnect: 'No se puede conectar con el servidor.',
       captchaWait: 'Completa primero la verificación humana.',
+      reloading: 'Cargando la nueva versión',
     },
     pt: {
       imgAlt: 'Rivalines: uma cidade de arranha-céus com trens e maglevs passando ao lado',
@@ -341,6 +345,7 @@
       failed: 'Falhou.',
       noConnect: 'Não foi possível conectar ao servidor.',
       captchaWait: 'Conclua primeiro a verificação de que você não é um robô.',
+      reloading: 'Carregando a nova versão',
     },
     ja: {
       imgAlt: 'Rivalines: ビルが立ち並ぶ街のそばを、電車とリニアが走っています',
@@ -409,6 +414,7 @@
       failed: '処理に失敗しました。もう一度お試しください',
       noConnect: 'サーバーに接続できません',
       captchaWait: '先に画面に表示されている認証を完了してください',
+      reloading: '新しい版を読み込んでいます',
     },
     'zh-TW': {
       lang: "語言",
@@ -476,6 +482,7 @@
       failed: "操作失敗。",
       noConnect: "無法連線至伺服器。",
       captchaWait: "請先完成人機驗證。",
+      reloading: '正在載入新版本',
     },
     'ko': {
       lang: "언어",
@@ -543,6 +550,7 @@
       failed: "실패했습니다.",
       noConnect: "서버에 연결할 수 없습니다.",
       captchaWait: "먼저 사람인지 확인해 주세요.",
+      reloading: '새 버전을 불러오는 중입니다',
     },
     'th': {
       lang: "ภาษา",
@@ -610,6 +618,7 @@
       failed: "ไม่สำเร็จ",
       noConnect: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
       captchaWait: "โปรดยืนยันก่อนว่าคุณไม่ใช่บอต",
+      reloading: 'กำลังโหลดเวอร์ชันใหม่',
     },
   };
   const NAMES = { en: 'English', ja: '日本語', de: 'Deutsch', fr: 'Français', es: 'Español', pt: 'Português', 'zh-TW': '繁體中文（台灣）', ko: '한국어', th: 'ไทย' };
@@ -709,6 +718,60 @@
       }
     }
     void fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(kind === 'visit' ? { kind, src: visitSource() } : { kind }), keepalive: true }).catch(() => {});
+  }
+
+  // The version guard of the portal (K-app-shell.md 2.6): a page older than the one being served reloads itself,
+  // at most twice toward the same signature (its own record, apart from the game's). The game page under /live/ checks itself
+  const RELOAD_KEY = 'rivalines-portal-reload';
+  async function servedBuild() {
+    try {
+      const r = await fetch('/build.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return typeof j?.build === 'string' && j.build ? j.build : null;
+    } catch {
+      return null;
+    }
+  }
+  async function checkBuild() {
+    const mine = self.PORTAL_BUILD;
+    if (typeof mine !== 'string' || !mine) return;
+    const served = await servedBuild();
+    if (!served) return;
+    try {
+      if (served === mine) return void sessionStorage.removeItem(RELOAD_KEY);
+      let rec = {};
+      try {
+        rec = JSON.parse(sessionStorage.getItem(RELOAD_KEY) || '{}') || {};
+      } catch {
+        rec = {};
+      }
+      const count = rec.target === served ? rec.count || 0 : 0;
+      if (count >= 2) return;
+      sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ target: served, count: count + 1 }));
+    } catch {
+      return; // storage blocked: without a record there is no limit, so do not reload on our own
+    }
+    const cover = document.createElement('div');
+    cover.setAttribute('role', 'status');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#fff;color:#333;font-size:15px';
+    cover.textContent = t('reloading');
+    document.body.appendChild(cover);
+    // Keep the other values (such as src); only v is replaced. URLSearchParams turns + into %2B
+    const u = new URL(location.href);
+    u.searchParams.set('v', served);
+    location.replace(u.toString());
+  }
+  function guardVersion() {
+    void checkBuild();
+    let hiddenAt = document.hidden ? Date.now() : null;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return void (hiddenAt = Date.now());
+      const away = hiddenAt !== null && Date.now() - hiddenAt >= 5 * 60000;
+      hiddenAt = null;
+      if (away) void checkBuild();
+    });
+    window.addEventListener('pageshow', (e) => e.persisted && void checkBuild());
   }
 
   function setupLive() {
@@ -983,6 +1046,8 @@
   if (reset) return void location.replace(`/live/?reset=${encodeURIComponent(reset)}`);
   applyDom();
   hit('visit');
+  // After counting the visit (once per tab, so a reload is not counted again): compare with the portal being served (K-app-shell.md 2.6)
+  guardVersion();
   void useMail();
   setupLive();
   show();

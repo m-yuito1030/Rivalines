@@ -17,7 +17,9 @@ SHA=$(git rev-parse --verify "${1:-origin/develop-v2}^{commit}")
 [ -z "$(git status --porcelain)" ] || { echo "$HOME_DIR に未コミットの変更があります。先に片づけてください" >&2; exit 1; }
 git checkout -q --detach "$SHA"
 LIVE_VERSION=$(git describe --tags --always)
-export LIVE_VERSION
+# The signature of the build (the pages compare it to reload themselves, docs/design/v3/K-app-shell.md 2.2)
+BUILD_COMMIT=$(git rev-parse --short=7 HEAD)
+export LIVE_VERSION BUILD_COMMIT
 dc() { docker compose -p "$PROJECT" "$@"; }
 # Build first: the world only stops for the restart itself
 dc build
@@ -42,4 +44,6 @@ until curl -sf -m 5 "http://localhost:$PORT/live/api/status" | grep -qF "\"versi
   fi
   sleep 2
 done
-echo "自宅のメインワールド: $LIVE_VERSION(応答を確認しました)"
+# The game's page must carry the signature of this commit (an open page compares itself with it)
+curl -sf -m 5 "http://localhost:$PORT/live/build.json" | grep -qF "+$BUILD_COMMIT\"" || { echo "失敗: /live/build.json に $BUILD_COMMIT が入っていません" >&2; exit 1; }
+echo "自宅のメインワールド: $LIVE_VERSION(応答と build.json を確認しました)"

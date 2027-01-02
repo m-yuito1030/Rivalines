@@ -10,6 +10,7 @@ import { tr } from '../i18n';
 import { openRegisterModal } from './registerModal';
 import { askMailCode, mailAvailable, openForgotModal, openResetModal, showRecoveryCode } from './recoveryModal';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
+import { initVersionGuard } from './versionGuardPage';
 import './resuming.css';
 
 /** What to do after entering a world (starting the game screen). Passed in from main */
@@ -59,13 +60,19 @@ export function initAuth(startGame: StartGame): void {
     rivals: [],
   });
 
+  // Before login: a page older than the one being served reloads at once (K-app-shell.md 2.4)
+  const guard = initVersionGuard(
+    () => (note.textContent = tr('新しい版を読み込んでいます')),
+    (version) => promptReload(version, true),
+  );
+
   /** After login, enter the world */
   async function enterWorld(token: string, fresh = false): Promise<void> {
     // Someone who has just registered sees their own wording, not the same text as everyone who logs in
     note.textContent = fresh ? tr('アカウントを作成しました。ワールドに入っています…') : tr('サーバーに接続中…');
     const init = await net.connect(token);
-    // When the server's version differs from the version of the page now open (a stale page left open after an update), prompt a reload
-    if (init.version && init.version !== __APP_VERSION__) promptReload(init.version);
+    // The server's version differs from this page's: reload only when the page being served differs too (during an update the server may be the one behind)
+    if (await guard.onServerVersion(init.version, __APP_VERSION__)) return;
     const map = makeWorldMap(init.world.size, init.world.seed);
     map.maxHeightChunks = CLIENT_HEIGHT_CHUNKS;
     const sim = new Simulation(map, emptyState(), { multi: true });
@@ -86,17 +93,12 @@ export function initAuth(startGame: StartGame): void {
   }
 
   const authBusy = (b: boolean) => document.querySelectorAll<HTMLButtonElement>('#startForm button').forEach((x) => (x.disabled = b));
-  /** If a stale page is left after a rebuild and cannot read a distributed file that is gone, reload the page (only once) */
-  const reloadOnStale = () => {
-    if (sessionStorage.getItem('stale-reload')) return;
-    sessionStorage.setItem('stale-reload', '1');
-    location.reload();
-  };
+  /** A stale page left after a rebuild cannot read a distributed file that is gone: reload it, under the same limit as the version guard */
+  const reloadOnStale = () => void guard.onStaleFiles();
   window.addEventListener('vite:preloadError', (e) => {
     e.preventDefault();
     reloadOnStale();
   });
-  window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('stale-reload'), 5000));
 
   // The human check on the login form (when the server has it turned on)
   let loginCaptcha: CaptchaHandle | null = null;
@@ -275,7 +277,8 @@ export function initAuth(startGame: StartGame): void {
     void (async () => {
       // During maintenance, reload at once: the reload shows the maintenance page
       while (!(await serverUp()) && !(await inMaintenance())) await sleep(2000);
-      location.reload();
+      // A newer page may be served by now: reload toward it (a signed address), otherwise just as before
+      await guard.beforeReconnectReload(() => location.reload());
     })();
   };
 }
