@@ -54,8 +54,6 @@ export class ToolWindow {
   readonly el = document.createElement('div');
   private readonly body = document.createElement('div');
   private readonly title = document.createElement('span');
-  /** Opened most recently last (Esc closes from the end) */
-  openedAt = 0;
 
   constructor(
     readonly group: BarGroupId,
@@ -113,7 +111,8 @@ export class ToolWindow {
     if (d.under) b.dataset.under = '1';
     if (d.tool === 'bulldoze' || d.tool === 'subwaydel') b.classList.add('del');
     const name = d.label();
-    b.title = d.key ? `${name} (${d.key})\n${d.title()}` : d.title();
+    // The description already starts with the name (and its key)
+    b.title = d.title();
     const ic = document.createElement('span');
     ic.className = 'tw-ic';
     ic.textContent = d.icon;
@@ -121,19 +120,14 @@ export class ToolWindow {
     nm.className = 'tw-name';
     nm.textContent = name;
     b.append(ic, nm);
-    if (d.key) {
-      const k = document.createElement('span');
-      k.className = 'tw-key';
-      k.textContent = d.key;
-      b.append(k);
-    }
+    // The key is drawn by the style sheet, so that the button's text stays the tool's name (the first-steps tip reads it)
+    if (d.key) b.dataset.key = d.key;
     b.addEventListener('click', () => this.onPick(d));
     return b;
   }
 
   open(): void {
     this.el.hidden = false;
-    this.openedAt = performance.now();
     this.raise();
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;

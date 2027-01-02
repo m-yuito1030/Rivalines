@@ -343,7 +343,6 @@ body.debug #stats { display: block; }
 #menu .set label.checkrow, #menu .set label.langrow { display: flex; }
 .checkrow { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .checkrow input { width: 18px; height: 18px; }
-@media (pointer: coarse), (max-width: 820px) { 
 /* Language selection */
 .langrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
 .langrow select { flex: 1; min-width: 0; background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 5px; }
@@ -474,8 +473,10 @@ body.debug #stats { display: block; }
 :is(.toolwin, .build-sheet, .tool-strip) .tw-ic x-ic, .ug-btn x-ic { width: 20px; height: 20px; color: var(--accent); }
 :is(.toolwin, .build-sheet, .tool-strip) .del .tw-ic x-ic { color: var(--bad); }
 :is(.toolwin, .build-sheet, .tool-strip) button.on .tw-ic x-ic, .ug-btn.on x-ic { color: #fff; }
-.toolwin .tw-key { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--field-line); }
-.toolwin .on .tw-key { color: #cfe1f6; }
+.toolwin [data-key]::after { content: attr(data-key); position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--field-line); }
+.toolwin .on[data-key]::after { color: #cfe1f6; }
+/* The phone's sheet and strip are only used in the phone layout */
+#bottomBar:not(.phone) :is(.build-sheet, .tool-strip) { display: none; }
 
 /* Phone: the bar of five, the build sheet, the strip of one kind, and "More" */
 #bottomBar.phone .bb-bar { height: calc(62px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom); justify-content: space-around; }

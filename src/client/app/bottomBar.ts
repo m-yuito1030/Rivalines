@@ -171,7 +171,17 @@ export class BottomBar {
 
   private green(id: BarWindowId): HTMLButtonElement {
     const g = GREEN.find((x) => x.id === id)!;
-    return this.button(id, g.icon, nameOf(g.key), 'g', () => this.o.windows[id].open(), stripIcons(t(`${g.key}.title`)));
+    return this.button(
+      id,
+      g.icon,
+      nameOf(g.key),
+      'g',
+      () => {
+        this.o.windows[id].open();
+        this.refresh();
+      },
+      stripIcons(t(`${g.key}.title`)),
+    );
   }
 
   /** A kind's button on the bar (computer): a small window, or the tool at once for the airport and demolish */
@@ -270,7 +280,7 @@ export class BottomBar {
     this.refresh();
   }
 
-  /** Esc: closes the top small window (the last opened). True when one was closed */
+  /** Esc: closes the top small window (the one in front). True when one was closed */
   closeTop(): boolean {
     if (this.other.isOpen) {
       this.other.close();
@@ -280,7 +290,7 @@ export class BottomBar {
       this.sheet.close();
       return true;
     }
-    const open = [...this.wins.values()].filter((w) => w.isOpen).sort((a, b) => b.openedAt - a.openedAt);
+    const open = [...this.wins.values()].filter((w) => w.isOpen).sort((a, b) => Number(b.el.style.zIndex) - Number(a.el.style.zIndex));
     if (!open.length) return false;
     open[0].close();
     return true;
