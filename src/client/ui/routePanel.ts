@@ -186,12 +186,17 @@ export class RoutePanel {
       <button data-act="build" data-kind="road" title="${tr('バス路線を作成')}">${tr('＋🚌')}</button>
       <button data-act="build" data-kind="rail" title="${tr('鉄道路線を作成')}">${tr('＋🚆')}</button>
       <button data-act="build" data-kind="air" title="${tr('航空路線を作成')}">${tr('＋✈')}</button>${
-        this.freightOn ? ` <button data-act="build" data-kind="road" data-freight="1" title="${tr('貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)')}">${tr('＋貨物')}</button>` : ''
+        this.freightOn
+          ? ` <button data-act="build" data-kind="road" data-freight="1" title="${tr('貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)')}">${tr('＋貨物バス')}</button>` +
+            ` <button data-act="build" data-kind="rail" data-freight="1" title="${tr('貨物の路線を作成(貨物列車で、産業の貨物を運ぶ)')}">${tr('＋貨物列車')}</button>`
+          : ''
       } <button data-act="close" title="${tr('閉じる')}">✕</button></span></div>`;
     if (this.building) {
       const b = this.building;
       const head = b.freight
-        ? tr('貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします')
+        ? b.kind === 'rail'
+          ? tr('貨物の路線: 産業の近くの駅と、その貨物を受けとる駅を、順にクリックします(地下鉄の駅は使えません)')
+          : tr('貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします')
         : tr('{kind} {kind2}路線: {kind3}', { kind: MODE_ICON[b.kind], kind2: MODE_LABEL[b.kind], kind3: KIND_HINT[b.kind] });
       html += `<div class="build">${head}<ol>${b.stops.map((id) => `<li>${this.stopName(id)}</li>`).join('')}</ol>${b.kind === 'air' ? this.airportList(b.stops[b.stops.length - 1]) : ''}
         <button data-act="finish" ${b.stops.length < 2 ? 'disabled' : ''}>${tr('確定 (Enter)')}</button>
@@ -325,7 +330,9 @@ export class RoutePanel {
       .filter((m) => m.kind === cur.kind)
       .map((m) => {
         const spec = m.freight
-          ? tr('積載{cap}トン', { cap: m.cap })
+          ? r.mode === 'rail'
+            ? tr('1両{cap}トン・{minCars}〜{maxCars}両', { cap: m.cap, minCars: m.minCars, maxCars: m.maxCars })
+            : tr('積載{cap}トン', { cap: m.cap })
           : r.mode === 'rail'
             ? tr('1両{cap}人・{maxCars}', { cap: m.cap, maxCars: m.minCars === m.maxCars ? tr('単行') : tr('{minCars}〜{maxCars}両', { minCars: m.minCars, maxCars: m.maxCars }) })
             : tr('定員{cap}', { cap: m.cap });
@@ -338,7 +345,11 @@ export class RoutePanel {
       r.mode === 'rail'
         ? cur.minCars === cur.maxCars
           ? `<span>${tr('1両(単行)')}</span>`
-          : `<label>${tr('編成')} <input data-f="cars" type="number" min="${cur.minCars}" max="${cur.maxCars}" value="${cars}">${tr('両({minCars}〜{maxCars})・定員{cars}人', { minCars: cur.minCars, maxCars: cur.maxCars, cars: cur.cap * cars })}</label>`
+          : `<label>${tr('編成')} <input data-f="cars" type="number" min="${cur.minCars}" max="${cur.maxCars}" value="${cars}">${
+              cur.freight
+                ? tr('両({minCars}〜{maxCars})・積載{cars}トン', { minCars: cur.minCars, maxCars: cur.maxCars, cars: cur.cap * cars })
+                : tr('両({minCars}〜{maxCars})・定員{cars}人', { minCars: cur.minCars, maxCars: cur.maxCars, cars: cur.cap * cars })
+            }</label>`
         : '';
     const periods = PERIODS.map(([l, v]) => `<option value="${v}" ${v === r.period ? 'selected' : ''}>${l}</option>`).join('');
     return `<div class="route" data-mode="${r.mode}" data-r="${r.id}">

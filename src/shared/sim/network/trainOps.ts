@@ -54,6 +54,19 @@ export class TrainOps {
       if (n - nb <= 0) v.cargo.delete(d);
       loadB += nb;
     }
+    // Freight: each lot is split by the share of cars (the remainder stays in front). The rear train gets arrays of its own
+    let freightB: Vehicle['freight'];
+    if (v.freight) {
+      freightB = [];
+      const keep: NonNullable<Vehicle['freight']> = [];
+      for (const [kind, n, from] of v.freight) {
+        const nb = Math.floor((n * k) / v.cars);
+        if (nb > 0) freightB.push([kind, nb, from]);
+        if (n - nb > 0) keep.push([kind, n - nb, from]);
+        loadB += nb;
+      }
+      v.freight = keep;
+    }
     v.load -= loadB;
     const b: Vehicle = {
       ...v,
@@ -67,6 +80,7 @@ export class TrainOps {
       retryAt: 0,
       load: loadB,
       cargo: cargoB,
+      ...(freightB ? { freight: freightB } : {}),
       cap: per * k,
       trail: trailB,
       len: lenB,
@@ -99,6 +113,7 @@ export class TrainOps {
   coupleOrder(a: Vehicle, b: Vehicle): number[] | null {
     if (a === b || a.mode !== 'rail' || b.mode !== 'rail' || a.state !== 'load' || b.state !== 'load') return null;
     if (a.cars + b.cars > MAX_CARS || !a.trail.length || !b.trail.length) return null;
+    if (!!modelOf(a.modelId).freight !== !!modelOf(b.modelId).freight) return null; // a freight train and a passenger train do not couple
     const m = this.t.map;
     const s = m.size;
     const adj = (p: number, q: number) => {
@@ -144,6 +159,13 @@ export class TrainOps {
     a.cap += b.cap;
     a.len = trainLen(a.cars);
     for (const [d, n] of b.cargo) a.cargo.set(d, (a.cargo.get(d) ?? 0) + n);
+    // Freight: lots of the same cargo loaded at the same stop become one
+    for (const [kind, n, from] of b.freight ?? []) {
+      const lots = (a.freight ??= []);
+      const same = lots.find((l) => l[0] === kind && l[2] === from);
+      if (same) same[1] += n;
+      else lots.push([kind, n, from]);
+    }
     a.load += b.load;
     a.hold = a.hold && b.hold;
     for (const t of order) this.t.reserved.set(t, a.id);

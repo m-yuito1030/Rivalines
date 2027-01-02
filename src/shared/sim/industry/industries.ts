@@ -276,7 +276,7 @@ export class Industries {
       if (to) this.bus.emit('cargoDelivered', { companyId: route.owner ?? 0, cargo: k, units, to, tick: v.arrived ?? 0 });
       const src = this.t.stops.get(from);
       const tiles = src ? Math.abs(src.x - stop.x) + Math.abs(src.y - stop.y) : 0;
-      this.t.onFare?.(v.mode, cargoFare(k, units, tiles, price * fareMulOf(route)), v.routeId, v.id);
+      this.t.onFare?.(v.mode, cargoFare(k, units, tiles, price * fareMulOf(route)), v.routeId, v.id, true);
       v.load -= units;
       v.off = (v.off ?? 0) + units;
       stop.traffic = (stop.traffic ?? 0) + units;

@@ -1,4 +1,4 @@
-import { type VehicleModel, clampCars, modelOf } from '../../data/models';
+import { type VehicleModel, clampCars, freightMismatch, modelOf } from '../../data/models';
 import { type Band, type LineLimits, type Setting, MARGIN, MIN_TICKS, holdUntil, moveHolds, nextTrip, orderKey, planLap, runsTight, tripAt, vehiclesNeeded } from './service';
 import { DAY_TICKS } from './types';
 import type { Depot, RestVehicle, Route, StockVehicle, Stop, Vehicle } from './types';
@@ -275,7 +275,8 @@ export class ServiceOps {
   /** Whether a model can work on a route from a depot (undefined: it can). The same conditions as buying a vehicle onto the route */
   private misfit(r: Route, d: Depot, m: VehicleModel): string | undefined {
     if (m.mode !== r.mode || d.kind !== r.mode) return '車両基地・路線・車種の種類が一致しません';
-    if (!!m.freight !== !!r.freight) return r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます';
+    const mixed = freightMismatch(m, r.freight);
+    if (mixed) return mixed;
     if (m.mode === 'rail') return this.t.trackFits(m, r, d);
     if (m.mode === 'air')
       return this.t.aircraftFits(

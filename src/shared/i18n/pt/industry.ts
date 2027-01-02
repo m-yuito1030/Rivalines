@@ -20,11 +20,6 @@ export const PT_INDUSTRY: Catalog = {
   'ja:木材': 'Madeira serrada',
   'ja:貨物バス': 'Ônibus de carga',
   'ja:このワールドでは貨物を運べません': 'Este mundo não transporta carga.',
-  'ja:貨物の路線は、いまはバス停だけで作れます': 'Por enquanto, linhas de carga só podem usar pontos de ônibus.',
-  'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します':
-    'Linha de carga “{name}” criada. Compre um ônibus de carga em “+ Veículo” para ela começar a rodar.',
-  'ja:貨物の路線には、貨物バスだけを走らせられます': 'Numa linha de carga só podem rodar ônibus de carga.',
-  'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Ônibus de carga só rodam em linhas de carga.',
   'ja:稼働率 {rate}%': 'Atividade {rate}%',
   'ja:停止中({input}が届いていません)': 'Parada (não chegou {input})',
   'ja:近くの産業:': 'Indústrias próximas:',
@@ -33,10 +28,24 @@ export const PT_INDUSTRY: Catalog = {
   'ja:{cargo} {n}トン': '{cargo} {n} t',
   'ja:受けとる貨物:': 'Aceita:',
   'ja:貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)': 'Criar uma linha de carga (ônibus de carga levam a produção das indústrias)',
-  'ja:＋貨物': '+ Carga',
   'ja:貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします':
     'Linha de carga: clique num ponto perto de uma indústria e depois num ponto que aceite a carga dela.',
   'ja:貨物の待ち': 'Carga esperando ',
   'ja:トン': 't',
   'ja:積載{cap}トン': 'Carrega {cap} t',
+  'ja:貨物列車': 'Trem de carga',
+  'ja:貨物の路線は、バス停だけか、地上の駅だけで作れます(地下鉄の駅は使えません)':
+    'Uma linha de carga usa só pontos de ônibus ou só estações de superfície (estações de metrô não podem ser usadas).',
+  'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物の車両を買うと走り出します':
+    'Linha de carga “{name}” criada. Compre um veículo de carga em “+ Veículo” e ela começa a rodar.',
+  'ja:貨物の路線には、貨物の車両だけを走らせられます': 'Numa linha de carga só podem rodar veículos de carga.',
+  'ja:貨物の車両は、貨物の路線にだけ走らせられます': 'Veículos de carga só rodam em linhas de carga.',
+  'ja:地下鉄の駅では貨物を扱えないため、貨物の路線には追加できません': 'Estações de metrô não movimentam carga, por isso não podem ser adicionadas a uma linha de carga.',
+  'ja:＋貨物バス': '+ Ônibus de carga',
+  'ja:＋貨物列車': '+ Trem de carga',
+  'ja:貨物の路線を作成(貨物列車で、産業の貨物を運ぶ)': 'Criar uma linha de carga (trens de carga levam a produção das indústrias)',
+  'ja:貨物の路線: 産業の近くの駅と、その貨物を受けとる駅を、順にクリックします(地下鉄の駅は使えません)':
+    'Linha de carga: clique numa estação perto de uma indústria e depois numa estação que recebe a carga (estações de metrô não podem ser usadas).',
+  'ja:1両{cap}トン・{minCars}〜{maxCars}両': '{cap} t por vagão, {minCars}–{maxCars} vagões',
+  'ja:両({minCars}〜{maxCars})・積載{cars}トン': 'vagões ({minCars}–{maxCars}) ・ carga {cars} t',
 };
