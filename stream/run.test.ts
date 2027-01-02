@@ -12,9 +12,10 @@ afterAll(() => rmSync(base, { recursive: true, force: true }));
 const STUBS: Record<string, string> = {
   curl: `echo '{"watch":true}'`,
   pactl: 'exit 0',
-  Xvfb: 'echo "Xvfb $*" >>"$LOG"; exec sleep 20',
-  pulseaudio: 'exec sleep 20',
-  chromium: 'echo "chromium $*" >>"$LOG"; [ "${FAKE_CHROME_EXIT:-0}" = 1 ] && exit 0; exec sleep 20',
+  // Each long-lived stand-in notes its number, so that the test can see none is left after run.sh ends
+  Xvfb: 'echo "Xvfb $*" >>"$LOG"; echo $$ >>"$DIR/pids"; exec sleep 20',
+  pulseaudio: 'echo $$ >>"$DIR/pids"; exec sleep 20',
+  chromium: 'echo "chromium $*" >>"$LOG"; [ "${FAKE_CHROME_EXIT:-0}" = 1 ] && exit 0; echo $$ >>"$DIR/pids"; exec sleep 20',
   // Short waits in run.sh pass at once; the long ones (the stand-ins above, the picture check) are real
   sleep: 'case "$1" in 0*|1|2) exit 0 ;; esac; exec /bin/sleep "$@"',
   ffmpeg: `
@@ -30,6 +31,8 @@ case " $* " in
   echo "look $n" >>"$LOG" ;;
 *)
   echo "encode $*" >>"$LOG"
+  # Over the memory limit while sending: the kernel's count goes up and the encoder goes on
+  if [ "\${FAKE_OOM:-0}" = 1 ]; then echo "oom_kill 1" >"$DIR/memory.events"; echo $$ >>"$DIR/pids"; exec sleep 20; fi
   case " $* " in *scale_vaapi*)
     # A failure in the filter, or one in sending the video that has nothing to do with the graphics chip
     [ "\${FAKE_FAIL:-}" = vaapi ] && { echo "[Parsed_scale_vaapi_2] Failed to create processing pipeline" >&2; exit 1; }
@@ -49,8 +52,11 @@ function run(name: string, env: Record<string, string>) {
   }
   const log = join(dir, 'log');
   writeFileSync(log, '');
-  // Its own process group, ended as a whole afterwards, so that no stand-in is left behind
-  const r = spawnSync('setsid', ['bash', '-c', 'bash "$0"; rc=$?; trap "" TERM; kill 0; exit $rc', runSh], {
+  writeFileSync(join(dir, 'memory.events'), 'oom 0\noom_kill 0\n');
+  // Its own process group, ended as a whole afterwards, so that no stand-in is left behind.
+  // Before that, a stand-in still there is reported as "left"
+  const script = 'bash "$0"; rc=$?; for p in $(cat "$DIR/pids" 2>/dev/null); do kill -0 "$p" 2>/dev/null && echo "left $p"; done; ' + 'trap "" TERM; kill 0; exit $rc';
+  const r = spawnSync('setsid', ['bash', '-c', script, runSh], {
     env: {
       PATH: `${bin}:${process.env.PATH}`,
       DIR: dir,
@@ -59,6 +65,8 @@ function run(name: string, env: Record<string, string>) {
       SITE: 'http://test.invalid/',
       TEST_FILE: join(dir, 'out.mp4'),
       CHECK_EVERY: '60',
+      CGROUP_DIR: dir,
+      OOM_EVERY: '3',
       ...env,
     },
     encoding: 'utf8',
@@ -131,5 +139,22 @@ describe('run.sh', () => {
     expect(r.status).toBe(1);
     expect(r.encodes).toHaveLength(0);
     expect(r.stdout).toContain('Chromium が終わったので');
+  });
+
+  it('ends within seconds when a process is ended for going over the memory limit, and leaves nothing behind', () => {
+    const start = Date.now();
+    const r = run('oom', { FAKE_OOM: '1' });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('メモリの上限に達して、プロセスが終わらされました(0 → 1 回)');
+    expect(r.stdout).toContain('止まった理由: oom');
+    expect(r.stdout).not.toContain('left ');
+    expect(Date.now() - start).toBeLessThan(15000);
+  });
+
+  it('ends the parts it started when it stops on its own', () => {
+    const r = run('tidy', {});
+    expect(r.status).toBe(0);
+    expect(r.stdout).not.toContain('left ');
+    expect(r.stdout).not.toContain('止まった理由');
   });
 });
