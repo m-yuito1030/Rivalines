@@ -3,7 +3,8 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const PT_CENTER: Catalog = {
   'ui.tool.center': '🏭 Pátio de trens',
-  'ui.tool.center.title': 'Pátio de trens. Escolha o número e o comprimento das vias. Construa em terreno livre e ligue a entrada à linha principal para estacionar os trens.',
+  'ui.tool.center.title':
+    'Pátio de trens. Escolha o número e o comprimento das vias, construa e ligue a entrada à linha principal para estacionar os trens. Prédios da cidade no caminho são demolidos e o terreno é nivelado mediante pagamento.',
   'ui.tool.subcenter': '🚇 Pátio',
   'ui.tool.subcenter.title': 'Pátio subterrâneo. Escolha o número de vias, o comprimento e a profundidade. Depois ligue a entrada à sua linha de metrô.',
   'ui.centerOpts.title': '🏭 Pátio de trens',
@@ -67,4 +68,21 @@ export const PT_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'Uma estação com {n} grupos de plataformas (ampliada).',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     '{name} ampliada ({tracks} vias, plataforma de {len}, {cost}). A área de captação foi recalculada.',
+  'ui.centerOpts.terraform': 'Nivelamento',
+  'ui.centerOpts.demolish': 'Demolição',
+  'ui.centerOpts.total': 'Total',
+  'ui.centerHow': '🏭 Como construir um pátio',
+  'ui.centerHow.t1': 'Toque no mapa para pôr a entrada e pressione "Construir aqui" (os prédios da cidade são demolidos e o terreno fica na altura da entrada)',
+  'ui.centerHow.t2': 'Com a ferramenta "Trilho", ligue a entrada à linha principal',
+  'ui.centerHow.t3': 'Abra o pátio, compre um trem em "Comprar um trem" e ponha-o numa rota com "Pôr na linha"',
+  'ja:水の上には建てられません': 'Há água.',
+  'ja:道路・線路・橋などがあります': 'Há uma rua, um trilho ou uma ponte.',
+  'ja:産業の敷地があります': 'Há um terreno industrial.',
+  'ja:公共の施設があります': 'Há um equipamento público.',
+  'ja:施設があります。先に撤去してください': 'Há uma instalação. Demula-a primeiro.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': 'Não é possível assentar o trilho: ele cruzaria uma entrada de metrô ou um trilho diagonal.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '{name} construído (total {total}: obra {build}, nivelamento {terraform}, demolição {demolish}). Ligue a entrada à sua linha.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    'Uma via adicionada (total {total}: via {build}, nivelamento {terraform}, demolição {demolish})',
 };

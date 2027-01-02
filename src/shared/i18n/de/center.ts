@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const DE_CENTER: Catalog = {
   'ui.tool.center': '🏭 Betriebshof',
   'ui.tool.center.title':
-    'Betriebshof. Anzahl und Länge der Gleise wählen, auf freier Fläche bauen und die Zufahrt mit der Hauptstrecke verbinden. Hier können mehrere Züge stehen.',
+    'Betriebshof. Anzahl und Länge der Gleise wählen und bauen, dann die Zufahrt mit der Hauptstrecke verbinden. Stadtgebäude im Weg werden gegen Gebühr abgerissen und der Boden wird eingeebnet.',
   'ui.tool.subcenter': '🚇 Betriebshof',
   'ui.tool.subcenter.title': 'Unterirdischer Betriebshof. Anzahl, Länge und Tiefe der Gleise wählen. Dann die Einfahrt an die U-Bahn-Strecke anschließen.',
   'ui.centerOpts.title': '🏭 Betriebshof',
@@ -69,4 +69,22 @@ export const DE_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'Ein Bahnhof aus {n} Bahnsteiggruppen (erweitert).',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     '{name} erweitert ({tracks} Gleise, Bahnsteiglänge {len}, {cost}). Das Einzugsgebiet wurde neu berechnet.',
+  'ui.centerOpts.terraform': 'Einebnen',
+  'ui.centerOpts.demolish': 'Abriss',
+  'ui.centerOpts.total': 'Gesamt',
+  'ui.centerHow': '🏭 So baust du einen Betriebshof',
+  'ui.centerHow.t1':
+    'Auf die Karte tippen, um die Zufahrt zu setzen, dann „Hier bauen“ drücken (Stadtgebäude im Weg werden abgerissen, der Boden wird auf die Höhe der Zufahrt gebracht)',
+  'ui.centerHow.t2': 'Mit dem Werkzeug „Gleis“ die Zufahrt mit der Hauptstrecke verbinden',
+  'ui.centerHow.t3': 'Den Betriebshof öffnen, mit „Zug kaufen“ einen Zug kaufen und mit „Einsetzen“ auf eine Linie schicken',
+  'ja:水の上には建てられません': 'Dort ist Wasser.',
+  'ja:道路・線路・橋などがあります': 'Dort ist eine Straße, ein Gleis oder eine Brücke.',
+  'ja:産業の敷地があります': 'Dort ist ein Industriegelände.',
+  'ja:公共の施設があります': 'Dort ist eine öffentliche Einrichtung.',
+  'ja:施設があります。先に撤去してください': 'Dort ist eine Einrichtung. Reiße sie zuerst ab.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': 'Dort kann kein Gleis verlegt werden: Es träfe auf einen U-Bahn-Zugang oder ein diagonales Gleis.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '{name} gebaut (gesamt {total}: Bau {build}, Einebnen {terraform}, Abriss {demolish}). Verbinde die Zufahrt mit deiner Strecke.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    'Ein Gleis hinzugefügt (gesamt {total}: Gleis {build}, Einebnen {terraform}, Abriss {demolish})',
 };

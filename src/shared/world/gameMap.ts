@@ -42,6 +42,8 @@ export class GameMap {
   readonly subwayOwner: TileLayer<Uint16Array>;
   /** Increases whenever any subway tile changes (so the underground view knows to redraw) */
   subwayVer = 0;
+  /** Counts every touch() (a tile's contents changed). Not saved: the screen uses it to know when a plan of the map must be made again */
+  touchVer = 0;
 
   // ---------------------------------------------------------------- Rail nodes
   // The surface rail, the subway, and the bridge decks over other tracks are separate networks, even where they are on the same tile.
@@ -332,6 +334,7 @@ export class GameMap {
   }
 
   touch(x: number, y: number): void {
+    this.touchVer++;
     this.onTouch?.(x, y);
   }
 

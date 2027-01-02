@@ -3,7 +3,8 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const ES_CENTER: Catalog = {
   'ui.tool.center': '🏭 Cocheras',
-  'ui.tool.center.title': 'Cocheras. Elige cuántas vías necesitas y su longitud. Construye en terreno libre y conecta la entrada a la vía principal para guardar los trenes.',
+  'ui.tool.center.title':
+    'Cocheras. Elige cuántas vías necesitas y su longitud, constrúyelas y conecta la entrada a la vía principal para guardar los trenes. Los edificios de la ciudad que estorben se derriban y el terreno se nivela pagando.',
   'ui.tool.subcenter': '🚇 Cocheras',
   'ui.tool.subcenter.title': 'Cocheras subterráneas. Elige el número de vías, su longitud y la profundidad. Luego une la entrada a tu línea de metro.',
   'ui.centerOpts.title': '🏭 Cocheras',
@@ -67,4 +68,21 @@ export const ES_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'Una estación de {n} grupos de andenes (ampliada).',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     '{name} ampliada ({tracks} vías, andén de {len}, {cost}). Se recalculó su zona de influencia.',
+  'ui.centerOpts.terraform': 'Nivelación',
+  'ui.centerOpts.demolish': 'Derribo de edificios',
+  'ui.centerOpts.total': 'Total',
+  'ui.centerHow': '🏭 Cómo construir unas cocheras',
+  'ui.centerHow.t1': 'Toca el mapa para situar la entrada y pulsa «Construir aquí» (se derriban los edificios de la ciudad y el terreno se nivela a la altura de la entrada)',
+  'ui.centerHow.t2': 'Con la herramienta «Vía», une la entrada a la línea principal',
+  'ui.centerHow.t3': 'Abre las cocheras, compra un tren con «Comprar un tren» y ponlo en una ruta con «Sacar a línea»',
+  'ja:水の上には建てられません': 'Hay agua.',
+  'ja:道路・線路・橋などがあります': 'Hay una calle, una vía o un puente.',
+  'ja:産業の敷地があります': 'Hay un terreno industrial.',
+  'ja:公共の施設があります': 'Hay un edificio público.',
+  'ja:施設があります。先に撤去してください': 'Hay una instalación. Derríbala primero.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': 'No se puede tender vía: chocaría con una entrada de metro o una vía diagonal.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '{name} construido (total {total}: obra {build}, nivelación {terraform}, derribo {demolish}). Conecta su entrada a tu línea.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    'Vía añadida (total {total}: vía {build}, nivelación {terraform}, derribo {demolish})',
 };

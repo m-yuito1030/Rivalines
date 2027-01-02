@@ -1,8 +1,33 @@
 import { modelOf } from '../../data/models';
-import { CENTER_MAX_TRACKS, CenterShape, centerBlocked, centerTiles, layCenterTrack, sidingTiles, validCenterShape } from '../../world/vehicleCenter';
+import {
+  CENTER_MAX_TRACKS,
+  type CenterEdge,
+  type CenterShape,
+  type CenterSitePlan,
+  centerCost,
+  centerTiles,
+  layCenterTrack,
+  planCenterSite,
+  sidingTiles,
+  subCenterBlocked,
+  trackCost,
+  trackEdges,
+  validCenterShape,
+} from '../../world/vehicleCenter';
+import { removeBuilding } from '../../world/roads';
 import { subDepth } from '../../world/subway';
+import { setLevel } from '../../world/terraform';
 import type { Depot, Vehicle } from './types';
 import type { Transit } from './transit';
+
+/** A center (or one more track) checked and priced, not built yet: build = the price of the track, plus the clearing in plan (surface only) */
+export interface CenterBuildPlan {
+  reason?: string;
+  plan: CenterSitePlan;
+  cost: { build: number; demolish: number; terraform: number; total: number };
+}
+
+const NO_CLEARING: CenterSitePlan = { level: 0, buildings: [], buildingTiles: [], steps: 0, levelTiles: [], cost: { demolish: 0, terraform: 0 } };
 
 /** Vehicle centers: depots made of parallel sidings that hold one train per track (see world/vehicleCenter) */
 export class CenterOps {
@@ -36,18 +61,44 @@ export class CenterOps {
     return (i) => !!this.t.stopAtTile(i % m.size, Math.floor(i / m.size), undefined, under) || !!this.t.depotAtTile(i % m.size, Math.floor(i / m.size), under);
   }
 
-  /** Why a center of this shape cannot be built with its entrance at (x,y) (undefined: it can) */
-  blocked(x: number, y: number, shape: CenterShape, under: boolean): string | undefined {
-    return centerBlocked(this.t.map, x, y, centerTiles(x, y, shape), under, this.occupied(under));
+  /** Check and price tiles (with the track `edges` on them) for a center with its entrance at (x,y) */
+  private planSite(x: number, y: number, tiles: [number, number][], edges: CenterEdge[], under: boolean, build: number): CenterBuildPlan {
+    const occupied = this.occupied(under);
+    const plan = under ? { ...NO_CLEARING, reason: subCenterBlocked(this.t.map, x, y, tiles, occupied) } : planCenterSite(this.t.map, x, y, tiles, edges, occupied);
+    const { demolish, terraform } = plan.cost;
+    return { reason: plan.reason, plan, cost: { build, demolish, terraform, total: build + demolish + terraform } };
   }
 
-  /** Build a center and its tracks. The caller charges the price. depth is the subway depth (left out: on the surface) */
-  add(x: number, y: number, shape: CenterShape, depth?: number): { depot?: Depot; reason?: string } {
-    if (!validCenterShape(shape)) return { reason: '車両センターの設定が正しくありません' };
-    const under = depth !== undefined;
-    const why = this.blocked(x, y, shape, under);
-    if (why) return { reason: why };
+  /** Check and price a center of this shape with its entrance at (x,y), without changing anything */
+  planAdd(x: number, y: number, shape: CenterShape, under: boolean): CenterBuildPlan {
+    if (!validCenterShape(shape)) return { reason: '車両センターの設定が正しくありません', plan: NO_CLEARING, cost: { build: 0, demolish: 0, terraform: 0, total: 0 } };
+    const edges: CenterEdge[] = [];
+    for (let k = 0; k < shape.tracks; k++) edges.push(...trackEdges(x, y, shape, k));
+    return this.planSite(x, y, centerTiles(x, y, shape), edges, under, centerCost(shape, under));
+  }
+
+  /** Why a center of this shape cannot be built with its entrance at (x,y) (undefined: it can) */
+  blocked(x: number, y: number, shape: CenterShape, under: boolean): string | undefined {
+    return this.planAdd(x, y, shape, under).reason;
+  }
+
+  /** Remove the buildings and level the ground as planned (in the same tick as the plan, so the map has not changed since). Returns the tiles it changed */
+  private clear(plan: CenterSitePlan): [number, number][] {
     const m = this.t.map;
+    for (const [x, y] of plan.buildings) {
+      const r = removeBuilding(m, x, y);
+      // A building of no town loses no people, so there is nothing to tell the towns
+      if (r?.townId) this.t.bus.emit('buildingDemolished', { ...r, cause: 'center' });
+    }
+    for (const [x, y] of plan.levelTiles) setLevel(m, x, y, plan.level);
+    return plan.buildingTiles;
+  }
+
+  /** Build a center that planAdd passed (clearing its site first). The caller charges the price. depth is the subway depth (left out: on the surface) */
+  commit(x: number, y: number, shape: CenterShape, plan: CenterSitePlan, depth?: number): Depot {
+    const under = depth !== undefined;
+    const m = this.t.map;
+    const freed = under ? [] : this.clear(plan);
     const center: CenterShape = { rot: shape.rot, tracks: shape.tracks, cars: shape.cars, ...(shape.left ? { left: true as const } : {}) };
     for (let k = 0; k < center.tracks; k++) layCenterTrack(m, x, y, center, k, depth, this.t.actor);
     const id = this.t.nextId++;
@@ -55,9 +106,16 @@ export class CenterOps {
     this.t.depots.set(id, depot);
     this.t.depotAt.set(this.t.nodeOf(depot), id);
     this.changed();
-    this.t.touchNetworkTiles(centerTiles(x, y, center));
+    this.t.touchNetworkTiles([...centerTiles(x, y, center), ...freed]);
     this.t.version++;
-    return { depot };
+    return depot;
+  }
+
+  /** Build a center and its tracks (planAdd, then commit). The caller charges the price. depth is the subway depth (left out: on the surface) */
+  add(x: number, y: number, shape: CenterShape, depth?: number): { depot?: Depot; reason?: string } {
+    const p = this.planAdd(x, y, shape, depth !== undefined);
+    if (p.reason) return { reason: p.reason };
+    return { depot: this.commit(x, y, shape, p.plan, depth) };
   }
 
   /** The tiles track k alone uses (not shared with the tracks before it) */
@@ -65,24 +123,41 @@ export class CenterOps {
     return sidingTiles(d.x, d.y, shape, k);
   }
 
-  /** One more track beside the last one. The caller charges the price */
-  addTrack(id: number): { reason?: string } {
+  /**
+   * Check and price one more track beside the last one, without changing anything. Only the new siding's tiles are planned:
+   * the piece of ladder that leads to it starts on the last track, which is already laid
+   */
+  planTrack(id: number): CenterBuildPlan & { depot?: Depot } {
+    const none = (reason: string): CenterBuildPlan => ({ reason, plan: NO_CLEARING, cost: { build: 0, demolish: 0, terraform: 0, total: 0 } });
     const d = this.t.depots.get(id);
-    if (!d?.center) return { reason: '車両センターがありません' };
+    if (!d?.center) return none('車両センターがありません');
     const k = d.center.tracks;
-    if (k >= CENTER_MAX_TRACKS) return { reason: '番線は20本までです' };
+    if (k >= CENTER_MAX_TRACKS) return none('番線は20本までです');
     const shape = { ...d.center, tracks: k + 1 };
-    const tiles = this.ownTiles(d, shape, k);
     const under = !!d.under;
-    const why = centerBlocked(this.t.map, d.x, d.y, tiles, under, this.occupied(under));
-    if (why) return { reason: why };
+    return { ...this.planSite(d.x, d.y, this.ownTiles(d, shape, k), trackEdges(d.x, d.y, shape, k), under, trackCost(d.center.cars, under)), depot: d };
+  }
+
+  /** Add the track that planTrack passed (clearing its tiles first). The caller charges the price */
+  commitTrack(d: Depot, plan: CenterSitePlan): void {
+    const k = d.center!.tracks;
+    const shape = { ...d.center!, tracks: k + 1 };
+    const under = !!d.under;
     const m = this.t.map;
+    const freed = under ? [] : this.clear(plan);
     const depth = under ? subDepth(m.subway.get(d.idx)) : undefined;
     layCenterTrack(m, d.x, d.y, shape, k, depth, d.owner ?? 0);
     d.center = shape;
     this.changed();
-    this.t.touchNetworkTiles(tiles);
+    this.t.touchNetworkTiles([...this.ownTiles(d, shape, k), ...freed]);
     this.t.version++;
+  }
+
+  /** One more track beside the last one (planTrack, then commitTrack). The caller charges the price */
+  addTrack(id: number): { reason?: string } {
+    const p = this.planTrack(id);
+    if (p.reason || !p.depot) return { reason: p.reason };
+    this.commitTrack(p.depot, p.plan);
     return {};
   }
 

@@ -1,6 +1,9 @@
+import { PRICES } from '../sim/economy/economy';
+import { fillerAnchorOffset, footprintOf } from './buildings';
 import { DX, DX8, DY, DY8, opposite8 } from './directions';
+import { FACILITY_TILE, facilityAt } from './facilities';
 import type { GameMap } from './gameMap';
-import { canConnectRail, connectRail, disconnectRail } from './rails';
+import { type RailSiteAfter, canConnectRail, connectRail, disconnectRail } from './rails';
 import { canDigAt, hasSub, makeSub, removeSubwayTile, subBit } from './subway';
 
 /**
@@ -92,30 +95,106 @@ export function centerTiles(x: number, y: number, s: CenterShape): [number, numb
   return out;
 }
 
+/** Price of removing one town building to make room for a center on the surface (a 2x2 or 3x3 building counts once). Provisional */
+export const CENTER_DEMOLISH = 10_000;
+
+/** What building a surface center (or one more track of it) takes: the buildings to remove first and the ground to level (R-42) */
+export interface CenterSitePlan {
+  /** Why it cannot be built (when set, the lists below are empty) */
+  reason?: string;
+  /** The level the ground is made (the entrance's level) */
+  level: number;
+  /** Anchor tile of each building to remove (a 2x2 or 3x3 building once) */
+  buildings: [number, number][];
+  /** Every tile the removal frees (also the parts of a large building outside the center; for the outline) */
+  buildingTiles: [number, number][];
+  /** Levels of ground moved in all (the sum of |level of a tile - level|) */
+  steps: number;
+  /** Tiles whose level changes */
+  levelTiles: [number, number][];
+  /** demolish = buildings x CENTER_DEMOLISH, terraform = steps x PRICES.terraform */
+  cost: { demolish: number; terraform: number };
+}
+
+const refused = (reason: string, level = 0): CenterSitePlan => ({ reason, level, buildings: [], buildingTiles: [], steps: 0, levelTiles: [], cost: { demolish: 0, terraform: 0 } });
+
 /**
- * Why the tiles cannot take a center (undefined: they can). On the surface they must be empty land of one height; underground, land with no
- * subway track yet (what is above does not matter). `occupied` tells whether a stop or depot is already there.
+ * Plan a surface center (or one more track of it) with its entrance at (x,y): `tiles` are the tiles it takes and `edges` the track it lays on them.
+ * Town buildings there are removed and the ground is levelled to the entrance's height; roads, track, stops, facilities, industry sites and water refuse it.
+ * The server and the screen both call this on the same map, so the price shown is the price charged. `occupied` tells whether a stop or depot is there.
  */
-export function centerBlocked(map: GameMap, x: number, y: number, tiles: [number, number][], under: boolean, occupied: (idx: number) => boolean): string | undefined {
-  if (!map.inBounds(x, y)) return 'マップの範囲外です';
+export function planCenterSite(map: GameMap, x: number, y: number, tiles: [number, number][], edges: CenterEdge[], occupied: (idx: number) => boolean): CenterSitePlan {
+  if (!map.inBounds(x, y)) return refused('マップの範囲外です');
   const level = map.levelAt(x, y);
+  if (level === 0) return refused('水の上には建てられません');
+  const inside = new Set<number>();
+  const anchors = new Map<number, [number, number]>();
+  const freed = new Map<number, [number, number]>();
+  const levelTiles: [number, number][] = [];
+  let steps = 0;
+  for (const [tx, ty] of tiles) {
+    if (!map.inBounds(tx, ty)) return refused('マップの範囲外です', level);
+    const i = map.idx(tx, ty);
+    if (inside.has(i)) continue;
+    inside.add(i);
+    const lv = map.levelAt(tx, ty);
+    if (lv === 0) return refused('水の上には建てられません', level);
+    if (map.road.get(i) || map.rail.get(i) || map.hasSpan(i) || map.air.get(i) || map.over.get(i)) return refused('道路・線路・橋などがあります', level);
+    if (occupied(i)) return refused('既存の駅・車両基地と重なっています', level);
+    if (map.industryTiles.has(i)) return refused('産業の敷地があります', level);
+    const b = map.building.get(i);
+    if (b === FACILITY_TILE) return refused(facilityAt(map, tx, ty)?.owner === 'public' ? '公共の施設があります' : '施設があります。先に撤去してください', level);
+    if (b) {
+      // The same anchor as removeBuilding's, so a large building is counted (and charged) once
+      let [ax, ay] = [tx, ty];
+      if ((b & 3) === 0) {
+        const [ox, oy] = fillerAnchorOffset(b);
+        ax += ox;
+        ay += oy;
+      }
+      const ab = map.inBounds(ax, ay) ? map.building.get(map.idx(ax, ay)) : 0;
+      if ((b & 3) === 0 && (ab & 3) !== 3) return refused('建物・道路・線路などがあります', level);
+      const ai = map.idx(ax, ay);
+      if (!anchors.has(ai)) {
+        anchors.set(ai, [ax, ay]);
+        const n = footprintOf(ab);
+        for (let oy = 0; oy < n; oy++) for (let ox = 0; ox < n; ox++) if (map.inBounds(ax - ox, ay - oy)) freed.set(map.idx(ax - ox, ay - oy), [ax - ox, ay - oy]);
+      }
+    }
+    if (lv !== level) {
+      steps += Math.abs(lv - level);
+      levelTiles.push([tx, ty]);
+    }
+  }
+  // The same test as layCenterTrack's (canConnectRail), on the ground as it will be: it also refuses subway portals and the corner of a diagonal track
+  const after: RailSiteAfter = { cleared: (i) => freed.has(i), level: (i) => (inside.has(i) ? level : map.levelAt(i % map.size, Math.floor(i / map.size))) };
+  for (const e of edges) if (!canConnectRail(map, e.x, e.y, e.d, false, undefined, after)) return refused('地下鉄の出入口や斜めの線路と重なるため、線路を敷けません', level);
+  const buildings = [...anchors.values()];
+  return {
+    level,
+    buildings,
+    buildingTiles: [...freed.values()],
+    steps,
+    levelTiles,
+    cost: { demolish: buildings.length * CENTER_DEMOLISH, terraform: steps * PRICES.terraform },
+  };
+}
+
+/** Why the tiles cannot take an underground center (undefined: they can): land with no subway track yet (what is above does not matter) */
+export function subCenterBlocked(map: GameMap, x: number, y: number, tiles: [number, number][], occupied: (idx: number) => boolean): string | undefined {
+  if (!map.inBounds(x, y)) return 'マップの範囲外です';
   for (const [tx, ty] of tiles) {
     if (!map.inBounds(tx, ty)) return 'マップの範囲外です';
     const i = map.idx(tx, ty);
-    if (under) {
-      if (map.levelAt(tx, ty) === 0) return '水の下には造れません';
-      if (!canDigAt(map, tx, ty)) return '出入口の真下には造れません';
-      if (hasSub(map.subway.get(i))) return '地下鉄の線路と重なっています';
-    } else {
-      if (level === 0 || map.levelAt(tx, ty) !== level) return '全タイルを同じ高さの陸地にしてください';
-      if (map.surfaceBuildingAt(i) || map.road.get(i) || map.air.get(i) || map.hasSpan(i) || map.rail.get(i)) return '建物・道路・線路などがあります';
-    }
+    if (map.levelAt(tx, ty) === 0) return '水の下には造れません';
+    if (!canDigAt(map, tx, ty)) return '出入口の真下には造れません';
+    if (hasSub(map.subway.get(i))) return '地下鉄の線路と重なっています';
     if (occupied(i)) return '既存の駅・車両基地と重なっています';
   }
   return undefined;
 }
 
-/** Lay track k (the tiles must have been checked with centerBlocked) */
+/** Lay track k (the tiles must have been checked with planCenterSite or subCenterBlocked, and cleared as planned) */
 export function layCenterTrack(map: GameMap, x: number, y: number, s: CenterShape, k: number, depth: number | undefined, owner: number): void {
   for (const e of trackEdges(x, y, s, k)) {
     const nx = e.x + DX8[e.d];

@@ -117,7 +117,7 @@ export function bulldoze(cmd: Extract<Cmd, { t: 'bulldoze' }>, ctx: CommandConte
       // Other players' facilities cannot be removed (only towns', your own, and town buildings)
       const fac = map.building.get(i) === FACILITY_TILE ? facilityAt(map, x, y) : undefined;
       const others = !!fac && (fac.owner ?? 'player') === 'player' && fac.playerId !== undefined && fac.playerId !== who;
-      if (!under && k.building && map.building.get(i) && !others && removeBuilding(map, x, y)) (count.building++, (hit = true));
+      if (!under && k.building && map.building.get(i) && !others && removeBuilding(map, x, y) !== null) (count.building++, (hit = true));
       if (!under && k.airport && map.air.get(i) && airportMine(ctx, x, y)) (removeAirport(map, x, y), count.airport++, (hit = true));
       if (hit) {
         changed.push([x, y]);

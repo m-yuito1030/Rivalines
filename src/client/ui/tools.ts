@@ -123,7 +123,10 @@ export class ToolController {
   /** Checking the placement area of the station tool (set by main) */
   stationPlanner: ((x: number, y: number) => StationPlan) | null = null;
   /** The vehicle center tool: the chosen place (null: follow the pointer) and the outline there (set by main) */
-  centerTool: { pos: Tile | null; plan: (x: number, y: number) => { tiles: [number, number][]; ok: boolean } } | null = null;
+  centerTool: {
+    pos: Tile | null;
+    plan: (x: number, y: number) => { tiles: [number, number][]; ok: boolean; demolish: [number, number][]; level: [number, number][] };
+  } | null = null;
   /** The chosen airport size and direction, and where its top-left tile is for a click at (x,y) (the airport is centred on the click) */
   airportSel: { sel: { size: AirportSize; axis: AirportAxis; design: number }; origin: (x: number, y: number) => { x: number; y: number } } | null = null;
   /** Checking the placement area of large facilities (set by main) */
@@ -330,20 +333,34 @@ export class ToolController {
     }
   }
 
-  /** Outline of a vehicle center: its tracks, with the entrance (where the player joins the line) in yellow */
+  /**
+   * Outline of a vehicle center: its tracks, with the entrance (where the player joins the line) in yellow.
+   * Before it is built, the buildings to be removed are orange (also the parts of a large building outside it) and the ground to be levelled light yellow
+   */
   private drawCenterPreview(g: Graphics, w: number): void {
     const at = this.centerTool!.pos ?? this.hover;
     if (!at) return;
     const plan = this.centerTool!.plan(at.x, at.y);
-    plan.tiles.forEach(([x, y], i) => {
+    const key = (x: number, y: number) => y * this.map.size + x;
+    const demolish = new Set(plan.demolish.map(([x, y]) => key(x, y)));
+    const level = new Set(plan.level.map(([x, y]) => key(x, y)));
+    const tile = (x: number, y: number, color: number, alpha: number) => {
       const lvl = this.map.inBounds(x, y) ? this.map.levelAt(x, y) : 0;
       const wx = (x - y) * 32;
       const wy = (x + y) * 16 - lvl * LEVEL_PX;
-      const color = !plan.ok ? 0xff4455 : i === 0 ? 0xffd400 : 0x66ff99;
       g.poly([wx, wy, wx + 32, wy + 16, wx, wy + 32, wx - 32, wy + 16])
-        .fill({ color, alpha: i === 0 ? 0.75 : 0.35 })
+        .fill({ color, alpha })
         .stroke({ width: w, color, alpha: 0.9 });
+    };
+    const inside = new Set<number>();
+    plan.tiles.forEach(([x, y], i) => {
+      inside.add(key(x, y));
+      if (!plan.ok) return tile(x, y, 0xff4455, 0.35);
+      if (i === 0) return tile(x, y, 0xffd400, 0.75);
+      const k = key(x, y);
+      tile(x, y, demolish.has(k) ? 0xff8c1a : level.has(k) ? 0xfff27a : 0x66ff99, 0.35);
     });
+    for (const [x, y] of plan.demolish) if (!inside.has(key(x, y))) tile(x, y, 0xff8c1a, 0.25);
   }
 
   /** Preview of a subway line: tiles take the colour of their depth (red if the line cannot be built) */

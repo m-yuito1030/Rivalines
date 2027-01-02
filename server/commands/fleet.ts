@@ -5,7 +5,8 @@ import { SIMPLE_TIMETABLE } from './route';
 import { clampCars, modelOf } from '../../src/shared/data/models';
 import { vehiclePrice, yen } from '../economyApi';
 import { isReservedName } from '../reservedNames';
-import { centerCost, trackCost, validCenterShape } from '../../src/shared/world/vehicleCenter';
+import { validCenterShape } from '../../src/shared/world/vehicleCenter';
+import type { CenterBuildPlan } from '../../src/shared/sim/network/centerOps';
 import { SUB_DEPTH_MAX } from '../../src/shared/world/subway';
 
 /** rename */
@@ -117,34 +118,67 @@ export function vehOffset(cmd: Extract<Cmd, { t: 'vehOffset' }>, ctx: CommandCon
   return { ok: true };
 }
 
-/** buildCenter: a vehicle center with its tracks */
+/** Pay for a center or a track: one build payment, plus a money entry each for the levelling and the removal of buildings (when not 0) */
+function payCenter(ctx: CommandContext, cost: CenterBuildPlan['cost']): void {
+  const { co } = ctx;
+  co.spend('build', cost.total);
+  // The entries show what was actually paid (a national policy can make building cheaper or dearer)
+  if (cost.terraform) co.detail('terraform', Math.round(cost.terraform * co.buildMul));
+  if (cost.demolish) co.detail('demolish', Math.round(cost.demolish * co.buildMul));
+}
+
+/** The breakdown for the reply (left out when nothing was cleared: the reply is as before) */
+const breakdown = (cost: CenterBuildPlan['cost']) => ({
+  total: yen(cost.total),
+  build: yen(cost.build),
+  terraform: yen(cost.terraform),
+  demolish: yen(cost.demolish),
+});
+
+/** buildCenter: a vehicle center with its tracks. On the surface, town buildings in the way are removed and the ground is levelled first (R-42) */
 export function buildCenter(cmd: Extract<Cmd, { t: 'buildCenter' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;
   const { t, co } = ctx;
   if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y) || !validCenterShape(cmd.shape)) return fail(tr('車両センターの設定が正しくありません'));
   const under = cmd.under === true;
   const depth = under ? Math.max(1, Math.min(SUB_DEPTH_MAX, Math.round(Number(cmd.z)) || 1)) : undefined;
-  const cost = centerCost(cmd.shape, under);
-  if (!co.afford(cost)) return fail(tr('資金が足りません(車両センター {cost})', { cost: yen(cost) }));
-  const r = t.centers.add(cmd.x, cmd.y, cmd.shape, depth);
-  if (!r.depot) return fail(tr('車両センターを建てられません: {reason}', { reason: tr(r.reason ?? '') }));
-  co.spend('build', cost);
-  return { ok: true, id: r.depot.id, msg: tr('{name}を建てました({cost})。出入口を本線につないでください', { name: r.depot.name, cost: yen(cost) }) };
+  // Plan, check the money, then build: all in this one command, so the map does not change in between
+  const p = t.centers.planAdd(cmd.x, cmd.y, cmd.shape, under);
+  if (p.reason) return fail(tr('車両センターを建てられません: {reason}', { reason: tr(p.reason) }));
+  const { cost } = p;
+  if (!co.afford(cost.total)) return fail(tr('資金が足りません(車両センター {cost})', { cost: yen(cost.total) }));
+  const depot = t.centers.commit(cmd.x, cmd.y, cmd.shape, p.plan, depth);
+  payCenter(ctx, cost);
+  const msg =
+    cost.total === cost.build
+      ? tr('{name}を建てました({cost})。出入口を本線につないでください', { name: depot.name, cost: yen(cost.total) })
+      : tr('{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください', { name: depot.name, ...breakdown(cost) });
+  return { ok: true, id: depot.id, msg };
 }
 
-/** centerTracks: add or take up one track */
+/** centerTracks: add or take up one track. An added track clears its tiles the same way as a new center */
 export function centerTracks(cmd: Extract<Cmd, { t: 'centerTracks' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;
   const { t, co, who } = ctx;
   const d = t.depots.get(cmd.depotId);
   if (!d?.center || (d.owner && d.owner !== who)) return fail(tr('自社の車両センターではありません'));
   if (cmd.delta !== 1 && cmd.delta !== -1) return fail(tr('不正な操作です'));
-  const cost = cmd.delta === 1 ? trackCost(d.center.cars, !!d.under) : 0;
-  if (cost && !co.afford(cost)) return fail(tr('資金が足りません(番線 {cost})', { cost: yen(cost) }));
-  const r = cmd.delta === 1 ? t.centers.addTrack(d.id) : t.centers.removeTrack(d.id);
-  if (r.reason) return fail(tr('番線を変えられません: {reason}', { reason: tr(r.reason) }));
-  if (cost) co.spend('build', cost);
-  return { ok: true, msg: cost ? tr('番線を1本増やしました({cost})', { cost: yen(cost) }) : tr('番線を1本減らしました') };
+  if (cmd.delta === -1) {
+    const r = t.centers.removeTrack(d.id);
+    if (r.reason) return fail(tr('番線を変えられません: {reason}', { reason: tr(r.reason) }));
+    return { ok: true, msg: tr('番線を1本減らしました') };
+  }
+  const p = t.centers.planTrack(d.id);
+  if (p.reason) return fail(tr('番線を変えられません: {reason}', { reason: tr(p.reason) }));
+  const { cost } = p;
+  if (!co.afford(cost.total)) return fail(tr('資金が足りません(番線 {cost})', { cost: yen(cost.total) }));
+  t.centers.commitTrack(d, p.plan);
+  payCenter(ctx, cost);
+  const msg =
+    cost.total === cost.build
+      ? tr('番線を1本増やしました({cost})', { cost: yen(cost.total) })
+      : tr('番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})', breakdown(cost));
+  return { ok: true, msg };
 }
 
 /** toDepot: send a train back to a vehicle center */
