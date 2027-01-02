@@ -500,6 +500,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const industrySites = mirror.industryOn ? new IndustrySites(map, (x, y) => chunks.markDirty(x, y)) : null;
   chunks.industries = industrySites;
   transitLayer.setIndustries(industrySites);
+  transitLayer.setCompanyColors((id) => mirror.players.find((p) => p.id === id)?.color);
 
   (window as unknown as Record<string, unknown>).__mp = { map, sim, camera, net, mirror };
   if (import.meta.env.DEV)
