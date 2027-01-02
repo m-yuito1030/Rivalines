@@ -57,9 +57,10 @@ if (q.get('micro') === '1') {
   const H = Number(q.get('h') ?? 720) / ZOOM;
   const out: Record<string, unknown>[] = [];
   for (let round = 0; round < Number(q.get('rounds') ?? 2); round++)
-    for (const mode of [0, 1, 2]) {
-      setGround3dMode(mode);
-      for (const [name, p] of Object.entries(spots)) {
+    for (const [name, p] of Object.entries(spots)) {
+      // the three drawings of one place one after another, so they meet the same machine load
+      for (const mode of [0, 1, 2]) {
+        setGround3dMode(mode);
         const r = new ChunkRenderer(map, { lowMem: LOW, resolution: RES });
         const x = (p.x - p.y) * 32;
         const y = (p.x + p.y) * 16 + 16 - map.levelAt(p.x, p.y) * LEVEL_PX;
