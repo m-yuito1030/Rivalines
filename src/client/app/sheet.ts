@@ -1,13 +1,11 @@
-/** A full-screen window that is opened by a menu button and closed by its own button or Esc */
+/** A full-screen window that is opened from the bottom bar or "More" (by calling open) and closed by its own button or Esc */
 export class Sheet {
   private readonly listeners: (() => void)[] = [];
 
   constructor(
     readonly modal: HTMLElement,
-    opener: HTMLElement,
     closer: HTMLElement,
   ) {
-    opener.addEventListener('click', () => this.open());
     closer.addEventListener('click', () => this.close());
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.isOpen && this.close());
   }

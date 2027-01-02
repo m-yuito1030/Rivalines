@@ -97,7 +97,6 @@ export const PT_UI: Catalog = {
   'ui.tool.onsen': '♨ Centro termal',
   'ui.tool.bulldoze.title': 'Demolir (X)',
   'ui.tool.bulldoze': '🧹 Demolir',
-  'ui.dd.menu': '☰ Menu ▾',
   'ui.menuBtn.title': 'Tela, idioma, perfil da empresa e conta',
   'ui.guideBtn': '❓ Como começar',
   'ui.manualBtn': '📖 Manual',
@@ -139,11 +138,6 @@ export const PT_UI: Catalog = {
   'ui.set.company': 'Empresa',
   'ui.set.account': 'Conta',
   'ui.set.about': 'Sobre este jogo',
-  'ui.ddg.biz': 'Negócios e resultados',
-  'ui.ddg.line': 'Linhas e operações',
-  'ui.ddg.deal': 'Negociações e dicas',
-  'ui.ddg.social': 'Notícias e comunidade',
-  'ui.ddg.misc': 'Ajuda e configurações',
   'ui.mapBtn.title': 'Mostre ou oculte o minimapa no canto inferior direito (M).',
   'ui.bulldozeOpts.t1.title': 'Fechar (Esc)',
   'ui.bulldozeOpts.t3': 'Ruas',
@@ -269,6 +263,13 @@ export const PT_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'Atualização para a v3',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': 'Construir',
+  'ui.bar.other': 'Mais',
+  'ui.bar.moreTools': 'Mostrar a lista de ferramentas',
+  'ui.bar.mapView': 'Exibição do mapa',
+  'ui.bar.addHome': 'Adicionar à Tela de Início',
+  'ui.bar.addHomeHow': 'Escolha “Adicionar à Tela de Início” no menu do navegador para abrir o jogo como um app.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

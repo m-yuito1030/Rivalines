@@ -121,14 +121,7 @@ body #music .mu-list button:hover { background: var(--select); }
 body #music .mu-list button.on { background: var(--accent); color: #fff; }
 body #music .mu-list button.on :is(.mu-no, .mu-len, small) { color: #fff; }
 
-/* ---- Drop-down menus ---- */
-body .ddmenu { background: var(--face); border: 1px solid var(--frame); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; gap: 2px; box-sizing: border-box; }
-body .ddmenu button { background: none; border: 0; border-radius: 6px; }
-body .ddmenu button:hover:not(:disabled) { background: var(--select); }
-body #bulldozeOpts .row button.on,
-body .ddmenu button.on { background: var(--accent); color: #fff; }
-body .ddmenu x-ic { margin-right: 4px; color: var(--accent); }
-body .ddmenu button.on x-ic { color: #fff; }
+body #bulldozeOpts .row button.on { background: var(--accent); color: #fff; }
 
 /* ---- Title screen and sign-in ---- */
 body #start { background: linear-gradient(#bcd8f5, #7fb0e4); }
@@ -153,30 +146,10 @@ body #toast.error, body #netBar { border-color: #d9988f; }
 body #toast.error::before, body #netBar::before { color: var(--bad); }
 body #netBar { left: 50%; top: 16px; transform: translateX(-50%); z-index: 100; }
 
-/* The operation help is a note at the end of the menu */
-body .ddmenu #help { position: static; margin: 4px 6px 2px; padding: 8px 0 0; background: none; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; break-inside: avoid; }
 
-/* Elements only shown by the desktop layout */
-#taskbar { display: none; }
 
-/* ---- Computer: the tools in the middle of the task bar, the company's figures at the top right ---- */
+/* ---- Computer: the company's figures at the top right (the bottom bar itself: style.css) ---- */
 @media (pointer: fine) and (min-width: 821px) {
-  #taskbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--taskh); box-sizing: border-box; background: var(--task); border-top: 1px solid #f4f9ff; box-shadow: 0 -4px 18px rgba(10, 30, 60, 0.22); }
-
-  body #toolbar { position: fixed; top: auto; bottom: 0; left: 50%; right: auto; transform: translateX(-50%); z-index: 7; height: var(--taskh); flex-wrap: nowrap; align-items: center; gap: 2px; }
-  body #toolbar .group { padding: 0; gap: 2px; background: none; }
-  body #toolbar .group.startgroup { order: -1; }
-  body #toolbar :is(.palette > button, .ddbtn) { position: relative; box-sizing: border-box; width: 68px; height: 56px; padding: 3px 1px; overflow: hidden; background: none; border: 0; border-radius: 7px; color: var(--ink); font-size: 11px; white-space: normal; }
-  body #toolbar :is(.palette > button, .ddbtn):hover, body #toolbar :is(.palette > button, .ddbtn).on { background: #bcd5f1; }
-  body #toolbar :is(.palette > button, .ddbtn).on::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--accent); }
-  body #toolbar x-t { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; height: 100%; line-height: 1.1; overflow-wrap: anywhere; }
-  body #toolbar x-ic { box-sizing: border-box; width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: var(--accent); color: #fff; box-shadow: inset 0 1px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(10, 30, 60, 0.35); }
-
-  body #chatBtn { position: fixed; top: auto; left: 8px; bottom: 9px; z-index: 7; width: 42px; height: 42px; border: 0; border-radius: 7px; background: none; font-size: 19px; }
-  body #chatBtn:hover { background: #bcd5f1; }
-  body #chatBtn .badge { top: 2px; right: 0; }
-  body #clock { position: fixed; top: auto; right: 0; bottom: 0; z-index: 6; height: var(--taskh); box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; background: none; font-size: 12px; }
-
   body #status { top: 10px; right: 12px; max-width: calc(100vw - 390px); flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--face); border: 1px solid var(--frame); border-radius: 10px; box-shadow: var(--shadow); pointer-events: auto; }
   body #status > div { padding: 5px 12px; background: none; border-radius: 6px; font-size: 13px; white-space: nowrap; }
   body #status > div:hover { background: var(--select); }
@@ -196,30 +169,11 @@ body .ddmenu #help { position: static; margin: 4px 6px 2px; padding: 8px 0 0; ba
   body #chat { left: 12px; bottom: calc(var(--taskh) + 10px); }
   body #guide { left: 12px; bottom: calc(var(--taskh) + 44px); width: 290px; }
   body #toast { top: 62px; }
-  body .ddmenu.ddwide.open { width: 440px; }
   body :is(#stationOpts, #facilityOpts) { width: 262px; }
 }
-/* A narrow window: smaller buttons, next to the chat button, so they stay clear of the clock */
-@media (pointer: fine) and (min-width: 821px) and (max-width: 1180px) {
-  body #toolbar { left: 54px; transform: none; }
-}
-@media (pointer: fine) and (min-width: 821px) and (max-width: 960px) {
-  body #toolbar { gap: 0; }
-  body #toolbar .group { gap: 0; }
-  body #toolbar :is(.palette > button, .ddbtn) { width: 58px; font-size: 10px; }
-  body #clock { padding: 0 8px; font-size: 11px; }
-}
 
-/* ---- Phones and tablets: the tool row is the task bar ---- */
+/* ---- Phones and tablets ---- */
 @media (pointer: coarse), (max-width: 820px) {
-  body #toolbar { bottom: 0; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: var(--task); border-top: 1px solid #f4f9ff; box-shadow: 0 -4px 18px rgba(10, 30, 60, 0.22); gap: 4px; }
-  body #toolbar .group { background: none; padding: 0; border: 0; box-shadow: none; }
-  body #toolbar .palette :is(button, .ddbtn) { padding: 4px 10px; background: none; border: 0; border-radius: 8px; color: var(--ink); }
-  body #toolbar .palette button.on { background: #bcd5f1; box-shadow: inset 0 -3px var(--accent); }
-  body #toolbar .palette x-ic { box-sizing: border-box; width: 26px; height: 26px; margin-right: 5px; padding: 4px; vertical-align: middle; border-radius: 7px; background: var(--accent); color: #fff; }
-  /* It reaches over the toolbar's own right padding: otherwise the buttons scrolled behind it show through there */
-  body #toolbar .group.startgroup { position: sticky; right: -6px; z-index: 1; margin-right: -6px; padding-right: 6px; background: var(--task); }
-  body #toolbar .startgroup button { background: var(--accent); border: 0; border-radius: 8px; color: #fff; box-shadow: -8px 0 10px #d9e8f9; }
   body #clock, body #status > div { background: var(--face); border: 1px solid var(--frame); border-radius: 6px; }
   body #status > #rating.bad, body #status > #cash.neg { background: #ffd9d3; }
   body #status > #gov.alert { background: #ffe7b0; }

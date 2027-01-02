@@ -15,10 +15,10 @@ function style(song: Song): string {
   return { swing: tr('スウィング'), blues: tr('ブルース'), ballad: tr('バラード'), bossa: tr('ボサノバ'), waltz: tr('ワルツ') }[song.feel];
 }
 
-export function initMusic(): void {
+/** Builds the music window. Returns the function that opens or closes it (the "Music" item of "More") */
+export function initMusic(): () => void {
   const player = new MusicPlayer();
   const win = $('music');
-  const button = $<HTMLButtonElement>('musicBtn');
   win.innerHTML = `
     <div class="mu-head"><b></b><button type="button" data-mu="close">✕</button></div>
     <div class="mu-now"><span class="mu-title"></span><span class="mu-time"></span></div>
@@ -40,7 +40,6 @@ export function initMusic(): void {
   let listed = '';
   const show = () => {
     const s = player.state;
-    button.classList.toggle('on', !win.hidden);
     if (win.hidden) return;
     q('.mu-title').textContent = SONGS[s.index].title;
     key('back').textContent = tr('⏮ 前の曲');
@@ -87,7 +86,6 @@ export function initMusic(): void {
     if (visible) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   player.onChange = show;
-  button.addEventListener('click', () => open(!!win.hidden));
   win.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
@@ -114,6 +112,7 @@ export function initMusic(): void {
   window.addEventListener('focus', looked);
   onLangChange(words);
   words();
+  return () => open(!!win.hidden);
 }
 
 /** Lets the window be moved by its title bar on a computer (on a small screen it stays at the bottom) */

@@ -1,19 +1,19 @@
-import type { Toolbar } from '../app/toolbar';
+import type { BottomBar } from '../app/bottomBar';
 import { tr } from '../i18n';
 
 export interface GuideState {
-  toolbar: Toolbar;
+  bar: Pick<BottomBar, 'guideTarget'>;
   tool: string;
   building: { kind: string; stops: number[]; freight?: boolean } | null;
 }
 
-export function nextCue(step: number, { toolbar, tool, building }: GuideState) {
+export function nextCue(step: number, { bar, tool, building }: GuideState) {
   if (step < 2) {
     const next = step === 0 ? 'stop' : 'depot';
-    return { target: tool === next ? null : toolbar.guideButton(`[data-tool="${next}"]`) };
+    return { target: tool === next ? null : bar.guideTarget(`[data-tool="${next}"]`) };
   }
   const panel = document.querySelector('#routes.open');
-  if (!panel) return { target: toolbar.guideButton('#routesBtn') };
+  if (!panel) return { target: bar.guideTarget('#routesBtn') };
   const button = (selector: string) => panel.querySelector<HTMLButtonElement>(selector);
   if (step === 2) {
     if (building?.kind !== 'road' || building.freight) return { target: button('[data-act="build"][data-kind="road"]:not([data-freight])'), label: tr('バス路線を作成') };
@@ -51,8 +51,8 @@ export class GuideCue {
     const text = label ?? target.textContent?.trim() ?? '';
     if (this.tip.textContent !== text) this.tip.textContent = text;
     this.tip.hidden = false;
-    // On a phone the tip over a toolbar button lands on the first-steps card: the card moves up to make room (guide.css)
-    document.body.classList.toggle('cue-on-toolbar', !!target.closest('#toolbar'));
+    // On a phone the tip over a bottom bar button lands on the first-steps card: the card moves up to make room (guide.css)
+    document.body.classList.toggle('cue-on-toolbar', !!target.closest('#bottomBar'));
     const w = this.tip.offsetWidth,
       h = this.tip.offsetHeight;
     const left = Math.max(6, Math.min(x - w / 2, innerWidth - w - 6));

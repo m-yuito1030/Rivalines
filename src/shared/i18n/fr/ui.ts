@@ -97,7 +97,6 @@ export const FR_UI: Catalog = {
   'ui.tool.onsen': '♨ Centre thermal',
   'ui.tool.bulldoze.title': 'Démolir (X)',
   'ui.tool.bulldoze': '🧹 Démolir',
-  'ui.dd.menu': '☰ Menu ▾',
   'ui.menuBtn.title': "Affichage, langue, profil de l'entreprise et compte",
   'ui.guideBtn': '❓ Pour commencer',
   'ui.manualBtn': '📖 Manuel',
@@ -139,11 +138,6 @@ export const FR_UI: Catalog = {
   'ui.set.company': 'Entreprise',
   'ui.set.account': 'Compte',
   'ui.set.about': 'À propos du jeu',
-  'ui.ddg.biz': 'Gestion et résultats',
-  'ui.ddg.line': 'Lignes et exploitation',
-  'ui.ddg.deal': 'Transactions et conseil',
-  'ui.ddg.social': 'Infos et échanges',
-  'ui.ddg.misc': 'Aide et réglages',
   'ui.mapBtn.title': 'Affichez ou masquez la mini-carte en bas à droite (M).',
   'ui.bulldozeOpts.t1.title': 'Fermer (Échap)',
   'ui.bulldozeOpts.t3': 'Routes',
@@ -268,6 +262,13 @@ export const FR_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'Mise à jour vers la v3',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': 'Construire',
+  'ui.bar.other': 'Plus',
+  'ui.bar.moreTools': 'Afficher la liste des outils',
+  'ui.bar.mapView': 'Affichage de la carte',
+  'ui.bar.addHome': 'Sur l’écran d’accueil',
+  'ui.bar.addHomeHow': 'Choisissez « Sur l’écran d’accueil » dans le menu du navigateur pour ouvrir le jeu comme une application.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

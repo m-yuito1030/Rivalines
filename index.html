@@ -46,125 +46,9 @@
         <div id="gov" hidden></div>
         <div id="rating" title="会社の評価が最低ランクまで下がると、施設の建設や路線の新設ができなくなります。" data-i18n-title="ui.rating.title"></div>
       </div>
-      <div id="toolbar">
-        <div class="group palette">
-          <button data-tool="pan" class="on" title="移動 (V)" data-i18n="ui.tool.pan" data-i18n-title="ui.tool.pan.title">✋ 移動</button>
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="🛣 道路" data-i18n="ui.dd.road">🛣 道路 ▾</button>
-            <div class="ddmenu">
-              <button data-tool="road" title="道路 (R) ドラッグして道路を引きます。高さが1段違う場所も坂道でつながります。" data-i18n="ui.tool.road" data-i18n-title="ui.tool.road.title">🛣 道路 (R)</button>
-              <button data-tool="oneway" title="一方通行 (O) 車を走らせたい方向にドラッグして道路を引きます。" data-i18n="ui.tool.oneway" data-i18n-title="ui.tool.oneway.title">➡ 一方通行 (O)</button>
-              <button data-tool="twoway" title="双方向に戻す (T) 一方通行の道路を両方向に通れるようにします。" data-i18n="ui.tool.twoway" data-i18n-title="ui.tool.twoway.title">⇄ 双方向に戻す (T)</button>
-              <button data-tool="stop" title="バス停 (B) バス停を置きたい場所を道路上でクリックします。" data-i18n="ui.tool.stop" data-i18n-title="ui.tool.stop.title">🚏 バス停 (B)</button>
-              <button data-tool="depot" title="車両基地：道路、線路のまっすぐな所か端、空港の格納庫(またはターミナル)をクリックして設置します。設置後、車両基地をクリックすると車両を購入できます。電車を何本も留めておくときは「車両センター」を使います。" data-i18n="ui.tool.depot" data-i18n-title="ui.tool.depot.title">🏭 車両基地</button>
-              <button data-tool="roadspan" title="道路の橋 / トンネル (Y) 起点から終点までドラッグします。" data-i18n="ui.tool.roadspan" data-i18n-title="ui.tool.roadspan.title">🌉 橋・トンネル (Y)</button>
-            </div>
-          </div>
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="🛤 鉄道" data-i18n="ui.dd.rail">🛤 鉄道 ▾</button>
-            <div class="ddmenu">
-              <button data-tool="rail" title="線路 (L) ドラッグして線路を敷きます。斜めに敷くときは約45度の方向にドラッグします。" data-i18n="ui.tool.rail" data-i18n-title="ui.tool.rail.title">🛤 線路 (L)</button>
-              <button data-tool="station" title="駅 (K) 番線数、ホームの長さ、デザインを選び、駅を建てる場所をクリックします。" data-i18n="ui.tool.station" data-i18n-title="ui.tool.station.title">🚉 駅 (K)</button>
-              <button data-tool="waypoint" title="経由点 直線の線路をクリックして設置します。路線に追加すると、その線路を経由するようになります。使用する番線や待避場所の指定にも利用できます。" data-i18n="ui.tool.waypoint" data-i18n-title="ui.tool.waypoint.title">📍 経由点</button>
-              <button data-tool="center" title="車両センター 複数の電車を留めておけます。番線数と長さを選んで建て、出入口を本線につなぎます。範囲にある街の建物の撤去と整地は、費用を払って自動で行います。" data-i18n="ui.tool.center" data-i18n-title="ui.tool.center.title">🏭 車両センター</button>
-              <button data-tool="railauto" title="線路の自動敷設 始点から終点までドラッグすると、既存の線路を活用しながら、障害物や高低差を避けて最短経路で接続します。" data-i18n="ui.tool.railauto" data-i18n-title="ui.tool.railauto.title">🪄 線路を自動敷設</button>
-              <button data-tool="signalline" title="信号を並べる 列車を走らせたい方向に線路をドラッグすると、一方向の信号が等間隔に並びます。" data-i18n="ui.tool.signalline" data-i18n-title="ui.tool.signalline.title">🚦 信号を並べる</button>
-              <button data-tool="signal" title="信号 (N) 直線の線路をクリックすると、信号の向きを切り替えられます。斜めの線路にも設置できます。なし → 方向1 → 方向2 → なし(複線など、一方向に列車を走らせる場合に使用します)" data-i18n="ui.tool.signal" data-i18n-title="ui.tool.signal.title">🚦 信号 (N)</button>
-              <button data-tool="railspan" title="鉄道橋 / トンネル (H) 起点から終点までドラッグします。" data-i18n="ui.tool.railspan" data-i18n-title="ui.tool.railspan.title">🌉 橋・トンネル (H)</button>
-              <button data-tool="railviaduct" title="高架(リニア用) 高架の線路を架けます。起点から終点までドラッグします。道路や線路は、直角にまたげます。1段低い土地へも延ばせます。家・駅・空港の上には架けられません。" data-i18n="ui.tool.railviaduct" data-i18n-title="ui.tool.railviaduct.title">🚄 高架(リニア用)</button>
-            </div>
-          </div>
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="🚇 地下鉄" data-i18n="ui.dd.subway">🚇 地下鉄 ▾</button>
-            <div class="ddmenu">
-              <button id="ugBtn" type="button" title="PageDownで地下、PageUpで地上に切り替えます。地下表示では地上の街が薄くなり、地下の線路や駅、電車が見やすくなります。" data-i18n="ui.ugBtn" data-i18n-title="ui.ugBtn.title">👁 地下表示</button>
-              <button data-tool="subway" title="地下鉄の線路を引く 始点と終点の深さ(1〜4)を選び、地面をドラッグします。約45度の角度でドラッグすると斜めにも引けます。深さが違う2点の間は、なだらかに上り下りします。地下鉄の道具を選んでいる間は、地下が見え、地上は暗くなります。" data-i18n="ui.tool.subway" data-i18n-title="ui.tool.subway.title">🚇 線路を引く</button>
-              <button data-tool="substation" title="地下鉄の駅 番線数・ホームの長さ・デザインを地上の駅と同じように選び、クリックして置きます。地下鉄の線路がない所は、選んだ深さで掘ります。駅を2つ以上置いて、路線パネルでつなぎます。" data-i18n="ui.tool.substation" data-i18n-title="ui.tool.substation.title">🚇 駅</button>
-              <button data-tool="subcenter" title="地下の車両センター 電車を何本も止めておける地下の車庫です。番線の数・長さ・深さを選んで建てます。建てたら、出入口を地下鉄の線路につなぎます。" data-i18n="ui.tool.subcenter" data-i18n-title="ui.tool.subcenter.title">🚇 車両センター</button>
-              <button data-tool="portal" title="出入口 深さ1の地下鉄の線路の端を、隣にある地上の線路の行き止まりにつなぎます。地上の線路とつなぎたいときだけ使います。" data-i18n="ui.tool.portal" data-i18n-title="ui.tool.portal.title">🚇 出入口</button>
-              <button data-tool="signalline" data-under="1" title="信号を並べる 列車を走らせたい方向に線路をドラッグすると、一方向の信号が等間隔に並びます。" data-i18n="ui.tool.signalline" data-i18n-title="ui.tool.signalline.title">🚦 信号を並べる</button>
-              <button data-tool="signal" data-under="1" title="信号 (N) 直線の線路をクリックすると、信号の向きを切り替えられます。斜めの線路にも設置できます。なし → 方向1 → 方向2 → なし(複線など、一方向に列車を走らせる場合に使用します)" data-i18n="ui.tool.signal" data-i18n-title="ui.tool.signal.title">🚦 信号 (N)</button>
-              <button data-tool="subwaydel" title="地下鉄の撤去 ドラッグした範囲の、自社の地下の線路・駅・車両基地を撤去します。地上のものには触りません。" data-i18n="ui.tool.subwaydel" data-i18n-title="ui.tool.subwaydel.title">🚇 撤去</button>
-            </div>
-          </div>
-          <button data-tool="airport" title="空港 (P) 規模（小・中・大・ハブ）と向きを選び、平らな空き地に建てます。" data-i18n="ui.tool.airport" data-i18n-title="ui.tool.airport.title">🛫 空港</button>
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="⛰ 地形" data-i18n="ui.dd.terrain">⛰ 地形 ▾</button>
-            <div class="ddmenu">
-              <button data-tool="raise" title="地面を上げる (U) ドラッグして範囲内の地面を上げます。" data-i18n="ui.tool.raise" data-i18n-title="ui.tool.raise.title">⬆ 地面を上げる (U)</button>
-              <button data-tool="lower" title="地面を下げる (J) ドラッグして範囲内の地面を下げます。" data-i18n="ui.tool.lower" data-i18n-title="ui.tool.lower.title">⬇ 地面を下げる (J)</button>
-              <button data-tool="level" title="整地 (G) 最初に選択したタイルの高さに、範囲内の地面を揃えます。" data-i18n="ui.tool.level" data-i18n-title="ui.tool.level.title">▬ 整地 (G)</button>
-            </div>
-          </div>
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="🏟 施設" data-i18n="ui.dd.facility">🏟 施設 ▾</button>
-            <div class="ddmenu">
-              <button data-tool="stadium" title="スタジアム 4×4。ナイターの時間帯に、周辺の駅やバス停の利用者が増えます。" data-i18n="ui.tool.stadium" data-i18n-title="ui.tool.stadium.title">🏟 スタジアム</button>
-              <button data-tool="amusement" title="遊園地 5×5。日中に家族連れが訪れます。" data-i18n="ui.tool.amusement" data-i18n-title="ui.tool.amusement.title">🎡 遊園地</button>
-              <button data-tool="mall" title="ショッピングモール 4×3。日中から夜にかけて買い物客が訪れます。" data-i18n="ui.tool.mall" data-i18n-title="ui.tool.mall.title">🏬 ショッピングモール</button>
-              <button data-tool="park" title="公園 3×3。少しずつ人が訪れます。" data-i18n="ui.tool.park" data-i18n-title="ui.tool.park.title">🌳 公園</button>
-              <button data-tool="department" title="百貨店 4×3。駅前に建設すると、大きな売上が期待できます。" data-i18n="ui.tool.department" data-i18n-title="ui.tool.department.title">🏢 百貨店</button>
-              <button data-tool="hotel" title="ホテル 一日を通して宿泊客が訪れます。リゾート地に向いています。" data-i18n="ui.tool.hotel" data-i18n-title="ui.tool.hotel.title">🏨 ホテル</button>
-              <button data-tool="bizhotel" title="ビジネスホテル 平日に出張客が訪れます。休日は利用者が少なくなります。" data-i18n="ui.tool.bizhotel" data-i18n-title="ui.tool.bizhotel.title">🏩 ビジネスホテル</button>
-              <button data-tool="cinema" title="映画館 昼と夜に利用者が訪れます。休日や雨の日に人気があります。" data-i18n="ui.tool.cinema" data-i18n-title="ui.tool.cinema.title">🎬 映画館</button>
-              <button data-tool="zoo" title="動物園・水族館 休日の日中や春・秋に多くの人が訪れます。" data-i18n="ui.tool.zoo" data-i18n-title="ui.tool.zoo.title">🐧 動物園・水族館</button>
-              <button data-tool="ski" title="スキー場 標高4以上の高地に建設できます。12月～3月の雪の日に多くの人が訪れます。" data-i18n="ui.tool.ski" data-i18n-title="ui.tool.ski.title">⛷ スキー場</button>
-              <button data-tool="beach" title="ビーチ 海の近くに建設できます。7月～8月の晴れた休日に多くの人が訪れます。" data-i18n="ui.tool.beach" data-i18n-title="ui.tool.beach.title">🏖 ビーチ</button>
-              <button data-tool="arena" title="アリーナ・コンサートホール 夜間に利用者が訪れます。コンサート開催日は需要が数倍になります。" data-i18n="ui.tool.arena" data-i18n-title="ui.tool.arena.title">🎤 アリーナ</button>
-              <button data-tool="convention" title="コンベンションセンター 平日に出張客が訪れます。展示会の開催日は需要が大きく増えます。" data-i18n="ui.tool.convention" data-i18n-title="ui.tool.convention.title">🧳 コンベンションセンター</button>
-              <button data-tool="campus" title="大学 平日の登校・下校時間帯に学生が集まります。休暇中や休日は利用者が少なくなります。" data-i18n="ui.tool.campus" data-i18n-title="ui.tool.campus.title">🎓 大学</button>
-              <button data-tool="golf" title="ゴルフ場 休日の朝から昼にかけて利用者が訪れます。1人あたりの売上が高い施設です。" data-i18n="ui.tool.golf" data-i18n-title="ui.tool.golf.title">⛳ ゴルフ場</button>
-              <button data-tool="hospital" title="病院 一日を通して安定した利用があります。" data-i18n="ui.tool.hospital" data-i18n-title="ui.tool.hospital.title">🏥 病院</button>
-              <button data-tool="stationmall" title="駅ビル 鉄道駅から4タイル以内に建てられます。駅の利用客が立ち寄るため、高い売上が見込めます。" data-i18n="ui.tool.stationmall" data-i18n-title="ui.tool.stationmall.title">🛍 駅ビル</button>
-              <button data-tool="parking" title="駐車場 車で出かける人が停めます。休日に利用が増えます。1台あたりの料金は安く、台数で稼ぎます。" data-i18n="ui.tool.parking" data-i18n-title="ui.tool.parking.title">🅿 駐車場</button>
-              <button data-tool="supermarket" title="スーパー 昼前と夕方に近所の人が買い物に来ます。街の人口に応じて安定して売れます。" data-i18n="ui.tool.supermarket" data-i18n-title="ui.tool.supermarket.title">🛒 スーパー</button>
-              <button data-tool="resort" title="リゾートホテル 広い敷地が必要な高級ホテルです(小2×2、中3×3、大4×4タイル)。建設費と維持費は高いですが、1人あたりの売上が大きくなります。" data-i18n="ui.tool.resort" data-i18n-title="ui.tool.resort.title">🌴 リゾートホテル</button>
-              <button data-tool="onsen" title="スーパー温泉 午後から夜に家族連れや仕事帰りの人が訪れます。冬と休日に強く、安定して売れます。" data-i18n="ui.tool.onsen" data-i18n-title="ui.tool.onsen.title">♨ スーパー温泉</button>
-            </div>
-          </div>
-          <button data-tool="bulldoze" title="撤去 (X)" data-i18n="ui.tool.bulldoze" data-i18n-title="ui.tool.bulldoze.title">🧹 撤去</button>
-        </div>
-        <div class="group startgroup">
-          <div class="dd">
-            <button class="ddbtn" type="button" data-def="☰ メニュー" data-fixed="1" data-i18n="ui.dd.menu">☰ メニュー ▾</button>
-            <div class="ddmenu ddwide">
-              <div class="ddgroup">
-                <div class="ddhead" data-i18n="ui.ddg.biz">経営・成績</div>
-                <button id="finBtn" title="経営：資金・売上と費用・融資・買収 (F)" data-i18n="ui.finBtn" data-i18n-title="ui.finBtn.title">💴 経営 (F)</button>
-                <button id="anaBtn" title="路線・停留所・施設ごとの収支や混雑状況を確認します。赤字のものから順に並びます。" data-i18n="ui.anaBtn" data-i18n-title="ui.anaBtn.title">🧮 経営分析</button>
-                <button id="statsBtn" title="統計 (I)" data-i18n="ui.statsBtn" data-i18n-title="ui.statsBtn.title">📊 統計 (I)</button>
-                <button id="rankBtn" title="会社・街・駅・路線ごとのランキングを表示します。" data-i18n="ui.rankBtn" data-i18n-title="ui.rankBtn.title">🏆 ランキング</button>
-              </div>
-              <div class="ddgroup">
-                <div class="ddhead" data-i18n="ui.ddg.line">路線・運行</div>
-                <button id="routesBtn" title="路線パネル" data-i18n="ui.routesBtn" data-i18n-title="ui.routesBtn.title">📋 路線</button>
-                <button id="diaBtn" title="ダイヤ（運行図表）：運行間隔と始発・最終を決めて、路線のダイヤを設定できます。待避の提案や路線の複製もできます。" data-i18n="ui.diaBtn" data-i18n-title="ui.diaBtn.title">📈 ダイヤ</button>
-                <button id="listBtn" title="街・駅・バス停・車両基地・施設を種類別に一覧で確認できます。移動したい場所をクリックしてください。" data-i18n="ui.listBtn" data-i18n-title="ui.listBtn.title">📍 一覧</button>
-              </div>
-              <div class="ddgroup">
-                <div class="ddhead" data-i18n="ui.ddg.deal">取引・相談</div>
-                <button id="saleBtn" title="不動産物件：どの会社も所有していない売り出し中の施設を、評価額で購入できます。28日間買い手がつかない場合は取り壊されます。" data-i18n="ui.saleBtn" data-i18n-title="ui.saleBtn.title">🏘 不動産物件</button>
-                <button id="aucBtn" title="入札・独占権：街ごとの独占権を競売で取得できます。" data-i18n="ui.aucBtn" data-i18n-title="ui.aucBtn.title">🏷 入札・独占権</button>
-                <button id="consultBtn" title="コンサル：毎月一定の料金で、優良物件・買収の候補・見直すべき路線など、いまやるべきことを教えてくれます。" data-i18n="ui.consultBtn" data-i18n-title="ui.consultBtn.title">🧭 コンサル</button>
-              </div>
-              <div class="ddgroup">
-                <div class="ddhead" data-i18n="ui.ddg.social">情報・交流</div>
-                <button id="releaseBtn" type="button" hidden></button>
-                <button id="newsBtn" type="button" title="運営からのお知らせと、街のニュース" data-i18n="ui.newsBtn" data-i18n-title="ui.newsBtn.title">📰 ニュース</button>
-                <button id="playersBtn" type="button" title="ほかの会社の一覧。送金・通報・全駅の許可ができます。" data-i18n="ui.playersBtn" data-i18n-title="ui.playersBtn.title">👥 プレイヤー</button>
-              </div>
-              <div class="ddgroup">
-                <div class="ddhead" data-i18n="ui.ddg.misc">ヘルプ・設定</div>
-                <button id="guideBtn" type="button" data-i18n="ui.guideBtn">❓ はじめかた</button>
-                <button id="manualBtn" type="button" data-i18n="ui.manualBtn">📖 マニュアル</button>
-                <button id="musicBtn" type="button" data-i18n="ui.musicBtn">🎵 音楽</button>
-                <button id="menuBtn" title="表示・言語・会社情報・アカウントの設定" data-i18n="ui.menuBtn" data-i18n-title="ui.menuBtn.title">⚙ 設定</button>
-                <div id="help" data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- The bottom bar (src/client/app/bottomBar.ts builds it). The operation help moves into the manual window -->
+      <div id="bottomBar"></div>
+      <div id="help" hidden data-i18n="ui.help">右ボタン / 中ボタンドラッグ・WASD：マップ移動 ・ ホイール / Q・E：ズーム ・ 左ドラッグ：建設 ・ Esc：キャンセル</div>
       <div id="bulldozeOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.bulldozeOpts.t1.title">✕</button>
         <b data-i18n="ui.tool.bulldoze">🧹 撤去</b>
         <span data-i18n="ui.bulldoze.click">クリックすると、その場所にあるものを1つ撤去します。</span>
@@ -227,7 +111,6 @@
       <div id="info" hidden></div>
       <div id="routes"></div>
       <div id="viewBtns">
-        <button id="seeBtn" type="button" aria-pressed="false" title="Cキーでも切り替えられます。建物が薄くなり、裏に隠れた道路や線路が見えます。" data-i18n="ui.seeBtn" data-i18n-title="ui.seeBtn.title">🏢 建物を透過</button>
         <button id="surfaceBtn" type="button" hidden title="PageUpキーでも戻れます。" data-i18n="ui.surfaceBtn" data-i18n-title="ui.surfaceBtn.title">⬆ 地上に戻る</button>
       </div>
       <canvas id="minimap"></canvas>
@@ -237,7 +120,6 @@
         <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="100" enterkeyhint="send"><button id="chatSend" type="submit">送信</button></form>
         <div class="ch-foot" id="chatFoot"></div>
       </div>
-      <div id="taskbar"></div>
     </div>
 
     <div id="music" hidden></div>
@@ -305,6 +187,7 @@
         <h2><span data-i18n="ui.news.title">ニュース</span> <button type="button" id="newsX" class="xbtn" title="閉じる" data-i18n-title="ui.menuX.title">✕</button></h2>
         <details id="newsBox" open>
           <summary id="newsTitle">📢 お知らせ</summary>
+          <button id="releaseBtn" type="button" hidden></button>
           <div id="newsList"></div>
         </details>
         <details id="townNewsBox" open>

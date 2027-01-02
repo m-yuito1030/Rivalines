@@ -97,7 +97,6 @@ export const DE_UI: Catalog = {
   'ui.tool.onsen': '♨ Thermalbad-Zentrum',
   'ui.tool.bulldoze.title': 'Abreißen (X)',
   'ui.tool.bulldoze': '🧹 Abreißen',
-  'ui.dd.menu': '☰ Menü ▾',
   'ui.menuBtn.title': 'Anzeige, Sprache, Firmenprofil und Konto',
   'ui.guideBtn': "❓ So geht's los",
   'ui.manualBtn': '📖 Handbuch',
@@ -139,11 +138,6 @@ export const DE_UI: Catalog = {
   'ui.set.company': 'Firma',
   'ui.set.account': 'Konto',
   'ui.set.about': 'Über dieses Spiel',
-  'ui.ddg.biz': 'Geschäft & Ergebnisse',
-  'ui.ddg.line': 'Linien & Betrieb',
-  'ui.ddg.deal': 'Handel & Beratung',
-  'ui.ddg.social': 'Infos & Austausch',
-  'ui.ddg.misc': 'Hilfe & Einstellungen',
   'ui.mapBtn.title': 'Minikarte unten rechts ein- oder ausblenden (M).',
   'ui.bulldozeOpts.t1.title': 'Schließen (Esc)',
   'ui.bulldozeOpts.t3': 'Straßen',
@@ -270,6 +264,13 @@ export const DE_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'Hinweis zum Update auf v3',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': 'Bauen',
+  'ui.bar.other': 'Mehr',
+  'ui.bar.moreTools': 'Werkzeugliste anzeigen',
+  'ui.bar.mapView': 'Kartenansicht',
+  'ui.bar.addHome': 'Zum Home-Bildschirm',
+  'ui.bar.addHomeHow': 'Wähle im Browsermenü „Zum Home-Bildschirm“, um das Spiel wie eine App zu öffnen.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

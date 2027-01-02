@@ -3,7 +3,7 @@
   border: 1px solid var(--frame); border-radius: 10px; background: var(--face);
   color: var(--ink); overflow: hidden; box-shadow: 0 12px 42px #0006;
 }
-#game-manual[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#game-manual[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
 #game-manual::backdrop { background: #07152988; }
 #game-manual header { padding: 6px 10px; background: var(--face); border-bottom: 1px solid var(--line); }
 #game-manual button { min-height: 44px; padding: 4px 14px; font-size: 15px; cursor: pointer; }
