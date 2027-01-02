@@ -222,7 +222,7 @@ const EXPIRE: [table: string, column: string, days: number][] = [
  */
 export function startCleanup(
   db: DatabaseSync,
-  parts: { chat?: { purge(now?: number): void }; history?: { sweep(): void } | null },
+  parts: { chat?: { purge(now?: number): void }; history?: { sweep(): void } | null; news?: { purge(now?: number): void } },
   every = 86_400_000,
   now = Date.now(),
 ): { run(now?: number): void; stop(): void } {
@@ -232,6 +232,7 @@ export function startCleanup(
       let gone = 0;
       for (const [table, column, days] of EXPIRE) gone += Number(db.prepare(`DELETE FROM ${table} WHERE ${column} < ?`).run(now - days * 86_400_000).changes);
       if (gone) db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); // empty the -wal file too, so that what was deleted is really gone
+      parts.news?.purge(now);
     } catch (e) {
       console.error('[db] 古い記録を消せませんでした(明日また試します):', (e as Error).message);
     }

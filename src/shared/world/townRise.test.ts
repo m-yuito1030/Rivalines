@@ -75,7 +75,7 @@ describe('街の倍率と段階(R-09)', () => {
     const sim = make(7);
     const t = sim.map.towns[0];
     const rows: { townId: number; pop: number; tier: number }[][] = [];
-    sim.onDayClose = (c) => rows.push(c.towns);
+    sim.onDayClosed = (c) => rows.push(c.towns);
     raiseTownTier(t, sim.day - 1, sim.bus);
     const day = sim.day;
     while (sim.day === day) sim.step();

@@ -9,7 +9,7 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts, normalizeEmail, type Account } from './accounts';
 import { openDataDb, startCleanup } from './db/open';
-import { HistoryDb, askFiscal } from './history';
+import { HistoryDb, askCompany, askFiscal } from './history';
 import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { Usage, realDayOf } from './usage';
@@ -22,8 +22,8 @@ import { recordAdmin, type AdminSource } from './auditLog';
 import { Reports } from './reports';
 import { Chat, CHAT_DAYS } from './chat';
 import { AiPlanner } from './ai';
-import { startRecordsDrain } from './recordsDrain';
-import { openWorld } from './startup';
+import { drainRecords, startRecordsDrain } from './recordsDrain';
+import { openWorld, tellLastLogins } from './startup';
 import { editions } from '../src/shared/releaseNews';
 import { Announcements, type NoticeOptions } from './announcements';
 import { removeRetiredFiles } from './retired';
@@ -120,13 +120,16 @@ async function writeWorld(s: Simulation): Promise<void> {
 
 const loaded = await loadWorld();
 const sim = loaded.sim;
-// Start-up order (00-interfaces.md 1.2): records on -> v3 update -> save -> drain. Connections are accepted only after this (server.listen at the end).
-// Until the database takes the records (A4) they are drained and dropped
-await openWorld(sim, loaded.restore, { save: writeWorld });
-startRecordsDrain(sim);
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
 const history = HistoryDb.open(db);
 history?.attach(sim, sim.tick === 0);
+/** Writes the drained records (money entries, goals, scenarios, town news) to the database, in one transaction */
+const writeRecords = history ? (events: Parameters<HistoryDb['writeRecords']>[0]) => history.writeRecords(events) : undefined;
+// Every account's last connection, also for the companies world.sav does not know yet: without it nobody is protected from decline after an update (R-11)
+tellLastLogins(sim, usage);
+// Start-up order (00-interfaces.md 1.2): records on -> v3 update -> save -> drain to the database. Connections are accepted only after this (server.listen at the end)
+await openWorld(sim, loaded.restore, { save: writeWorld, write: writeRecords });
+startRecordsDrain(sim, writeRecords);
 // Small worlds (e.g. the next version) generate every region's towns at startup instead of waiting for players to explore
 if (process.env.WORLD_PREGEN === '1') {
   const t0 = performance.now();
@@ -493,7 +496,7 @@ function sweepChat(): void {
 sweepChat();
 setInterval(sweepChat, 3_600_000).unref();
 /** Old records (chat, long-term records, reports, operator actions, announcements) go at start and once a day */
-const cleanup = startCleanup(db, { chat, history });
+const cleanup = startCleanup(db, { chat, history, news });
 
 async function adminLogged(from: AdminSource, action: string, who: string, text: string, opts: NoticeOptions = {}) {
   const r = await admin(action, who, text, opts);
@@ -755,6 +758,7 @@ server.on('upgrade', (req, socket, head) => {
       }
       if (m.type === 'fiscalHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askFiscal(history, c.id, m.before, asked) }));
       if (m.type === 'installGuideSeen') return accounts.markInstallGuideSeen(c.id);
+      if (m.type === 'companyHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askCompany(history, c.id, m.days, sim.day, asked) }));
       if (m.type === 'notice-ack') {
         if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;
@@ -956,6 +960,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
     usage.close();
     cleanup.stop();
     chat.flush();
+    drainRecords(sim, writeRecords);
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
       .finally(() => {

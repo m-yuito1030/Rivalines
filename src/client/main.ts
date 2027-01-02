@@ -607,7 +607,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => mirror.pacts,
     () => mirror.players,
   );
-  sim.onFiscalClose = (r) => {
+  sim.onDayClosed = (close) => {
+    const r = close.fiscal.find((f) => f.companyId === 0)?.report; // single player: the one company is ID 0
+    if (!r) return;
     tools.onMessage?.(
       tr('第{period}期決算({from}〜{to}): 当期純利益 {net}、法人税 {tax}、配当 {dividend}。経営画面(F)で決算書を確認できます', {
         period: r.period,

@@ -48,7 +48,7 @@ function watch(sim: Simulation) {
     // At step 11, what the calculation before A0 gives (playerMetrics), to compare with the step's own figures
     if (n === 11 && sim.multi) checked.set(sim.day - 1, new Map([...sim.online].map((id) => [id, playerMetrics(sim, id)])));
   };
-  sim.onDayClose = (c) => closes.push(c);
+  sim.onDayClosed = (c) => closes.push(c);
   return { trace, closes, checked };
 }
 
@@ -105,12 +105,14 @@ describe('1日の締めの15段(A0)', () => {
     expect(close.routes.map((r) => r.route.id)).toEqual([900]);
   });
 
-  it('今の onDayClosed と onFiscalClose は、そのまま呼ばれる', () => {
+  it('1人用でも onDayClosed が1回呼ばれ、決算は会社 ID 0 で入る', () => {
     const sim = new Simulation(map());
     const days: number[] = [];
     let fiscal = 0;
-    sim.onDayClosed = (day) => days.push(day);
-    sim.onFiscalClose = () => fiscal++;
+    sim.onDayClosed = (c) => {
+      days.push(c.day);
+      fiscal += c.fiscal.filter((f) => f.companyId === 0).length;
+    };
     closeOf(sim, 364);
     expect(days).toEqual([364]);
     expect(fiscal).toBe(1);

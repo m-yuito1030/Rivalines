@@ -4,7 +4,11 @@ import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation, type SimState } from '../src/shared/sim/simulation';
 import type { RecordEvent } from '../src/shared/sim/records';
 import type { UpgradeStep } from '../src/shared/sim/upgrade/v3Upgrade';
-import { openWorld } from './startup';
+import { SCHEMA } from './db/schema';
+import { HistoryDb } from './history';
+import { openDatabase } from './sqlite';
+import { openWorld, tellLastLogins } from './startup';
+import { Usage, realDayOf } from './usage';
 
 const flat = (size = 64) => new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
 
@@ -77,5 +81,46 @@ describe('起動の順番(00-interfaces 1.2、B1)', () => {
     expect(saves).toBe(1);
     expect(sim.upgrades.v3Money).toBe(sim.day);
     expect(sim.records.enabled).toBe(true);
+  });
+});
+
+describe('A4: 起動したときの記録と最後のログイン', () => {
+  it('PT-A-28: 更新で出た返金の明細が、つなぎを受け付ける前に MONEY_ENTRY に入る', async () => {
+    const save = v2Save();
+    const sim = load(save);
+    const db = openDatabase(':memory:', SCHEMA);
+    const h = HistoryDb.open(db)!;
+    h.attach(sim, false);
+    const step: UpgradeStep = { mark: 'v3Consult', run: (ctx) => ctx.refund(1, 'consult', 1_000_000, 'コンサル') };
+    await openWorld(sim, save, { steps: [step], save: async () => {}, write: (ev) => h.writeRecords(ev) });
+    expect(
+      db
+        .prepare('SELECT WORLD_ID, COMPANY_ID, ENTRY_KIND, AMOUNT, NOTE_TEXT FROM MONEY_ENTRY')
+        .all()
+        .map((r) => ({ ...r })),
+    ).toEqual([{ WORLD_ID: h.worldId, COMPANY_ID: 1, ENTRY_KIND: 'refund_consult', AMOUNT: 1_000_000, NOTE_TEXT: 'コンサル' }]);
+    h.close();
+    db.close();
+  });
+
+  it('利用の記録の全アカウントの最後の接続を渡すので、world.sav に最後のログインがなくても守られる', () => {
+    const now = Date.UTC(2027, 0, 2, 3);
+    const db = openDatabase(':memory:', SCHEMA);
+    const put = db.prepare('INSERT INTO ACCOUNT_USAGE (ACCOUNT_ID, LAST_CONNECTED_AT, PLAY_SEC, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (?, ?, 0, 0, 0, 0, 0)');
+    put.run(1, now - 3 * 86_400_000); // 3 days ago
+    put.run(2, now - 30 * 86_400_000); // a month ago
+    put.run(3, 0); // signed up, never connected
+    const usage = new Usage(db);
+    const sim = load(v2Save()); // the home server's save: no last logins yet
+    expect(sim.isProtected(1)).toBe(false);
+    expect(tellLastLogins(sim, usage, now)).toBe(2);
+    expect(sim.realDay).toBe(realDayOf(now));
+    expect(sim.isProtected(1)).toBe(true);
+    expect(sim.isProtected(2)).toBe(false);
+    expect(sim.isProtected(3)).toBe(false);
+    // kept in world.sav from then on
+    expect(load(JSON.parse(JSON.stringify(sim.state())) as SimState).isProtected(1, realDayOf(now))).toBe(true);
+    usage.close();
+    db.close();
   });
 });

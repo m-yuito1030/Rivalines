@@ -218,9 +218,11 @@ describe('お知らせ', () => {
     expect(n.list()[0].title).toBe('t35');
     expect(new Announcements(f).list()).toHaveLength(30);
     expect(f.prepare('SELECT count(*) AS n FROM ANNOUNCEMENT').get()).toEqual({ n: 35 });
-    const c = startCleanup(f, {}, undefined, 0);
+    const c = startCleanup(f, { news: n }, undefined, 0);
     c.run(180 * 86_400_000 + 10.5);
     c.stop();
     expect(f.prepare('SELECT count(*) AS n FROM ANNOUNCEMENT').get()).toEqual({ n: 25 });
+    // the list shown leaves them at once too (not only at the next restart)
+    expect(n.list().map((x) => x.title)).toEqual(Array.from({ length: 25 }, (_, i) => `t${35 - i}`));
   });
 });

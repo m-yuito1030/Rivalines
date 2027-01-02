@@ -73,6 +73,12 @@ export class Announcements {
     return this.cache.map((a) => ({ ...a }));
   }
 
+  /** The daily cleanup deleted the rows older than ANNOUNCEMENT_DAYS (db/open.ts): they leave the list too, not only at the next restart */
+  purge(now = Date.now()): void {
+    const from = now - ANNOUNCEMENT_DAYS * 86_400_000;
+    this.cache = this.cache.filter((a) => a.at >= from);
+  }
+
   /** Add one. On failure, returns the reason */
   add(title: string, body: string, now = Date.now(), opts: NoticeOptions = {}): { ok: true; item: Announcement } | { ok: false; reason: string } {
     const t = clean(title, 40);
