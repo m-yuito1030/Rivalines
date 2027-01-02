@@ -17,7 +17,8 @@ export class TransitStore {
       signals: [...this.t.signals],
       grants: [...this.t.grants].map(([o, l]) => [o, [...l]] as [number, number[]]),
       depots: [...this.t.depots.values()],
-      vehicles: this.t.vehicles.map((v) => ({ ...v, path: Array.from(v.path), cargo: [...v.cargo] })),
+      vehicles: this.t.vehicles.map((v) => ({ ...v, path: Array.from(v.path), cargo: [...v.cargo], ...(v.wr ? { wr: [...v.wr] } : {}) })),
+      delays: this.t.delays.save(),
     };
   }
 
@@ -72,6 +73,7 @@ export class TransitStore {
       hold: v.hold ?? false,
       resTo: v.resTo ?? v.path.length - 1,
     }));
+    this.t.delays.restore(d.delays);
     this.t.reserved.clear();
     this.t.lane.clear();
     for (const v of this.t.vehicles) {

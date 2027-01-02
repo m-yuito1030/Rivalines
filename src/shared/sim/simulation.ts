@@ -105,6 +105,11 @@ function registerBusHandlers(sim: Simulation): void {
   // --- I: crossings ---
   sim.map.onCrossing = (x, y) => sim.bus.emit('crossingAdded', { x, y });
   sim.bus.on('crossingAdded', ({ x, y }) => sim.transit.crossings.add(x, y));
+  // --- I: delays. No big delay is told on the routes of an accident for a while; big delays go to the company (multiplayer) ---
+  sim.bus.on('crossingAccident', ({ routeIds, tick }) => sim.transit.delays.accident(routeIds, tick));
+  sim.transit.delays.onBigDelay = (companyId, ev) => {
+    if (sim.multi) sim.companyEvents.push(companyId, ev);
+  };
   // --- H: towns ---
   sim.bus.on('cargoDelivered', ({ units, to }) => {
     const t = to.kind === 'town' ? sim.map.towns[to.id - 1] : undefined;
@@ -619,26 +624,23 @@ export class Simulation {
     const name = (id: number) => this.companyName?.(id) ?? '';
     if (this.multi) {
       const base = { kind: 'crossingAccident', tick, crossing: { x, y }, haltTicks: ACCIDENT_HALT_TICKS } as const;
-      this.companyEvents.push(trainCompanyId, {
-        ...base,
-        role: 'train',
-        counterpartId: busCompanyId,
-        counterpartName: name(busCompanyId),
-        routeIds: [a.trainRouteId],
-        lostBuses: 0,
-        lostPassengers: 0,
-        lostFreight: 0,
-      });
-      this.companyEvents.push(busCompanyId, {
-        ...base,
-        role: 'bus',
-        counterpartId: trainCompanyId,
-        counterpartName: name(trainCompanyId),
-        routeIds: a.busRouteIds,
-        lostBuses: a.buses.length,
-        lostPassengers: a.lostPassengers,
-        lostFreight: a.lostFreight,
-      });
+      const bus = { role: 'bus', routeIds: a.busRouteIds, lostBuses: a.buses.length, lostPassengers: a.lostPassengers, lostFreight: a.lostFreight } as const;
+      if (trainCompanyId === busCompanyId) {
+        // Its own train and bus: one notice, told from the bus's side (what was lost), with the train's route among the routes
+        this.companyEvents.push(busCompanyId, { ...base, ...bus, counterpartId: 0, counterpartName: '', routeIds });
+      } else {
+        this.companyEvents.push(trainCompanyId, {
+          ...base,
+          role: 'train',
+          counterpartId: busCompanyId,
+          counterpartName: name(busCompanyId),
+          routeIds: [a.trainRouteId],
+          lostBuses: 0,
+          lostPassengers: 0,
+          lostFreight: 0,
+        });
+        this.companyEvents.push(busCompanyId, { ...base, ...bus, counterpartId: trainCompanyId, counterpartName: name(trainCompanyId) });
+      }
     }
     let town: Town | undefined;
     let best = Infinity;
@@ -761,6 +763,7 @@ export class Simulation {
     const towns = townsDayClose(this, ended);
     // 8. Passengers (I)
     step(8);
+    this.transit.delays.dayClose((id) => this.transit.stops.has(id), this.tick);
     // 9. Repairs (E) and large construction projects (J)
     step(9);
     // 10. Goals and scenarios (J). Rewards are paid here

@@ -103,4 +103,20 @@ export const DE_SOCIAL: Catalog = {
   'ja:積んでいた貨物{f}トンは届きません。': 'Die geladenen {f} t Fracht werden nicht zugestellt.',
   'ja:{town}の近くの踏切で、{train}の電車と{bus}のバスが衝突しました': 'An einem Bahnübergang bei {town} sind ein Zug von {train} und ein Bus von {bus} zusammengestoßen.',
   'ja:{town}の近くの踏切で、電車とバスが衝突しました': 'An einem Bahnübergang bei {town} sind ein Zug und ein Bus zusammengestoßen.',
+  'ja:踏切で、自社の電車と自社のバスが衝突し、バスを{n}台失いました。':
+    'Ihr eigener Zug ist an einem Bahnübergang mit Ihrem eigenen Bus zusammengestoßen. Sie haben {n} Bus(se) verloren.',
+  'ja:{route}は、{stop}でダイヤより{min}分遅れています。': '{route} hat bei {stop} {min} Min. Verspätung gegenüber dem Fahrplan.',
+  'ja:遅延の原因: {reason}': 'Ursache der Verspätung: {reason}',
+  'ja:大幅な遅れ': 'Große Verspätung',
+  'ja:踏切': 'Bahnübergang',
+  'ja:渋滞': 'Stau',
+  'ja:赤信号': 'Rotes Signal',
+  'ja:事故': 'Unfall',
+  'ja:故障': 'Panne',
+  'ja:遅延の原因': 'Ursachen der Verspätung',
+  'ja:遅延': 'Verspätung',
+  'ja:遅延の記録はまだありません。': 'Noch keine Verspätungen erfasst.',
+  'ja:単位は分です。「遅延」はダイヤより遅れた時間、ほかの列は1回の到着あたりの待ち時間です。':
+    'In Minuten. „Verspätung“ ist die Zeit hinter dem Fahrplan, die anderen Spalten sind die Wartezeit pro Ankunft.',
+  'ja:遅延の大きい順': 'Größte Verspätung zuerst',
 };

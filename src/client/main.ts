@@ -728,7 +728,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   const companyNotices = new CompanyNotices((id) => net.ackNotice(id));
   mirror.setNoticeHandler((list) => companyNotices.receive(list));
   // The company's events while connected (frame.ev): each bundle registers its words with registerEventText
-  registerCrossingEventTexts();
+  registerCrossingEventTexts(transit);
   mirror.onEvent = (ev) => notifyEvent(ev);
   restoreMapToggles();
   window.addEventListener('keydown', (e) => {

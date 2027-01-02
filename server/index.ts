@@ -759,6 +759,12 @@ server.on('upgrade', (req, socket, head) => {
       if (m.type === 'fiscalHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askFiscal(history, c.id, m.before, asked) }));
       if (m.type === 'installGuideSeen') return accounts.markInstallGuideSeen(c.id);
       if (m.type === 'companyHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askCompany(history, c.id, m.days, sim.day, asked) }));
+      if (m.type === 'routeDelay') {
+        // The delays of one of the company's own routes (I-crossing-passengers.md 5.5). Watchers never come here (server/watch.ts)
+        const r = sim.transit.routes.get(Number(m.routeId));
+        const res = r && r.owner === c.id ? { ok: true, data: sim.transit.delays.ofRoute(r) } : { ok: false };
+        return void ws.send(JSON.stringify({ type: 'res', req: m.req, res }));
+      }
       if (m.type === 'notice-ack') {
         if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;

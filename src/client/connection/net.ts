@@ -267,6 +267,11 @@ export class Net {
     return this.ask((req) => ({ type: 'companyHistory', req, days }));
   }
 
+  /** The delays of one of the company's routes, per stop (protocol/delay.ts) */
+  routeDelay(routeId: number): Promise<CmdResult> {
+    return this.ask((req) => ({ type: 'routeDelay', req, routeId }));
+  }
+
   /** Ask the server for records and wait for the answer `{ type: 'res', req }` */
   private ask(msg: (req: number) => ClientMsg): Promise<CmdResult> {
     return new Promise((resolve) => {
