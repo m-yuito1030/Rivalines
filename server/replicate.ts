@@ -10,6 +10,7 @@ import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
 import { StructSync } from './structSync';
 import { profitTotalOf } from '../src/shared/sim/economy/weekly';
+import type { CrossingChange } from '../src/shared/protocol/crossing';
 
 /** Max side length (tiles) of the area one client may watch. Anything beyond is clipped */
 const MAX_VIEW = 512;
@@ -300,7 +301,7 @@ export class Replicator {
    * Level crossings whose gates went down [tile, 1] or up [tile, 0] in this client's view since its last frame (I-crossing-passengers.md 3.5).
    * Leaving the view counts as going up, and coming into view as going down, so a new or moved view gets every closed one in it. Watchers get them too
    */
-  private crossingChanges(c: Client, closed: number[]): [number, 0 | 1][] {
+  private crossingChanges(c: Client, closed: number[]): CrossingChange[] {
     const m = this.sim.map;
     const { x0, y0, x1, y1 } = c.view;
     const now = new Set<number>();
@@ -309,7 +310,7 @@ export class Replicator {
       const y = m.yOf(i);
       if (x >= x0 && x <= x1 && y >= y0 && y <= y1) now.add(i);
     }
-    const out: [number, 0 | 1][] = [];
+    const out: CrossingChange[] = [];
     for (const i of c.xc) if (!now.has(i)) out.push([i, 0]);
     for (const i of now) if (!c.xc.has(i)) out.push([i, 1]);
     c.xc = now;
