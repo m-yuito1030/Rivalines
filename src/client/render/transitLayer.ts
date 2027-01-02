@@ -146,6 +146,15 @@ export class TransitLayer {
     );
   }
 
+  private daylight = 0xffffff;
+
+  /** Colour of the light at this time of day (see Daylight). The vehicles are tinted one by one, not their layer: their lamps (added later) are not tinted */
+  setDaylight(tint: number): void {
+    if (tint === this.daylight) return;
+    this.daylight = tint;
+    for (const c of this.g.children) if (c !== this.veh) c.tint = tint;
+  }
+
   /**
    * Draw the selected vehicle's path joined with arrows. legs[0] is the leg it is heading for now (thick), the rest are planned (thin). stops are the tiles of the stopping stops. null clears it.
    */
@@ -905,6 +914,7 @@ export class TransitLayer {
     sp.texture = e.tex;
     sp.anchor.set(e.ax, e.ay);
     sp.scale.set(scale);
+    sp.tint = this.daylight;
     sp.position.set(this.wx(u, v), this.wy(u, v, lvl) - lift);
     sp.zIndex = (u + v) * 64 + zBias;
   }

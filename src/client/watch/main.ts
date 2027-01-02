@@ -1,5 +1,5 @@
 /** The watch page: shows the world as it is being played, without logging in. The server decides where the camera looks (server/watch.ts) */
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Text } from 'pixi.js';
 import '../ui/theme.css';
 import './watch.css';
 import { Simulation } from '../../shared/sim/simulation';
@@ -19,7 +19,7 @@ import { loadVehicleSprites } from '../render/vehicleSprites';
 import { loadStationSprites } from '../render/stationSprites';
 import { loadAirportSprites } from '../render/airportSprites';
 import { loadGroundSprites } from '../render/groundSprites';
-import { tintOf } from '../render/dayTint';
+import { BACKGROUND, Daylight, mapGround, tintOf } from '../render/dayTint';
 import { StopLabels } from '../app/stopLabels';
 import { $ } from '../app/dom';
 import { initI18n, lang, tr } from '../i18n';
@@ -41,6 +41,8 @@ type Watch = Extract<ServerMsg, { type: 'watch' }>;
 await initI18n();
 /** `?stream=1`: the picture sent to a video stream. No buttons, and an address to come and play instead */
 const stream = new URLSearchParams(location.search).get('stream') === '1';
+/** `?hour=` (development only): the time of day is fixed there, to compare the colours of the night (tools/perf-watch/night.cjs) */
+const fixedHour = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('hour') ?? NaN) : NaN;
 document.body.classList.toggle('stream', stream);
 document.title = `Rivalines – ${tr('いまのプレイ画面')}`;
 $('nowTitle').textContent = tr('いまのプレイ画面');
@@ -82,23 +84,23 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   );
   const mirror = new Mirror(map, sim);
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
+  await app.init({ resizeTo: window, background: BACKGROUND, antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
   $('game').append(app.canvas);
   if (stream) app.ticker.maxFPS = 30; // the video is 30 frames a second
 
   const chunks = new ChunkRenderer(map, { lowMem: small, renderer: app.renderer });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const world = new Container();
-  world.addChild(chunks.container);
-  const tint = new Graphics();
-  tint.blendMode = 'multiply';
+  const dayGround = mapGround(chunks.container);
+  world.addChild(dayGround);
   const labels = new Container();
-  app.stage.addChild(world, tint, labels);
+  app.stage.addChild(world, labels);
   const transitLayer = new TransitLayer(map, sim.transit, app.renderer);
   // For tools/perf-watch: lets a measuring script read the drawing times
   (window as unknown as { __perf?: unknown }).__perf = transitLayer.perf;
   const construction = new ConstructionFx(map);
   world.addChild(transitLayer.g, construction.g);
+  const daylight = new Daylight(app.renderer.background, transitLayer, [dayGround, construction.g]);
   // The camera follows by itself; the visitor may only zoom
   const camera = new Camera(world, app.canvas, map.size);
   camera.leftPans = false;
@@ -117,7 +119,6 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   let started = false;
   let heldMs = 0;
   let shown = '';
-  let tinted = '';
 
   const caption = (s: Watch, newShot: boolean) => {
     const company = s.companies.find((c) => c.id === s.shot.company);
@@ -215,13 +216,8 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
     chunks.update(view, next ? { ...view, left: next.x - w2, right: next.x + w2, top: next.y - h2, bottom: next.y + h2 } : undefined);
     const { width, height } = app.screen;
     const d = sim.date;
-    // Redraw the overlay only when it changes
-    const color = stream ? softened(tintOf(d.hour + d.minute / 60)) : tintOf(d.hour + d.minute / 60);
-    const look = `${color}:${width}:${height}`;
-    if (look !== tinted) {
-      tinted = look;
-      tint.clear().rect(0, 0, width, height).fill(color);
-    }
+    const hour = Number.isNaN(fixedHour) ? d.hour + d.minute / 60 : fixedHour;
+    daylight.update(stream ? softened(tintOf(hour)) : tintOf(hour));
     transitLayer.draw(view, new Set());
     construction.draw(view, performance.now());
     for (const town of map.towns) {

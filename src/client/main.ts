@@ -3,7 +3,7 @@ import { StopLabels } from './app/stopLabels';
 import { initMusic } from './audio/musicUi';
 import { startIcons } from './ui/icons';
 import './ui/icons.css';
-import { tintOf } from './render/dayTint';
+import { BACKGROUND, Daylight, addUnderground, mapGround, tintOf } from './render/dayTint';
 import { $, isTouch } from './app/dom';
 import { initAuth } from './app/auth';
 import { initI18n, locale, onLangChange, tr } from './i18n';
@@ -29,7 +29,7 @@ import { CompanyNotices } from './ui/companyNotices';
 import { restoreMapToggles } from './ui/shell/registry';
 import { registerCrossingEventTexts } from './ui/crossingEvents';
 import './ui/shell/shell.css';
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Text } from 'pixi.js';
 import { Simulation, TICKS_PER_DAY } from '../shared/sim/simulation';
 import { net } from './connection/net';
 import { Mirror } from './connection/mirror';
@@ -98,21 +98,16 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await loadAirportSprites();
   await loadGroundSprites(); // only with ?ground3d (3D ground prototype)
   const app = new Application();
-  await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
+  await app.init({ resizeTo: window, background: BACKGROUND, antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
 
   const chunks = new ChunkRenderer(map, { lowMem: isTouch, renderer: app.renderer });
   map.onTouch = (x, y) => chunks.markDirty(x, y);
   const worldRoot = new Container();
-  worldRoot.addChild(chunks.container);
+  // The ground of the map, tinted by the time of day as one (see Daylight)
+  const dayGround = mapGround(chunks.container);
+  worldRoot.addChild(dayGround);
   app.stage.addChild(worldRoot);
-  // Day/night tint (a multiply overlay). Above the world, below the labels/HUD. It follows the in-game time sent by the server (there is no switch)
-  const tintLayer = new Graphics();
-  tintLayer.blendMode = 'multiply';
-  app.stage.addChild(tintLayer);
-  let lastTint = -1;
-  let lastW = 0;
-  let lastH = 0;
   const labels = new Container();
   app.stage.addChild(labels);
 
@@ -274,10 +269,10 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   let subwayToolOn = false;
   /** Where a click goes when a tile has track on both: the subway while the player is looking at it, otherwise left to the server (surface first) */
   const layer = (): true | undefined => (underground.mode === 'solid' || manualUnderground ? true : undefined);
-  // The grey backdrop goes under the (see-through) terrain, the tunnels right above it (below stops and vehicles)
-  worldRoot.addChildAt(underground.backdrop, 0);
-  worldRoot.addChildAt(underground.tracks, 2);
+  addUnderground(dayGround, underground.backdrop, underground.tracks);
   worldRoot.addChild(tools.overlay);
+  // Day and night follow the in-game time sent by the server (there is no switch). The preview of what is being built, the labels and the HUD stay as they are
+  const daylight = new Daylight(app.renderer.background, transitLayer, [dayGround, constructionFx.g]);
 
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), map, (tx, ty) => camera.centerOnTile(tx, ty));
   let discAt = 0;
@@ -821,15 +816,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     {
       const d0 = sim.date;
       // It always follows the server's in-game time, except underground: there it is the same day and night (otherwise the subway view goes dark at night)
-      const color = underground.active ? 0xffffff : tintOf(d0.hour + d0.minute / 60);
-      const w0 = app.screen.width;
-      const h0 = app.screen.height;
-      if (color !== lastTint || w0 !== lastW || h0 !== lastH) {
-        lastTint = color;
-        lastW = w0;
-        lastH = h0;
-        tintLayer.clear().rect(0, 0, w0, h0).fill(color);
-      }
+      daylight.update(underground.active ? 0xffffff : tintOf(d0.hour + d0.minute / 60));
     }
     transitLayer.draw(view, new Set(panel.building?.stops ?? []));
     constructionFx.draw(view, performance.now());
