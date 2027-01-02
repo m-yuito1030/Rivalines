@@ -63,7 +63,7 @@ describe('寂れの判定(R-11)', () => {
     const t = town({});
     let prot = true;
     const online = new Set<number>();
-    const h = host([t], { onlineToday: online, isProtected: (id) => id === 5 && prot });
+    const h = host([t], { onlineToday: online, isProtected: (id) => id === 5 && prot, routeTowns: () => new Map([[1, new Set([5])]]) });
     run(h, 0, 1, () => ({ pax: SERVED_MIN[0], by: [5] }));
     run(h, 1, 10);
     expect(t.decline!.streak).toBe(0);
@@ -74,6 +74,17 @@ describe('寂れの判定(R-11)', () => {
     prot = false;
     run(h, 14, 2);
     expect(t.decline!.streak).toBe(5);
+  });
+
+  it('ログアウト中で守られている会社だけが運んでいた街は、ゲームの30日を超えても衰えない。停留所をすべてなくした街は数える', () => {
+    const kept = town({});
+    const gone = town({});
+    const h = host([kept, gone], { onlineToday: new Set(), isProtected: (id) => id === 5, routeTowns: () => new Map([[1, new Set([5])]]) });
+    run(h, 0, 1, () => ({ pax: SERVED_MIN[0], by: [5] }));
+    run(h, 1, DECLINE_DAYS * 3);
+    expect(kept.decline!.streak).toBe(0);
+    expect(isDeclining(kept)).toBe(false);
+    expect(isDeclining(gone)).toBe(true);
   });
 
   it('初めて便が通った日に townFirstService を1度だけ出し、会社ごとの最後の日を覚える', () => {
@@ -215,6 +226,25 @@ describe('古いセーブと問い合わせ', () => {
     const idle = load(0);
     expect(idle.everServed).toBe(false);
     expect(idle.decline).toEqual({ streak: 0, budget: 0, noticed: false });
+  });
+
+  it('古いセーブでは、停留所に止まる路線を持つ会社を最後に締めた日に運んだことにする', () => {
+    const sim = newSim();
+    const t = sim.map.towns[0];
+    const tiles = t.roads.slice(0, 40).map((i) => [i % sim.map.size, Math.floor(i / sim.map.size)] as const);
+    const stops = tiles.map(([x, y]) => sim.transit.addStop(x, y)).filter((x) => !!x);
+    expect(stops.length).toBeGreaterThan(1);
+    const r = sim.transit.addRoute([stops[0]!.id, stops[stops.length - 1]!.id])!;
+    r.owner = 7;
+    for (const x of stops) x!.townId = t.id;
+    for (let i = 0; i < 3000; i++) sim.step();
+    const st = JSON.parse(JSON.stringify(sim.state())) as ReturnType<Simulation['state']>;
+    for (const x of st.towns) {
+      delete x.everServed;
+      delete x.lastServed;
+    }
+    const back = new Simulation(new GameMap(256, 3, generateTerrain({ size: 256, seed: 3 })), st, { multi: true });
+    expect(back.map.towns[0].lastServed).toEqual({ 7: back.day - 1 });
   });
 
   it('townOfTile: 建物はその街、空き地は範囲に入るいちばん近い街、どこにも入らなければ0', () => {

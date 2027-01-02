@@ -710,6 +710,8 @@ export interface TownsDayHost {
   isProtected?(id: number): boolean;
   /** How well food reaches a town (0..1; absent: 0) */
   townSupply?(townId: number, k: 'food'): number;
+  /** For each town, the companies with a route that stops there (absent: none) */
+  routeTowns?(): ReadonlyMap<number, ReadonlySet<number>>;
   /** Every stop's catchment as [x, y, reach] squares (absent: no stops) */
   stopCatch?(): Iterable<readonly [number, number, number]>;
 }
@@ -718,13 +720,16 @@ export interface TownsDayHost {
  * Step 4 of the towns' day for one town (R-11): count the day as served, not counted (only protected companies that did not connect carried here),
  * or not served, and decide whether the town declines. Returns whether it declines
  */
-function judgeDecline(sim: TownsDayHost, t: Town, day: number, served: number, food: number): boolean {
+function judgeDecline(sim: TownsDayHost, t: Town, day: number, served: number, food: number, routeTowns: ReadonlyMap<number, ReadonlySet<number>> | undefined): boolean {
   const dc = (t.decline ??= { streak: 0, budget: 0, noticed: false });
   if (served >= SERVED_MIN[townTier(t)]) {
     dc.streak = 0;
     dc.noticed = false;
   } else {
-    const away = servedBy(sim.map, t.id, day).some((id) => !sim.onlineToday?.has(id) && sim.isProtected?.(id));
+    // Every company that ever carried here is looked at (not only the last 30 game days: a logged-out company is protected for 14 real days),
+    // as long as one of its routes still stops in the town. A town that lost every stop has nobody to protect it
+    const at = routeTowns?.get(t.id);
+    const away = servedBy(sim.map, t.id, day, Infinity).some((id) => !!at?.has(id) && !sim.onlineToday?.has(id) && sim.isProtected?.(id));
     if (!away && t.everServed) dc.streak++;
   }
   const on = dc.streak >= declineDays(food);
@@ -795,9 +800,10 @@ export function townsDayClose(sim: TownsDayHost, day: number): DayTownFigures[] 
   // 4. Decline. The stops' catchments are gathered only when a town declines
   const rng = makeRng((sim.map.seed ^ Math.imul(day + 1, 0x85ebca6b)) >>> 0);
   let catchs: (readonly [number, number, number])[] | undefined;
+  let routeTowns: ReadonlyMap<number, ReadonlySet<number>> | undefined;
   towns.forEach((t, i) => {
     const food = sim.townSupply?.(t.id, 'food') ?? 0;
-    if (!judgeDecline(sim, t, day, served[i], food)) return;
+    if (!judgeDecline(sim, t, day, served[i], food, (routeTowns ??= sim.routeTowns?.() ?? new Map()))) return;
     catchs ??= [...(sim.stopCatch?.() ?? [])];
     shrinkTown(sim.map, t, rng, food, catchs);
   });

@@ -300,6 +300,19 @@ export class Simulation {
     return this.industry?.townSupply(townId, k) ?? 0;
   }
 
+  /** For each town, the companies with a route that stops at one of its stops (the towns' decline; worked out once a day close) */
+  routeTowns(): Map<number, Set<number>> {
+    const out = new Map<number, Set<number>>();
+    for (const r of this.transit.routes.values()) {
+      if (!r.owner) continue;
+      for (const o of r.orders) {
+        const tid = this.transit.stops.get(o.stopId)?.townId;
+        if (tid) (out.get(tid) ?? out.set(tid, new Set()).get(tid)!).add(r.owner);
+      }
+    }
+    return out;
+  }
+
   /** Every stop's catchment as [x, y, reach] squares (the towns' decline does not pull down buildings people use) */
   *stopCatch(): Iterable<readonly [number, number, number]> {
     for (const s of this.transit.stops.values()) if (!s.waypoint) for (const [x, y] of stopCentres(s)) yield [x, y, CATCH[s.kind]];
@@ -367,11 +380,13 @@ export class Simulation {
       this.rng.setState(restore.rng);
       map.towns.push(...restore.towns);
       // Old saves have no tier: fix it from the population now, so the tier no longer follows the population by itself (R-09)
+      const oldTowns: Town[] = [];
       for (const t of restore.towns) {
         t.tier ??= tierOfPop(t.pop);
         // Old saves: a town that has had any service (riders or goods) counts as served (R-11)
         if (t.everServed === undefined) {
           t.everServed = t.pax > 0;
+          oldTowns.push(t);
           t.decline ??= { streak: 0, budget: 0, noticed: false };
         }
       }
@@ -380,6 +395,11 @@ export class Simulation {
       for (const r of restore.townRegions ?? []) map.townRegions.add(r);
       this.transit.restore(restore.transit);
       this.transit.repair(); // fix broken routes left in saved data by earlier bugs when loading
+      // Old saves have no record of who carried where: the companies whose routes stop in a town count as having carried there on the last closed day
+      if (oldTowns.length) {
+        const at = this.routeTowns();
+        for (const t of oldTowns) for (const id of at.get(t.id) ?? []) (t.lastServed ??= {})[id] = this.day - 1;
+      }
       if (restore.rating) this.rating = restore.rating;
       for (const [id, r] of restore.ratings ?? []) this.ratings.set(id, r);
       this.migrated = restore.migrated ?? 0;
