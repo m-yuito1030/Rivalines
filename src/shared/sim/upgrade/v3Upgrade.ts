@@ -42,6 +42,8 @@ export interface UpgradeCtx {
   restore: SimState;
   /** The day of the update */
   day: number;
+  /** A line for the server log (counts of things that could not be handled, and so on) */
+  log(msg: string): void;
   /** The notice being built for a company (made on first use) */
   draft(companyId: number): V3Draft;
   /**
@@ -54,19 +56,71 @@ export interface UpgradeCtx {
 export interface UpgradeStep {
   mark: UpgradeMark;
   run(ctx: UpgradeCtx): void;
+  /**
+   * What the old save counted in a company's net worth that v3 no longer counts (the subsidiaries' valuation).
+   * Added to the net worth measured before the update, so the weekly ranking's baseline also drops it
+   */
+  oldAssets?(restore: SimState, companyId: number): number;
 }
 
+/** A rival company as saves before v3 kept it (`SimState.rivals`). Only read by the update */
+export interface OldRival {
+  id: number;
+  name: string;
+  color?: number;
+  /** Enterprise value (yen) */
+  value: number;
+  /** Operating profit per day (yen) */
+  profit: number;
+  passengers?: number;
+  acquired: boolean;
+  /** The acquiring company. Absent in saves from before multiplayer */
+  acquiredBy?: number;
+  stockHistory?: number[];
+}
+/** What was paid to acquire a rival (enterprise value x 1.15, rounded to 1,000 yen). The refund for it is the same */
+export const acquirePrice = (r: Pick<OldRival, 'value'>): number => Math.round((r.value * 1.15) / 1000) * 1000;
+
 /**
- * The steps, in the order they run. B2-B4, C, E and J each add their own step here.
- * B1 only makes the frame, so there is none yet and no mark is set for an old save
+ * B2 (R-15): the rival companies are removed. Each acquired one is refunded to its buyer at today's acquisition price.
+ * One acquired with no buyer recorded (an old single-player form) is paid to no one and only counted in the log.
+ * Facilities a rival still owned become listed properties from today
  */
-export const V3_STEPS: UpgradeStep[] = [];
+export const rivalsStep: UpgradeStep = {
+  mark: 'v3Rivals',
+  oldAssets: (restore, id) => (restore.rivals ?? []).reduce((a, r) => a + (r.acquired && r.acquiredBy === id ? r.value * 0.7 : 0), 0),
+  run(ctx) {
+    let orphan = 0;
+    for (const r of ctx.restore.rivals ?? []) {
+      if (!r.acquired) continue;
+      if (r.acquiredBy === undefined) orphan++;
+      else ctx.refund(r.acquiredBy, 'rival', acquirePrice(r), r.name);
+    }
+    if (orphan) ctx.log(`買収済みで買った会社のない競合会社 ${orphan}社(返金なし)`);
+    let listed = 0;
+    for (const f of ctx.sim.map.facilities) {
+      if (f.owner !== 'city' || f.ownerId === undefined) continue;
+      f.ownerId = undefined;
+      f.listedDay = ctx.day;
+      listed++;
+    }
+    if (listed) {
+      ctx.sim.map.facilityVer++;
+      ctx.log(`競合会社の施設 ${listed}件を物件にしました`);
+    }
+  },
+};
+
+/** The steps, in the order they run. B3, B4, C, E and J each add their own step here */
+export const V3_STEPS: UpgradeStep[] = [rivalsStep];
 
 export interface UpgradeResult {
   /** Marks set by this call */
   done: UpgradeMark[];
   /** Companies that got an update notice */
   noticed: number[];
+  /** Lines for the server log */
+  log: string[];
 }
 
 /**
@@ -78,13 +132,15 @@ export function applyV3Upgrade(sim: Simulation, restore: SimState | undefined, s
   if (!restore) {
     const done = UPGRADE_MARKS.filter((m) => sim.upgrades[m] === undefined);
     for (const m of done) sim.upgrades[m] = day;
-    return { done, noticed: [] };
+    return { done, noticed: [], log: [] };
   }
   const todo = steps.filter((s) => sim.upgrades[s.mark] === undefined);
-  if (!todo.length) return { done: [], noticed: [] };
+  if (!todo.length) return { done: [], noticed: [], log: [] };
 
   const ids = [...sim.players.keys()];
-  const before = new Map(ids.map((id) => [id, playerMetrics(sim, id).nw]));
+  const oldAssets = (id: number) => todo.reduce((a, s) => a + (s.oldAssets?.(restore, id) ?? 0), 0);
+  const before = new Map(ids.map((id) => [id, playerMetrics(sim, id).nw + oldAssets(id)]));
+  const log: string[] = [];
   const drafts = new Map<number, V3Draft>();
   const draft = (id: number): V3Draft => {
     let d = drafts.get(id);
@@ -95,6 +151,7 @@ export function applyV3Upgrade(sim: Simulation, restore: SimState | undefined, s
     sim,
     restore,
     day,
+    log: (m) => void log.push(m),
     draft,
     refund(id, reason, amount, name) {
       const co = sim.players.get(id);
@@ -119,9 +176,13 @@ export function applyV3Upgrade(sim: Simulation, restore: SimState | undefined, s
   const noticed: number[] = [];
   for (const [id, d] of drafts) {
     const co = sim.players.get(id);
-    if (!co || !v3NoticeHasItems(d)) continue;
+    if (!co) continue;
+    // One item in the company's own news for the refund total (no feature names; the reasons are only in the notice and the money entries)
+    const total = d.refunds.reduce((a, r) => a + r.amount, 0);
+    if (total > 0) sim.pushCompanyNews(id, { kind: 'v3-refund', amount: total });
+    if (!v3NoticeHasItems(d)) continue;
     co.addNotice<V3UpgradeNotice>({ kind: 'v3-upgrade', day, ...d });
     noticed.push(id);
   }
-  return { done, noticed };
+  return { done, noticed, log };
 }

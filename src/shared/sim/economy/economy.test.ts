@@ -5,7 +5,6 @@ import { FACILITY_SPECS, planFacility, placeFacility } from '../../world/facilit
 import { GameMap } from '../../world/gameMap';
 import { connect } from '../../world/roads';
 import { Company, START_CASH, TAX_RATE, assetValue, facilityValue, gradeOf, vehiclePrice } from './economy';
-import { acquirePrice, acquireRival, createRivals, divestPrice, divestRival, stepRivals } from './rivals';
 import { routeRanking, stopRanking, townRanking } from './ranking';
 import { Simulation, TICKS_PER_DAY } from '../simulation';
 import { Transit } from '../network/transit';
@@ -175,63 +174,6 @@ describe('格付け・株価・競合会社の買収・ランキング', () => {
     expect(good.stockHistory.length).toBe(30);
     expect(good.marketCap).toBeCloseTo(good.stock * 100_000);
     void tr;
-  });
-  it('競合会社: 決定論的に増減し、買収で傘下に入り(施設が自社に)、利益が毎日入り、手放せる', () => {
-    const mk = () => createRivals(makeRng(5));
-    const a = mk();
-    const b = mk();
-    expect(a).toEqual(b);
-    expect(a).toHaveLength(4);
-    const ra = makeRng(9);
-    const rb = makeRng(9);
-    for (let i = 0; i < 60; i++) {
-      stepRivals(a, ra);
-      stepRivals(b, rb);
-    }
-    expect(a).toEqual(b);
-    expect(a[0].stockHistory.length).toBeGreaterThan(30);
-    const map = line();
-    const sim = new Simulation(map);
-    const r = sim.rivals[0];
-    const f = placeFacility(
-      map,
-      planFacility(map, 80, 80, 'hotel', () => false),
-      'hotel',
-      'city',
-    );
-    f.ownerId = r.id;
-    const other = placeFacility(
-      map,
-      planFacility(map, 100, 100, 'hotel', () => false),
-      'hotel',
-      'city',
-    );
-    other.ownerId = sim.rivals[1].id;
-    const price = acquirePrice(r);
-    expect(price).toBeGreaterThan(r.value);
-    sim.company.cash = price - 1;
-    expect(acquireRival(sim.company, r, map)).toContain('資金');
-    expect(r.acquired).toBe(false);
-    sim.company.cash = price + 1_000_000;
-    expect(acquireRival(sim.company, r, map)).toBeNull();
-    expect(r.acquired).toBe(true);
-    expect(f.owner).toBe('player');
-    expect(other.owner).toBe('city'); // ほかの会社の施設はそのまま
-    expect(acquireRival(sim.company, r, map)).toContain('傘下');
-    // 傘下の利益が毎日入る
-    const before = sim.company.total.subsidiary ?? 0;
-    while (sim.tick < TICKS_PER_DAY) sim.step();
-    expect(sim.company.total.subsidiary ?? 0).toBeGreaterThan(before);
-    // 傘下の評価は資産に入る。手放すと売却代金が入り、傘下から外れる
-    expect(assetValue(map, sim.transit, sim.rivals)).toBeGreaterThan(assetValue(map, sim.transit, []));
-    const get = divestRival(sim.company, r);
-    expect(get).toBe(divestPrice(r));
-    expect(r.acquired).toBe(false);
-    // セーブで競合・株価が保たれる
-    const st = JSON.parse(JSON.stringify(sim.state()));
-    const sim2 = new Simulation(line(), st);
-    expect(sim2.rivals.map((x) => x.value)).toEqual(sim.rivals.map((x) => x.value));
-    expect(sim2.company.stock).toBeCloseTo(sim.company.stock);
   });
   it('ランキング: 街、停留所の乗降、路線の利益', () => {
     const map = line();

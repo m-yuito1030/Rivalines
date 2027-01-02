@@ -124,16 +124,13 @@ describe('会社の削除(sim.removePlayer)', () => {
     expect(sim.players.has(2)).toBe(true);
   });
 
-  it('削除した会社が買収していた競合は、独立に戻る。先週の結果から消える', () => {
+  it('削除した会社は、先週の結果と自社のニュースから消える', () => {
     const size = 128;
     const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));
     const sim = new Simulation(map, undefined, { multi: true });
     sim.setOnline([1, 2]);
-    const [r0, r1] = sim.rivals;
-    r0!.acquired = true;
-    r0!.acquiredBy = 1;
-    r1!.acquired = true;
-    r1!.acquiredBy = 2;
+    sim.pushCompanyNews(1, { kind: 'v3-refund', amount: 100 });
+    sim.pushCompanyNews(2, { kind: 'v3-refund', amount: 200 });
     sim.weekly.last = {
       week: 1,
       rows: [
@@ -142,8 +139,7 @@ describe('会社の削除(sim.removePlayer)', () => {
       ],
     };
     sim.removePlayer(1);
-    expect(r0).toMatchObject({ acquired: false, acquiredBy: undefined });
-    expect(r1).toMatchObject({ acquired: true, acquiredBy: 2 }); // other players' subsidiaries stay
+    expect(sim.companyNews.map((n) => n.companyId)).toEqual([2]);
     expect(sim.weekly.last?.rows.map((r) => r.id)).toEqual([2]);
   });
 });

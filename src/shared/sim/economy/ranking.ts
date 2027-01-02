@@ -14,8 +14,6 @@ export interface CompanyRow {
   profit: number;
   passengers: number;
   isPlayer: boolean;
-  /** Rivals acquired as subsidiaries (included in the company) */
-  subsidiary: boolean;
 }
 
 export interface TownRow {

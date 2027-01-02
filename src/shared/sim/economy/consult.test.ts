@@ -11,7 +11,7 @@ const flat = (): GameMap => new GameMap(160, 1, new Uint8Array(160 * 160).fill(S
 describe('コンサル', () => {
   it('路線が一つもないときは、最初にやることを教える。契約していない会社では画面に出ない(出すかどうかは画面側)', () => {
     const m = flat();
-    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), rivals: [], day: 0 });
+    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 0 });
     expect(tips[0].kind).toBe('start');
   });
 
@@ -32,7 +32,7 @@ describe('コンサル', () => {
     const good = mk(20, 2_000_000);
     const weak = mk(60, 100);
     const none = mk(100, 0);
-    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), rivals: [], day: 3 }).filter((t) => t.kind === 'property');
+    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 3 }).filter((t) => t.kind === 'property');
     expect(tips.map((t) => t.buy)).toContain(good.id);
     expect(tips.map((t) => t.buy)).not.toContain(none.id);
     const iGood = tips.findIndex((t) => t.buy === good.id);
@@ -47,7 +47,7 @@ describe('コンサル', () => {
     c.staffMul = 0.6;
     c.staffReq = 50;
     c.cash = 1_000_000;
-    const kinds = consultTips({ facilities: [], towns: [], transit: new Transit(m), company: c, rivals: [], day: 0 }).map((t) => t.kind);
+    const kinds = consultTips({ facilities: [], towns: [], transit: new Transit(m), company: c, day: 0 }).map((t) => t.kind);
     expect(kinds).toContain('staff');
     expect(kinds).toContain('cash');
   });

@@ -5,8 +5,7 @@ import { LISTING_DAYS, isForSale } from '../../src/shared/sim/facility/listings'
 import { CONSULT } from '../../src/shared/sim/economy/consultTerms';
 import { STAFF } from '../../src/shared/sim/economy/staff';
 import { TRAINING } from '../../src/shared/sim/economy/economy';
-import { acquireRival, divestRival } from '../../src/shared/sim/economy/rivals';
-import { acquirePrice, assetValueFor, facilityValue, yen } from '../economyApi';
+import { assetValueFor, facilityValue, yen } from '../economyApi';
 
 /** gift */
 export function gift(cmd: Extract<Cmd, { t: 'gift' }>, ctx: CommandContext): CmdResult {
@@ -62,16 +61,7 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
     const paid = co.repay(amount === 0 ? Infinity : amount);
     return paid > 0 ? { ok: true, msg: tr('{paid}を返済しました', { paid: yen(paid) }) } : fail(tr('返済できません(現金不足または借入なし)'));
   }
-  if (cmd.op === 'rival-buy' || cmd.op === 'rival-sell') {
-    const r = sim.rivals.find((x) => x.id === cmd.id);
-    if (!r) return fail(tr('会社が見つかりません'));
-    if (cmd.op === 'rival-buy') {
-      const err = acquireRival(co, r, map, who);
-      return err ? fail(err) : { ok: true, msg: tr('{name}を買収しました({acquirePrice})', { name: r.name, acquirePrice: yen(acquirePrice(r)) }) };
-    }
-    const get = divestRival(co, r, who);
-    return get > 0 ? { ok: true, msg: tr('{name}を手放しました({get})', { name: r.name, get: yen(get) }) } : fail(tr('傘下の会社ではありません'));
-  }
+  // rival-buy / rival-sell (the rival companies were removed in v3): an old screen still sending them gets the fallback below
   if (cmd.op === 'acquire' || cmd.op === 'sell') {
     const f = map.facilities.find((x) => x.id === cmd.id);
     if (!f) return fail(tr('施設が見つかりません'));

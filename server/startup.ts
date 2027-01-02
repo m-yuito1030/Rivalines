@@ -22,6 +22,7 @@ export async function openWorld(sim: Simulation, restore: SimState | undefined, 
   sim.records.enabled = true;
   const r = applyV3Upgrade(sim, restore, deps.steps ?? V3_STEPS);
   if (r.done.length) console.log(`[world] v3 への更新: ${r.done.join(', ')}(知らせ ${r.noticed.length}社)`);
+  for (const m of r.log) console.log(`[world] v3 への更新: ${m}`);
   await deps.save(sim);
   drainRecords(sim, deps.write);
   return r;

@@ -165,7 +165,8 @@ function attacks(my: Mine): Cmd[] {
   );
   out.push({ t: 'develop', stopId: my.stopA });
   for (const op of ['acquire', 'sell'] as const) out.push({ t: 'fin', op, id: my.facility });
-  for (const id of [1, 2, 3]) out.push({ t: 'fin', op: 'rival-sell', id }, { t: 'fin', op: 'rival-buy', id });
+  // Removed in v3, but an old screen may still send them
+  for (const id of [1, 2, 3]) out.push({ t: 'fin', op: 'rival-sell' as never, id }, { t: 'fin', op: 'rival-buy' as never, id });
   return out;
 }
 

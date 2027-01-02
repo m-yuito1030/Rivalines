@@ -2,7 +2,6 @@ import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import { type Company, yen } from '../../shared/sim/economy/economy';
 import { CONSULT, type Tip, consultTips } from '../../shared/sim/economy/consult';
-import type { Rival } from '../../shared/sim/economy/rivals';
 import type { Facility } from '../../shared/world/facilities';
 import type { Town } from '../../shared/world/town';
 import type { Transit } from '../../shared/sim/network/transit';
@@ -32,13 +31,6 @@ function words(t: Tip): string {
         income: yen(Number(p.income)),
         days: p.days,
         left: p.left,
-      });
-    case 'rival':
-      return tr('買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。', {
-        name: n,
-        price: yen(Number(p.price)),
-        profit: yen(Number(p.profit)),
-        days: p.days,
       });
     case 'lossRoute':
       return tr('赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。', { name: n, loss: yen(Number(p.loss)), load: p.load });
@@ -73,7 +65,6 @@ export class ConsultPanel extends ModalPanel {
     private facilities: () => Facility[],
     private towns: () => Town[],
     private transit: Transit,
-    private rivals: () => Rival[],
     private day: () => number,
     private onJump: (x: number, y: number) => void,
     private onMessage: (msg: string) => void,
@@ -93,7 +84,7 @@ export class ConsultPanel extends ModalPanel {
       }
       const b = t.closest<HTMLElement>('[data-cmd]');
       if (!b) return;
-      const op = b.dataset.cmd as 'consult-on' | 'consult-off' | 'acquire' | 'rival-buy';
+      const op = b.dataset.cmd as 'consult-on' | 'consult-off' | 'acquire';
       void net
         .cmd({ t: 'fin', op, id: b.dataset.id ? Number(b.dataset.id) : undefined })
         .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
@@ -117,7 +108,6 @@ export class ConsultPanel extends ModalPanel {
       towns: this.towns(),
       transit: this.transit,
       company: c,
-      rivals: this.rivals(),
       day: this.day(),
       ownerId: net.id || undefined,
     });
@@ -125,12 +115,7 @@ export class ConsultPanel extends ModalPanel {
       ? `<table><tr><th>${tr('おすすめ')}</th><th></th></tr>${tips
           .map((t, i) => {
             const go = t.x !== undefined && t.y !== undefined ? `<button data-jx="${t.x}" data-jy="${t.y}">${tr('場所へ')}</button>` : '';
-            const buy =
-              t.buy !== undefined
-                ? `<button data-cmd="acquire" data-id="${t.buy}" ${t.p.afford ? '' : 'disabled'}>${tr('購入')}</button>`
-                : t.kind === 'rival'
-                  ? `<button data-cmd="rival-buy" data-id="${t.p.id}" ${t.p.afford ? '' : 'disabled'}>${tr('買収')}</button>`
-                  : '';
+            const buy = t.buy !== undefined ? `<button data-cmd="acquire" data-id="${t.buy}" ${t.p.afford ? '' : 'disabled'}>${tr('購入')}</button>` : '';
             return `<tr><td>${i + 1}. ${words(t)}</td><td>${go} ${buy}</td></tr>`;
           })
           .join('')}</table>`

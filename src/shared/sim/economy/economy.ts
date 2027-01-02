@@ -8,7 +8,6 @@ import { FACILITY_SPECS, type Facility, facilityAttract, facilityBuildCost, faci
 import type { GameMap } from '../../world/gameMap';
 import type { Mode } from '../../data/models';
 import { DAY_TICKS, type Stop, type Transit, todOf } from '../network/transit';
-import type { Rival } from './rivals';
 import { fiscalRange } from '../world/calendar';
 import { devIncome } from './development';
 import { CONSULT } from './consultTerms';
@@ -368,8 +367,8 @@ export class Company {
     return pay;
   }
 
-  /** Day close: pay running costs, upkeep, and interest, receive subsidiaries' profit, update rating and share price, and record */
-  endOfDay(day: number, map: GameMap, transit: Transit, rating: number, rivals: Rival[] = [], ownerId?: number): void {
+  /** Day close: pay running costs, upkeep, and interest, update rating and share price, and record */
+  endOfDay(day: number, map: GameMap, transit: Transit, rating: number, ownerId?: number): void {
     // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
     let running = 0;
     const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
@@ -397,8 +396,6 @@ export class Company {
     }
     // Interest (prorated daily)
     this.pay('interest', Math.round((this.loan * this.interestRate(this.credit)) / 360));
-    // Profit of subsidiaries (acquired rivals)
-    for (const r of rivals) if (r.acquired && (ownerId === undefined || r.acquiredBy === ownerId)) this.earn('subsidiary', r.profit);
     // Real-estate income from line development
     let dev = 0;
     for (const s of transit.stops.values()) if (s.dev && !s.waypoint && (ownerId === undefined || s.owner === ownerId)) dev += devIncome(s);
@@ -415,7 +412,7 @@ export class Company {
     if (this.history.length > 30) this.history.shift();
     this.today = {};
     this.lastDay = day;
-    this.updateCreditAndStock(rating, assetValue(map, transit, rivals, ownerId));
+    this.updateCreditAndStock(rating, assetValue(map, transit, ownerId));
   }
 
   /** Staff for one day: wages, quits, hiring (advertising brings applicants, the hiring fee is paid per hire), education, and the effect of any shortage */
@@ -646,10 +643,9 @@ export function facilityValue(f: Facility): number {
 }
 
 /** Total valuation of assets (facilities, vehicles, depots). Used for net assets and the loan limit */
-export function assetValue(map: GameMap, transit: Transit, rivals: Rival[] = [], ownerId?: number): number {
+export function assetValue(map: GameMap, transit: Transit, ownerId?: number): number {
   let a = 0;
   const all = ownerId === undefined;
-  for (const r of rivals) if (r.acquired && (all || r.acquiredBy === ownerId)) a += r.value * 0.7; // valuation of subsidiaries
   for (const f of map.facilities) if ((f.owner ?? 'player') === 'player' && (all || f.playerId === ownerId)) a += facilityValue(f) * 0.7;
   for (const v of transit.fleet()) if (all || transit.routes.get(v.routeId)?.owner === ownerId) a += vehiclePrice(modelOf(v.modelId), v.cars) * 0.5;
   for (const d of transit.depots.values())

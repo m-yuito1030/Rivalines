@@ -3,7 +3,11 @@ import { SEA_LEVEL } from '../../world/constants';
 import { GameMap } from '../../world/gameMap';
 import { Simulation, type SimState } from '../simulation';
 import { profitTotalOf, standings } from '../economy/weekly';
-import { UPGRADE_MARKS, type UpgradeStep, applyV3Upgrade } from './v3Upgrade';
+import { type OldRival, UPGRADE_MARKS, type UpgradeStep, V3_STEPS, acquirePrice, applyV3Upgrade, rivalsStep } from './v3Upgrade';
+import { playerMetrics } from '../economy/weekly';
+import { assetValue, facilityValue } from '../economy/economy';
+import { placeFacility, planFacility } from '../../world/facilities';
+import { TICKS_PER_DAY } from '../simulation';
 import type { V3UpgradeNotice } from '../../protocol/notices';
 
 const flat = (size = 64) => new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 10));
@@ -44,12 +48,12 @@ describe('v3 への更新(B1)', () => {
     expect(reload(sim).upgrades).toEqual(sim.upgrades);
   });
 
-  it('R-57: v2 の古いセーブを読める。B1 には段階がないので、印も知らせも立たず、お金も変わらない', () => {
+  it('R-57: v2 の古いセーブを読める。段階がなければ、印も知らせも立たず、お金も変わらない', () => {
     const save = v2Save();
     const sim = load(save);
     const cash = [...sim.players].map(([id, c]) => [id, c.cash]);
-    const r = applyV3Upgrade(sim, save);
-    expect(r).toEqual({ done: [], noticed: [] });
+    const r = applyV3Upgrade(sim, save, []);
+    expect(r).toEqual({ done: [], noticed: [], log: [] });
     expect(sim.upgrades).toEqual({});
     expect([...sim.players].map(([id, c]) => [id, c.cash])).toEqual(cash);
     for (const c of sim.players.values()) expect(c.notices).toEqual([]);
@@ -135,5 +139,164 @@ describe('v3 への更新(B1)', () => {
     const again = reload(sim).playerCompany(1);
     expect(again.notices).toEqual([]);
     expect(again.addNotice({ kind: 'event', day: 1, ev: { kind: 'x' } }).id).toBeGreaterThan(id);
+  });
+});
+
+/** A v2 save with rivals: 1 bought A and C, 2 bought B, D was bought with no buyer recorded, E is free and owns a facility */
+function v2WithRivals(): SimState {
+  const s = v2Save();
+  const rv = (id: number, name: string, value: number, acquiredBy?: number, acquired = acquiredBy !== undefined): OldRival => ({
+    id,
+    name,
+    color: 0,
+    value,
+    profit: value * 0.0009,
+    passengers: 0,
+    acquired,
+    acquiredBy,
+    stockHistory: [value / 100_000],
+  });
+  s.rivals = [
+    rv(1, 'あおば', 10_000_000, 1),
+    rv(2, 'つきみ', 20_000_000, 2),
+    rv(3, 'ひなた', 3_333_333, 1),
+    rv(4, 'しおかぜ', 5_000_000, undefined, true),
+    rv(5, 'ほしぞら', 7_000_000),
+  ];
+  s.rivalRng = 12345;
+  const map = flat();
+  const city = placeFacility(
+    map,
+    planFacility(map, 20, 20, 'hotel', () => false),
+    'hotel',
+    'city',
+  );
+  city.ownerId = 5;
+  const mine = placeFacility(
+    map,
+    planFacility(map, 40, 40, 'hotel', () => false),
+    'hotel',
+    'player',
+  );
+  mine.playerId = 1;
+  s.facilities = JSON.parse(JSON.stringify(map.facilities));
+  // The weekly baseline as v2 measured it: the subsidiaries' valuation (x0.7) was in the net worth
+  const w = s.weekly!;
+  w.base = w.base.map(([id, m]) => [id, { ...m, nw: m.nw + (id === 1 ? 13_333_333 * 0.7 : id === 2 ? 20_000_000 * 0.7 : 0) }]);
+  return s;
+}
+
+describe('v3 への更新(B2: 競合会社と買収)', () => {
+  it('PT1・PT12: 買った会社に、更新の時点の企業価値 × 1.15 を払う。買っていない会社と、買い手のない競合会社には払わない', () => {
+    const save = v2WithRivals();
+    const keep = JSON.stringify(save);
+    const sim = load(save);
+    sim.records.enabled = true;
+    const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
+    const r = applyV3Upgrade(sim, save);
+    expect(r.done).toEqual(['v3Rivals']);
+    expect(V3_STEPS).toContain(rivalsStep);
+    expect(acquirePrice({ value: 3_333_333 })).toBe(3_833_000);
+    expect(sim.playerCompany(1).cash - cash[0]).toBe(11_500_000 + 3_833_000);
+    expect(sim.playerCompany(2).cash - cash[1]).toBe(23_000_000);
+    expect(sim.playerCompany(3).cash).toBe(cash[2]);
+    expect(sim.playerCompany(1).total.refund).toBe(15_333_000);
+    expect(r.log.some((m) => m.includes('1社'))).toBe(true);
+    expect(sim.records.drain().map((e) => (e.kind === 'money' ? [e.companyId, e.entryKind, e.amount, e.note] : null))).toEqual([
+      [1, 'refund_rival', 11_500_000, 'あおば'],
+      [2, 'refund_rival', 23_000_000, 'つきみ'],
+      [1, 'refund_rival', 3_833_000, 'ひなた'],
+    ]);
+    expect(sim.playerCompany(1).notices[0]).toMatchObject({
+      kind: 'v3-upgrade',
+      refunds: [
+        { reason: 'rival', name: 'あおば' },
+        { reason: 'rival', name: 'ひなた' },
+      ],
+    });
+    expect(sim.playerCompany(3).notices).toEqual([]);
+    expect(r.noticed.sort()).toEqual([1, 2]);
+    expect(JSON.stringify(save)).toBe(keep); // the save that was read is not changed
+  });
+
+  it('自社のニュースに返金の合計が1件ずつ入り、保存して読み直しても残る', () => {
+    const save = v2WithRivals();
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    const mine = (s: Simulation, id: number) => s.companyNews.filter((n) => n.companyId === id).map((n) => [n.kind, n.amount]);
+    expect(mine(sim, 1)).toEqual([['v3-refund', 15_333_000]]);
+    expect(mine(sim, 2)).toEqual([['v3-refund', 23_000_000]]);
+    expect(mine(sim, 3)).toEqual([]);
+    expect(mine(reload(sim), 1)).toEqual([['v3-refund', 15_333_000]]);
+  });
+
+  it('PT4: 更新のあとのセーブに競合会社はなく、読み直して更新しても二重に払わない', () => {
+    const save = v2WithRivals();
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    const st = sim.state();
+    expect(st.rivals).toBeUndefined();
+    expect(st.rivalRng).toBeUndefined();
+    const again = load(st);
+    const cash = again.playerCompany(1).cash;
+    expect(applyV3Upgrade(again, st).done).toEqual([]);
+    expect(again.playerCompany(1).cash).toBe(cash);
+    expect(again.companyNews).toHaveLength(2);
+  });
+
+  it('PT6: 返金と子会社の評価がなくなった分は、週間ランキングの今週の伸びに入らない。利益も変わらない', () => {
+    const save = v2WithRivals();
+    const sim = load(save);
+    const gain = (id: number) => playerMetrics(sim, id).nw - new Map(sim.weekly.toJSON().base).get(id)!.nw;
+    const profit = [1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)));
+    // v2 counted the subsidiaries in the net worth: this week's gain was 0 for everyone
+    const v2Gain = (id: number) => gain(id) + (id === 1 ? 13_333_333 * 0.7 : id === 2 ? 14_000_000 : 0);
+    const before = [1, 2, 3].map(v2Gain);
+    applyV3Upgrade(sim, save);
+    expect([1, 2, 3].map((id) => Math.round(gain(id)))).toEqual(before.map(Math.round));
+    expect([1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)))).toEqual(profit);
+  });
+
+  it('PT7: 更新のあとの1日の締めで、子会社の利益は入らず、資産に子会社の評価は入らない', () => {
+    const save = v2WithRivals();
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    sim.setOnline([1, 2, 3]);
+    const sub = sim.playerCompany(1).total.subsidiary ?? 0;
+    const close = sim.tick + TICKS_PER_DAY - ((sim.tick + TICKS_PER_DAY / 4) % TICKS_PER_DAY);
+    while (sim.tick < close) sim.step();
+    expect(sim.playerCompany(1).history.at(-1)).toBeDefined();
+    expect(sim.playerCompany(1).total.subsidiary ?? 0).toBe(sub);
+    // Only its own hotel counts (no vehicles or depots in this world)
+    expect(assetValue(sim.map, sim.transit, 1)).toBe(Math.round(facilityValue(sim.map.facilities[1]) * 0.7));
+  });
+
+  it('PT11: 競合会社の施設は、更新の日から物件になる。プレイヤーの施設は変わらない', () => {
+    const save = v2WithRivals();
+    const sim = load(save);
+    sim.tick += 7 * TICKS_PER_DAY;
+    applyV3Upgrade(sim, save);
+    const [city, mine] = sim.map.facilities;
+    expect(city).toMatchObject({ owner: 'city', ownerId: undefined, listedDay: sim.day });
+    expect(mine).toMatchObject({ owner: 'player', playerId: 1 });
+    expect(mine.listedDay).toBeUndefined();
+  });
+
+  it('PT5: v3Rivals が立っているセーブでは、競合会社の分は払わない', () => {
+    const save = { ...v2WithRivals(), upgrades: { v3Rivals: 2 } };
+    const sim = load(save);
+    const cash = sim.playerCompany(1).cash;
+    expect(applyV3Upgrade(sim, save).done).toEqual([]);
+    expect(sim.playerCompany(1).cash).toBe(cash);
+  });
+
+  it('PT8: 削除された会社が買っていた分は払わない', () => {
+    const save = v2WithRivals();
+    save.players = save.players!.filter(([id]) => id !== 2);
+    const sim = load(save);
+    const r = applyV3Upgrade(sim, save);
+    expect(sim.players.has(2)).toBe(false);
+    expect(r.noticed).toEqual([1]);
+    expect(sim.companyNews.map((n) => n.companyId)).toEqual([1]);
   });
 });

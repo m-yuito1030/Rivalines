@@ -1,7 +1,6 @@
 import { COST_CATS, type Company, REVENUE_CATS, assetValue } from './economy';
 import type { GameMap } from '../../world/gameMap';
 import type { Transit } from '../network/transit';
-import type { Rival } from './rivals';
 
 /** Weekly ranking: compete on gains since the start of the week (net assets, passengers, profit). Results are recorded and counting restarts every 7 days, so companies that joined later also get a chance to shine */
 export const WEEK_DAYS = 7;
@@ -33,11 +32,11 @@ export interface WeeklyState {
 export const profitTotalOf = (c: Company): number => REVENUE_CATS.reduce((a, k) => a + (c.total[k] ?? 0), 0) - COST_CATS.reduce((a, k) => a + (c.total[k] ?? 0), 0);
 
 /** Cumulative metrics of company `id` (for the server) */
-export function playerMetrics(sim: { map: GameMap; transit: Transit; rivals: Rival[]; players: Map<number, Company> }, id: number): Metrics {
+export function playerMetrics(sim: { map: GameMap; transit: Transit; players: Map<number, Company> }, id: number): Metrics {
   const co = sim.players.get(id)!;
   let pax = 0;
   for (const r of sim.transit.routes.values()) if (r.owner === id) pax += r.carried ?? 0;
-  return { nw: co.netWorth(assetValue(sim.map, sim.transit, sim.rivals, id)), pax: Math.floor(pax), profit: profitTotalOf(co) };
+  return { nw: co.netWorth(assetValue(sim.map, sim.transit, id)), pax: Math.floor(pax), profit: profitTotalOf(co) };
 }
 
 const diff = (m: Metrics, b: Metrics | undefined): Metrics => (b ? { nw: m.nw - b.nw, pax: m.pax - b.pax, profit: m.profit - b.profit } : { nw: 0, pax: 0, profit: 0 });

@@ -165,6 +165,10 @@ describe('マルチプレイ: 会社・コマンド・所有', () => {
     expect(execute(sim, 1, { t: 'fin', op: 'payout', amount: 0.9 }).ok).toBe(false);
     expect(execute(sim, 1, { t: 'build', tool: 'nuke' as never, a: { x: 1, y: 1 }, b: { x: 2, y: 2 } }).ok).toBe(false);
     expect(execute(sim, 1, { t: 'tx', m: 'toString' as never, a: [] }).ok).toBe(false);
+    // PT14: the rival companies were removed in v3; an old screen sending these is refused without a crash
+    const cash = c.cash;
+    for (const op of ['rival-buy', 'rival-sell'] as never[]) expect(execute(sim, 1, { t: 'fin', op, id: 1 })).toMatchObject({ ok: false, msg: '不正な操作です' });
+    expect(c.cash).toBe(cash);
   });
 
   it('配信: 視界内のチャンクと車両が送られ、変更タイルが差分で届く', () => {
@@ -498,12 +502,12 @@ describe('JGRPP風の線路・信号・車両操作', () => {
     expect(co.cash).toBe(cash - trainingCost(0));
     expect(co.training).toBe(0); // 完了まではそのまま
     expect(execute(sim, 1, { t: 'fin', op: 'train' }).ok).toBe(false); // 研修中
-    for (let d = 0; d < TRAINING.days; d++) co.endOfDay(d, sim.map, sim.transit, 50, [], 1);
+    for (let d = 0; d < TRAINING.days; d++) co.endOfDay(d, sim.map, sim.transit, 50, 1);
     expect(co.training).toBe(1);
     expect(co.trainingPending).toBeUndefined();
     expect(co.costMul).toBeCloseTo(1 - TRAINING.costCut);
     expect(co.serviceMul).toBeCloseTo(1 + TRAINING.demandUp + STAFF.skillDemand); // a full-skill staff adds its own demand
-    co.endOfDay(TRAINING.days, sim.map, sim.transit, 50, [], 1);
+    co.endOfDay(TRAINING.days, sim.map, sim.transit, 50, 1);
     expect(co.total.training).toBe(trainingCost(0) + TRAINING.dailyPerLevel); // レベル1の研修費(毎日)も払う
     co.cash = 0;
     expect(execute(sim, 1, { t: 'fin', op: 'train' }).ok).toBe(false); // 資金不足
@@ -527,7 +531,7 @@ describe('JGRPP風の線路・信号・車両操作', () => {
     expect(co.cash).toBe(cash - devCost(0));
     expect(devIncome(st)).toBe(1000 * DEV.incomePerPop);
     const before = co.cash;
-    co.endOfDay(0, sim.map, sim.transit, 50, [], 1);
+    co.endOfDay(0, sim.map, sim.transit, 50, 1);
     expect(co.total.realestate).toBe(devIncome(st));
     expect(co.cash).toBeGreaterThan(before - 1_000_000); // 収入が入る(維持費などを引いても大きくは減らない)
     st.dev = DEV.max;
@@ -1178,7 +1182,7 @@ describe('施設のグレードと改装(コマンド)', () => {
     for (let i = 0; i < 128; i++) sim.map.road.set(sim.map.idx(i, 60), 5);
     const rng = makeRng(42);
     let built = 0;
-    for (let k = 0; k < 60 && !built; k++) built = spawnCityBusiness(sim.map, sim.transit, rng, 1, sim.rivals);
+    for (let k = 0; k < 60 && !built; k++) built = spawnCityBusiness(sim.map, sim.transit, rng, 1);
     expect(built).toBeGreaterThan(0);
     for (const f of sim.map.facilities) expect(isForSale(f)).toBe(true);
   });

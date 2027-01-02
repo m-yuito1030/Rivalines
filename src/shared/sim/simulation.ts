@@ -14,7 +14,6 @@ import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './econom
 import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
 import { hash01 } from './world/events';
 import { FACILITY_SPECS } from '../world/facilities';
-import { createRivals, stepRivals, type Rival } from './economy/rivals';
 import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
@@ -24,7 +23,7 @@ import { placePublicFacilities, placeTownHall } from './facility/publicFacilitie
 import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
 import { monthIndex } from './industry/economy';
 import { SimBus } from './events';
-import type { Upgrades } from './upgrade/v3Upgrade';
+import type { OldRival, Upgrades } from './upgrade/v3Upgrade';
 import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
 
 export type { DayRouteFigures } from './records';
@@ -54,17 +53,32 @@ export interface SimState {
   migrated?: number;
   facilities?: import('../world/facilities').Facility[];
   company?: CompanyState;
-  rivals?: Rival[];
+  /** Before v3 only: the rival companies and their random numbers (read once by the v3 update, then no longer saved) */
+  rivals?: OldRival[];
   rivalRng?: number;
   pubRng?: number;
   /** The recent news about the towns, and the next news number */
   news?: TownNews[];
   nextNewsId?: number;
+  /** Each company's own news (shown only to that company), and the next number */
+  companyNews?: CompanyNews[];
+  nextCompanyNewsId?: number;
   /** Industry (only in worlds where it was turned on): industries, town demand, placed regions */
   industry?: IndustrySave | IndustrySaveV1;
   /** The steps of the v3 update already done (the day each was done). See upgrade/v3Upgrade.ts */
   upgrades?: Upgrades;
 }
+
+/** An item of a company's own news. `v3-refund`: the total refunded by the v3 update (the words are made by the screen) */
+export interface CompanyNews {
+  id: number;
+  tick: number;
+  companyId: number;
+  kind: 'v3-refund';
+  amount: number;
+}
+/** How many items of its own news each company keeps */
+export const COMPANY_NEWS_KEEP = 30;
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
 export const TICKS_PER_SECOND = 10;
@@ -188,14 +202,8 @@ export class Simulation {
     this.pacts.proposals = this.pacts.proposals.filter((p) => p.from !== id && p.to !== id);
     for (const l of this.auctions.lots) if (l.bid?.who === id) l.bid = undefined;
     this.auctions.rights = this.auctions.rights.filter((r) => r.owner !== id);
-    // Rivals the company had acquired become independent again (otherwise they would stay owned by nobody, and nobody could buy them)
-    for (const r of this.rivals) {
-      if (r.acquired && r.acquiredBy === id) {
-        r.acquired = false;
-        r.acquiredBy = undefined;
-      }
-    }
     this.weekly.forget(id);
+    this.companyNews = this.companyNews.filter((n) => n.companyId !== id);
     this.players.delete(id);
     this.online.delete(id);
     this.transit.frozen.delete(id);
@@ -209,9 +217,6 @@ export class Simulation {
     for (const id of this.players.keys()) if (!this.online.has(id)) this.transit.frozen.add(id);
   }
 
-  /** Rival transit companies (can be acquired). Their random numbers are a separate stream from town growth */
-  rivals: Rival[] = [];
-  private rivalRng: Rng;
   /** Random numbers for placing public facilities (town halls, schools) (a separate stream from town growth) */
   private pubRng: Rng;
   /** Random numbers for facility visitors */
@@ -230,7 +235,6 @@ export class Simulation {
     this.rng = makeRng(map.seed ^ 0x5bd1e995);
     this.transit = new Transit(map, this.rng, this.bus);
     if (opts.industry) this.industry = new Industries(map, this.transit);
-    this.rivalRng = makeRng(map.seed ^ 0x2545f491);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);
     this.facRng = makeRng(map.seed ^ 0x3c6ef372);
     this.transit.onFare = (mode, amount, routeId, vehicleId) => {
@@ -286,9 +290,9 @@ export class Simulation {
       this.gov.load(restore.gov);
       this.news = restore.news ?? [];
       this.nextNewsId = restore.nextNewsId ?? 1;
+      this.companyNews = restore.companyNews ?? [];
+      this.nextCompanyNewsId = restore.nextCompanyNewsId ?? 1;
       this.upgrades = { ...restore.upgrades };
-      this.rivals = restore.rivals ?? createRivals(this.rivalRng, this.multi ? 20 : 4);
-      if (restore.rivalRng !== undefined) this.rivalRng.setState(restore.rivalRng);
       if (restore.pubRng !== undefined) this.pubRng.setState(restore.pubRng);
       if (this.industry) {
         // A save from before industry was turned on (or from a world without it) gets its industries now
@@ -299,7 +303,6 @@ export class Simulation {
     } else {
       if (map.chunked) this.discoverNear(map.size / 2, map.size / 2, 0, true);
       else placeTowns(map, this.rng, (t) => void placeTownHall(map, t, this.pubRng));
-      this.rivals = createRivals(this.rivalRng, this.multi ? 20 : 4);
       placePublicFacilities(map, this.transit, this.pubRng); // the town hall is there from the start
       if (this.industry) {
         this.industry.ensureAll();
@@ -435,11 +438,11 @@ export class Simulation {
       migrated: this.migrated,
       facilities: this.map.facilities,
       company: this.company.toJSON(),
-      rivals: this.rivals,
-      rivalRng: this.rivalRng.getState(),
       pubRng: this.pubRng.getState(),
       news: this.news,
       nextNewsId: this.nextNewsId,
+      companyNews: this.companyNews,
+      nextCompanyNewsId: this.nextCompanyNewsId,
       upgrades: { ...this.upgrades },
       ...(this.industry ? { industry: this.industry.save() } : this.industryKept ? { industry: this.industryKept } : {}),
     };
@@ -485,6 +488,19 @@ export class Simulation {
     if (this.news.length > 60) this.news.splice(0, this.news.length - 60);
   };
 
+  /** Each company's own news (oldest first) */
+  companyNews: CompanyNews[] = [];
+  private nextCompanyNewsId = 1;
+  /** Add an item to a company's own news. Only the newest COMPANY_NEWS_KEEP of each company are kept */
+  pushCompanyNews(companyId: number, e: Omit<CompanyNews, 'id' | 'tick' | 'companyId'>): void {
+    this.companyNews.push({ ...e, companyId, id: this.nextCompanyNewsId++, tick: this.tick });
+    let n = 0;
+    for (const x of this.companyNews) if (x.companyId === companyId) n++;
+    if (n <= COMPANY_NEWS_KEEP) return;
+    const drop = this.companyNews.find((x) => x.companyId === companyId)!;
+    this.companyNews.splice(this.companyNews.indexOf(drop), 1);
+  }
+
   /** A company's rating (multiplayer). Created on first use */
   ratingOf(id: number): RatingState {
     let r = this.ratings.get(id);
@@ -506,7 +522,7 @@ export class Simulation {
       } else stepRating(this.rating, this.map, this.transit, Math.min(20, Math.max(0, -this.company.cash) / 1_000_000), { staff: staffQuality(this.company) }, this.tick);
     }
     if (this.tick % CITY_EVERY === 0) {
-      spawnCityBusiness(this.map, this.transit, this.rng, 0.35, this.rivals);
+      spawnCityBusiness(this.map, this.transit, this.rng, 0.35);
       placePublicFacilities(this.map, this.transit, this.pubRng);
     }
     // The day close happens at 0:00 when the calendar date changes (the start is 6:00, so the first is 3/4 of a day after the start)
@@ -554,9 +570,9 @@ export class Simulation {
         if (first) FIRST_OWNER.id = id;
         first = false;
         c.govRunMul = runningMul(policy, fleet.get(id) ?? 0);
-        c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, this.rivals, id);
+        c.endOfDay(ended, this.map, this.transit, this.ratingOf(id).score, id);
       }
-    } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score, this.rivals);
+    } else this.company.endOfDay(ended, this.map, this.transit, this.rating.score);
     // 4. The government (month-end levy and payouts)
     step(4);
     if (this.multi) this.governmentDay(ended);
@@ -585,9 +601,8 @@ export class Simulation {
         const m = metrics.get(id);
         return m ? { nw: m.netWorth, pax: m.pax, profit: m.profit } : playerMetrics(this, id);
       }); // offline companies are frozen, so they are not counted (so many accounts do not make it heavy)
-    // 13. Rival companies move, and industry: a new month updates mine output, working rates, and prices
+    // 13. Industry: a new month updates mine output, working rates, and prices
     step(13);
-    stepRivals(this.rivals, this.rivalRng);
     if (this.industry) {
       const nd = calendarOf(ended + 1);
       this.industry.monthly(monthIndex(nd.year, nd.month));
@@ -607,10 +622,10 @@ export class Simulation {
         for (const [id, c] of this.players) {
           if (!this.online.has(id)) continue;
           c.taxRate = corporateTaxRate(TAX_RATE, cls.get(id) ?? 'none', policy, stance);
-          fiscal.push({ companyId: id, report: c.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals, id)) });
+          fiscal.push({ companyId: id, report: c.closeFiscalYear(pa, assetValue(this.map, this.transit, id)) });
         }
       } else {
-        const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit, this.rivals));
+        const rep = this.company.closeFiscalYear(pa, assetValue(this.map, this.transit));
         fiscal.push({ companyId: 0, report: rep });
         this.onFiscalClose?.(rep);
       }
@@ -646,7 +661,7 @@ export class Simulation {
   private dayMetrics(): Map<number, DayCompanyFigures> {
     const out = new Map<number, DayCompanyFigures>();
     const add = (id: number, c: Company, owner: number | undefined) => {
-      const assets = assetValue(this.map, this.transit, this.rivals, owner);
+      const assets = assetValue(this.map, this.transit, owner);
       let pax = 0;
       for (const r of this.transit.routes.values()) if (owner === undefined || r.owner === owner) pax += r.carried ?? 0;
       out.set(id, { id, cash: c.cash, loan: c.loan, assets, netWorth: c.netWorth(assets), pax: Math.floor(pax), profit: profitTotalOf(c) });
@@ -666,7 +681,7 @@ export class Simulation {
     for (const id of this.online) {
       if (isAiId(id)) continue; // the government's size classes are for players only
       const c = this.players.get(id);
-      if (c) out.push({ id, netWorth: c.netWorth(assetValue(this.map, this.transit, this.rivals, id)) });
+      if (c) out.push({ id, netWorth: c.netWorth(assetValue(this.map, this.transit, id)) });
     }
     return out;
   }

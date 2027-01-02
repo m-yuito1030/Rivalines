@@ -587,7 +587,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => map.facilities,
     () => map.towns,
     transit,
-    () => sim.rivals,
     () => sim.day,
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
@@ -611,7 +610,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     transit,
     () => sim.rating,
     (msg) => tools.onMessage?.(msg),
-    () => sim.rivals,
     () => sim.date,
     () => mirror.pacts,
     () => mirror.players,
@@ -638,20 +636,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       profit: p.profit,
       passengers: p.passengers,
       isPlayer: p.id === net.id,
-      subsidiary: false,
     }));
-    for (const r of sim.rivals)
-      if (!r.acquired)
-        rows.push({
-          name: r.name,
-          marketCap: r.value,
-          price: r.value / 100000,
-          netWorth: r.value * 0.8,
-          profit: r.profit,
-          passengers: r.passengers,
-          isPlayer: false,
-          subsidiary: false,
-        });
     return rows.sort((a, b) => b.marketCap - a.marketCap);
   };
   const rankPanel = new RankingPanel(
