@@ -191,8 +191,6 @@ export const FR_PANELS: Catalog = {
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     "Personnel insuffisant (besoin {need}, effectif {have}). La performance est tombée à {pct} %. Augmentez les budgets d'embauche et de publicité dans l'écran Finances.",
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Arrêt bondé : {name} ({pct} % en attente). Ajoutez des véhicules ou une autre ligne.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    "Vous n'avez pas encore formé votre personnel. La formation baisse les coûts d'exploitation et amène plus de voyageurs.",
   'ja:コンサル料': 'Honoraires du conseiller',
   'ja:研修レベル': 'Niveau de formation',
   'ja:効果(現在)': 'Effet (actuel)',
@@ -702,4 +700,11 @@ export const FR_PANELS: Catalog = {
   'ja:運行の効率': 'Efficacité d’exploitation',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} arrêt(s) à peine utilisé(s) font baisser la note',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} véhicule(s) transportent presque personne et font baisser la note',
+  // --- 束 E(E1) ---
+  'ja:貨物の運賃(貨物バス)': 'Recettes du fret (bus de fret)',
+  'ja:貨物の運賃(貨物列車)': 'Recettes du fret (trains de fret)',
+  'ja:修繕費': 'Réparations',
+  'ja:研修する({cost})': 'Former le personnel ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'L’expérience de votre personnel baisse. Une formation la relève, réduit les coûts d’exploitation et attire plus de voyageurs.',
 };

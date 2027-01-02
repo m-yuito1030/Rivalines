@@ -192,8 +192,6 @@ export const DE_PANELS: Catalog = {
     'Zu wenig Personal (benötigt {need}, vorhanden {have}). Die Leistung ist auf {pct} % gefallen. Erhöhe in den Finanzen das Einstellungs- und Werbebudget.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。':
     'Überfüllte Haltestelle: {name} ({pct} % Wartende). Setze mehr Fahrzeuge ein oder füge eine Linie hinzu.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    'Du hast dein Personal noch nicht geschult. Schulung senkt die Betriebskosten und bringt mehr Fahrgäste.',
   'ja:コンサル料': 'Beratergebühren',
   'ja:研修レベル': 'Schulungsstufe',
   'ja:効果(現在)': 'Wirkung (aktuell)',
@@ -702,4 +700,11 @@ export const DE_PANELS: Catalog = {
   'ja:運行の効率': 'Betriebseffizienz',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} Haltestelle(n) werden kaum genutzt und senken die Bewertung',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} Fahrzeug(e) befördern kaum Fahrgäste und senken die Bewertung',
+  // --- 束 E(E1) ---
+  'ja:貨物の運賃(貨物バス)': 'Frachterlöse (Frachtbusse)',
+  'ja:貨物の運賃(貨物列車)': 'Frachterlöse (Güterzüge)',
+  'ja:修繕費': 'Reparaturkosten',
+  'ja:研修する({cost})': 'Personal schulen ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'Die Erfahrung Ihres Personals sinkt. Eine Schulung hebt sie an, senkt die Betriebskosten und bringt mehr Fahrgäste.',
 };

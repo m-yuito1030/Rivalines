@@ -188,8 +188,6 @@ export const EN_PANELS: Catalog = {
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Not enough staff (need {need}, have {have}). Performance has fallen to {pct}%. Raise the hiring and advertising budgets in the Finance screen.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Crowded stop: {name} ({pct}% waiting). Add vehicles or another route.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    'You have not trained your staff yet. Training lowers running costs and brings more passengers.',
   'ja:コンサル料': 'Consulting fees',
   'ja:研修レベル': 'Training level',
   'ja:効果(現在)': 'Effect (current)',
@@ -691,4 +689,11 @@ export const EN_PANELS: Catalog = {
   'ja:運行の効率': 'Operating efficiency',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} stop(s) are barely used, lowering your rating',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} vehicle(s) carry almost no passengers, lowering your rating',
+  // --- 束 E(E1) ---
+  'ja:貨物の運賃(貨物バス)': 'Freight fares (freight buses)',
+  'ja:貨物の運賃(貨物列車)': 'Freight fares (freight trains)',
+  'ja:修繕費': 'Repairs',
+  'ja:研修する({cost})': 'Train staff ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'Your staff’s skill is falling. Training raises it, which lowers running costs and brings more passengers.',
 };

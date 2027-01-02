@@ -1,7 +1,9 @@
 import type { Simulation, SimState } from '../simulation';
 import { playerMetrics } from '../economy/weekly';
 import type { EntryKind } from '../records';
-import { FACILITY_SPECS, type FacilityType } from '../../world/facilities';
+import { FACILITY_SPECS, type FacilityType, facilityBuildCost } from '../../world/facilities';
+import { centerCost } from '../../world/vehicleCenter';
+import { PRICES } from '../economy/economy';
 import { type V3Refund, type V3UpgradeNotice, v3NoticeHasItems } from '../../protocol/notices';
 
 /**
@@ -168,8 +170,48 @@ export const consultStep: UpgradeStep = {
   },
 };
 
+/**
+ * How much of `infra` is taken off by the fix of construction costs counted twice (E-staff-money.md 2).
+ * `held`: the construction cost of the depots, vehicle centers and facilities the company has now. Bought facilities cannot be told apart,
+ * so what was paid for acquisitions is taken off `held` (the side that lowers net worth less). `infra` is the depreciated rest of `totalBuild`
+ */
+export function assetFixAmount(infra: number, totalBuild: number, held: number, totalAcquire: number): number {
+  if (!(totalBuild > 0) || !(infra > 0)) return 0;
+  return Math.max(0, Math.min(infra, Math.round((infra / totalBuild) * Math.max(0, held - totalAcquire))));
+}
+
+/**
+ * E1: depots, vehicle centers (with their tracks) and facilities were booked as infrastructure and valued by assetValue as well, so their
+ * construction cost counted twice in net worth. From v3 they are only valued; here the rest of what old saves booked for them is taken off `infra`
+ * once, and a company whose net worth goes down is told in its notice. The training levels are gone too: a company that had one is told which
+ */
+export const assetsStep: UpgradeStep = {
+  mark: 'v3Assets',
+  run(ctx) {
+    const { sim } = ctx;
+    const held = new Map<number, number>();
+    const add = (id: number | undefined, n: number) => {
+      if (id !== undefined) held.set(id, (held.get(id) ?? 0) + n);
+    };
+    for (const d of sim.transit.depots.values())
+      add(d.owner, d.center ? centerCost(d.center, !!d.under) : d.kind === 'road' ? PRICES.depotRoad : d.kind === 'rail' ? PRICES.depotRail : PRICES.depotAir);
+    for (const f of sim.map.facilities) if ((f.owner ?? 'player') === 'player') add(f.playerId, facilityBuildCost(f));
+    let fixed = 0;
+    for (const [id, co] of sim.players) {
+      const d = assetFixAmount(co.infra, co.total.build ?? 0, held.get(id) ?? 0, co.total.acquire ?? 0);
+      if (!(d > 0)) continue;
+      const before = Math.round(playerMetrics(sim, id).nw);
+      co.infra -= d;
+      ctx.draft(id).assetFix = { before, after: Math.round(playerMetrics(sim, id).nw) };
+      fixed++;
+    }
+    if (fixed) ctx.log(`建設費の二重計上を直した会社 ${fixed}社`);
+    for (const [id, c] of ctx.restore.players ?? []) if ((c.training ?? 0) > 0 && sim.players.has(id)) ctx.draft(id).training = c.training;
+  },
+};
+
 /** The steps, in the order they run. C, E and J each add their own step here */
-export const V3_STEPS: UpgradeStep[] = [rivalsStep, rightsStep, consultStep];
+export const V3_STEPS: UpgradeStep[] = [rivalsStep, rightsStep, consultStep, assetsStep];
 
 export interface UpgradeResult {
   /** Marks set by this call */

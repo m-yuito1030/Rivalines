@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AIRPORT_PRICES, LOAN_STEP, PRICES, START_CASH, TAX_RATE, TOLL, TRAINING, PAYOUT_OPTIONS } from '../src/shared/sim/economy/economy';
+import { AIRPORT_PRICES, LOAN_STEP, PRICES, START_CASH, TAX_RATE, TOLL, PAYOUT_OPTIONS } from '../src/shared/sim/economy/economy';
 import { DEV } from '../src/shared/sim/economy/development';
 import { PACT_DISCOUNTS } from '../src/shared/sim/economy/pacts';
 import { AD_COOLDOWN_DAYS } from '../src/shared/sim/facility/facilityVisitors';
@@ -70,13 +70,10 @@ describe('マニュアル(public/manual.html と manual.en.html)', () => {
     }
   });
 
-  it('決まりの数字が、実際の値と同じ(法人税・研修・開発・広告・売り出し・提携・配当・路線数・チャット)', () => {
+  it('決まりの数字が、実際の値と同じ(法人税・開発・広告・売り出し・提携・配当・路線数・チャット)', () => {
     for (const html of [ja, en]) {
       expect(html).toContain(`${Math.round(TAX_RATE * 100)}%`);
-      expect(html).toContain(`${Math.round(TRAINING.costCut * 100)}%`);
-      expect(html).toContain(`${Math.round(TRAINING.demandUp * 100)}%`);
       expect(html).toContain(`${Math.round(DEV.demandUp * 100)}%`);
-      expect(html).toContain(`${TRAINING.max}`);
       expect(html).toContain(`${DEV.max}`);
       expect(html).toContain(String(AD_COOLDOWN_DAYS));
       expect(html).toContain(String(LISTING_DAYS));

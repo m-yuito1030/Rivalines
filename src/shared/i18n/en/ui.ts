@@ -330,4 +330,9 @@ export const EN_UI: Catalog = {
   'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'You can open these steps at any time from “Add to Home Screen” in “More”.',
   'ja:閉じてワールドに入る': 'Close and enter the world',
   // --- 束 M ---
+  // --- 束 E(E1) ---
+  'ja:研修のレベル(レベル{level})は引き継がれません。v3 の研修は、実施するとすぐに熟練度が上がります。':
+    'Your training level (level {level}) is not carried over. In v3, training raises staff skill right away.',
+  'ja:車両基地・車両センター・施設の資産の数え方を直したため、純資産が {before} から {after} になりました。':
+    'We corrected how depots, vehicle centers and facilities are counted as assets, so your net worth went from {before} to {after}.',
 };

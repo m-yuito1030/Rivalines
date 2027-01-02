@@ -90,7 +90,8 @@ export function adviceTips(i: AdviceInput, max = 12): Tip[] {
       y: best.row.y,
     });
   if (c.loan > 0 && c.cash > c.loan * 1.5) tips.push({ kind: 'loan', score: 90, p: { loan: c.loan } });
-  if (c.training === 0 && c.cash > 15_000_000) tips.push({ kind: 'train', score: 60, p: {} });
+  // Training raises the skill at once: worth it when the skill has fallen and the cash covers it twice over
+  if (c.skill < 60 && c.cash >= 2 * c.trainCost) tips.push({ kind: 'train', score: 60, p: {} });
 
   // Keep the best few of each kind so one kind does not fill the list
   const perKind: Partial<Record<TipKind, number>> = {};

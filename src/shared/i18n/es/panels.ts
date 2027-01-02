@@ -190,8 +190,6 @@ export const ES_PANELS: Catalog = {
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Falta personal (se necesitan {need}, hay {have}). El rendimiento ha caído al {pct}%. Sube los presupuestos de contratación y publicidad en la pantalla de Finanzas.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Parada congestionada: {name} ({pct}% esperando). Añade vehículos u otra línea.',
-  'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
-    'Todavía no has formado a tu personal. La formación reduce los costes de operación y atrae más pasajeros.',
   'ja:コンサル料': 'Tarifas del consultor',
   'ja:研修レベル': 'Nivel de formación',
   'ja:効果(現在)': 'Efecto (actual)',
@@ -699,4 +697,11 @@ export const ES_PANELS: Catalog = {
   'ja:運行の効率': 'Eficiencia operativa',
   'ja:使われていない停留所が{n}か所あり、評価が下がっています': '{n} parada(s) apenas se usan y bajan la valoración',
   'ja:ほとんど乗客を運んでいない車両が{n}台あり、評価が下がっています': '{n} vehículo(s) casi no llevan pasajeros y bajan la valoración',
+  // --- 束 E(E1) ---
+  'ja:貨物の運賃(貨物バス)': 'Tarifas de carga (autobuses de carga)',
+  'ja:貨物の運賃(貨物列車)': 'Tarifas de carga (trenes de carga)',
+  'ja:修繕費': 'Reparaciones',
+  'ja:研修する({cost})': 'Formar al personal ({cost})',
+  'ja:従業員の熟練度が下がっています。研修すると熟練度が上がり、運行費が下がって乗客が増えます。':
+    'La experiencia de su personal está bajando. La formación la aumenta, reduce los costes de operación y atrae más pasajeros.',
 };

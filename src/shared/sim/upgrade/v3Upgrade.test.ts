@@ -11,6 +11,8 @@ import {
   V3_STEPS,
   acquirePrice,
   applyV3Upgrade,
+  assetFixAmount,
+  assetsStep,
   rightsStep,
   rivalsStep,
   consultStep,
@@ -204,7 +206,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     sim.records.enabled = true;
     const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
     const r = applyV3Upgrade(sim, save);
-    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult', 'v3Assets']);
     expect(V3_STEPS).toContain(rivalsStep);
     expect(acquirePrice({ value: 3_333_333 })).toBe(3_833_000);
     expect(sim.playerCompany(1).cash - cash[0]).toBe(11_500_000 + 3_833_000);
@@ -296,7 +298,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     const save = { ...v2WithRivals(), upgrades: { v3Rivals: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(1).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult']);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult', 'v3Assets']);
     expect(sim.playerCompany(1).cash).toBe(cash);
   });
 
@@ -335,7 +337,7 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
     sim.records.enabled = true;
     const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
     const r = applyV3Upgrade(sim, save);
-    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult', 'v3Assets']);
     expect(V3_STEPS).toContain(rightsStep);
     expect(sim.playerCompany(1).cash - cash[0]).toBe(3_700_000);
     expect(sim.playerCompany(2).cash - cash[1]).toBe(3_000_000);
@@ -384,7 +386,7 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
     const save = { ...v2WithRights(), rivals: [{ id: 1, name: 'あおば', value: 10_000_000, profit: 0, acquired: true, acquiredBy: 1 }], upgrades: { v3Rivals: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(1).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult']);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult', 'v3Assets']);
     expect(sim.playerCompany(1).cash - cash).toBe(3_700_000);
   });
 
@@ -429,7 +431,7 @@ describe('v3 への更新(B4: コンサル)', () => {
     const r = applyV3Upgrade(sim, save);
     expect(V3_STEPS).toContain(consultStep);
     expect(CONSULT.fee).toBe(1_000_000);
-    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult', 'v3Assets']);
     expect(sim.playerCompany(2).cash - cash[1]).toBe(2_000_000 + 1_000_000);
     expect(sim.playerCompany(1).cash).toBe(cash[0]);
     expect(sim.playerCompany(3).cash).toBe(cash[2]);
@@ -466,7 +468,7 @@ describe('v3 への更新(B4: コンサル)', () => {
     const save = { ...v2WithConsult(), upgrades: { v3Rivals: 2, v3Rights: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(2).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Consult']);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Consult', 'v3Assets']);
     expect(sim.playerCompany(2).cash - cash).toBe(1_000_000);
   });
 
@@ -489,5 +491,76 @@ describe('v3 への更新(B4: コンサル)', () => {
     // The removed company's contract is still in the save that was read (as if the company was deleted later)
     const r = applyV3Upgrade(sim, { ...save, players });
     expect(r.noticed).toEqual([]);
+  });
+});
+
+describe('建設費の二重計上の直しと研修の段階(E1、v3Assets)', () => {
+  it('差分 D = min(infra, round(r × max(0, S − 買収額)))', () => {
+    const held = 150_000 + 440_000 + 6_000_000;
+    expect(assetFixAmount(30_000_000, 50_000_000, held, 0)).toBe(3_954_000);
+    expect(assetFixAmount(30_000_000, 50_000_000, held, 7_000_000)).toBe(0);
+    expect(assetFixAmount(30_000_000, 0, held, 0)).toBe(0);
+    expect(assetFixAmount(1_000, 1_000, held, 0)).toBe(1_000); // never more than infra
+  });
+
+  /** A v2 save where company 1 has a rail depot, a vehicle center (8 cars x 2 tracks) and a stadium, and booked 50M of construction (30M left) */
+  function withAssets(): { save: SimState; sim: Simulation } {
+    const save = v2Save();
+    save.players!.find(([id]) => id === 1)![1].training = 3;
+    const sim = load(save);
+    const map = sim.map;
+    map.rail.set(map.idx(10, 10), 5);
+    map.rail.set(map.idx(12, 10), 5);
+    const a = sim.transit.addDepot(10, 10, 'rail').depot!;
+    const b = sim.transit.addDepot(12, 10, 'rail').depot!;
+    a.owner = 1;
+    b.owner = 1;
+    b.center = { rot: 0, tracks: 2, cars: 8 };
+    const f = placeFacility(
+      map,
+      planFacility(map, 40, 40, 'stadium', () => false),
+      'stadium',
+      'player',
+    );
+    f.playerId = 1;
+    const co = sim.playerCompany(1);
+    co.infra = 30_000_000;
+    co.total.build = 50_000_000;
+    return { save, sim };
+  }
+
+  it('持っている物の分だけ infra から1度だけ引き、下がった会社にだけお知らせを出す。週間の純資産の伸びは変わらない', () => {
+    const { save, sim } = withAssets();
+    const co = sim.playerCompany(1);
+    const nw = playerMetrics(sim, 1).nw;
+    const rows = () =>
+      [1, 2, 3].map((id) => {
+        const m = playerMetrics(sim, id);
+        return { id, name: '', netWorth: m.nw, passengers: m.pax, profitTotal: m.profit };
+      });
+    const week = standings(sim.weekly.toJSON(), rows());
+    const r = applyV3Upgrade(sim, save, [assetsStep]);
+    expect(co.infra).toBe(26_046_000);
+    expect(r.noticed).toEqual([1]);
+    const n = co.notices[0] as V3UpgradeNotice;
+    expect(n.assetFix).toEqual({ before: Math.round(nw), after: Math.round(nw - 3_954_000) });
+    expect(n.training).toBe(3);
+    // Companies with nothing to fix and no training level get no notice
+    expect(sim.playerCompany(2).notices).toEqual([]);
+    expect(standings(sim.weekly.toJSON(), rows())).toEqual(week);
+    // Only once: the mark is saved
+    const again = reload(sim);
+    expect(applyV3Upgrade(again, save, [assetsStep]).done).toEqual([]);
+    expect(again.playerCompany(1).infra).toBe(26_046_000);
+  });
+
+  it('新しいワールドでは何も引かない', () => {
+    const { sim } = withAssets();
+    applyV3Upgrade(sim, undefined, [assetsStep]);
+    expect(sim.playerCompany(1).infra).toBe(30_000_000);
+  });
+
+  it('V3_STEPS に入っている', () => {
+    expect(V3_STEPS).toContain(assetsStep);
   });
 });

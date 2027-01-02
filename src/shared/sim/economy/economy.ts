@@ -77,30 +77,89 @@ export const PAYOUT_OPTIONS = [0, 0.2, 0.4] as const;
 export const LOAN_STEP = 1_000_000;
 export const LOAN_MAX_CAP = 500_000_000;
 
-/** Staff training: at each training level (0..MAX), running costs fall and service brings more passengers. Training costs money and days, and labor cost (training cost) according to the level is charged every day */
-export const TRAINING = { max: 5, costCut: 0.04, demandUp: 0.03, days: 7, dailyPerLevel: 20_000 } as const;
-/** Cost to go from training level to level+1 */
-export const trainingCost = (level: number): number => Math.round((2_000_000 * Math.pow(level + 1, 1.5)) / 100_000) * 100_000;
+/** What a category counts as (00-interfaces.md 2.1). `day`: the day's sales or costs (history, the weekly profit); `fiscal`: the line of the fiscal statement; `asset`: `infra` is booked as infrastructure (depreciated), `hq` as the head office (not depreciated) */
+export interface CatClass {
+  day?: 'rev' | 'cost';
+  fiscal?: 'rev' | 'running' | 'upkeep' | 'nonop' | 'special';
+  asset?: 'infra' | 'hq';
+}
+/**
+ * Every money category and what it counts as (00-interfaces.md 2.1 and 2.2). The day's figures, the fiscal close, the weekly profit and the assets are all worked out from this one table.
+ * Other bundles only pay and earn with their own category: the table is not changed after E1. The order is the order of the finance screen's lists
+ */
+export const CAT_CLASS: Readonly<Record<string, CatClass>> = {
+  'fare-road': { day: 'rev', fiscal: 'rev' },
+  'fare-rail': { day: 'rev', fiscal: 'rev' },
+  'fare-air': { day: 'rev', fiscal: 'rev' },
+  facility: { day: 'rev', fiscal: 'rev' },
+  subsidiary: { day: 'rev', fiscal: 'rev' },
+  sale: { day: 'rev', fiscal: 'special' },
+  'toll-in': { day: 'rev', fiscal: 'rev' },
+  'gift-in': { day: 'rev' },
+  realestate: { day: 'rev', fiscal: 'rev' },
+  subsidy: { day: 'rev', fiscal: 'rev' },
+  'freight-road': { day: 'rev', fiscal: 'rev' },
+  'freight-rail': { day: 'rev', fiscal: 'rev' },
+  build: { day: 'cost', asset: 'infra' },
+  vehicle: { day: 'cost' },
+  running: { day: 'cost', fiscal: 'running' },
+  upkeep: { day: 'cost', fiscal: 'upkeep' },
+  interest: { day: 'cost', fiscal: 'nonop' },
+  acquire: { day: 'cost' },
+  tax: { day: 'cost' },
+  dividend: { day: 'cost' },
+  'toll-out': { day: 'cost', fiscal: 'upkeep' },
+  'gift-out': { day: 'cost' },
+  ad: { day: 'cost', fiscal: 'upkeep' },
+  training: { day: 'cost', fiscal: 'upkeep' },
+  levy: { day: 'cost', fiscal: 'upkeep' },
+  wage: { day: 'cost', fiscal: 'upkeep' },
+  recruit: { day: 'cost', fiscal: 'upkeep' },
+  repair: { day: 'cost', fiscal: 'upkeep' },
+  consult: { fiscal: 'upkeep' },
+  /** Not counted as profit, sales or assets: the weekly net worth drops them with shiftBase */
+  refund: {},
+  reward: {},
+  /** The fiscal close takes part of the year's donations off the pre-tax profit (bundle J) */
+  donation: {},
+  hq: { asset: 'hq' },
+  landmark: { asset: 'infra' },
+  invest: {},
+  /** A transfer from cash to the repair reserve (net worth does not change) */
+  reserve: {},
+};
+const catsOf = (pick: (c: CatClass) => boolean): string[] => Object.keys(CAT_CLASS).filter((k) => pick(CAT_CLASS[k]));
+/** The categories of the day's sales and costs (history, the weekly profit, the finance screen's lists) */
+export const REVENUE_CATS: readonly string[] = catsOf((c) => c.day === 'rev');
+export const COST_CATS: readonly string[] = catsOf((c) => c.day === 'cost');
+/** The sum of a ledger over the categories whose fiscal line is `line` */
+const fiscalSum = (l: Ledger, line: NonNullable<CatClass['fiscal']>): number => catsOf((c) => c.fiscal === line).reduce((a, k) => a + (l[k] ?? 0), 0);
 
-/** Management categories (labels for sales and costs) */
-export const REVENUE_CATS = ['fare-road', 'fare-rail', 'fare-air', 'facility', 'subsidiary', 'sale', 'toll-in', 'gift-in', 'realestate', 'subsidy'] as const;
-export const COST_CATS = [
-  'build',
-  'vehicle',
-  'running',
-  'upkeep',
-  'interest',
-  'acquire',
-  'tax',
-  'dividend',
-  'toll-out',
-  'gift-out',
-  'ad',
-  'training',
-  'levy',
-  'wage',
-  'recruit',
-] as const;
+/** The money entries written once a day per company from the day's totals (00-interfaces.md 2.3). `daily_repair` and `reserve_in` come with the repairs (E5) */
+const DAILY_ENTRIES: readonly [EntryKind, readonly string[]][] = [
+  ['daily_fare', ['fare-road', 'fare-rail', 'fare-air']],
+  ['daily_freight', ['freight-road', 'freight-rail']],
+  ['daily_facility', ['facility']],
+  ['daily_toll_in', ['toll-in']],
+  ['daily_realestate', ['realestate']],
+  ['daily_running', ['running']],
+  ['daily_wage', ['wage']],
+  ['daily_upkeep', ['upkeep']],
+  ['daily_ad', ['ad']],
+  ['daily_interest', ['interest']],
+  ['daily_toll_out', ['toll-out']],
+];
+
+/** The money slots: every company pays some things in 144 parts a day, one every 10 in-game minutes (E-staff-money.md 5) */
+export const SLOTS_PER_DAY = 144;
+export const SLOT_TICKS = DAY_TICKS / SLOTS_PER_DAY;
+/** Whether company `id` (0 for the single-player company) has a slot at `tick` */
+export const isSlotTick = (tick: number, id: number): boolean => (tick + id) % SLOT_TICKS === 0;
+/** The slot number 0..143 within the day of a slot at `tick`. A slot on the tick of the day close is the last slot of the day being closed */
+export const slotIndex = (tick: number): number => Math.floor(((((tick + DAY_TICKS / 4) % DAY_TICKS) + DAY_TICKS - 1) % DAY_TICKS) / SLOT_TICKS);
+/** The part of a daily amount paid at slot k: the parts of one day add up to exactly floor(daily) */
+export const slotPart = (daily: number, k: number): number => Math.floor((daily * (k + 1)) / SLOTS_PER_DAY) - Math.floor((daily * k) / SLOTS_PER_DAY);
+
 export const CAT_LABEL: Record<string, string> = {
   'fare-road': '運賃(バス)',
   'fare-rail': '運賃(鉄道)',
@@ -130,6 +189,9 @@ export const CAT_LABEL: Record<string, string> = {
   consult: 'コンサル料',
   /** Not a sale: not in REVENUE_CATS, so it is kept out of profit, the day's sales, history and the fiscal year */
   refund: '返金(v3 への更新)',
+  'freight-road': '貨物の運賃(貨物バス)',
+  'freight-rail': '貨物の運賃(貨物列車)',
+  repair: '修繕費',
 };
 
 export interface DayRecord {
@@ -184,14 +246,22 @@ export interface CompanyState {
   period?: number;
   payout?: number;
   reports?: FiscalReport[];
+  /** Before v3 only: the training level and training in progress (read once by the v3 update for its notice, then no longer saved) */
   training?: number;
   trainingPending?: { to: number; left: number };
   staff?: number;
   skill?: number;
-  staffBudget?: StaffBudget;
+  /** `hire` and `edu` are only in saves before v3 (read once, then dropped) */
+  staffBudget?: StaffBudget & { hire?: number; edu?: number };
   staffReady?: boolean;
   staffReq?: number;
   staffMul?: number;
+  /** Applicants waiting (a fraction is fine), and whether the company fills its shortage of staff by itself (v3) */
+  applicants?: number;
+  autoHire?: boolean;
+  /** The repair reserve's balance and the head office's value (v3; both counted in net worth) */
+  reserve?: number;
+  hqAsset?: number;
   /** Before v3 only: the consulting contract (read once by the v3 update, then no longer saved) */
   consult?: { next: number };
   /** Notices kept until the player closes them, and the last notice number (v3) */
@@ -235,10 +305,7 @@ export class Company {
   payout = 0;
   /** Past financial statements (newest last; the latest 10 periods) */
   reports: FiscalReport[] = [];
-  /** Staff training level (0..TRAINING.max), and training in progress (days left until it finishes) */
-  training = 0;
-  trainingPending?: { to: number; left: number };
-  /** Employees (hired people; a fraction is fine), their skill 0..100, the daily budgets, and whether the first-day free staff has been given */
+  /** Employees (hired people; a fraction is fine), their skill 0..100, the daily advertising budget, and whether the first-day free staff has been given */
   staff = 0;
   skill = 100;
   staffBudget: StaffBudget = { ...DEFAULT_BUDGET };
@@ -246,6 +313,13 @@ export class Company {
   /** Worked out every day (not by the screen): the staff needed, and the multiplier on speed / passengers / facility sales that follows from the shortage */
   staffReq = 0;
   staffMul = 1;
+  /** Applicants who can be hired now (a fraction is fine: they come in at every slot), and whether the slots hire the shortage by themselves */
+  applicants = 0;
+  autoHire = true;
+  /** The repair reserve's balance (moved from cash with the category `reserve`; counted in net worth, not in profit) */
+  reserve = 0;
+  /** What was paid for the head office (the category `hq`; counted in net worth and never depreciated) */
+  hqAsset = 0;
   /** Notices kept until the player closes them (00-interfaces.md 3). Saved with the company */
   notices: CompanyNotice[] = [];
   /** The last notice number given (numbers are never reused, so a late ack cannot close a newer notice) */
@@ -278,26 +352,65 @@ export class Company {
     return true;
   }
 
-  /** Multiplier on running costs (lowered by training) */
+  /** Multiplier on running costs (skill above a new hire's lowers them) */
   get costMul(): number {
-    return 1 - TRAINING.costCut * this.training;
+    return 1 - STAFF.skillCostCut * Math.max(0, (this.skill - STAFF.newSkill) / (100 - STAFF.newSkill));
   }
 
-  /** Multiplier on passenger generation at stops (service quality; raised by training) */
+  /** Multiplier on passenger generation at stops (service quality; raised by skill) */
   get serviceMul(): number {
-    // Skill above a new hire's level lifts demand (and below it lowers it a little), so education money comes back as passengers
+    // Skill above a new hire's level lifts demand (and below it lowers it a little), so training money comes back as passengers
     const skillGain = (STAFF.skillDemand * (this.skill - STAFF.newSkill)) / (100 - STAFF.newSkill);
-    return (1 + TRAINING.demandUp * this.training + skillGain) * this.staffMul;
+    return (1 + skillGain) * this.staffMul;
   }
 
-  /** Start training. Returns the reason if it cannot be started (the cost is paid up front; the current level stays until it finishes) */
-  startTraining(): string | null {
-    if (this.trainingPending) return `研修中です(あと${this.trainingPending.left}日)`;
-    if (this.training >= TRAINING.max) return 'これ以上は研修できません(最高レベル)';
-    const cost = trainingCost(this.training);
-    if (!this.spend('training', cost)) return `資金が足りません(研修費 ${yen(cost)})`;
-    this.trainingPending = { to: this.training + 1, left: TRAINING.days };
-    return null;
+  /** The cost of one training of the whole staff (in proportion to the people) */
+  get trainCost(): number {
+    return Math.max(1, Math.ceil(this.staff)) * STAFF.trainPerHead;
+  }
+
+  /** Hire n people now (the caller checks n against the applicants and the cash): the hiring fee, the skill mixed with the new hires', one money entry */
+  hire(n: number): void {
+    const cost = n * STAFF.hireFee;
+    this.pay('recruit', cost);
+    this.detail('hire', cost);
+    this.skill = (this.skill * this.staff + STAFF.newSkill * n) / Math.max(1, this.staff + n);
+    this.staff += n;
+    this.applicants = Math.max(0, this.applicants - n);
+  }
+
+  /** Train the whole staff now (the caller checks the cash and the skill): the skill rises by TRAIN_STEP, up to 100 */
+  train(): void {
+    const cost = this.trainCost;
+    this.pay('training', cost);
+    this.detail('training', cost);
+    this.skill = Math.min(100, this.skill + STAFF.trainStep);
+  }
+
+  /** Whether the staff is short of what the company needs (the same condition as hiring used to have): auto hire fills it, and only then advertises */
+  get staffShort(): boolean {
+    return this.staff < this.staffReq * STAFF.hireUntil + 5;
+  }
+
+  /**
+   * Staffing at one money slot (k = 0..143 within the day). Applicants come in 1/144 of the day's number. A company with auto hire that is short of staff
+   * pays 1/144 of its advertising budget (and the advertising brings more applicants), then hires the shortage as far as the applicants and the cash go
+   */
+  staffSlot(k: number): void {
+    const short = this.autoHire && this.staffShort;
+    let perDay: number = STAFF.baseApplicants;
+    if (short) {
+      const ad = slotPart(this.staffBudget.ad, k);
+      if (ad > 0 && this.afford(ad)) {
+        this.pay('ad', ad);
+        perDay += this.staffBudget.ad / STAFF.adPerApplicant;
+      }
+    }
+    const cap = perDay * STAFF.applicantDays;
+    if (this.applicants < cap) this.applicants = Math.min(cap, this.applicants + perDay / SLOTS_PER_DAY);
+    if (!short) return;
+    const n = Math.min(Math.floor(this.applicants), Math.ceil(this.staffReq * STAFF.hireUntil + 5 - this.staff), Math.floor(this.cash / STAFF.hireFee));
+    if (n > 0) this.hire(n);
   }
 
   afford(cost: number): boolean {
@@ -312,28 +425,53 @@ export class Company {
     this.fy[cat] = (this.fy[cat] ?? 0) + amount;
   }
 
-  /** Pay if funds suffice and return true. Do nothing if they do not */
-  spend(cat: string, amount: number): boolean {
+  /**
+   * Pay if funds suffice and return true. Do nothing if they do not. Construction (`build`) is multiplied by the national policy.
+   * `infra: false`: not booked as infrastructure, for things that assetValue already values (depots, vehicle centers and their tracks, facilities)
+   */
+  spend(cat: string, amount: number, opts?: { infra?: false }): boolean {
     // A national policy can make construction cheaper (or dearer)
     const real = cat === 'build' ? Math.round(amount * this.buildMul) : amount;
     if (!this.afford(real)) return false;
-    this.pay(cat, real);
+    this.pay(cat, real, opts);
     return true;
   }
 
-  /** Pay regardless of funds (running costs, interest, etc.; the balance may go negative) */
-  pay(cat: string, amount: number): void {
+  /** Pay the exact amount if funds suffice (no multiplier of the national policy or the new-company help; large construction projects) */
+  payExact(cat: string, amount: number): boolean {
+    if (!this.afford(amount)) return false;
+    this.pay(cat, amount);
+    return true;
+  }
+
+  /** Pay regardless of funds (running costs, interest, etc.; the balance may go negative). What the category counts as comes from CAT_CLASS */
+  pay(cat: string, amount: number, opts?: { infra?: false }): void {
     if (!(amount > 0)) return;
     this.cash -= amount;
+    this.book(cat, amount);
+    const asset = CAT_CLASS[cat]?.asset;
+    if (asset === 'infra' && opts?.infra !== false)
+      this.infra += amount; // construction cost is booked as an asset
+    else if (asset === 'hq') this.hqAsset += amount;
+    if (cat === 'reserve') this.reserve += amount;
+  }
+
+  /** Pay from the repair reserve instead of cash (counted as a cost of the category all the same). The caller checks the balance */
+  payFromReserve(cat: string, amount: number): void {
+    if (!(amount > 0)) return;
+    this.reserve -= amount;
+    this.book(cat, amount);
+  }
+
+  private book(cat: string, amount: number): void {
     this.today[cat] = (this.today[cat] ?? 0) + amount;
     this.total[cat] = (this.total[cat] ?? 0) + amount;
     this.fy[cat] = (this.fy[cat] ?? 0) + amount;
-    if (cat === 'build') this.infra += amount; // construction cost is booked as an asset
   }
 
-  /** Net assets = cash + assets (valuation of facilities, vehicles, depots) + infrastructure book value - borrowings */
+  /** Net assets = cash + assets (valuation of facilities, vehicles, depots) + infrastructure book value + head office + repair reserve - borrowings */
   netWorth(assets: number): number {
-    return this.cash + assets + this.infra - this.loan;
+    return this.cash + assets + this.infra + this.hqAsset + this.reserve - this.loan;
   }
 
   /** Loan limit (depends on net assets and rating). Cannot borrow at rating D */
@@ -355,6 +493,7 @@ export class Company {
     if (!(this.loan + amount <= limit)) return `融資の上限(${limit.toLocaleString()}円)を超えます`;
     this.loan += amount;
     this.cash += amount;
+    this.detail('loan_borrow', amount);
     return null;
   }
 
@@ -364,11 +503,15 @@ export class Company {
     const pay = Math.max(0, Math.min(amount, this.loan, this.cash));
     this.loan -= pay;
     this.cash -= pay;
+    if (pay > 0) this.detail('loan_repay', pay);
     return pay;
   }
 
-  /** Day close: pay running costs, upkeep, and interest, update rating and share price, and record */
-  endOfDay(day: number, map: GameMap, transit: Transit, rating: number, ownerId?: number): void {
+  /**
+   * Day close: pay running costs, upkeep, and interest, update rating and share price, and record.
+   * `assets`: the valuation worked out at the previous day close (00-interfaces.md 6); left out, it is counted now
+   */
+  endOfDay(day: number, map: GameMap, transit: Transit, rating: number, ownerId?: number, assets?: number): void {
     // Vehicle running costs (in multiplayer, only vehicles on the company's own routes)
     let running = 0;
     const mine = (routeId: number) => ownerId === undefined || transit.routes.get(routeId)?.owner === ownerId;
@@ -380,12 +523,6 @@ export class Company {
     for (const d of transit.depots.values()) if (ownerId === undefined || d.owner === ownerId) upkeep += 500;
     for (const f of map.facilities) if ((f.owner ?? 'player') === 'player' && (ownerId === undefined || f.playerId === ownerId)) upkeep += facilityUpkeep(f);
     this.pay('upkeep', Math.round(upkeep));
-    // Training cost (labor cost by level) and training progress
-    this.pay('training', this.training * TRAINING.dailyPerLevel);
-    if (this.trainingPending && --this.trainingPending.left <= 0) {
-      this.training = this.trainingPending.to;
-      this.trainingPending = undefined;
-    }
     this.staffDay(map, transit, ownerId);
     // Interest (prorated daily)
     this.pay('interest', Math.round((this.loan * this.interestRate(this.credit)) / 360));
@@ -403,12 +540,16 @@ export class Company {
     const cost = COST_CATS.reduce((a, c) => a + (this.today[c] ?? 0), 0);
     this.history.push({ day, revenue, cost });
     if (this.history.length > 30) this.history.shift();
+    for (const [kind, cats] of DAILY_ENTRIES) {
+      const sum = Math.round(cats.reduce((a, c) => a + (this.today[c] ?? 0), 0));
+      if (sum > 0) this.detail(kind, sum);
+    }
     this.today = {};
     this.lastDay = day;
-    this.updateCreditAndStock(rating, assetValue(map, transit, ownerId));
+    this.updateCreditAndStock(rating, assets ?? assetValue(map, transit, ownerId));
   }
 
-  /** Staff for one day: wages, quits, hiring (advertising brings applicants, the hiring fee is paid per hire), education, and the effect of any shortage */
+  /** Staff for one day: quits, wages, the fall of the skill, and the effect of any shortage. Hiring and training happen when the player chooses (and at the slots with auto hire) */
   private staffDay(map: GameMap, transit: Transit, ownerId?: number): void {
     const req = requiredStaff(map, transit, ownerId);
     this.staff -= this.staff * STAFF.quit;
@@ -419,20 +560,6 @@ export class Company {
       this.staffReady = true;
     }
     this.pay('wage', Math.round(this.staff * STAFF.wage));
-    const b = this.staffBudget;
-    const want = this.staff < req * STAFF.hireUntil + 5;
-    if (want && b.hire > 0 && this.afford(b.hire + b.ad)) {
-      const ad = b.ad;
-      const hires = Math.min(STAFF.baseApplicants + ad / STAFF.adPerApplicant, b.hire / STAFF.hireFee);
-      this.pay('ad', ad);
-      this.pay('recruit', Math.round(hires * STAFF.hireFee));
-      this.skill = (this.skill * this.staff + STAFF.newSkill * hires) / Math.max(1, this.staff + hires);
-      this.staff += hires;
-    }
-    if (b.edu > 0 && this.skill < 100 && this.afford(b.edu)) {
-      this.pay('training', b.edu);
-      this.skill += b.edu / Math.max(1, this.staff) / STAFF.eduPerPoint;
-    }
     this.skill = Math.max(0, Math.min(100, this.skill - STAFF.skillDecay));
     this.staffReq = req;
     this.staffMul = staffMulOf(staffRatio(this.staff, this.skill, req));
@@ -472,15 +599,14 @@ export class Company {
    */
   closeFiscalYear(period: number, assets: number): FiscalReport {
     const f = this.fy;
-    const sum = (cats: readonly string[]) => cats.reduce((a, k) => a + (f[k] ?? 0), 0);
-    const revenue = sum(['fare-road', 'fare-rail', 'fare-air', 'facility', 'subsidiary', 'toll-in', 'realestate', 'subsidy']);
-    const running = f.running ?? 0;
-    const upkeep = (f.upkeep ?? 0) + (f['toll-out'] ?? 0) + (f.ad ?? 0) + (f.training ?? 0) + (f.levy ?? 0) + (f.wage ?? 0) + (f.recruit ?? 0) + (f.consult ?? 0);
+    const revenue = fiscalSum(f, 'rev');
+    const running = fiscalSum(f, 'running');
+    const upkeep = fiscalSum(f, 'upkeep');
     const depreciation = Math.round(this.infra * DEPRECIATION_RATE);
     this.infra -= depreciation;
     const opProfit = revenue - running - upkeep - depreciation;
-    const interest = f.interest ?? 0;
-    const special = f.sale ?? 0;
+    const interest = fiscalSum(f, 'nonop');
+    const special = fiscalSum(f, 'special');
     const preTax = opProfit - interest + special;
     let tax = 0;
     if (preTax > 0) {
@@ -490,9 +616,11 @@ export class Company {
     } else this.loss += -preTax;
     const nwBefore = this.netWorth(assets);
     this.pay('tax', tax);
+    if (tax > 0) this.detail('corporate_tax', tax);
     const netIncome = preTax - tax;
     const dividend = netIncome > 0 && this.payout > 0 ? Math.round(Math.min(Math.max(0, this.cash), netIncome * this.payout)) : 0;
     this.pay('dividend', dividend);
+    if (dividend > 0) this.detail('dividend', dividend);
     // The share price moves with the results (good results raise it, a loss lowers it; a dividend adds a little)
     const reaction = Math.max(-0.1, Math.min(0.1, (netIncome / Math.max(1_000_000, nwBefore)) * 0.5)) + this.payout * 0.04;
     this.stock = Math.max(10, this.stock * (1 + reaction));
@@ -575,14 +703,16 @@ export class Company {
       period: this.period,
       payout: this.payout,
       reports: this.reports,
-      training: this.training,
-      trainingPending: this.trainingPending,
       staff: this.staff,
       skill: this.skill,
       staffBudget: this.staffBudget,
       staffReady: this.staffReady,
       staffReq: this.staffReq,
       staffMul: this.staffMul,
+      applicants: this.applicants,
+      autoHire: this.autoHire,
+      reserve: this.reserve,
+      hqAsset: this.hqAsset,
       notices: this.notices,
       noticeSeq: this.noticeSeq,
     };
@@ -606,11 +736,14 @@ export class Company {
     c.period = s.period ?? 1;
     c.payout = s.payout ?? 0;
     c.reports = s.reports ?? [];
-    c.training = s.training ?? 0;
-    c.trainingPending = s.trainingPending;
     c.staff = s.staff ?? 0;
     c.skill = s.skill ?? 100;
-    c.staffBudget = { ...DEFAULT_BUDGET, ...s.staffBudget };
+    // v3: the hiring and education budgets are gone. A company that had a hiring budget starts with auto hire on (E-staff-money.md 3)
+    c.staffBudget = { ad: s.staffBudget?.ad ?? DEFAULT_BUDGET.ad };
+    c.autoHire = s.autoHire ?? (s.staffBudget?.hire ?? 1) !== 0;
+    c.applicants = Number.isFinite(s.applicants) ? s.applicants! : 0;
+    c.reserve = Number.isFinite(s.reserve) ? s.reserve! : 0;
+    c.hqAsset = Number.isFinite(s.hqAsset) ? s.hqAsset! : 0;
     c.staffReady = s.staffReady ?? false;
     c.staffReq = s.staffReq ?? 0;
     c.staffMul = s.staffMul ?? 1;

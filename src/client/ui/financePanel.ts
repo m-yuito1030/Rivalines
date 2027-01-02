@@ -1,8 +1,6 @@
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import {
-  TRAINING,
-  trainingCost,
   CAT_LABEL,
   COST_CATS,
   type Company,
@@ -121,7 +119,7 @@ export class FinancePanel extends ModalPanel {
   }
 
   private act(b: HTMLElement): void {
-    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu';
+    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'budget-ad';
     void net
       .cmd({ t: 'fin', op: a, amount: Number(b.dataset.amount), id: Number(b.dataset.id) })
       .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
@@ -202,24 +200,17 @@ export class FinancePanel extends ModalPanel {
             : `<div class="frow"><button data-fh="older" ${Date.now() < this.olderWait ? 'disabled' : ''}>${tr('前の期')}</button></div>`
         }<div class="muted">${tr('行にカーソルを置くと内訳(運行費・維持費・償却・利息)が出ます。営業利益 = 売上高 − 運行費 − 維持費 − 減価償却費。')}</div>`
       : `<div class="muted">${tr('最初の決算は 2027年3月31日です。')}</div>`;
-    const lv = c.training;
-    h += `<h3>${tr('従業員教育')}</h3><div class="fgrid"><div>${tr('研修レベル')}</div><div class="n"><b>${lv}</b> / ${TRAINING.max}</div><div>${tr('効果(現在)')}</div><div class="n">${tr('運行費 −{TRAINING}% / 乗客 +{TRAINING2}%', { TRAINING: Math.round(TRAINING.costCut * lv * 100), TRAINING2: Math.round(TRAINING.demandUp * lv * 100) })}</div><div>${tr('研修費(毎日)')}</div><div class="n">${yen(lv * TRAINING.dailyPerLevel)}</div></div>`;
-    h += c.trainingPending
-      ? `<div class="muted">${tr('レベル{to}へ研修中(あと{left}日)', { to: c.trainingPending.to, left: c.trainingPending.left })}</div>`
-      : lv >= TRAINING.max
-        ? `<div class="muted">${tr('最高レベルです')}</div>`
-        : `<div class="frow"><button data-fa="train" ${c.cash < trainingCost(lv) ? 'disabled' : ''}>${tr('研修してレベル{lv}へ({trainingCost}・{days}日)', { lv: lv + 1, trainingCost: yen(trainingCost(lv)), days: TRAINING.days })}</button><span class="muted"> ${tr('レベルが上がるほど、研修費が毎日かかります')}</span></div>`;
     {
       const ratio = staffRatio(c.staff, c.skill, c.staffReq);
-      const applicants = STAFF.baseApplicants + c.staffBudget.ad / STAFF.adPerApplicant;
-      const hires = Math.min(applicants, c.staffBudget.hire / STAFF.hireFee);
-      const row = (op: 'hire' | 'ad' | 'edu', label: string, note: string) =>
+      // v3: hiring is by the applicants (auto hire fills a shortage) and training is paid at once. The new staff screen comes with bundle D; until then this shows the same rows
+      const applicants = STAFF.baseApplicants + (c.autoHire ? c.staffBudget.ad / STAFF.adPerApplicant : 0);
+      const hires = c.autoHire ? applicants : 0;
+      const row = (op: 'ad', label: string, note: string) =>
         `<div class="frow">${label} ${STAFF.budgets.map((m) => `<button data-fa="budget-${op}" data-amount="${m}" class="${c.staffBudget[op] === m ? 'on' : ''}">${m === 0 ? tr('なし') : yen(m)}</button>`).join('')}<span class="muted"> ${note}</span></div>`;
       h += `<h3>${tr('従業員(採用・広告・教育)')}</h3><div class="muted">${tr('車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。')}</div>`;
       h += `<div class="fgrid"><div>${tr('従業員 / 必要数')}</div><div class="n ${ratio < 1 ? 'neg' : ''}"><b>${Math.floor(c.staff)}</b> / ${c.staffReq}</div><div>${tr('熟練度')}</div><div class="n">${Math.round(c.skill)} / 100</div><div>${tr('充足率(熟練度込み)')}</div><div class="n ${ratio < 1 ? 'neg' : ''}">${Math.round(ratio * 100)}%</div><div>${tr('現在の業務効率(速度・乗客・施設売上)')}</div><div class="n">${Math.round(c.staffMul * 100)}%</div><div>${tr('給料(毎日)')}</div><div class="n">${yen(Math.round(c.staff * STAFF.wage))}</div><div>${tr('採用の見込み(1日)')}</div><div class="n">${tr('応募 {a}人 / 採用 {h}人', { a: Math.floor(applicants), h: Math.floor(hires) })}</div></div>`;
-      h += row('hire', tr('採用費(1日の上限):'), tr('1人採用するごとに {fee} かかります', { fee: yen(STAFF.hireFee) }));
       h += row('ad', tr('広告費(1日):'), tr('多いほど応募が増えます。必要数に届くと採用は止まります'));
-      h += row('edu', tr('教育費(1日):'), tr('熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります'));
+      h += `<div class="frow"><button data-fa="train" ${c.skill >= 100 || c.cash < c.trainCost ? 'disabled' : ''}>${tr('研修する({cost})', { cost: yen(c.trainCost) })}</button><span class="muted"> ${tr('熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります')}</span></div>`;
     }
     const ps = this.players();
     const nameOf = (id: number) => esc(ps.find((p) => p.id === id)?.name ?? tr('会社{id}', { id }));
