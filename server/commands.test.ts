@@ -5,6 +5,7 @@ import type { Cmd } from '../src/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
+import type { SimEvents } from '../src/shared/sim/events';
 import { SEA_LEVEL } from '../src/shared/world/constants';
 import { TOLL } from '../src/shared/sim/economy/economy';
 import { STAFF } from '../src/shared/sim/economy/staff';
@@ -1152,11 +1153,13 @@ describe('施設のグレードと改装(コマンド)', () => {
     expect(redesignRule({ type: 'school', w: 1, h: 1 }).ok).toBe(false);
   });
 
-  it('売却と購入は日締めで持ち主が変わる: 売った人はその日まで、買った人はあすから。28日間買い手がつかないと取り壊されて更地に戻る', () => {
+  it('売却と購入はその場で持ち主が変わり、facilityTraded が出る(R-34)。28日間買い手がつかないと取り壊されて更地に戻る', () => {
     const sim = world();
     sim.setOnline([1, 2]);
     const c1 = sim.playerCompany(1);
     const c2 = sim.playerCompany(2);
+    const traded: SimEvents['facilityTraded'][] = [];
+    sim.bus.on('facilityTraded', (e) => traded.push(e));
     execute(sim, 1, { t: 'place', tool: 'hotel', x: 40, y: 40, fac: { design: 3, size: 'M' } });
     const f = sim.map.facilities.find((x) => x.type === 'hotel')!;
     const value = facilityValue(f);
@@ -1165,31 +1168,29 @@ describe('施設のグレードと改装(コマンド)', () => {
       sim.step();
     };
     const cash = c1.cash;
+    const ver = sim.map.facilityVer;
     const r = execute(sim, 1, { t: 'fin', op: 'sell', id: f.id });
     expect(r.ok).toBe(true);
     expect(r.msg).toContain('28日');
     expect(c1.cash - cash).toBe(Math.round(value * 0.6)); // 売却額は評価額の60%
-    // その日の終わりまでは売った会社のもの(収益・費用もその会社)。売り出しはまだ始まらない
-    expect(f).toMatchObject({ owner: 'player', playerId: 1, selling: true });
-    expect(isForSale(f)).toBe(false);
-    expect(execute(sim, 1, { t: 'fin', op: 'sell', id: f.id }).ok).toBe(false);
-    expect(execute(sim, 2, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(false);
-    // 日締めで売りに出される
-    nextDayEnd();
-    expect(f).toMatchObject({ owner: 'city', playerId: undefined, selling: undefined });
+    // その場で売りに出る(売った日が売り出しの日)
+    expect(f).toMatchObject({ owner: 'city', playerId: undefined, listedDay: sim.day });
     expect(isForSale(f)).toBe(true);
-    // 他社が評価額で購入すると、代金はすぐ払うが、持ち主が変わるのは日締め(その日の収益・費用はだれのものでもない)
+    expect(sim.map.facilityVer).toBeGreaterThan(ver);
+    expect(traded).toEqual([{ facilityId: f.id, from: 1, to: 0, tick: sim.tick }]);
+    expect(execute(sim, 1, { t: 'fin', op: 'sell', id: f.id }).ok).toBe(false); // もう自社のものではない
+    // 他社が評価額で購入すると、その場で持ち主が変わる
     const cash2 = c2.cash;
     expect(execute(sim, 2, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(true);
     expect(cash2 - c2.cash).toBe(value);
-    expect(f).toMatchObject({ owner: 'city', buyer: 2 });
-    expect(execute(sim, 1, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(false); // 手続き中は他社は買えない
-    nextDayEnd();
-    expect(f).toMatchObject({ owner: 'player', playerId: 2, buyer: undefined, listedDay: undefined });
+    expect(f).toMatchObject({ owner: 'player', playerId: 2, listedDay: undefined });
     expect(isForSale(f)).toBe(false);
-    // もう一度売却 → 日締めで売りに出され、だれも買わなければ、さらに日締めを28回で更地に戻る
-    execute(sim, 2, { t: 'fin', op: 'sell', id: f.id });
+    expect(traded[1]).toEqual({ facilityId: f.id, from: 0, to: 2, tick: sim.tick });
+    expect(execute(sim, 1, { t: 'fin', op: 'acquire', id: f.id }).ok).toBe(false); // 先に買った会社が勝つ
     nextDayEnd();
+    expect(f).toMatchObject({ owner: 'player', playerId: 2 }); // 締めでは持ち主は変わらない
+    // もう一度売却 → その場で売りに出され、だれも買わなければ、日締めを28回で更地に戻る
+    execute(sim, 2, { t: 'fin', op: 'sell', id: f.id });
     expect(isForSale(f)).toBe(true);
     const listed = sim.day;
     for (let k = 1; k < LISTING_DAYS; k++) {
@@ -1200,6 +1201,36 @@ describe('施設のグレードと改装(コマンド)', () => {
     expect(sim.day).toBe(listed + LISTING_DAYS);
     expect(sim.map.facilities.includes(f)).toBe(false); // 28日後に取り壊し
     expect(sim.map.building.get(sim.map.idx(f.x0, f.y0))).not.toBe(FACILITY_TILE);
+  });
+
+  it('古いセーブ(R-57): 日締め待ちの購入と売却は、読んだときにその場で済ませる。消えた会社の購入は取り消して売り出しのまま', () => {
+    const sim = world();
+    sim.setOnline([1, 2]);
+    sim.playerCompany(1);
+    sim.playerCompany(2);
+    for (const [x, tool] of [
+      [30, 'hotel'],
+      [50, 'hotel'],
+      [70, 'hotel'],
+    ] as const)
+      execute(sim, 1, { t: 'place', tool, x, y: 40, fac: { design: 3, size: 'M' } });
+    const [sold, bought, orphan] = sim.map.facilities.filter((x) => x.type === 'hotel');
+    const st = JSON.parse(JSON.stringify(sim.state()));
+    const raw = (f: { id: number }) => st.facilities.find((x: { id: number }) => x.id === f.id);
+    Object.assign(raw(sold), { selling: true });
+    Object.assign(raw(bought), { owner: 'city', playerId: undefined, listedDay: 3, buyer: 2 });
+    Object.assign(raw(orphan), { owner: 'city', playerId: undefined, listedDay: 3, buyer: 9 });
+    const map2 = flatMap();
+    map2.building.copyFrom(sim.map.building);
+    const sim2 = new Simulation(map2, st, { multi: true });
+    const get = (f: { id: number }) => sim2.map.facilities.find((x) => x.id === f.id)! as unknown as Record<string, unknown>;
+    expect(get(sold)).toMatchObject({ owner: 'city', playerId: undefined, listedDay: sim2.day });
+    expect(get(bought)).toMatchObject({ owner: 'player', playerId: 2, listedDay: undefined });
+    expect(get(orphan)).toMatchObject({ owner: 'city', playerId: undefined, listedDay: 3 });
+    for (const f of [sold, bought, orphan]) {
+      expect(get(f).buyer).toBeUndefined();
+      expect(get(f).selling).toBeUndefined();
+    }
   });
 
   it('街が建てる民間の施設は、どの会社も持たない売り出し物件になる', () => {

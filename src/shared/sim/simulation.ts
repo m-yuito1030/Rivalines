@@ -13,7 +13,7 @@ import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type Com
 import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './economy/weekly';
-import { processListings } from './facility/listings';
+import { processListings, settleOldTrades } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
 import { assetValue, isSlotTick, slotIndex, vehiclePrice } from './economy/economy';
@@ -239,13 +239,7 @@ export class Simulation {
     for (const g of this.transit.grants.values()) g.delete(id);
     let touched = false;
     for (const f of this.map.facilities) {
-      if (f.buyer === id) {
-        f.buyer = undefined; // the deleted company's purchase is cancelled
-        touched = true;
-      }
       if (f.playerId !== id) continue;
-      f.selling = undefined;
-      f.buyer = undefined;
       f.owner = 'city';
       f.ownerId = undefined;
       f.playerId = undefined;
@@ -413,6 +407,8 @@ export class Simulation {
         this.attachLedger(co, id);
         this.players.set(id, co);
       }
+      // R-34: trades that waited for the day close in an old save are finished now
+      settleOldTrades(map, this.day, { has: (id) => !this.multi || this.players.has(id) });
       if (restore.pacts) this.pacts.load(restore.pacts);
       for (const [i, at] of restore.sites ?? []) {
         this.map.sites.set(i, at);
