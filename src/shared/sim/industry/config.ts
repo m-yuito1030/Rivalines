@@ -30,15 +30,15 @@ export const INDUSTRY_SPECS: Record<IndustryKind, IndustrySpec> = {
   mine: { name: '鉄鉱山', output: 'ore', base: 20, yield: 1 },
   mill: { name: '製鋼所', inputs: ['ore'], output: 'steel', base: 24, yield: 1 },
   factory: { name: '工場', inputs: ['steel'], output: 'goods', base: 24, yield: 1 },
-  // v3 (not placed yet: PER_REGION is 0 until their placement is added). The names are provisional
+  // v3: the food and wood chains
   farm: { name: '農場', output: 'crop', base: 20, yield: 1 },
   port: { name: '漁港', output: 'fish', base: 20, yield: 1 },
   foodplant: { name: '食品工場', inputs: ['crop', 'fish'], output: 'food', base: 24, yield: 1 },
   forest: { name: '森林', output: 'log', base: 20, yield: 1 },
-  sawmill: { name: '製材所', inputs: ['log'], output: 'lumber', base: 24, yield: 1 },
+  sawmill: { name: '製材工場', inputs: ['log'], output: 'lumber', base: 24, yield: 1 },
 };
 
-/** Cargo names (shown through tr()). The v3 names are provisional */
+/** Cargo names (shown through tr()) */
 export const CARGO_NAMES: Record<CargoKey, string> = { ore: '鉄鉱石', steel: '鋼材', goods: '商品', crop: '農産物', fish: '水産物', food: '食品', log: '原木', lumber: '木材' };
 
 /** Production runs every this many ticks (600 ticks = 1 real minute at x1, about 48 in-game minutes) */
@@ -71,16 +71,32 @@ export const GOODS_GROWTH = 0.5;
 export const CARGO_WAIT_CAP = 2000;
 
 /** Placement per 1024x1024 region: how many of each, and the distances (tiles) */
-export const PER_REGION: Record<IndustryKind, number> = { mine: 2, mill: 1, factory: 1, farm: 0, port: 0, foodplant: 0, forest: 0, sawmill: 0 };
+export const PER_REGION: Record<IndustryKind, number> = { mine: 2, mill: 1, factory: 1, farm: 2, port: 1, foodplant: 1, forest: 2, sawmill: 1 };
+/**
+ * The id slot of the first of each v3 kind in a region (id = region key * 16 + slot). Fixed whether or not it could be placed,
+ * so an id never depends on what else was placed. The iron chain keeps 1..4 (in the order placed)
+ */
+export const FIRST_SLOT: Partial<Record<IndustryKind, number>> = { farm: 5, port: 7, foodplant: 8, forest: 9, sawmill: 11 };
 /** Region size (same as the town regions) */
 export const IND_REGION = 1024;
-/** Keep this far from any town centre (mine, mill) */
+/** Keep this far from any town centre (mine, mill, farm, food plant, forest, sawmill) */
 export const AWAY_FROM_TOWN = 28;
 /** A mill is placed within this distance of a mine */
 export const MILL_NEAR_MINE = 160;
 /** A factory is placed this far from a town (between the two) */
 export const FACTORY_TOWN_MIN = 22;
 export const FACTORY_TOWN_MAX = 70;
+/** A food plant or a sawmill is placed about this far from the first farm or forest (and within MILL_NEAR_MINE) */
+export const PLANT_DIST = 70;
+/** A forest likes land this far above the sea (lower than the highest ground, where mines go) */
+export const FOREST_ABOVE_SEA = 48;
+/**
+ * A fishing port: its whole site is land, and sea is within PORT_SEA_REACH tiles of it. A sea tile is at sea level before the rivers are dug,
+ * with at least PORT_SEA_MIN such tiles within PORT_SEA_RADIUS (so a lake or a wide river does not count)
+ */
+export const PORT_SEA_REACH = 3;
+export const PORT_SEA_RADIUS = 8;
+export const PORT_SEA_MIN = 40;
 /** Industries keep at least this far apart */
 export const IND_SPACING = 24;
 /** Footprint drawn on the map and used for catchment (tiles, square) */
@@ -89,8 +105,3 @@ export const MAX_IND_SIZE = Math.max(...Object.values(IND_SIZE));
 
 /** Month-to-month output variation around the base amount for a mine */
 export const MINE_OUTPUT_VARIATION = 0.1;
-
-/** Town cargo that can reach a town at all: made by a kind that is placed somewhere (so a town stop does not list cargo nobody makes) */
-export const TOWN_CARGO_IN_PLAY: readonly TownCargo[] = TOWN_CARGO.filter((k) =>
-  (Object.keys(INDUSTRY_SPECS) as IndustryKind[]).some((kind) => INDUSTRY_SPECS[kind].output === k && PER_REGION[kind] > 0),
-);

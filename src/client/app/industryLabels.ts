@@ -14,7 +14,7 @@ const COLOR: Record<IndustryKind, number> = {
   mine: 0xc08a4a,
   mill: 0x9aa4b0,
   factory: 0x5f9be0,
-  // v3 (provisional until the new kinds are placed)
+  // v3: the food and wood chains
   farm: 0x9bbf4a,
   port: 0x3f9fb5,
   foodplant: 0xd9a03f,

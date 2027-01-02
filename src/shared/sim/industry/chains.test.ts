@@ -46,13 +46,14 @@ describe('種類の一般化', () => {
     const takes = stopAccepts(stop, () => 'foodplant', undefined);
     expect([...takes].sort()).toEqual(['crop', 'fish']);
   });
-  it('新しい種類はまだ置かず、街の停留所は商品だけを受けとる(v2 と同じ)', () => {
-    for (const kind of ['farm', 'port', 'foodplant', 'forest', 'sawmill'] as const) expect(PER_REGION[kind]).toBe(0);
+  it('新しい種類も区画ごとに置き、大きい街の停留所は商品・食品・木材を受けとる', () => {
+    for (const kind of ['farm', 'port', 'foodplant', 'forest', 'sawmill'] as const) expect(PER_REGION[kind]).toBeGreaterThan(0);
     const stop = { inds: [], pop: 10, townId: 1 } as unknown as Stop;
-    expect([...stopAccepts(stop, () => undefined, { pop: 1000 })]).toEqual(['goods']);
+    expect([...stopAccepts(stop, () => undefined, { pop: 1000 })]).toEqual([...TOWN_CARGO]);
+    expect([...stopAccepts(stop, () => undefined, { pop: 100 })]).toEqual([]);
     const sim = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), undefined, { multi: true, industry: true });
-    expect(sim.industry!.list.length).toBeGreaterThan(0);
-    for (const i of sim.industry!.list) expect(['mine', 'mill', 'factory']).toContain(i.kind);
+    const kinds = new Set(sim.industry!.list.map((i) => i.kind));
+    for (const kind of ['mine', 'mill', 'factory', 'farm', 'foodplant', 'forest', 'sawmill'] as const) expect(kinds.has(kind)).toBe(true);
   });
 });
 
@@ -67,9 +68,11 @@ describe('古いセーブ(産業のセーブ v1)を読む', () => {
     const v2 = ind.save();
     expect(v2.v).toBe(2);
     // The same state as v2.x wrote it
+    // v2.x had only the iron chain (ids 1..4 of a region)
+    const iron = v2.list.filter((i) => ['mine', 'mill', 'factory'].includes(i.kind));
     const v1: IndustrySaveV1 = {
       v: 1,
-      list: v2.list,
+      list: iron,
       towns: v2.towns.map((t) => ({ id: t.id, ...t.by.goods! })),
       regions: v2.regions,
       month: v2.month,
@@ -79,7 +82,10 @@ describe('古いセーブ(産業のセーブ v1)を読む', () => {
     const back = new Simulation(new GameMap(512, 5, generateTerrain({ size: 512, seed: 5 })), json, { multi: true, industry: true });
     const read: IndustrySave = back.industry!.save();
     expect(read.v).toBe(2);
+    expect(read.list.filter((i) => i.id % 16 <= 4)).toEqual(iron);
+    // The food and wood chains are placed again where a new world has them
     expect(read.list).toEqual(v2.list);
+    expect(read.regions3).toEqual(v2.regions);
     expect(read.regions).toEqual(v2.regions);
     expect(read.month).toBe(v2.month);
     expect(read.towns).toEqual([{ id: 1, by: { goods: { stock: 55, price: 1.7, mGot: 9, lastGot: 4 } }, got30: { goods: [], food: [], lumber: [] } }]);

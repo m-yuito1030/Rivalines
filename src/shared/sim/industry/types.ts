@@ -55,6 +55,8 @@ export interface IndustrySave {
   towns: TownDemand[];
   /** Regions whose industries have been placed (region key = ry * n + rx) */
   regions: number[];
+  /** Regions whose v3 kinds (food and wood chains) have been placed (absent in saves from before them) */
+  regions3?: number[];
   /** The month index the monthly update last ran for */
   month: number;
 }

@@ -39,11 +39,15 @@
 ## 産業・貨物(docs/INDUSTRY.md)
 | 英語 | 日本語(統一表記) | 使わない表記 | 備考 |
 |---|---|---|---|
-| Industry | 産業 | — | 鉄鉱山・製鋼所・工場の総称 |
+| Industry | 産業 | — | 鉄鉱山・製鋼所・工場・農場・漁港・食品工場・森林・製材工場の総称 |
 | Iron ore mine | 鉄鉱山 | 鉱山(単独) | |
 | Steel mill | 製鋼所 | 製鉄所 | |
 | Factory | 工場 | — | |
+| Farm / Fishing port / Food plant | 農場 / 漁港 / 食品工場 | — | 食品の流れ(v3) |
+| Forest / Sawmill | 森林 / 製材工場 | 製材所 | 木材の流れ(v3) |
 | Iron ore / Steel / Goods | 鉄鉱石 / 鋼材 / 商品 | 鉄鋼, 製品 | 貨物の種類 |
+| Crops / Fish / Food | 農産物 / 水産物 / 食品 | 魚(単独) | 貨物の種類(v3) |
+| Logs / Lumber | 原木 / 木材 | 丸太, 製材品 | 貨物の種類(v3) |
 | Cargo / Freight | 貨物 | 荷物 | 量の単位は「トン」 |
 | Freight bus | 貨物バス | トラック | |
 | Freight route | 貨物の路線 | 貨物線 | |

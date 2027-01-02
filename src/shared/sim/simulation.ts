@@ -317,7 +317,7 @@ export class Simulation {
   /** Regions waiting for their towns (see discoverSoon). The last one is next */
   private toDiscover: number[] = [];
   /** The region being worked on */
-  private discoverNow: { rx: number; ry: number; steps: Generator<void, number> } | null = null;
+  private discoverNow: { rx: number; ry: number; steps: Generator<void, unknown> } | null = null;
 
   /** Whether towns are still being made for places someone looked at */
   get discovering(): boolean {
@@ -361,19 +361,24 @@ export class Simulation {
         const n = Math.ceil(this.map.size / TOWN_REGION);
         const rx = key % n;
         const ry = Math.floor(key / n);
-        this.discoverNow = { rx, ry, steps: townsRegionSteps(this.map, rx, ry, (t) => void placeTownHall(this.map, t, this.pubRng)) };
+        this.discoverNow = { rx, ry, steps: this.regionSteps(rx, ry) };
       }
       this.discoverOne();
       if (performance.now() - t0 >= budgetMs) return;
     }
   }
 
-  /** One piece (at most one town) of the region being worked on */
+  /** The towns of a new region, then its industries (a town, or one site tried, per step) */
+  private *regionSteps(rx: number, ry: number): Generator<void, void> {
+    yield* townsRegionSteps(this.map, rx, ry, (t) => void placeTownHall(this.map, t, this.pubRng));
+    if (this.industry) yield* this.industry.ensureRegionSteps(rx, ry);
+  }
+
+  /** One piece (at most one town, or one industry site tried) of the region being worked on */
   private discoverOne(): void {
     const now = this.discoverNow!;
     if (!now.steps.next().done) return;
     this.discoverNow = null;
-    this.industry?.ensureRegion(now.rx, now.ry);
   }
 
   /** Complete a half-made region. It is already marked as made, so it must not be saved (or skipped) with only some of its towns */

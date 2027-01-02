@@ -102,8 +102,12 @@ function river(x: number, y: number, w: Fields): { dist: number; half: number } 
   return { dist: Math.abs(v - 0.5) / g, half: (1.4 + 1.6 * valueNoise(x / 300, y / 300, w.width)) * taper };
 }
 
-/** Height (0..255) at one point. Always identical for the same seed (decided by coordinates alone). rivers=false omits rivers (for coarse lookups) */
-export function bigHeight(x: number, y: number, seed: number, octaves = OCTAVES): number {
+/**
+ * Height (0..255) at one point. Always identical for the same seed (decided by coordinates alone).
+ * Fewer octaves omit the fine detail and the rivers (for coarse lookups). noRiver omits only the rivers, keeping the detail
+ * (to tell the sea from a river: a river is land dug down to sea level).
+ */
+export function bigHeight(x: number, y: number, seed: number, octaves = OCTAVES, noRiver?: boolean): number {
   const w = fieldsOf(seed);
   let amp = 1;
   let freq = 1 / CONTINENT;
@@ -122,7 +126,7 @@ export function bigHeight(x: number, y: number, seed: number, octaves = OCTAVES)
   n = t + (t > 0.5 ? Math.pow(r, 4) * 0.25 * (t - 0.4) : 0);
   let h = Math.round(n * 255);
   h = h < 0 ? 0 : h > 255 ? 255 : h;
-  if (octaves >= OCTAVES && h > SEA_LEVEL && h <= RIVER_MAX + 30) {
+  if (!noRiver && octaves >= OCTAVES && h > SEA_LEVEL && h <= RIVER_MAX + 30) {
     const rv = river(x, y, w);
     if (rv) {
       if (rv.dist < rv.half && h <= RIVER_MAX) h = SEA_LEVEL;
