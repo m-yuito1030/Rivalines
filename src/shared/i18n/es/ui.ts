@@ -274,6 +274,9 @@ export const ES_UI: Catalog = {
   // --- 束 F ---
   // --- 束 G ---
   // --- 束 H ---
+  'ja:{town}が{tier}に発展しました': '{town} ha crecido hasta ser {tier}.',
+  'ja:{town}の人口が減り始めました。乗客も貨物もほとんど運ばれない日が続いています':
+    '{town} ha empezado a perder población. Desde hace días casi no se transportan pasajeros ni carga allí.',
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---

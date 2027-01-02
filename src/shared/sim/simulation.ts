@@ -646,7 +646,7 @@ export class Simulation {
       const d = (t.x - x) ** 2 + (t.y - y) ** 2;
       if (d < best) [best, town] = [d, t];
     }
-    this.pushNews({ kind: 'accident', town: town?.name ?? '', x, y, train: name(trainCompanyId), bus: name(busCompanyId) });
+    this.pushNews({ kind: 'accident', town: town?.name ?? '', townId: town?.id, x, y, train: name(trainCompanyId), bus: name(busCompanyId) });
   }
 
   /** The recent news about the towns (newest last). Kept short; the clients show the latest */
@@ -654,9 +654,14 @@ export class Simulation {
   /** Raised by the day close when something the screen shows of a town changed (tier, multiplier, extent, ...). Not saved */
   townsVer = 0;
   private nextNewsId = 1;
-  private readonly pushNews = (e: Omit<TownNews, 'id' | 'tick'>): void => {
-    this.news.push({ ...e, id: this.nextNewsId++, tick: this.tick });
+  /** Add a piece of town news: kept with the latest 60, and handed to the database when it has a place (R-12, 00-interfaces.md 1.2) */
+  readonly pushNews = (e: Omit<TownNews, 'id' | 'tick'>): void => {
+    const n: TownNews = { ...e, id: this.nextNewsId++, tick: this.tick };
+    this.news.push(n);
     if (this.news.length > 60) this.news.splice(0, this.news.length - 60);
+    if (n.x === undefined || n.y === undefined) return;
+    const { id, tick, kind, townId, x, y, ...args } = n;
+    this.records.push({ kind: 'townNews', newsId: id, tick, townId: townId ?? 0, x, y, newsKind: kind, args });
   };
 
   /** Each company's own news (oldest first) */

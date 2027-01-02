@@ -8,14 +8,18 @@ import { POP_PER_LEVEL, popMul, townRadius, townTier, type District, type Distri
 export interface TownNews {
   id: number;
   tick: number;
-  kind: 'plan' | 'start' | 'done' | 'pop' | 'accident';
+  /** tier: the town rose a tier (n: the new tier). decline: the town began to lose people. redevStart / redevDone: R-47 (H7) */
+  kind: 'plan' | 'start' | 'done' | 'pop' | 'accident' | 'tier' | 'decline' | 'redevStart' | 'redevDone';
   town: string;
+  /** The town the news is about (absent on news from before v3) */
+  townId?: number;
   /** plan / start / done: the district's name and kind */
   name?: string;
   d?: DistrictKind;
-  /** pop: the population passed */
+  /** pop: the population passed. tier: the new tier */
   n?: number;
-  /** The tile the news is about (accident: the crossing) */
+  /** The tile the news is about, where the map moves when it is pressed (R-12): a district's centre, a town's centre, or the crossing of an accident.
+   * Absent on news from before v3 */
   x?: number;
   y?: number;
   /** accident: the names of the train's and the bus's companies */
@@ -58,6 +62,16 @@ export function districtVariant(town: Town, d: District, pick: number): number {
   return (base + (pick % (d.kind === 'office' ? 2 : 3)) * 5) % 25;
 }
 
+/** Where the map moves for the news of a district (its centre) */
+const districtSpot = (town: Town, d: District) => ({ townId: town.id, x: (d.x0 + d.x1) >> 1, y: (d.y0 + d.y1) >> 1 });
+
+/** Report the population marks a town has passed (the marks it was born past are not news). Called after it grows and after its multiplier rises */
+export function notePopMarks(town: Town, news?: NewsSink): void {
+  if (town.milestone === undefined) town.milestone = POP_MARKS.filter((m) => town.pop >= m).length;
+  while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone])
+    news?.({ kind: 'pop', town: town.name, townId: town.id, x: town.x, y: town.y, n: POP_MARKS[town.milestone++] });
+}
+
 const want = (town: Town): number => DISTRICTS_WANTED[townTier(town)];
 
 /** Plan one more district for a town if it has fewer than its tier wants. Picks a developed spot in the right ring that does not overlap the others */
@@ -91,7 +105,7 @@ export function planDistrict(map: GameMap, town: Town, rng: () => number, news?:
     const name = `${PREFIX[(rng() * PREFIX.length) | 0]}${SUFFIX[kind][(rng() * SUFFIX[kind].length) | 0]}`;
     const d: District = { id: districts.reduce((m, o) => Math.max(m, o.id), 0) + 1, kind, name, x0, y0, x1, y1, state: 'planned', placed: 0 };
     districts.push(d);
-    news?.({ kind: 'plan', town: town.name, name, d: kind });
+    news?.({ kind: 'plan', town: town.name, name, d: kind, ...districtSpot(town, d) });
     void tick;
     return d;
   }
@@ -103,11 +117,11 @@ export function noteBuilt(town: Town, d: District, news?: NewsSink): void {
   d.placed++;
   if (d.state === 'planned') {
     d.state = 'building';
-    news?.({ kind: 'start', town: town.name, name: d.name, d: d.kind });
+    news?.({ kind: 'start', town: town.name, name: d.name, d: d.kind, ...districtSpot(town, d) });
   }
   if (d.state === 'building' && d.placed >= DISTRICT_SPEC[d.kind].target) {
     d.state = 'done';
-    news?.({ kind: 'done', town: town.name, name: d.name, d: d.kind });
+    news?.({ kind: 'done', town: town.name, name: d.name, d: d.kind, ...districtSpot(town, d) });
   }
 }
 
