@@ -11,7 +11,7 @@ import type { GovInfo } from './sim/economy/government';
 import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
 // ===== v3: 束ごとの区切り。各束は自分の区切りの中に型の読み込み(`src/shared/protocol/<名前>.ts`)を1行だけ足す(00-interfaces 7章) =====
 // --- 束 A ---
-import type { FiscalHistoryMsg } from './protocol/history';
+import type { CompanyHistoryMsg, FiscalHistoryMsg } from './protocol/history';
 // --- 束 B ---
 import type { NoticeAckMsg, NoticesMsg } from './protocol/notices';
 // --- 束 C ---
@@ -205,6 +205,7 @@ export type ClientMsg =
   // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
   // --- 束 A ---
   | FiscalHistoryMsg
+  | CompanyHistoryMsg
   // --- 束 B ---
   | NoticeAckMsg
   // --- 束 C ---

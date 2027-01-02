@@ -366,6 +366,14 @@ export class Usage {
     return at ? realDayOf(at) : undefined;
   }
 
+  /** Every account that has connected, with the real day it last did (lastDay) */
+  lastDays(now = Date.now()): [id: number, day: number][] {
+    return [...this.players.keys()].flatMap((id): [number, number][] => {
+      const day = this.lastDay(id, now);
+      return day === undefined ? [] : [[id, day]];
+    });
+  }
+
   /** Every account whose sign-up was recorded: when it signed up and first got to each step (no names or numbers) */
   signups(): { signedAt: number; firstStopAt?: number; firstRouteAt?: number; returnedAt?: number }[] {
     return [...this.players.values()].flatMap(({ signedAt, firstStopAt, firstRouteAt, returnedAt }) => (signedAt ? [{ signedAt, firstStopAt, firstRouteAt, returnedAt }] : []));

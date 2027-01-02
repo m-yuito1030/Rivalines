@@ -1,5 +1,6 @@
 import { lang, localizeMoney, tr } from '../i18n';
 import type { ClientMsg, Cmd, CmdResult, ServerMsg } from '../../shared/protocol';
+import type { HistoryRange } from '../../shared/protocol/history';
 
 /** The key of the saved login. It has kept this name since v2, when v1 still ran on the same domain; v1 was retired in v3. Renaming it would log everyone out, so it stays */
 const SESSION = 'rivalines-v2-session';
@@ -258,11 +259,21 @@ export class Net {
 
   /** The company's fiscal reports older than period `before`, from the server's database (at most 10; protocol/history.ts) */
   fiscalHistory(before: number): Promise<CmdResult> {
+    return this.ask((req) => ({ type: 'fiscalHistory', req, before }));
+  }
+
+  /** The company's days of the last `days` game days, from the server's database (protocol/history.ts) */
+  companyHistory(days: HistoryRange): Promise<CmdResult> {
+    return this.ask((req) => ({ type: 'companyHistory', req, days }));
+  }
+
+  /** Ask the server for records and wait for the answer `{ type: 'res', req }` */
+  private ask(msg: (req: number) => ClientMsg): Promise<CmdResult> {
     return new Promise((resolve) => {
       if (this.ws?.readyState !== 1) return resolve({ ok: false, msg: tr('接続が切れています') });
       const req = ++this.req;
       this.pending.set(req, resolve);
-      this.send({ type: 'fiscalHistory', req, before });
+      this.send(msg(req));
       setTimeout(() => {
         if (this.pending.delete(req)) resolve({ ok: false, msg: tr('サーバーの応答がありません') });
       }, 15000);

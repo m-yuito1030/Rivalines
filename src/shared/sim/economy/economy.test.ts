@@ -266,7 +266,7 @@ describe('暦と決算期', () => {
     const map = line();
     const sim = new Simulation(map);
     const closed: number[] = [];
-    sim.onFiscalClose = (r) => closed.push(r.period);
+    sim.onDayClosed = (c) => closed.push(...c.fiscal.map((f) => f.report.period));
     // 2027年3月31日の終わり(= 開始から365日後の 0:00)まで進める
     const end = 365 * TICKS_PER_DAY - TICKS_PER_DAY / 4;
     while (sim.tick < end - 1) sim.step();
