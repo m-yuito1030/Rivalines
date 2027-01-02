@@ -104,7 +104,7 @@ export class PassengerFlow {
 
   credit(stop: Stop, n: number): void {
     const t = this.t.map.towns[stop.townId - 1];
-    if (t) t.pax += n;
+    if (t) ((t.pax += n), (t.dayPax = (t.dayPax ?? 0) + n));
   }
 
   /** Demand multiplier derived from the fares of the routes that stop at a stop (the routes' average; rebuilt only when the structure changes) */

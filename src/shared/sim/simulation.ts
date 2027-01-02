@@ -103,6 +103,11 @@ function registerBusHandlers(sim: Simulation): void {
   // --- I: crossings ---
   sim.map.onCrossing = (x, y) => sim.bus.emit('crossingAdded', { x, y });
   sim.bus.on('crossingAdded', ({ x, y }) => sim.transit.crossings.add(x, y));
+  // --- H: towns ---
+  sim.bus.on('cargoDelivered', ({ units, to }) => {
+    const t = to.kind === 'town' ? sim.map.towns[to.id - 1] : undefined;
+    if (t) t.dayCargo = (t.dayCargo ?? 0) + units;
+  });
 }
 
 /** The most events kept for one company between two sends (a company that never takes them cannot grow it for ever) */
@@ -565,6 +570,8 @@ export class Simulation {
 
   /** The recent news about the towns (newest last). Kept short; the clients show the latest */
   news: TownNews[] = [];
+  /** Raised by the day close when something the screen shows of a town changed (tier, multiplier, extent, ...). Not saved */
+  townsVer = 0;
   private nextNewsId = 1;
   private readonly pushNews = (e: Omit<TownNews, 'id' | 'tick'>): void => {
     this.news.push({ ...e, id: this.nextNewsId++, tick: this.tick });

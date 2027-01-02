@@ -2,7 +2,7 @@ import { FACILITY_TILE } from './facilities';
 import type { GameMap } from './gameMap';
 import { DANCHI_VARIANT, buildingLevel, isDanchi, isOffice, popFactorOf } from './buildings';
 import { removeBuilding } from './roads';
-import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type DistrictKind, type Town } from './town';
+import { POP_PER_LEVEL, popMul, townRadius, townTier, type District, type DistrictKind, type Town } from './town';
 
 /** A news item about the towns (shown in the menu's town news). The sentence is made on the screen, from these facts */
 export interface TownNews {
@@ -68,7 +68,7 @@ export function planDistrict(map: GameMap, town: Town, rng: () => number, news?:
   const kinds = ORDER.filter((k) => DISTRICT_SPEC[k].minTier <= tier);
   const kind = kinds[districts.length % kinds.length];
   const spec = DISTRICT_SPEC[kind];
-  const R = TIERS[tier].radius;
+  const R = townRadius(town);
   for (let t = 0; t < 40; t++) {
     const idx = town.roads[(rng() * town.roads.length) | 0];
     const cx = idx % map.size;
