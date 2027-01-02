@@ -51,7 +51,7 @@ export interface UpgradeCtx {
    * Pay a refund: `earn('refund', …)` (it is not counted as profit, sales or assets), one money entry, and a line in the notice.
    * Nothing is paid to a company that no longer exists
    */
-  refund(companyId: number, reason: V3Refund['reason'], amount: number, name?: string): void;
+  refund(companyId: number, reason: V3Refund['reason'], amount: number, name?: string, item?: Pick<V3Refund, 'town' | 'facility'>): void;
 }
 
 export interface UpgradeStep {
@@ -147,7 +147,7 @@ export const rightsStep: UpgradeStep = {
     for (const r of a?.rights ?? []) {
       const town = ctx.sim.map.towns.find((t) => t.id === r.townId);
       const kind = FACILITY_SPECS[r.type]?.name ?? r.type;
-      ctx.refund(r.owner, 'right', r.paid, town ? `${town.name}の${kind}` : kind);
+      ctx.refund(r.owner, 'right', r.paid, town ? `${town.name}の${kind}` : kind, town ? { town: town.name, facility: r.type } : { facility: r.type });
     }
     const bids = (a?.lots ?? []).filter((l) => l.bid).length;
     if (a?.lots?.length) ctx.log(`取り消した競売 ${a.lots.length}件(入札あり ${bids}件。返金なし)`);
@@ -196,12 +196,14 @@ export function applyV3Upgrade(sim: Simulation, restore: SimState | undefined, s
     day,
     log: (m) => void log.push(m),
     draft,
-    refund(id, reason, amount, name) {
+    refund(id, reason, amount, name, item) {
       const co = sim.players.get(id);
       if (!co || !(amount > 0)) return;
       co.earn('refund', amount);
       co.detail(REFUND_ENTRY[reason], amount, name ? { note: name } : undefined);
-      draft(id).refunds.push(name ? { reason, name, amount } : { reason, amount });
+      // The note of the money entry is the Japanese text; the notice keeps a right's town and facility apart for the screen
+      if (item) draft(id).refunds.push({ reason, ...item, amount });
+      else draft(id).refunds.push(name ? { reason, name, amount } : { reason, amount });
     },
   };
   const done: UpgradeMark[] = [];

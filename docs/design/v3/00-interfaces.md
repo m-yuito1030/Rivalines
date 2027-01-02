@@ -140,6 +140,7 @@ v3 では、分類ごとに3つの印を1つの表 `CAT_CLASS`(economy.ts)に持
 
 - シミュレーションは出来事を 1.5 の `sim.companyEvents` に入れるだけ。サーバーが、つないでいる会社には `frame.ev` で、つないでいない会社には `notices` に移す。両方に二重に入れない。
 - `CompanyNotice` は `kind: 'v3-upgrade' | 'event'` の合併型にする(PM 決定)。`'v3-upgrade'` は更新のお知らせ(返金などの項目を持つ)。`'event'` はつないでいない間の出来事で、`ev: CompanyEvent` をそのまま包む。サーバーが `sim.companyEvents` から `notices` に移すときは `'event'` で包む。
+- `'v3-upgrade'` の返金の1件は `{ reason: 'rival' | 'right' | 'consult', name?: string, town?: string, facility?: FacilityType, amount: number }`。`name` は競合会社の名前だけに使う。独占権の返金は `town`(街の名前)と `facility`(施設の種類)を入れ、画面で `tr('{town}の{kind}', { town, kind: tr(FACILITY_SPECS[facility].name) })` のように組み立てる(表示は束 D。PM 決定 2027-01-02)。明細の `note` は日本語の文のままでよい。
 - `CompanyNotice` を画面に出す窓は、束 D の shell の部品(`notify` の「閉じるまで残る」形)で出す。`'event'` は `frame.ev` と同じ `registerEventText` の文で出す。
 - 世界のニュース(街の段階、人口の減少、再開発、踏切事故の記事)は今の街のニュースの仕組みのまま。
 

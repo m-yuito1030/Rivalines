@@ -337,7 +337,14 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
       [1, 'refund_rights', 1_200_000, 'ホテル'],
       [2, 'refund_rights', 3_000_000, 'みなとのスタジアム'],
     ]);
-    expect(sim.playerCompany(1).notices[0]).toMatchObject({ kind: 'v3-upgrade', refunds: [{ reason: 'right' }, { reason: 'right' }] });
+    expect(sim.playerCompany(1).notices[0]).toMatchObject({
+      kind: 'v3-upgrade',
+      refunds: [
+        { reason: 'right', town: 'みなと', facility: 'mall', amount: 2_500_000 },
+        { reason: 'right', facility: 'hotel', amount: 1_200_000 },
+      ],
+    });
+    for (const r of (sim.playerCompany(1).notices[0] as V3UpgradeNotice).refunds) expect(r.name).toBeUndefined();
     expect(sim.playerCompany(3).notices).toEqual([]);
     expect(r.noticed.sort()).toEqual([1, 2]);
     const st = sim.state();
