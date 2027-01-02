@@ -18,6 +18,7 @@ import { loadBuildingSprites } from '../render/buildingSprites';
 import { loadVehicleSprites } from '../render/vehicleSprites';
 import { loadStationSprites } from '../render/stationSprites';
 import { loadAirportSprites } from '../render/airportSprites';
+import { loadGroundSprites } from '../render/groundSprites';
 import { tintOf } from '../render/dayTint';
 import { StopLabels } from '../app/stopLabels';
 import { $ } from '../app/dom';
@@ -71,7 +72,7 @@ say(tr('サーバーに接続中…'));
 
 /** Draw the world and return the function that takes the server's messages */
 async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCompany: (id: number | null) => void): Promise<(m: ServerMsg) => void> {
-  await Promise.all([loadBuildingSprites(), loadTreeSprites(), loadVehicleSprites(), loadStationSprites(), loadAirportSprites()]);
+  await Promise.all([loadBuildingSprites(), loadTreeSprites(), loadVehicleSprites(), loadStationSprites(), loadAirportSprites(), loadGroundSprites()]);
   const map = makeWorldMap(init.world.size, init.world.seed);
   map.maxHeightChunks = CLIENT_HEIGHT_CHUNKS;
   const sim = new Simulation(

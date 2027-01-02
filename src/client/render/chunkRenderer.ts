@@ -6,6 +6,8 @@ import { FACILITY_TILE, facilityAnchor, facilityTileMap, isSpriteFacility } from
 import { drawFacilitySprite } from './buildingSprites';
 import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
 import { chunkBudget } from './frameBudget';
+import { drawRail3d, drawRamp3d, drawRoad3d } from './groundSprites';
+import { PerfStat } from './perfStat';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
 /** How strongly buildings are drawn while they are see-through: faint enough to read the roads behind several of them */
@@ -61,6 +63,8 @@ interface Want {
 
 /** The one chunk being drawn. Drawing it takes longer than a frame may, so it goes on cell by cell over several frames */
 interface Job {
+  /** Time spent drawing it so far, over all the frames (ms) */
+  ms: number;
   key: string;
   lod: number;
   cx: number;
@@ -112,22 +116,31 @@ export class ChunkRenderer {
   pendingCount = 0;
   /** Chunks of the view ahead that are not drawn yet */
   aheadCount = 0;
+  /** Time to draw one whole chunk (ms, summed over the frames it took). Only chunks drawn at LOD 0 count: the far ones are plain colour */
+  readonly drawStat = new PerfStat();
+  /** Time until a mostly blank screen is filled (ms): after opening, or after a jump to a far place */
+  readonly fillStat = new PerfStat();
+  private fillFrom = -1;
 
   private maxCacheBytes: number;
   private hiResZoom: number;
   private lowMem: boolean;
   private renderer?: Renderer;
+  private fixedRes?: number;
 
   /**
    * lowMem: for phones. Lowers the cache cap and narrows the zoom range that uses 1x textures (below it, 0.5x).
    * renderer: with WebGL, each chunk is sent to the GPU as soon as it is drawn and its canvas is freed (see makeTexture)
+   * maxCacheMB: the memory the chunk textures may use (MB). Given, it wins over the value lowMem decides
+   * resolution: given, every chunk is drawn at this scale instead of the one pickResolution chooses (the far LODs stay plain colour)
    */
   constructor(
     private map: GameMap,
-    opts: { lowMem?: boolean; renderer?: Renderer } = {},
+    opts: { lowMem?: boolean; renderer?: Renderer; maxCacheMB?: number; resolution?: number } = {},
   ) {
     this.container.sortableChildren = true;
-    this.maxCacheBytes = (opts.lowMem ? 260 : 320) * 1024 * 1024;
+    this.maxCacheBytes = (opts.maxCacheMB ?? (opts.lowMem ? 260 : 320)) * 1024 * 1024;
+    this.fixedRes = opts.resolution && opts.resolution > 0 ? opts.resolution : undefined;
     this.hiResZoom = opts.lowMem ? 0.4 : 0.5;
     this.lowMem = !!opts.lowMem;
     this.renderer = opts.renderer;
@@ -136,7 +149,7 @@ export class ChunkRenderer {
   }
 
   private resFor(view: View): number {
-    return pickResolution(view, this.lowMem, this.hiResZoom);
+    return this.fixedRes ?? pickResolution(view, this.lowMem, this.hiResZoom);
   }
 
   /** The chunks whose picture touches a view, with their distance from its middle */
@@ -234,6 +247,7 @@ export class ChunkRenderer {
     later.sort((a, b) => a.dist - b.dist);
     const blank = this.covered || !visible.size ? 0 : this.pending.length / visible.size;
     const now = performance.now();
+    if (blank >= 0.5 && this.fillFrom < 0) this.fillFrom = now;
     const gap = now - this.lastAt;
     this.lastAt = now;
     this.work(wanted, dirty, [...this.pending, ...later], chunkBudget(Math.min(gap, this.lastGap), blank)); // the shorter of two gaps: a single stall does not count as a slow device
@@ -242,6 +256,8 @@ export class ChunkRenderer {
     // Keep the old sprites until the new LOD is complete, then remove the invisible ones
     const allReady = this.pending.every((p) => this.cache.has(p.key));
     if (allReady) {
+      if (this.fillFrom >= 0) this.fillStat.add(performance.now() - this.fillFrom);
+      this.fillFrom = -1;
       this.covered = false;
       for (const e of this.cache.values()) {
         if (!visible.has(e.key) && e.sprite.parent) this.container.removeChild(e.sprite);
@@ -265,8 +281,11 @@ export class ChunkRenderer {
         this.job = this.startJob(target);
       }
       const job = this.job;
+      const c0 = performance.now();
       this.drawCell(job.ctx, job.cx, job.cy, job.cell % CELLS, Math.floor(job.cell / CELLS), LOD_STEPS[job.lod], job.res >= 1, job.key.endsWith('g'));
+      job.ms += performance.now() - c0;
       if (++job.cell === CELLS * CELLS) {
+        if (job.lod === 0) this.drawStat.add(job.ms);
         this.job = null;
         this.finishJob(job);
       }
@@ -279,7 +298,7 @@ export class ChunkRenderer {
     canvas.height = Math.ceil(CANVAS_H * res);
     const ctx = canvas.getContext('2d')!;
     ctx.scale(res, res);
-    const job: Job = { key, lod, cx, cy, res, canvas, ctx, cell: 0, changed: false };
+    const job: Job = { key, lod, cx, cy, res, canvas, ctx, cell: 0, changed: false, ms: 0 };
     // The browser may take the canvas memory back between two frames (phone in the background): what was drawn is gone, so begin again
     canvas.addEventListener('contextlost', () => {
       if (this.job === job) this.dropJob();
@@ -343,7 +362,7 @@ export class ChunkRenderer {
       const span = CELLS * LOD_STEPS[lod];
       const cx = Math.floor(x / span);
       const cy = Math.floor(y / span);
-      for (const res of [2, 1.5, 1, 0.5]) {
+      for (const res of this.fixedRes ? [this.fixedRes] : [2, 1.5, 1, 0.5]) {
         for (const look of ['', 'g']) {
           const e = this.cache.get(`${lod}:${res}:${cx}:${cy}${look}`);
           if (e) e.dirty = true;
@@ -406,15 +425,18 @@ export class ChunkRenderer {
           const at = (x: number, y: number) => (map.inBounds(x, y) ? map.air.get(map.idx(x, y)) : 0);
           drawAirTile(ctx, px, py, map.air.get(k), { u0: at(tx - 1, ty), u1: at(tx + 1, ty), v0: at(tx, ty - 1), v1: at(tx, ty + 1) }, tx, ty);
         }
-        if (map.road.get(k)) drawRoad(ctx, px, py, map.road.get(k), hash2(tx, ty, seed + 13), detail, tx, ty);
-        if (map.rail.get(k)) drawRail(ctx, px, py, map.rail.get(k));
+        // 3D prototype (?ground3d): the kit's parts when they are loaded, otherwise the old drawing
+        const road = map.road.get(k);
+        const rail = map.rail.get(k);
+        if (road && !drawRoad3d(ctx, px, py, road, hash2(tx, ty, seed + 13), tx, ty)) drawRoad(ctx, px, py, road, hash2(tx, ty, seed + 13), detail, tx, ty);
+        if (rail && !drawRail3d(ctx, px, py, rail)) drawRail(ctx, px, py, rail);
         // A road/rail connecting to a neighbour one level higher is drawn as a slope
         for (let d = 0; d < 4; d++) {
           const nx2 = tx + [0, 1, 0, -1][d];
           const ny2 = ty + [-1, 0, 1, 0][d];
           if (!map.inBounds(nx2, ny2) || map.span.get(map.idx(nx2, ny2)) || map.levelAt(nx2, ny2) !== lvl + 1) continue;
-          if (map.road.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'road');
-          if (map.rail.get(k) & (1 << d)) drawRamp(ctx, px, py, d, 'rail');
+          if (road & (1 << d) && !drawRamp3d(ctx, px, py, d, 'road')) drawRamp(ctx, px, py, d, 'road');
+          if (rail & (1 << d) && !drawRamp3d(ctx, px, py, d, 'rail')) drawRamp(ctx, px, py, d, 'rail');
         }
       }
       // A bridge deck passing over the track or road just drawn

@@ -36,6 +36,7 @@ import { Mirror } from './connection/mirror';
 import { Camera } from './render/camera';
 import { pickTile } from './render/pickTile';
 import { ChunkRenderer, lodForZoom } from './render/chunkRenderer';
+import { ground3dMode, loadGroundSprites } from './render/groundSprites';
 import { Minimap } from './ui/minimap';
 import { ToolController, type Tool } from './ui/tools';
 import type { Cmd, CmdResult, PlaceTool } from '../shared/protocol';
@@ -95,6 +96,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   await loadVehicleSprites();
   await loadStationSprites();
   await loadAirportSprites();
+  await loadGroundSprites(); // only with ?ground3d (3D ground prototype)
   const app = new Application();
   await app.init({ resizeTo: window, background: '#0b1a2b', antialias: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2) });
   $('game').append(app.canvas);
@@ -1042,6 +1044,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
       `roads ${transitLayer.perf.roads.text()} rails ${transitLayer.perf.rails.text()} facs ${transitLayer.perf.facs.text()} depots ${transitLayer.perf.depots.text()} front ${transitLayer.perf.front.text()} veh ${transitLayer.perf.veh.text()} overlay ${transitLayer.perf.overlay.text()} (avg/peak ms)` +
       '\n' +
       `long frames (>${FRAME_BUDGET.longFrameMs}ms / >${FRAME_BUDGET.veryLongFrameMs}ms, 10 s) ${longFrames.text()}` +
+      '\n' +
+      `ground3d ${ground3dMode()} chunk draw ${chunks.drawStat.text()} fill ${chunks.fillStat.text()} (avg/peak ms)` +
       '\n' +
       tr('map {size}² seed {seed}  街 {towns} 総人口 {pop}', { size: map.size, seed: map.seed, towns: map.towns.length, pop }) +
       '\n' +
