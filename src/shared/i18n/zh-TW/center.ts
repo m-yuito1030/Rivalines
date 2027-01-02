@@ -2,7 +2,7 @@ import type { Catalog } from '../locale';
 
 export const ZHTW_CENTER: Catalog = {
   'ui.tool.center': '🏭 機廠',
-  'ui.tool.center.title': '選擇股道數和長度，在空地建造機廠，再把出入口接上正線。',
+  'ui.tool.center.title': '機廠。選擇股道數和長度後興建，再把出入口接上正線。範圍內的城鎮建築會付費拆除，並整平地面。',
   'ui.tool.subcenter': '🚇 機廠',
   'ui.tool.subcenter.title': '選擇股道數、長度與深度，再把地下機廠出入口接上地下鐵軌道。',
   'ui.centerOpts.title': '🏭 機廠',
@@ -65,4 +65,21 @@ export const ZHTW_CENTER: Catalog = {
   'ja:近くに「{name}」がありますが、新しい駅になります': '「{name}」就在附近，但這裡會另建新站。',
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': '擴建後由 {n} 組月台組成。',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました': '已擴建 {name}（{tracks} 股道、月台長 {len}、{cost}），並重新計算服務範圍。',
+  'ui.centerOpts.terraform': '整地',
+  'ui.centerOpts.demolish': '拆除建築',
+  'ui.centerOpts.total': '合計',
+  'ui.centerHow': '🏭 機廠的建造方式',
+  'ui.centerHow.t1': '點地圖決定出入口位置，再按「在此興建」(範圍內的城鎮建築會拆除，地面整平到出入口的高度)',
+  'ui.centerHow.t2': '用「鐵軌」工具把出入口接上正線',
+  'ui.centerHow.t3': '點機廠，用「購買列車」買車，再用「出庫」派上路線',
+  'ja:水の上には建てられません': '此處有水。',
+  'ja:道路・線路・橋などがあります': '此處有道路、軌道或橋梁。',
+  'ja:産業の敷地があります': '此處有產業用地。',
+  'ja:公共の施設があります': '此處有公共設施。',
+  'ja:施設があります。先に撤去してください': '此處有設施。請先拆除。',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': '會與地鐵出入口或斜向軌道相交，無法鋪設軌道。',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '已興建{name}(合計 {total}：興建 {build}、整地 {terraform}、拆除建築 {demolish})。請把出入口接上正線。',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    '已增加1條股道(合計 {total}：股道 {build}、整地 {terraform}、拆除建築 {demolish})',
 };

@@ -62,6 +62,7 @@ import { PathPlanner } from './pathPlanner';
 import { Dispatcher } from './dispatcher';
 import { Motion } from './motion';
 import { PassengerFlow } from './passengerFlow';
+import { NULL_BUS, type SimBus } from '../events';
 import { StopStats } from './stopStats';
 import type { StopMulFn } from './stopStats';
 import { TransitStore } from './transitStore';
@@ -157,6 +158,8 @@ export class Transit {
   constructor(
     readonly map: GameMap,
     readonly rng: () => number = makeRng(1),
+    /** The simulation's event bus (00-interfaces.md 1.1); parts made without a simulation use NULL_BUS */
+    readonly bus: SimBus = NULL_BUS,
   ) {
     this.crossings.rebuild();
   }

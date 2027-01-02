@@ -12,13 +12,24 @@ function crossingDir(d: number): number {
   return -1;
 }
 
-/** Whether rail can be connected from (x,y) in direction d (0..7). With `under`, tiles where a viaduct could make room for it count too (see canPassUnder) */
-export function canConnectRail(map: GameMap, x: number, y: number, d: number, slope = false, under?: SpanBlocked): boolean {
+/** How the tiles will be once a planned clearing is done (a vehicle center removes buildings and levels the ground before laying its track) */
+export interface RailSiteAfter {
+  /** The tile's building will have been removed */
+  cleared: (i: number) => boolean;
+  /** The tile's level then */
+  level: (i: number) => number;
+}
+
+/**
+ * Whether rail can be connected from (x,y) in direction d (0..7). With `under`, tiles where a viaduct could make room for it count too (see canPassUnder).
+ * With `after`, the tiles are judged as they will be after that clearing
+ */
+export function canConnectRail(map: GameMap, x: number, y: number, d: number, slope = false, under?: SpanBlocked, after?: RailSiteAfter): boolean {
   const nx = x + DX8[d];
   const ny = y + DY8[d];
   if (!map.inBounds(x, y) || !map.inBounds(nx, ny)) return false;
-  const lv = map.levelAt(x, y);
-  const nl = map.levelAt(nx, ny);
+  const lv = after ? after.level(map.idx(x, y)) : map.levelAt(x, y);
+  const nl = after ? after.level(map.idx(nx, ny)) : map.levelAt(nx, ny);
   // Up to a one-level height difference only straight track can connect with a slope (diagonals only at the same height)
   if (lv === 0 || nl === 0 || (lv !== nl && !(slope && !isDiag(d) && Math.abs(lv - nl) === 1))) return false;
   const a = map.idx(x, y);
@@ -29,7 +40,8 @@ export function canConnectRail(map: GameMap, x: number, y: number, d: number, sl
   if (map.over.get(a) & 15 & (CONN(d) | CONN(opposite8(d))) || map.over.get(b) & 15 & (CONN(d) | CONN(opposite8(d)))) return false;
   // No surface rail on the subway side of a portal (see isPortalSubway)
   if (isPortalSubway(map, a) || isPortalSubway(map, b)) return false;
-  if (map.surfaceBuildingAt(a) || map.surfaceBuildingAt(b) || map.air.get(a) || map.air.get(b)) return false;
+  const built = (i: number) => map.surfaceBuildingAt(i) && !(after?.cleared(i) && !map.industryTiles.has(i));
+  if (built(a) || built(b) || map.air.get(a) || map.air.get(b)) return false;
   if (isDiag(d)) {
     // Cannot cross a diagonal track that connects the two tiles sharing a corner
     if (!map.inBounds(x + DX8[d], y) || !map.inBounds(x, y + DY8[d])) return false;

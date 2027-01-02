@@ -67,7 +67,7 @@ describe('街の倍率と段階(R-09)', () => {
     while (i < m.building.length && !(m.owner.get(i) === t.id && (m.building.get(i) & 3) !== 0)) i++;
     const b = m.building.get(i);
     const pop0 = t.pop;
-    expect(removeBuilding(m, i % m.size, Math.floor(i / m.size))).toBe(true);
+    expect(removeBuilding(m, i % m.size, Math.floor(i / m.size))).not.toBeNull();
     expect(pop0 - t.pop).toBeCloseTo(POP_PER_LEVEL[b & 3] * popFactorOf(b) * mul, 6);
   });
 

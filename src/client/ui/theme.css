@@ -248,6 +248,10 @@ body #centerOpts .crow > span { text-align: left; }
 body #centerOpts .crow2 { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 body #centerOpts .crow2 > button { flex: 1; }
 body #centerOpts button:not(.optx) { min-height: 30px; }
+body #centerOpts .cclear { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12px; }
+body #centerOpts .cclear > b { text-align: right; }
+body #centerOpts .subhelp summary { cursor: pointer; padding: 4px 0; }
+body #centerOpts ol.subhow { margin: 0; padding-left: 18px; display: grid; gap: 2px; color: var(--ink); }
 @media (pointer: coarse), (max-width: 820px) { body #centerOpts { width: auto; } }
 /* On a phone nothing may cover "Build here" (the underground button and the first-steps chip sit in the same corner) */
 @media (pointer: coarse), (max-width: 820px) { body:has(#centerOpts:not([hidden])) :is(#viewBtns, #guide) { display: none; } }

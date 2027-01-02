@@ -66,7 +66,7 @@
               <button data-tool="rail" title="線路 (L) ドラッグして線路を敷きます。斜めに敷くときは約45度の方向にドラッグします。" data-i18n="ui.tool.rail" data-i18n-title="ui.tool.rail.title">🛤 線路 (L)</button>
               <button data-tool="station" title="駅 (K) 番線数、ホームの長さ、デザインを選び、駅を建てる場所をクリックします。" data-i18n="ui.tool.station" data-i18n-title="ui.tool.station.title">🚉 駅 (K)</button>
               <button data-tool="waypoint" title="経由点 直線の線路をクリックして設置します。路線に追加すると、その線路を経由するようになります。使用する番線や待避場所の指定にも利用できます。" data-i18n="ui.tool.waypoint" data-i18n-title="ui.tool.waypoint.title">📍 経由点</button>
-              <button data-tool="center" title="車両センター 複数の電車を留めておけます。番線数と長さを選んで空き地に建て、出入口を本線につなぎます。" data-i18n="ui.tool.center" data-i18n-title="ui.tool.center.title">🏭 車両センター</button>
+              <button data-tool="center" title="車両センター 複数の電車を留めておけます。番線数と長さを選んで建て、出入口を本線につなぎます。範囲にある街の建物の撤去と整地は、費用を払って自動で行います。" data-i18n="ui.tool.center" data-i18n-title="ui.tool.center.title">🏭 車両センター</button>
               <button data-tool="railauto" title="線路の自動敷設 始点から終点までドラッグすると、既存の線路を活用しながら、障害物や高低差を避けて最短経路で接続します。" data-i18n="ui.tool.railauto" data-i18n-title="ui.tool.railauto.title">🪄 線路を自動敷設</button>
               <button data-tool="signalline" title="信号を並べる 列車を走らせたい方向に線路をドラッグすると、一方向の信号が等間隔に並びます。" data-i18n="ui.tool.signalline" data-i18n-title="ui.tool.signalline.title">🚦 信号を並べる</button>
               <button data-tool="signal" title="信号 (N) 直線の線路をクリックすると、信号の向きを切り替えられます。斜めの線路にも設置できます。なし → 方向1 → 方向2 → なし(複線など、一方向に列車を走らせる場合に使用します)" data-i18n="ui.tool.signal" data-i18n-title="ui.tool.signal.title">🚦 信号 (N)</button>
@@ -205,6 +205,9 @@
         <div class="crow2"><button type="button" id="cRotate" data-i18n="ui.centerOpts.rotate">向きを回す</button><button type="button" id="cReverse" data-i18n="ui.centerOpts.reverse">出入口を反対に</button><button type="button" id="cMirror" data-i18n="ui.centerOpts.mirror">左右を反対に</button></div>
         <small id="cNote"></small>
         <div class="crow2"><span><span data-i18n="ui.centerOpts.price">建設費</span> <b id="cPrice"></b></span><button type="button" id="cBuild" data-i18n="ui.centerOpts.build">ここに建てる</button></div>
+        <div id="cClearRows" class="cclear" hidden><span data-i18n="ui.centerOpts.terraform">整地</span><b id="cTerraform"></b><span data-i18n="ui.centerOpts.demolish">建物の撤去</span><b id="cDemolish"></b><span data-i18n="ui.centerOpts.total">合計</span><b id="cTotal"></b></div>
+        <details id="centerHow" class="subhelp"><summary data-i18n="ui.centerHow">🏭 車両センターのつくりかた</summary>
+        <ol class="subhow"><li data-i18n="ui.centerHow.t1">地図を押して出入口の場所を決め、「ここに建てる」を押す(範囲にある街の建物は撤去し、地面を出入口の高さにそろえます)</li><li data-i18n="ui.centerHow.t2">「線路」の道具で、出入口から本線まで線路を引いてつなぐ</li><li data-i18n="ui.centerHow.t3">車両センターを押して「電車を買う」で買い、「路線に出す」で路線を選んで走らせる</li></ol></details>
       </div>
       <div id="stationOpts" hidden><button type="button" class="optx" title="閉じる (Esc)" data-i18n-title="ui.stationOpts.t1.title">✕</button>
         <b data-i18n="ui.stationOpts.t2">🚉 駅の設置</b>

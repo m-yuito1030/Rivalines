@@ -2,7 +2,7 @@ import type { Catalog } from '../locale';
 
 export const KO_CENTER: Catalog = {
   'ui.tool.center': '🏭 차량기지',
-  'ui.tool.center.title': '선로 수와 길이를 정해 빈터에 차량기지를 짓고 출입구를 본선에 연결하세요.',
+  'ui.tool.center.title': '차량기지. 선로 수와 길이를 정해 짓고 출입구를 본선에 연결하세요. 범위 안의 도시 건물은 비용을 내고 철거하며 땅도 고릅니다.',
   'ui.tool.subcenter': '🚇 차량기지',
   'ui.tool.subcenter.title': '선로 수와 길이, 깊이를 정하고 지하 차량기지 출입구를 지하철 선로에 연결하세요.',
   'ui.centerOpts.title': '🏭 차량기지',
@@ -66,4 +66,21 @@ export const KO_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': '승강장 {n}개 그룹으로 확장한 역입니다.',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     '{name} 확장 완료(선로 {tracks}개, 승강장 길이 {len}, {cost}). 영향권을 다시 계산했습니다.',
+  'ui.centerOpts.terraform': '정지',
+  'ui.centerOpts.demolish': '건물 철거',
+  'ui.centerOpts.total': '합계',
+  'ui.centerHow': '🏭 차량기지 만드는 법',
+  'ui.centerHow.t1': '지도를 눌러 출입구 위치를 정하고 "여기에 건설"을 누릅니다(범위 안의 도시 건물은 철거하고 땅을 출입구 높이에 맞춥니다)',
+  'ui.centerHow.t2': '"선로" 도구로 출입구와 본선을 잇습니다',
+  'ui.centerHow.t3': '차량기지를 눌러 "열차 구매"로 사고 "출고"로 노선에 내보냅니다',
+  'ja:水の上には建てられません': '물이 있습니다.',
+  'ja:道路・線路・橋などがあります': '도로, 선로 또는 다리가 있습니다.',
+  'ja:産業の敷地があります': '산업 부지가 있습니다.',
+  'ja:公共の施設があります': '공공시설이 있습니다.',
+  'ja:施設があります。先に撤去してください': '시설이 있습니다. 먼저 철거하세요.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': '지하철 출입구나 대각선 선로와 겹쳐 선로를 놓을 수 없습니다.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '{name}을(를) 지었습니다(합계 {total}: 건설 {build}, 정지 {terraform}, 건물 철거 {demolish}). 출입구를 본선에 연결하세요.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    '선로를 1개 늘렸습니다(합계 {total}: 선로 {build}, 정지 {terraform}, 건물 철거 {demolish})',
 };

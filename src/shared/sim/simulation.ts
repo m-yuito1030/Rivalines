@@ -228,7 +228,7 @@ export class Simulation {
   ) {
     this.multi = !!opts.multi;
     this.rng = makeRng(map.seed ^ 0x5bd1e995);
-    this.transit = new Transit(map, this.rng);
+    this.transit = new Transit(map, this.rng, this.bus);
     if (opts.industry) this.industry = new Industries(map, this.transit);
     this.rivalRng = makeRng(map.seed ^ 0x2545f491);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);

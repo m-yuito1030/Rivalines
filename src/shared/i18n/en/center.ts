@@ -3,7 +3,8 @@ import type { Catalog } from '../locale';
 /** Vehicle centers */
 export const EN_CENTER: Catalog = {
   'ui.tool.center': '🏭 Train yard',
-  'ui.tool.center.title': 'Train yard. Choose the number and length of tracks, build on open land and connect the entrance to the main line to store trains.',
+  'ui.tool.center.title':
+    'Train yard. Choose the number and length of tracks and build it, then connect the entrance to the main line to store trains. Town buildings in the way are removed and the ground is levelled for a fee.',
   'ui.tool.subcenter': '🚇 Train yard',
   'ui.tool.subcenter.title': 'Underground train yard. Choose the number of tracks, their length and the depth. Then join its entrance to your subway line.',
   'ui.centerOpts.title': '🏭 Train yard',
@@ -67,4 +68,21 @@ export const EN_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'A station made of {n} groups of platforms (extended).',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     'Extended {name} ({tracks} tracks, platform length {len}, {cost}). Its catchment was counted again.',
+  'ui.centerOpts.terraform': 'Levelling',
+  'ui.centerOpts.demolish': 'Removing buildings',
+  'ui.centerOpts.total': 'Total',
+  'ui.centerHow': '🏭 How to build a train yard',
+  'ui.centerHow.t1': 'Tap the map to place the entrance and press "Build here" (town buildings in the way are removed and the ground is levelled to the entrance)',
+  'ui.centerHow.t2': 'With the "Track" tool, connect the entrance to your main line',
+  'ui.centerHow.t3': 'Open the yard, buy a train with "Buy a train" and put it on a route with "Send out"',
+  'ja:水の上には建てられません': 'The water is in the way.',
+  'ja:道路・線路・橋などがあります': 'There is a road, track or bridge there.',
+  'ja:産業の敷地があります': 'There is an industry site there.',
+  'ja:公共の施設があります': 'There is a public facility there.',
+  'ja:施設があります。先に撤去してください': 'There is a facility there. Remove it first.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': 'Track cannot be laid: it would meet a subway entrance or a diagonal track.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    'Built {name} (total {total}: building {build}, levelling {terraform}, removing buildings {demolish}). Join its entrance to your line.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    'Added one track (total {total}: track {build}, levelling {terraform}, removing buildings {demolish})',
 };

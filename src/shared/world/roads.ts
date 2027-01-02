@@ -80,31 +80,42 @@ export function disconnect(map: GameMap, x: number, y: number, d: number): void 
   map.touch(x, y);
 }
 
-/** Demolish a building (also updates the town's population) */
-export function removeBuilding(map: GameMap, x: number, y: number): boolean {
-  if (!map.inBounds(x, y)) return false;
+/** What removeBuilding took away: the building's anchor tile, its town (0: none) and the people the town lost */
+export interface RemovedBuilding {
+  townId: number;
+  x: number;
+  y: number;
+  pop: number;
+}
+
+/** Demolish a building (also updates the town's population). null: nothing was removed */
+export function removeBuilding(map: GameMap, x: number, y: number): RemovedBuilding | null {
+  if (!map.inBounds(x, y)) return null;
   let i = map.idx(x, y);
   let b = map.building.get(i);
-  if (!b) return false;
+  if (!b) return null;
   if (b === FACILITY_TILE) {
     const f = facilityAt(map, x, y);
-    if (f && f.owner === 'public') return false; // public facilities such as town halls and schools cannot be demolished
-    if (f) removeFacility(map, f);
-    return !!f;
+    if (f && f.owner === 'public') return null; // public facilities such as town halls and schools cannot be demolished
+    if (!f) return null;
+    removeFacility(map, f);
+    return { townId: 0, x, y, pop: 0 };
   }
   if ((b & 3) === 0) {
     // Attached tile of a 2x2 or 3x3 building: find the anchor and demolish the whole building
     const [ax, ay] = fillerAnchorOffset(b);
     x += ax;
     y += ay;
-    if (!map.inBounds(x, y)) return false;
+    if (!map.inBounds(x, y)) return null;
     i = map.idx(x, y);
     b = map.building.get(i);
-    if ((b & 3) !== 3) return false;
+    if ((b & 3) !== 3) return null;
   }
   const town = map.towns[map.owner.get(i) - 1];
+  let pop = 0;
   if (town) {
-    town.pop -= POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(town);
+    pop = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(town);
+    town.pop -= pop;
     town.houses--;
   }
   const clear = (cx: number, cy: number) => {
@@ -118,7 +129,7 @@ export function removeBuilding(map: GameMap, x: number, y: number): boolean {
   };
   const n = footprintOf(b); // 1, 2 or 3 tiles on a side: the anchor is the front tile, the rest lie behind it
   for (let oy = 0; oy < n; oy++) for (let ox = 0; ox < n; ox++) clear(x - ox, y - oy);
-  return true;
+  return { townId: town?.id ?? 0, x, y, pop };
 }
 
 /** Bulldozer: remove a tile's road and building */

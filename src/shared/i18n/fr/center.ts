@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const FR_CENTER: Catalog = {
   'ui.tool.center': '🏭 Centre de remisage',
   'ui.tool.center.title':
-    'Centre de remisage. Choisissez le nombre et la longueur des voies, construisez sur un terrain libre et reliez l’entrée à la ligne principale pour garer vos trains.',
+    'Centre de remisage. Choisissez le nombre et la longueur des voies, construisez-le et reliez l’entrée à la ligne principale pour garer vos trains. Les bâtiments de la ville gênants sont démolis et le terrain est nivelé, contre paiement.',
   'ui.tool.subcenter': '🚇 Remisage',
   'ui.tool.subcenter.title': 'Centre de remisage souterrain. Choisissez le nombre de voies, leur longueur et la profondeur. Reliez ensuite son entrée à votre ligne de métro.',
   'ui.centerOpts.title': '🏭 Centre de remisage',
@@ -69,4 +69,22 @@ export const FR_CENTER: Catalog = {
   'ja:{n}か所のホームの集まりでできている駅です(増築した駅)': 'Une gare formée de {n} groupes de quais (agrandie).',
   'ja:{name}を増築しました({tracks}番線・ホーム長{len}・{cost})。集客範囲を数え直しました':
     '{name} agrandie ({tracks} voies, quais de {len}, {cost}). Sa zone de chalandise a été recalculée.',
+  'ui.centerOpts.terraform': 'Nivellement',
+  'ui.centerOpts.demolish': 'Démolition',
+  'ui.centerOpts.total': 'Total',
+  'ui.centerHow': '🏭 Construire un centre de remisage',
+  'ui.centerHow.t1':
+    'Touchez la carte pour placer l’entrée puis appuyez sur « Construire ici » (les bâtiments de la ville sont démolis et le terrain est mis à la hauteur de l’entrée)',
+  'ui.centerHow.t2': 'Avec l’outil « Voie », reliez l’entrée à la ligne principale',
+  'ui.centerHow.t3': 'Ouvrez le centre, achetez un train avec « Acheter un train » et mettez-le sur une ligne avec « Mettre en service »',
+  'ja:水の上には建てられません': 'Il y a de l’eau.',
+  'ja:道路・線路・橋などがあります': 'Il y a une route, une voie ou un pont.',
+  'ja:産業の敷地があります': 'Il y a un site industriel.',
+  'ja:公共の施設があります': 'Il y a un équipement public.',
+  'ja:施設があります。先に撤去してください': 'Il y a un établissement. Démolissez-le d’abord.',
+  'ja:地下鉄の出入口や斜めの線路と重なるため、線路を敷けません': 'Impossible de poser la voie : elle croiserait une entrée de métro ou une voie en diagonale.',
+  'ja:{name}を建てました(合計 {total}。建設 {build}・整地 {terraform}・建物の撤去 {demolish})。出入口を本線につないでください':
+    '{name} construit (total {total} : construction {build}, nivellement {terraform}, démolition {demolish}). Reliez son entrée à votre ligne.',
+  'ja:番線を1本増やしました(合計 {total}。番線 {build}・整地 {terraform}・建物の撤去 {demolish})':
+    'Une voie ajoutée (total {total} : voie {build}, nivellement {terraform}, démolition {demolish})',
 };

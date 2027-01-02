@@ -222,7 +222,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   tools.onMessage = (msg) => toast.show(msg);
   tools.facilityPlanner = (x, y, type) => facilityPicker.plan(map, x, y, type, facOcc);
   tools.airportSel = airportPicker;
-  centerPicker.check = (x, y) => transit.centers.blocked(x, y, centerPicker.shape, centerPicker.under);
+  centerPicker.planner = (x, y) => transit.centers.planAdd(x, y, centerPicker.shape, centerPicker.under);
+  centerPicker.version = () => `${map.touchVer},${transit.version}`;
   centerPicker.onBuild = (at) =>
     void run({ t: 'buildCenter', x: at.x, y: at.y, shape: { ...centerPicker.shape }, under: centerPicker.under, z: centerPicker.depth }).then((r) => {
       if (r.ok) setTool('pan');

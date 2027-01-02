@@ -7,6 +7,15 @@ import { DX, DY } from '../src/shared/world/directions';
 import { layNewSubway } from '../src/shared/world/subway';
 import { CENTER_MAX_TRACKS, centerCost, centerTile, centerTiles, sidingTiles, trackCost, validCenterShape } from '../src/shared/world/vehicleCenter';
 import { execute } from './commands/index';
+import { CENTER_DEMOLISH } from '../src/shared/world/vehicleCenter';
+import { PRICES } from '../src/shared/sim/economy/economy';
+import { heightOfLevel } from '../src/shared/world/terraform';
+import { DANCHI_L_VARIANT, fillerOf, fillerOf3, makeBuilding } from '../src/shared/world/buildings';
+import { FACILITY_TILE, placeFacility } from '../src/shared/world/facilities';
+import { layNewSubway as digSubway, layPortal } from '../src/shared/world/subway';
+import { Transit } from '../src/shared/sim/network/transit';
+import type { Town } from '../src/shared/world/town';
+import type { MoneyDetail } from '../src/shared/sim/records';
 
 const MODEL = 'mirai8000';
 
@@ -108,10 +117,10 @@ describe('vehicle center', () => {
     expect(sim.transit.depots.get(id)!.center!.tracks).toBe(1);
   });
 
-  it('cannot be built over buildings, and underground it can', () => {
+  it('cannot be built over a road, and underground it can', () => {
     const sim = world();
     const shape = { rot: 1, tracks: 4, cars: 10 };
-    sim.map.building.set(sim.map.idx(68, 65), 3);
+    sim.map.road.set(sim.map.idx(68, 65), 1);
     expect(execute(sim, 1, { t: 'buildCenter', x: 64, y: 64, shape }).ok).toBe(false);
     const cash = sim.playerCompany(1).cash;
     expect(execute(sim, 1, { t: 'buildCenter', x: 64, y: 64, shape, under: true, z: 2 }).ok).toBe(true);
@@ -243,5 +252,244 @@ describe('vehicle center', () => {
       };
       expect(l).toEqual(r.map(mirror));
     }
+  });
+});
+
+/** R-42: a surface center clears town buildings and levels the ground (entrance (64,64), facing east, tracks spread south) */
+describe('vehicle center on built-up, sloping land', () => {
+  const SHAPE = { rot: 1, tracks: 3, cars: 4 };
+  function town(sim: Simulation): Town {
+    const t: Town = { id: 1, name: 'テスト町', x: 60, y: 60, pop: 5000, houses: 50, roads: [], nextGrowth: 0, pax: 0, tier: 1 };
+    sim.map.towns.push(t);
+    return t;
+  }
+  const put = (sim: Simulation, x: number, y: number, b: number, owner = 1) => {
+    sim.map.building.set(sim.map.idx(x, y), b);
+    sim.map.owner.set(sim.map.idx(x, y), owner);
+  };
+  /** A 2x2 building with its anchor (front tile) at (x,y) */
+  const put2 = (sim: Simulation, x: number, y: number, owner = 1) => {
+    put(sim, x, y, makeBuilding(3, 0, false), owner);
+    for (const [ox, oy] of [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ])
+      put(sim, x - ox, y - oy, fillerOf(ox, oy), owner);
+  };
+  /** A 3x3 housing block with its anchor at (x,y) */
+  const put3 = (sim: Simulation, x: number, y: number) => {
+    put(sim, x, y, makeBuilding(3, DANCHI_L_VARIANT, false));
+    for (let oy = 0; oy < 3; oy++) for (let ox = 0; ox < 3; ox++) if (ox || oy) put(sim, x - ox, y - oy, fillerOf3(ox, oy));
+  };
+  const lift = (sim: Simulation, x: number, y: number, by: number) => sim.map.setHeight(x, y, heightOfLevel(sim.map.levelAt(x, y) + by));
+  /** What must not change when a build is refused */
+  const snapshot = (sim: Simulation) => {
+    const m = sim.map;
+    const tiles: number[] = [];
+    for (let y = 58; y < 72; y++) for (let x = 58; x < 76; x++) tiles.push(m.building.get(m.idx(x, y)), m.levelAt(x, y), m.rail.get(m.idx(x, y)));
+    return { tiles, pops: m.towns.map((t) => t.pop), cash: sim.playerCompany(1).cash, depots: sim.transit.depots.size };
+  };
+  const build = (sim: Simulation, shape: { rot: number; tracks: number; cars: number; left?: true } = SHAPE) => execute(sim, 1, { t: 'buildCenter', x: 64, y: 64, shape });
+
+  it('removes the houses and levels the slope, and the town loses their people (PT 1, 2)', () => {
+    const sim = world();
+    const t = town(sim);
+    const m = sim.map;
+    const level = m.levelAt(64, 64);
+    put(sim, 66, 64, makeBuilding(1, 0, false)); // 6 people
+    put2(sim, 69, 65); // a 2x2 on (68..69, 64..65): one building, 36 people
+    lift(sim, 67, 66, 2);
+    lift(sim, 70, 66, -1);
+    const pop = t.pop;
+    const cash = sim.playerCompany(1).cash;
+    const r = build(sim);
+    expect(r.ok).toBe(true);
+    expect(r.msg).toContain('整地');
+    for (const [x, y] of centerTiles(64, 64, SHAPE)) {
+      expect(m.building.get(m.idx(x, y))).toBe(0);
+      expect(m.levelAt(x, y)).toBe(level);
+    }
+    expect(pop - t.pop).toBe(6 + 36);
+    expect(t.houses).toBe(48);
+    expect(cash - sim.playerCompany(1).cash).toBe(centerCost(SHAPE, false) + 2 * CENTER_DEMOLISH + 3 * PRICES.terraform);
+  });
+
+  it('refuses roads, track, facilities of every owner, industry sites and water, and changes nothing (PT 3)', () => {
+    const cases: [string, (sim: Simulation) => void][] = [
+      ['道路・線路・橋などがあります', (sim) => sim.map.road.set(sim.map.idx(67, 65), 1)],
+      ['道路・線路・橋などがあります', (sim) => connectRail(sim.map, 67, 65, 1)],
+      ['産業の敷地があります', (sim) => sim.map.reserveIndustrySite(67, 65, 1)],
+      ['水の上には建てられません', (sim) => sim.map.setHeight(67, 65, heightOfLevel(0))],
+      ['水の上には建てられません', (sim) => sim.map.setHeight(64, 64, heightOfLevel(0))],
+    ];
+    for (const owner of ['public', 'city', 'player', 'own', 'selling'] as const)
+      cases.push([
+        owner === 'public' ? '公共の施設があります' : '施設があります。先に撤去してください',
+        (sim) => {
+          const f = placeFacility(sim.map, { ok: true, x0: 67, y0: 65, w: 1, h: 1, tiles: [[67, 65]] }, 'sight', owner === 'own' || owner === 'selling' ? 'player' : owner);
+          if (owner === 'player') f.playerId = 2;
+          if (owner === 'own' || owner === 'selling') f.playerId = 1;
+          if (owner === 'selling') f.selling = true;
+          expect(sim.map.building.get(sim.map.idx(67, 65))).toBe(FACILITY_TILE);
+        },
+      ]);
+    for (const [reason, make] of cases) {
+      const sim = world();
+      town(sim);
+      put(sim, 66, 64, makeBuilding(1, 0, false));
+      lift(sim, 70, 66, 1);
+      make(sim);
+      const before = snapshot(sim);
+      const r = build(sim);
+      expect(r.ok).toBe(false);
+      expect(r.msg).toContain(reason);
+      expect(snapshot(sim)).toEqual(before);
+    }
+  });
+
+  it('refuses when the money does not cover the clearing, and changes nothing (PT 4)', () => {
+    const sim = world();
+    town(sim);
+    put(sim, 66, 64, makeBuilding(1, 0, false));
+    lift(sim, 70, 66, 2);
+    sim.playerCompany(1).cash = centerCost(SHAPE, false) + CENTER_DEMOLISH; // the levelling is not covered
+    const before = snapshot(sim);
+    expect(build(sim).ok).toBe(false);
+    expect(snapshot(sim)).toEqual(before);
+  });
+
+  it('an added track clears its tiles too, and is refused without the money (PT 7, 13)', () => {
+    const sim = world();
+    const t = town(sim);
+    const m = sim.map;
+    const shape = { rot: 1, tracks: 2, cars: 4 };
+    expect(build(sim, shape).ok).toBe(true);
+    const id = [...sim.transit.depots.keys()][0];
+    // Track 2 runs on y = 66, x = 67..70
+    put(sim, 68, 66, makeBuilding(2, 0, false)); // 16 people
+    lift(sim, 70, 66, 1);
+    const co = sim.playerCompany(1);
+    co.cash = trackCost(4, false) + CENTER_DEMOLISH; // the levelling is not covered
+    const before = snapshot(sim);
+    expect(execute(sim, 1, { t: 'centerTracks', depotId: id, delta: 1 }).ok).toBe(false);
+    expect(snapshot(sim)).toEqual(before);
+    co.cash = 100_000_000;
+    const pop = t.pop;
+    const r = execute(sim, 1, { t: 'centerTracks', depotId: id, delta: 1 });
+    expect(r.ok).toBe(true);
+    expect(r.msg).toContain('整地');
+    expect(100_000_000 - co.cash).toBe(trackCost(4, false) + CENTER_DEMOLISH + PRICES.terraform);
+    expect(pop - t.pop).toBe(16);
+    expect(m.levelAt(70, 66)).toBe(m.levelAt(64, 64));
+    expect(sim.transit.depots.get(id)!.center!.tracks).toBe(3);
+    for (const [x, y] of sidingTiles(64, 64, { ...shape, tracks: 3 }, 2)) expect(m.rail.get(m.idx(x, y))).not.toBe(0);
+  });
+
+  it('a 3x3 block reaching out of the center goes as a whole, once (PT 9)', () => {
+    const sim = world();
+    const t = town(sim);
+    const m = sim.map;
+    put3(sim, 67, 64); // (65..67, 62..64): only its front row is in the center
+    const pop = t.pop;
+    const cash = sim.playerCompany(1).cash;
+    expect(build(sim).ok).toBe(true);
+    for (let y = 62; y <= 64; y++) for (let x = 65; x <= 67; x++) expect(m.building.get(m.idx(x, y))).toBe(0);
+    expect(pop - t.pop).toBe(36 * 2);
+    expect(cash - sim.playerCompany(1).cash).toBe(centerCost(SHAPE, false) + CENTER_DEMOLISH);
+  });
+
+  it('a building under construction can be removed, with its construction mark (PT 10)', () => {
+    const sim = world();
+    town(sim);
+    const m = sim.map;
+    const i = m.idx(66, 65);
+    put(sim, 66, 65, makeBuilding(1, 0, false));
+    m.construction.set(i, 1);
+    m.sites.set(i, 100);
+    expect(build(sim).ok).toBe(true);
+    expect(m.building.get(i)).toBe(0);
+    expect(m.construction.get(i)).toBe(0);
+    expect(m.sites.has(i)).toBe(false);
+  });
+
+  it('with nothing to clear, the reply is as before (PT 14)', () => {
+    const sim = world();
+    const r = build(sim);
+    expect(r.ok).toBe(true);
+    expect(r.msg).not.toContain('整地');
+    expect(r.msg).toContain('出入口を本線につないでください');
+  });
+
+  it('the screen and the server make the same plan on the same map (PT 15)', () => {
+    const sim = world();
+    town(sim);
+    put(sim, 69, 66, makeBuilding(1, 0, false));
+    put3(sim, 67, 66); // (65..67, 64..66)
+    lift(sim, 70, 66, 2);
+    const screen = new Transit(sim.map);
+    const a = sim.transit.centers.planAdd(64, 64, SHAPE, false);
+    const b = screen.centers.planAdd(64, 64, SHAPE, false);
+    expect(a.reason).toBeUndefined();
+    expect(b).toEqual(a);
+    expect(a.cost).toEqual({
+      build: centerCost(SHAPE, false),
+      demolish: 2 * CENTER_DEMOLISH,
+      terraform: 2 * PRICES.terraform,
+      total: centerCost(SHAPE, false) + 2 * CENTER_DEMOLISH + 2 * PRICES.terraform,
+    });
+  });
+
+  it('refuses the subway side of a portal, as canConnectRail does (PT 16)', () => {
+    const sim = world();
+    const m = sim.map;
+    // A subway line from the south ends under (70,66), and a portal joins it to a surface rail ending at (71,66)
+    const io = { afford: () => true, pay: () => true, msg: (s: string) => expect.fail(s), owner: 1 };
+    digSubway(m, { x: 70, y: 74 }, { x: 70, y: 66 }, 1, 1, io);
+    expect(connectRail(m, 71, 66, 1)).toBe(true);
+    layPortal(m, { x: 70, y: 66 }, io);
+    const before = snapshot(sim);
+    const r = build(sim);
+    expect(r.ok).toBe(false);
+    expect(r.msg).toContain('線路を敷けません');
+    expect(snapshot(sim)).toEqual(before);
+  });
+
+  it('tells the towns once per building removed, and not for buildings of no town (PT 17)', () => {
+    const sim = world();
+    const t = town(sim);
+    const got: { townId: number; x: number; y: number; pop: number; cause: string }[] = [];
+    sim.bus.on('buildingDemolished', (e) => got.push(e));
+    put(sim, 68, 64, makeBuilding(1, 0, false));
+    put2(sim, 69, 66); // (68..69, 65..66)
+    put3(sim, 67, 66); // (65..67, 64..66)
+    put(sim, 70, 66, makeBuilding(1, 0, false), 0); // belongs to no town
+    const pop = t.pop;
+    expect(build(sim).ok).toBe(true);
+    expect(got).toHaveLength(3);
+    expect(got.every((e) => e.townId === 1 && e.cause === 'center')).toBe(true);
+    expect(got.reduce((a, e) => a + e.pop, 0)).toBe(pop - t.pop);
+    expect(got.map((e) => `${e.x},${e.y}`).sort()).toEqual(['67,66', '68,64', '69,66']);
+  });
+
+  it('writes one money entry for the levelling and one for the removal, none when they cost nothing (PT 18)', () => {
+    const sim = world();
+    town(sim);
+    const co = sim.playerCompany(1);
+    const entries: MoneyDetail[] = [];
+    co.ledger = (e) => entries.push(e);
+    put(sim, 66, 64, makeBuilding(1, 0, false));
+    lift(sim, 70, 66, 2);
+    const cash = co.cash;
+    expect(build(sim).ok).toBe(true);
+    expect(entries).toEqual([
+      { entryKind: 'terraform', amount: 2 * PRICES.terraform },
+      { entryKind: 'demolish', amount: CENTER_DEMOLISH },
+    ]);
+    expect(entries.reduce((a, e) => a + e.amount, 0)).toBe(cash - co.cash - centerCost(SHAPE, false));
+    // A second center on clear, flat land writes nothing
+    entries.length = 0;
+    expect(execute(sim, 1, { t: 'buildCenter', x: 64, y: 80, shape: SHAPE }).ok).toBe(true);
+    expect(entries).toEqual([]);
   });
 });

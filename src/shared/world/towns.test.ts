@@ -76,7 +76,7 @@ describe('建物(スプライト)', () => {
       while (!(map.building.get(k) && buildingLevel(map.building.get(k)) === 3)) k++;
       const x = k % map.size;
       const y = Math.floor(k / map.size);
-      expect(removeBuilding(map, x - 1, y - 1)).toBe(true); // 付属タイルから撤去しても建物ごと消える
+      expect(removeBuilding(map, x - 1, y - 1)).not.toBeNull(); // 付属タイルから撤去しても建物ごと消える
       for (const [dx, dy] of [
         [0, 0],
         [-1, 0],

@@ -132,5 +132,5 @@ export function demolishMisfit(map: GameMap, town: Town, d: District, rng: () =>
   if (!cand.length) return false;
   const i = cand[(rng() * cand.length) | 0];
   // The same demolition as the bulldozer's: the whole block (of any size), the construction mark, and the town's people
-  return removeBuilding(map, i % map.size, Math.floor(i / map.size));
+  return removeBuilding(map, i % map.size, Math.floor(i / map.size)) !== null;
 }
