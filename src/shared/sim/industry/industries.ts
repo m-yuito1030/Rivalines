@@ -311,13 +311,15 @@ export class Industries {
   }
 
   /**
-   * How well a town is supplied with one cargo (0 to 1): what reached it in the last SUPPLY_DAYS days over its demand for that long.
+   * How well a town is supplied with one cargo (0 to 1): what reached it in the last SUPPLY_DAYS finished days over its demand for that long.
+   * Today (the last entry, still going) is left out, so it reads the same all day, and a full 30 days right after the day close (step 7).
    * Counted from deliveries, not the stock, so it does not jump when the stock is used up at the start of a month. H reads it
    */
   townSupply(townId: number, k: TownCargo): number {
     const days = this.towns.get(townId)?.got30[k];
-    if (!days?.length) return 0;
-    const got = days.reduce((a, n) => a + n, 0);
+    if (!days || days.length < 2) return 0;
+    let got = 0;
+    for (let i = 0; i < days.length - 1; i++) got += days[i];
     const need = townDemandOf(this.map.towns[townId - 1]?.pop ?? 0) * (SUPPLY_DAYS / 30);
     return Math.min(1, got / need);
   }
@@ -330,14 +332,14 @@ export class Industries {
     return true;
   }
 
-  /** The industries' part of the day close (step 6 of 00-interfaces.md 6): the towns' deliveries move on by a day. Work is per town, not per tick */
+  /** The industries' part of the day close (step 6 of 00-interfaces.md 6): the towns' deliveries move on by a day (SUPPLY_DAYS finished days and a new, empty today are kept). Work is per town, not per tick */
   daily(): void {
     for (const d of this.towns.values())
       for (const k of TOWN_CARGO) {
         const days = d.got30[k];
         if (!days.length) continue;
         days.push(0);
-        if (days.length > SUPPLY_DAYS) days.splice(0, days.length - SUPPLY_DAYS);
+        if (days.length > SUPPLY_DAYS + 1) days.splice(0, days.length - SUPPLY_DAYS - 1);
         if (days.every((n) => n === 0)) days.length = 0;
       }
   }

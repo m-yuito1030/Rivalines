@@ -581,6 +581,8 @@ describe('街への効果の口(G-3)', () => {
     expect(ind.townDemand(town.id, 'food').stock).toBe(0);
     expect(ind.townSupply(town.id, 'food')).toBeCloseTo(0.5);
     toTown('food', need * 2);
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(0.5); // today is counted once the day closes
+    ind.daily();
     expect(ind.townSupply(town.id, 'food')).toBe(1);
     // After 30 days without deliveries, nothing is counted any more
     for (let day = 0; day < SUPPLY_DAYS; day++) ind.daily();
@@ -590,11 +592,22 @@ describe('街への効果の口(G-3)', () => {
   it('PT-G3-5: 30日より前に届いた分は数えない', () => {
     const { ind, town, toTown } = townLine();
     toTown('goods', 100);
-    for (let day = 0; day < SUPPLY_DAYS - 1; day++) ind.daily();
-    expect(ind.towns.get(town.id)!.got30.goods.length).toBe(SUPPLY_DAYS);
+    for (let day = 0; day < SUPPLY_DAYS; day++) ind.daily();
+    expect(ind.towns.get(town.id)!.got30.goods.length).toBe(SUPPLY_DAYS + 1);
     expect(ind.townSupply(town.id, 'goods')).toBeGreaterThan(0);
     ind.daily();
     expect(ind.townSupply(town.id, 'goods')).toBe(0);
+  });
+  it('PT-G3-5b: 締めのあと(7番)に読むと、終わった30日分がそろって数えられる', () => {
+    const { ind, town, toTown } = townLine();
+    const need = town.pop * GOODS_PER_POP_MONTH;
+    for (let day = 0; day < SUPPLY_DAYS + 5; day++) {
+      toTown('food', need / SUPPLY_DAYS);
+      ind.daily();
+    }
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(1, 10);
+    toTown('food', need); // during the day, today does not change it
+    expect(ind.townSupply(town.id, 'food')).toBeCloseTo(1, 10);
   });
   it('PT-G3-6: consumeWood は木材の在庫があるときだけ使って true を返す', () => {
     const { ind, town, toTown } = townLine();
