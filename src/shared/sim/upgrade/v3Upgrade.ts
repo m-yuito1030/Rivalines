@@ -106,7 +106,7 @@ export const rivalsStep: UpgradeStep = {
     }
     if (listed) {
       ctx.sim.map.facilityVer++;
-      ctx.log(`競合会社の施設 ${listed}件を物件にしました`);
+      ctx.log(`物件にした競合会社の施設 ${listed}件`);
     }
   },
 };
