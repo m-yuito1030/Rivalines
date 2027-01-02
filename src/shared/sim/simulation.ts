@@ -2,7 +2,20 @@ import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
 import type { TownNews } from '../world/districts';
-import { TOWN_REGION, growTown, makeRng, servedBy, townOfTile, townsDayClose, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
+import {
+  TOWN_REGION,
+  growTown,
+  makeRng,
+  servedBy,
+  townOfTile,
+  townsDayClose,
+  placeTowns,
+  placeTownsRegion,
+  townsRegionSteps,
+  renameNumberedTowns,
+  type Rng,
+  type WoodSupply,
+} from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
 import { PROTECT_DAYS, tierOfPop, type Town } from '../world/town';
 import { stopCentres } from './network/passengerFlow';
@@ -60,6 +73,8 @@ export interface SimState {
   rivals?: OldRival[];
   rivalRng?: number;
   pubRng?: number;
+  /** The random stream of the houses lumber puts up (H-towns.md 12). Absent: from its first state */
+  woodRng?: number;
   /** The recent news about the towns, and the next news number */
   news?: TownNews[];
   nextNewsId?: number;
@@ -337,6 +352,10 @@ export class Simulation {
   private pubRng: Rng;
   /** Random numbers for facility visitors */
   private facRng: Rng;
+  /** Random numbers for the extra house lumber puts up (a separate stream, so a world without lumber grows just as before) */
+  private woodRng: Rng;
+  /** Lumber for growTown: a town's stock and the stream above */
+  private wood!: WoodSupply;
   /** The running day number (start date = 0) */
   get day(): number {
     return Math.floor((this.tick + TICKS_PER_DAY / 4) / TICKS_PER_DAY);
@@ -353,6 +372,9 @@ export class Simulation {
     if (opts.industry) this.industry = new Industries(map, this.transit, this.bus);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);
     this.facRng = makeRng(map.seed ^ 0x3c6ef372);
+    // Not the 0x3c6ef372 of H-towns.md 12: facRng already starts from it
+    this.woodRng = makeRng(map.seed ^ 0x1b873593);
+    this.wood = { use: (t) => this.industry?.consumeWood(t) ?? false, rng: this.woodRng };
     // _freight: cargo fares. The revenue category is split by it in E4 (fare-road etc. until then)
     this.transit.onFare = (mode, amount, routeId, vehicleId, _freight) => {
       const r = this.transit.routes.get(routeId);
@@ -426,6 +448,7 @@ export class Simulation {
       this.nextCompanyNewsId = restore.nextCompanyNewsId ?? 1;
       this.upgrades = { ...restore.upgrades };
       if (restore.pubRng !== undefined) this.pubRng.setState(restore.pubRng);
+      if (restore.woodRng !== undefined) this.woodRng.setState(restore.woodRng);
       if (this.industry) {
         // A save from before industry was turned on (or from a world without it) gets its industries now
         if (restore.industry) this.industry.restore(restore.industry);
@@ -570,6 +593,7 @@ export class Simulation {
       facilities: this.map.facilities,
       company: this.company.toJSON(),
       pubRng: this.pubRng.getState(),
+      woodRng: this.woodRng.getState(),
       news: this.news,
       nextNewsId: this.nextNewsId,
       companyNews: this.companyNews,
@@ -691,7 +715,8 @@ export class Simulation {
   step(): void {
     this.tick++;
     if (this.tick % 100 === 0) this.finishSites();
-    for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews, this.townSupply(t.id, 'food'));
+    for (const t of this.map.towns)
+      if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews, this.townSupply(t.id, 'food'), this.wood);
     this.transit.step(this.tick);
     if (this.industry && this.tick % IND_EVERY === 0) this.industry.step();
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);

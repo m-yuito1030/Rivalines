@@ -1,4 +1,5 @@
 import { TIERS, townRadius, townTier } from '../../world/town';
+import { roadPlanOf } from '../../world/roadPlan';
 import { DX, DY } from '../../world/directions';
 import { FACILITY_SPECS, type Facility, type FacilityType, placeFacility, planFacility } from '../../world/facilities';
 import type { GameMap } from '../../world/gameMap';
@@ -62,6 +63,9 @@ function tryPlace(
     const cy = Math.round(town.y + Math.sin(a) * r);
     const plan = planFacility(map, cx, cy, type, occ, DIMS[size]);
     if (!plan.ok || !onStreet(map, plan.tiles)) continue;
+    // Not on the tiles the town's road plan keeps for its streets (R-13)
+    const keep = roadPlanOf(map, town).tiles;
+    if (plan.tiles.some(([x, y]) => keep.has(map.idx(x, y)))) continue;
     if (extra && !extra(plan.x0 + (plan.w - 1) / 2, plan.y0 + (plan.h - 1) / 2)) continue;
     const f = placeFacility(map, plan, type, 'public');
     f.size = size;

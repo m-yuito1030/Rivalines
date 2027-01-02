@@ -52,7 +52,8 @@ describe('建物(スプライト)', () => {
     const { buildingLevel, isOffice, fillerAnchorOffset } = await import('./buildings');
     const { removeBuilding } = await import('./roads');
     const { FACILITY_TILE } = await import('./facilities');
-    const sim = makeSim(11);
+    // A world with towns (not only villages): offices go up near the centre of a town and up (villages stay inside their extent since R-13)
+    const sim = makeSim(2);
     const map = sim.map;
     for (let t = 0; t < 60000; t++) sim.step();
     let ls = 0;
