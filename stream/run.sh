@@ -39,12 +39,12 @@ until curl -fsS -m 10 "${SITE}api/status" 2>/dev/null | grep -q '"watch":true'; 
 done
 
 # How many times a process in this container has been ended for going over the memory limit
+# Prints nothing when the file cannot be read
 oom_kills() {
-  local n
-  n=$(awk '$1 == "oom_kill" { print $2 }' "$CG/memory.events" 2>/dev/null) || n=0
-  echo "${n:-0}"
+  awk '$1 == "oom_kill" { print $2 }' "$CG/memory.events" 2>/dev/null || :
 }
 oom_start=$(oom_kills)
+[ -n "$oom_start" ] || echo "メモリの上限の回数が読めないので、上限の見張りは使えません"
 
 # "pid name" for every process started by this script, at any depth, from the Name and PPid in each status file.
 # The process doing the looking (and what it starts) is left out
@@ -72,7 +72,7 @@ descendants() {
 }
 
 # On the way out: a signal to the parts this script started and to everything they started in turn (the browser and
-# the sound start their own; listed first, as they would lose their parent), then up to 10 seconds for all of them to end,
+# the sound start their own; listed first, as they would lose their parent), then up to 5 seconds for all of them to end,
 # and a forced end for whatever is still there
 stop_all() {
   trap - EXIT
@@ -84,7 +84,7 @@ stop_all() {
   while read -r pid name; do
     [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null || :
   done <<<"$left"
-  for _ in $(seq 20); do
+  for _ in $(seq 10); do
     left=$(descendants)
     [ -z "$left" ] && return
     sleep 0.5
@@ -241,6 +241,8 @@ watch_memory() {
   local now
   while sleep "$OOM_EVERY"; do
     now=$(oom_kills)
+    # A read that fails is skipped
+    [ -n "$now" ] || continue
     if [ "$now" -gt "$oom_start" ]; then
       echo oom >"$STOP"
       echo "メモリの上限に達して、プロセスが終わらされました(${oom_start} → ${now} 回)。起動し直します"
@@ -248,8 +250,10 @@ watch_memory() {
     fi
   done
 }
-watch_memory &
-memory_pid=$!
+if [ -n "$oom_start" ]; then
+  watch_memory &
+  memory_pid=$!
+fi
 
 # Whichever stops first (screen, browser, encoder or the checks above) ends the container
 rc=0

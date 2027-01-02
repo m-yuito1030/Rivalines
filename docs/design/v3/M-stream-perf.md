@@ -97,7 +97,7 @@ PM の決定
 - ffmpeg が始まるまでは YouTube・Twitch への送信が切れている。送信がない時間が短ければ、どちらも同じ配信の続きとして受け付ける(数十秒の目安。M-3 の試験の結果を書き足す)。
 
 終わるときの片付け
-- 子のプロセスは `$!` で控えられない(Chromium と PulseAudio が自分で作る)。`run.sh` が終わるときは、`$!` で控えた直接の子(Xvfb・PulseAudio・Chromium・ffmpeg・見張り)に終わりの合図を送り、そのあと `/proc/*/status` の PPid をたどって、`run.sh` の子孫がいなくなるまで(最大10秒、仮)待つ。待っても残るものには `/proc/<pid>/status` で名前と PPid を確かめたうえで強制終了の合図を送る。
+- 子のプロセスは `$!` で控えられない(Chromium と PulseAudio が自分で作る)。`run.sh` が終わるときは、`$!` で控えた直接の子(Xvfb・PulseAudio・Chromium・ffmpeg・見張り)に終わりの合図を送り、そのあと `/proc/*/status` の PPid をたどって、`run.sh` の子孫がいなくなるまで(最大5秒)待つ。待っても残るものには `/proc/<pid>/status` で名前と PPid を確かめたうえで強制終了の合図を送る。
 - 使うのは `/proc/<pid>/status` の Name・PPid だけ。`/proc/<pid>/cmdline`・`environ` は見ない(1節)。
 - 次の起動では、今までどおり `/tmp/profile` と `/tmp/.X99-lock` を消してから始める。
 

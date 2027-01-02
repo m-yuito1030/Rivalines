@@ -54,8 +54,10 @@ function run(name: string, env: Record<string, string>) {
   writeFileSync(log, '');
   writeFileSync(join(dir, 'memory.events'), 'oom 0\noom_kill 0\n');
   // Its own process group, ended as a whole afterwards, so that no stand-in is left behind.
-  // Before that, a stand-in still there is reported as "left"
-  const script = 'bash "$0"; rc=$?; for p in $(cat "$DIR/pids" 2>/dev/null); do kill -0 "$p" 2>/dev/null && echo "left $p"; done; ' + 'trap "" TERM; kill 0; exit $rc';
+  // Before that, a stand-in still there (and not only waiting to be collected) is reported as "left"
+  const script =
+    'bash "$0"; rc=$?; for p in $(cat "$DIR/pids" 2>/dev/null); do grep -qs "^State:[[:space:]]*[^Z[:space:]]" "/proc/$p/status" && echo "left $p"; done; ' +
+    'trap "" TERM; kill 0; exit $rc';
   const r = spawnSync('setsid', ['bash', '-c', script, runSh], {
     env: {
       PATH: `${bin}:${process.env.PATH}`,
@@ -155,6 +157,13 @@ describe('run.sh', () => {
     const r = run('tidy', {});
     expect(r.status).toBe(0);
     expect(r.stdout).not.toContain('left ');
+    expect(r.stdout).not.toContain('止まった理由');
+  });
+
+  it('says once that the memory check is off when the count cannot be read, and goes on', () => {
+    const r = run('nocount', { CGROUP_DIR: '/nonexistent' });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('上限の見張りは使えません');
     expect(r.stdout).not.toContain('止まった理由');
   });
 });
