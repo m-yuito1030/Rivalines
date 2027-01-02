@@ -38,6 +38,9 @@
 #newsBox .nitem div { white-space: pre-wrap; word-break: break-word; margin-top: 3px; }
 #townNewsBox .nitem { background: #fff; border: 1px solid var(--line); padding: 6px 8px; margin: 4px 0; }
 #townNewsBox .nitem small { color: var(--muted); margin-right: 6px; }
+#townNewsBox .nitem.go { cursor: pointer; }
+#townNewsBox .nitem.go:hover { background: var(--select); }
+#townNewsBox .nitem i { display: block; font-style: normal; font-size: 12px; color: var(--link); margin-top: 2px; }
 #townNewsBox .empty { color: var(--muted); }
 #newsBox .empty { color: var(--muted); }
 
