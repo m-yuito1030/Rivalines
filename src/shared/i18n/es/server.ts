@@ -9,11 +9,6 @@ export const ES_SERVER: Catalog = {
   'ja:自社の全停留所をその会社に開放しました': 'Se abrieron todas tus paradas a esa empresa.',
   'ja:この会社への停留所の一括使用許可を取り消しました。': 'Esta empresa ya no tiene acceso automático a todas tus paradas.',
   'ja:1日の予算を {amount} にしました': 'Presupuesto diario fijado en {amount}.',
-  'ja:すでにコンサルと契約しています': 'Ya tienes un contrato con el consultor.',
-  'ja:資金が足りません(コンサル料 {fee})': 'Fondos insuficientes (tarifa del consultor {fee}).',
-  'ja:コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)': 'Contratado el consultor (se pagó {fee}; se cobrará la misma cantidad cada {days} días).',
-  'ja:コンサルとは契約していません': 'No tienes contrato con el consultor.',
-  'ja:コンサルの契約を終えました': 'Contrato con el consultor finalizado.',
   'ja:認証に失敗しました。もう一度お試しください': 'No se pudo verificar que eres humano. Inténtalo de nuevo.',
   'ja:不正な操作です': 'Acción no válida.',
   'ja:一度に敷設できるのは512タイルまでです': 'Puedes tender como máximo 512 casillas a la vez.',
@@ -57,10 +52,6 @@ export const ES_SERVER: Catalog = {
   'ja:今と同じデザインです': 'Ese ya es el diseño actual.',
   'ja:資金が足りません(デザイン変更 {cost} / 現金 {co})': 'Fondos insuficientes (cambio de diseño {cost} / efectivo {co}).',
   'ja:{name}のデザインを変更しました({cost})。大きさ・敷地はそのままです': 'Se cambió el diseño de {name} ({cost}). El tamaño y el terreno no cambian.',
-  'ja:競売が見つかりません': 'Subasta no encontrada.',
-  'ja:資金が足りません(入札額 {amount} / 現金 {co})': 'Fondos insuficientes (puja {amount} / efectivo {co}).',
-  'ja:{amount}で入札しました(締め切りまで あと{left}日。落札すると、その時点で支払います)':
-    'Puja de {amount} realizada (quedan {left} días para el cierre. Si ganas, pagarás en ese momento).',
   'ja:相手が見つかりません': 'No se encontró la contraparte.',
   'ja:提携を申し込みました。相手の承諾を待ちます': 'Propuesta de alianza enviada. Esperando respuesta.',
   'ja:提携しました。互いの通行料が割り引かれます': 'Alianza formada. Los peajes entre ambas empresas se descuentan.',
@@ -89,9 +80,6 @@ export const ES_SERVER: Catalog = {
   'ja:施設が見つかりません': 'Instalación no encontrada.',
   'ja:停留所または車両基地が見つかりません': 'Parada o cochera no encontrada.',
   'ja:提携または申し込みが見つかりません': 'Asociación o solicitud no encontrada.',
-  'ja:{name}を買収しました({acquirePrice})': '{name} adquirida ({acquirePrice}).',
-  'ja:{name}を手放しました({get})': '{name} vendida ({get}).',
-  'ja:傘下の会社ではありません': 'No es una filial.',
   'ja:この施設は買収できません(プレイヤーの施設と公共施設は対象外です)': 'Esta instalación no se puede adquirir (se excluyen las de jugadores y las públicas).',
   'ja:資金が足りません(買収額 {v})': 'Fondos insuficientes (precio de adquisición {v}).',
   'ja:{name}を {v} で購入しました': '{name} comprada por {v}.',
@@ -146,8 +134,6 @@ export const ES_SERVER: Catalog = {
   'ja:駅を置けません: {reason}': 'No se puede colocar una estación: {reason}',
   'ja:{name}を設置しました({tracks}番線・ホーム長{len}・{cost})。両端の線路を自分でつなぎます':
     '{name} colocada ({tracks} vías, longitud de andén {len}, {cost}). Conecta tú mismo la vía en ambos extremos.',
-  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)':
-    'Otra empresa tiene el derecho exclusivo de {name} en esta ciudad (constrúyelo en otra ciudad o participa en la próxima subasta).',
   'ja:大きさが正しくありません': 'Tamaño no válido.',
   'ja:{name}を建てられません: {reason}': 'No se puede construir {name}: {reason}',
   'ja:駅ビルは鉄道の駅から{STATIONMALL_RANGE}タイル以内にだけ建てられます':

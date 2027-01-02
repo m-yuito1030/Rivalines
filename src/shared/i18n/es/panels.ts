@@ -55,26 +55,13 @@ export const ES_PANELS: Catalog = {
   'ja:維持費/日': 'Mantenimiento/día',
   'ja:来場(累計)': 'Visitantes (total)',
   'ja:自社の施設がありません': 'No tienes instalaciones.',
-  'ja:入札しました': 'Puja realizada.',
   'ja:会社{id}': 'Empresa {id}',
   'ja:街{id}': 'Ciudad {id}',
   'ja:自社': 'Tú',
-  'ja:入札なし': 'Sin pujas',
   'ja:あと{left}日': 'quedan {left} días',
-  'ja:最高額': 'Puja más alta',
   'ja:万円': '(×10.000 ¥)', // la entrada de la puja está en unidades de 10.000 ¥
-  'ja:入札': 'Pujar',
-  'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
-    'Los derechos exclusivos se subastan por ciudad. Si ganas, solo tu empresa podrá construir ese tipo de instalación dentro del radio de la ciudad (determinado por su tamaño). Pagas al ganar; si no tienes suficiente efectivo, la subasta se anula.',
-  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Subastas activas (duran 3 días y empiezan otras cada 2 días)',
-  'ja:独占権': 'Derecho exclusivo',
-  'ja:現在の最高額': 'Puja más alta actual',
-  'ja:次の最低額': 'Puja mínima siguiente',
   'ja:残り': 'Restante',
-  'ja:開催中の競売はありません': 'No hay subastas abiertas.',
-  'ja:独占権を持つ会社': 'Empresas con derechos exclusivos',
   'ja:持ち主': 'Propietario',
-  'ja:落札額': 'Puja ganadora',
   'ja:まだありません': 'Todavía ninguno.',
   'ja:表示': 'Mostrar',
   'ja:2時間': '2 h',
@@ -184,12 +171,10 @@ export const ES_PANELS: Catalog = {
     'Aumenta la habilidad. Los nuevos empleados empiezan con poca habilidad, que además baja poco a poco con el tiempo.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
     'Buena propiedad: {name}. Precio {price}, ventas {income}/día: se amortiza en unos {days} días (se demuele en {left} días).',
-  'ja:解約する': 'Cancelar contrato',
   'ja:赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。':
     'Línea con pérdidas: {name} (pérdida de {loss}/día, ocupación {load}%). Reduce el servicio, o revisa sus paradas y tarifas.',
   'ja:まだ路線がありません。まず、人の多い街に停留所を2つ作り、バスを走らせてみましょう。左のツールの「バス停」と「道路」を使い、路線を作って車両を買います。':
     'Todavía no tienes líneas. Empieza construyendo dos paradas en ciudades concurridas y haciendo circular un autobús entre ellas: usa las herramientas de Parada de autobús y Carretera a la izquierda, crea una línea y compra un vehículo.',
-  'ja:契約する(初回 {fee})': 'Contratar (primera tarifa {fee})',
   'ja:現金 {cash}': 'Efectivo {cash}',
   'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
     'Te quedan {loan} por pagar. Puedes usar parte del efectivo disponible para amortizar la deuda y ahorrar en intereses.',
@@ -199,17 +184,12 @@ export const ES_PANELS: Catalog = {
   'ja:沿線開発のおすすめ: {name}。開発費 {cost} で、不動産収入が {gain}/日 増え、約{days}日で元が取れます。':
     'Desarrollo de línea recomendado: {name}. Por {cost}, los ingresos inmobiliarios suben {gain}/día y se amortiza en unos {days} días.',
   'ja:場所へ': 'Ir',
-  'ja:契約中(次の支払いは {left}日後・{fee})': 'Contrato activo (próximo pago en {left} días: {fee})',
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'El efectivo está bajo ({cash}). Solicita un préstamo (pantalla de Finanzas) o revisa las líneas con pérdidas.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Línea sin vehículo: {name}. Compra un vehículo, o elimínala si no se usa.',
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Falta personal (se necesitan {need}, hay {have}). El rendimiento ha caído al {pct}%. Sube los presupuestos de contratación y publicidad en la pantalla de Finanzas.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Parada congestionada: {name} ({pct}% esperando). Añade vehículos u otra línea.',
-  'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
-    'Candidata a adquisición: {name}. Precio {price}, beneficio {profit}/día: se amortiza en unos {days} días.',
-  'ja:{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。':
-    'Por {fee} cada {days} días, el consultor te dice qué hacer ahora, de lo más importante a lo menos (buenas propiedades, empresas que comprar, líneas con pérdidas, congestión, ciudades sin servicio, desarrollo de línea y más). Puedes cancelar en cualquier momento.',
   'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
     'Todavía no has formado a tu personal. La formación reduce los costes de operación y atrae más pasajeros.',
   'ja:コンサル料': 'Tarifas del consultor',
@@ -237,18 +217,11 @@ export const ES_PANELS: Catalog = {
   'ja:割引': 'Descuento',
   'ja:申し込む': 'Proponer',
   'ja:申し込める会社がありません': 'No hay empresas a las que proponer.',
-  'ja:買収できる競合会社': 'Empresas rivales en venta',
   'ja:会社': 'Empresa',
   'ja:企業価値': 'Valor de la empresa',
   'ja:利益/日': 'Beneficio/día',
   'ja:買収額': 'Precio',
-  'ja:(傘下)': '(filial)',
-  'ja: (他のプレイヤーの傘下)': ' (filial de otro jugador)',
-  'ja:企業価値の80%で手放す': 'Vender al 80% del valor de la empresa',
-  'ja:手放す({divestPrice})': 'Vender ({divestPrice})',
   'ja:買収': 'Adquirir',
-  'ja:買収すると、その会社が持つ民間施設が自社のものになり、利益が毎日「子会社の利益」として入ります。企業価値は日々変動します。':
-    'Al adquirir una empresa, sus instalaciones privadas pasan a ser tuyas y su beneficio entra cada día como "beneficio de filial". El valor de la empresa cambia día a día.',
   'ja:自社の施設(経営資源)': 'Tus instalaciones (recursos de negocio)',
   'ja:来場者': 'Visitantes',
   'ja:評価額': 'Valor estimado',
@@ -439,8 +412,7 @@ export const ES_PANELS: Catalog = {
   'ja:🛤 路線': '🛤 Líneas',
   'ja:順位': 'Posición',
   'ja:旅客数': 'Pasajeros',
-  'ja:時価総額=株価×発行済み株式数。競合会社は経営画面(F)から買収できます(買収すると傘下に入り、この表から外れて自社の資産になります)。':
-    'Capitalización de mercado = precio de la acción × acciones emitidas. Puedes adquirir a las empresas competidoras desde la pantalla de Finanzas (F); una empresa adquirida se convierte en tu filial, desaparece de esta tabla y pasa a contar como tu activo.',
+  'ja:時価総額=株価×発行済み株式数。': 'Capitalización de mercado = precio de la acción × acciones emitidas.',
   'ja:第{week}週(7日ごとに結果を残して数え直します)。週の初めからの増加分で競います。':
     'Semana {week} (los resultados se guardan y el recuento se reinicia cada 7 días). Se compite por el aumento desde el inicio de la semana.',
   'ja:純資産の増加': 'Aumento del patrimonio neto',

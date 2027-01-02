@@ -769,7 +769,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
     item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
     item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),
-    item('advice', '🧭', 'ui.consultBtn', 140, () => advicePanel.toggle()),
+    item('advice', '🧭', 'ui.adviceBtn', 140, () => advicePanel.toggle()),
   ])
     registerOtherItem(it);
   // On a phone the bar has room for five buttons only: these windows are in "More" too

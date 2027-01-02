@@ -55,26 +55,13 @@ export const EN_PANELS: Catalog = {
   'ja:維持費/日': 'Upkeep/day',
   'ja:来場(累計)': 'Visitors (total)',
   'ja:自社の施設がありません': 'You have no facilities.',
-  'ja:入札しました': 'Bid placed.',
   'ja:会社{id}': 'Company {id}',
   'ja:街{id}': 'Town {id}',
   'ja:自社': 'You',
-  'ja:入札なし': 'No bids',
   'ja:あと{left}日': '{left} days left',
-  'ja:最高額': 'Highest bid',
   'ja:万円': '(×¥10,000)', // the bid input is in units of ¥10,000
-  'ja:入札': 'Bid',
-  'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
-    "Exclusive rights are auctioned per town. If you win, only your company can build that type of facility within the town's range (a radius set by the town's size). You pay when you win; if you lack the cash, the auction fails.",
-  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Open auctions (each lasts 3 days, with new auctions every 2 days)',
-  'ja:独占権': 'Exclusive right',
-  'ja:現在の最高額': 'Current highest bid',
-  'ja:次の最低額': 'Next minimum bid',
   'ja:残り': 'Remaining',
-  'ja:開催中の競売はありません': 'No auctions are open.',
-  'ja:独占権を持つ会社': 'Companies holding exclusive rights',
   'ja:持ち主': 'Owner',
-  'ja:落札額': 'Winning bid',
   'ja:まだありません': 'None yet.',
   'ja:表示': 'Show',
   'ja:2時間': '2 h',
@@ -182,12 +169,10 @@ export const EN_PANELS: Catalog = {
   'ja:熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります': 'Raises skill. New hires start with low skill, and skill slowly falls over time.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
     'Good property: {name}. Price {price}, sales {income}/day: pays for itself in about {days} days (demolished in {left} days).',
-  'ja:解約する': 'Cancel contract',
   'ja:赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。':
     'Route losing money: {name} ({loss}/day loss, {load}% load). Cut service, or rethink its stops and fares.',
   'ja:まだ路線がありません。まず、人の多い街に停留所を2つ作り、バスを走らせてみましょう。左のツールの「バス停」と「道路」を使い、路線を作って車両を買います。':
     'You have no routes yet. Start by building two stops in busy towns and running a bus between them: use the Bus stop and Road tools on the left, make a route, and buy a vehicle.',
-  'ja:契約する(初回 {fee})': 'Sign up (first fee {fee})',
   'ja:現金 {cash}': 'Cash {cash}',
   'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
     'You owe {loan}. Use some of your spare cash to pay down the loan and save on interest.',
@@ -197,17 +182,12 @@ export const EN_PANELS: Catalog = {
   'ja:沿線開発のおすすめ: {name}。開発費 {cost} で、不動産収入が {gain}/日 増え、約{days}日で元が取れます。':
     'Line development: {name}. For {cost}, real-estate income rises by {gain}/day and pays back in about {days} days.',
   'ja:場所へ': 'Go',
-  'ja:契約中(次の支払いは {left}日後・{fee})': 'Contract active (next fee in {left} days: {fee})',
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'Cash is low ({cash}). Take a loan (Finance screen) or review routes that lose money.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Route with no vehicle: {name}. Buy a vehicle, or delete it if unused.',
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     'Not enough staff (need {need}, have {have}). Performance has fallen to {pct}%. Raise the hiring and advertising budgets in the Finance screen.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Crowded stop: {name} ({pct}% waiting). Add vehicles or another route.',
-  'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
-    'Acquisition candidate: {name}. Price {price}, profit {profit}/day: pays back in about {days} days.',
-  'ja:{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。':
-    'For {fee} every {days} days, the consultant tells you what to do now, most important first (good properties, companies to buy, routes losing money, crowding, towns with no service, line development and more). You can cancel any time.',
   'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
     'You have not trained your staff yet. Training lowers running costs and brings more passengers.',
   'ja:コンサル料': 'Consulting fees',
@@ -235,18 +215,11 @@ export const EN_PANELS: Catalog = {
   'ja:割引': 'Discount',
   'ja:申し込む': 'Propose',
   'ja:申し込める会社がありません': 'No companies to propose to.',
-  'ja:買収できる競合会社': 'Competitors you can acquire',
   'ja:会社': 'Company',
   'ja:企業価値': 'Company value',
   'ja:利益/日': 'Profit/day',
   'ja:買収額': 'Price',
-  'ja:(傘下)': '(subsidiary)',
-  'ja: (他のプレイヤーの傘下)': ' (subsidiary of another player)',
-  'ja:企業価値の80%で手放す': 'Sell off at 80% of company value',
-  'ja:手放す({divestPrice})': 'Sell off ({divestPrice})',
   'ja:買収': 'Acquire',
-  'ja:買収すると、その会社が持つ民間施設が自社のものになり、利益が毎日「子会社の利益」として入ります。企業価値は日々変動します。':
-    'When you acquire a company, its private facilities become yours and its profit comes in daily as "subsidiary profit". Company value changes day to day.',
   'ja:自社の施設(経営資源)': 'Your facilities (business resources)',
   'ja:来場者': 'Visitors',
   'ja:評価額': 'Appraised value',
@@ -434,8 +407,7 @@ export const EN_PANELS: Catalog = {
   'ja:🛤 路線': '🛤 Routes',
   'ja:順位': 'Rank',
   'ja:旅客数': 'Passengers',
-  'ja:時価総額=株価×発行済み株式数。競合会社は経営画面(F)から買収できます(買収すると傘下に入り、この表から外れて自社の資産になります)。':
-    'Market cap = share price × shares outstanding. You can acquire competitors from the Finance screen (F); an acquired company becomes your subsidiary, leaves this table and counts as your asset.',
+  'ja:時価総額=株価×発行済み株式数。': 'Market cap = share price × shares outstanding.',
   'ja:第{week}週(7日ごとに結果を残して数え直します)。週の初めからの増加分で競います。':
     'Week {week} (results are saved and counting restarts every 7 days). Ranked by the increase since the start of the week.',
   'ja:純資産の増加': 'Net worth gain',

@@ -9,11 +9,6 @@ export const FR_SERVER: Catalog = {
   'ja:自社の全停留所をその会社に開放しました': 'Tous vos arrêts sont ouverts à cette entreprise.',
   'ja:この会社への停留所の一括使用許可を取り消しました。': 'Cette entreprise n’a plus automatiquement accès à tous vos arrêts.',
   'ja:1日の予算を {amount} にしました': 'Budget quotidien fixé à {amount}.',
-  'ja:すでにコンサルと契約しています': 'Vous avez déjà un contrat de conseil.',
-  'ja:資金が足りません(コンサル料 {fee})': 'Fonds insuffisants (honoraires du conseiller {fee}).',
-  'ja:コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)': 'Contrat de conseil signé ({fee} payés ; les mêmes honoraires sont dus tous les {days} jours).',
-  'ja:コンサルとは契約していません': "Vous n'avez pas de contrat de conseil.",
-  'ja:コンサルの契約を終えました': 'Contrat de conseil résilié.',
   'ja:認証に失敗しました。もう一度お試しください': 'La vérification que vous êtes humain a échoué. Veuillez réessayer.',
   'ja:不正な操作です': 'Action invalide.',
   'ja:一度に敷設できるのは512タイルまでです': 'Vous pouvez poser 512 cases au maximum à la fois.',
@@ -57,10 +52,6 @@ export const FR_SERVER: Catalog = {
   'ja:今と同じデザインです': "C'est déjà le design actuel.",
   'ja:資金が足りません(デザイン変更 {cost} / 現金 {co})': 'Fonds insuffisants (changement de design {cost} / trésorerie {co}).',
   'ja:{name}のデザインを変更しました({cost})。大きさ・敷地はそのままです': 'Design de {name} modifié ({cost}). La taille et le terrain restent identiques.',
-  'ja:競売が見つかりません': 'Enchère introuvable.',
-  'ja:資金が足りません(入札額 {amount} / 現金 {co})': 'Fonds insuffisants (enchère {amount} / trésorerie {co}).',
-  'ja:{amount}で入札しました(締め切りまで あと{left}日。落札すると、その時点で支払います)':
-    'Enchère de {amount} placée ({left} jours avant la clôture. Si vous gagnez, vous payez à ce moment-là).',
   'ja:相手が見つかりません': 'Interlocuteur introuvable.',
   'ja:提携を申し込みました。相手の承諾を待ちます': 'Partenariat proposé. En attente de leur réponse.',
   'ja:提携しました。互いの通行料が割り引かれます': 'Partenariat conclu. Les péages entre vous sont réduits.',
@@ -89,9 +80,6 @@ export const FR_SERVER: Catalog = {
   'ja:施設が見つかりません': 'Installation introuvable.',
   'ja:停留所または車両基地が見つかりません': 'Arrêt ou dépôt introuvable.',
   'ja:提携または申し込みが見つかりません': 'Partenariat ou demande introuvable.',
-  'ja:{name}を買収しました({acquirePrice})': '{name} racheté ({acquirePrice}).',
-  'ja:{name}を手放しました({get})': '{name} cédé ({get}).',
-  'ja:傘下の会社ではありません': "Ce n'est pas une filiale.",
   'ja:この施設は買収できません(プレイヤーの施設と公共施設は対象外です)':
     'Cette installation ne peut pas être rachetée (celles des joueurs et les installations publiques sont exclues).',
   'ja:資金が足りません(買収額 {v})': 'Fonds insuffisants (prix de rachat {v}).',
@@ -146,8 +134,6 @@ export const FR_SERVER: Catalog = {
   'ja:駅を置けません: {reason}': 'Impossible de poser la gare : {reason}',
   'ja:{name}を設置しました({tracks}番線・ホーム長{len}・{cost})。両端の線路を自分でつなぎます':
     '{name} posée ({tracks} voies, quais de {len}, {cost}). Raccordez vous-même les voies aux deux extrémités.',
-  'ja:この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)':
-    'Une autre entreprise détient le droit exclusif pour {name} dans cette ville (construisez dans une autre ville ou participez à la prochaine enchère).',
   'ja:大きさが正しくありません': 'Taille invalide.',
   'ja:{name}を建てられません: {reason}': 'Impossible de construire {name} : {reason}',
   'ja:駅ビルは鉄道の駅から{STATIONMALL_RANGE}タイル以内にだけ建てられます': "Une galerie de gare ne peut être construite qu'à moins de {STATIONMALL_RANGE} cases d'une gare.",
