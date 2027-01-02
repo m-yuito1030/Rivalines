@@ -12,7 +12,7 @@ import { openDataDb } from './db/open';
 import { HistoryDb } from './history';
 import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
-import { Usage } from './usage';
+import { Usage, realDayOf } from './usage';
 import { startUsageReport } from './usageReport';
 import { Alerts, gathered } from './alerts';
 import { dashboard } from './usageSummary';
@@ -158,6 +158,12 @@ ai.init();
 const syncOnline = () => sim.setOnline([...[...clients].map((c) => c.id), ...ai.ids]);
 // A company is created the first time its account connects (so merely registered accounts do not bloat the world data)
 syncOnline();
+// Before each day close, the connected companies' last logins are brought up to today (the simulation never reads the clock; R-11)
+sim.beforeDayClose = () => {
+  const today = realDayOf(Date.now());
+  for (const c of clients) sim.setLastLogin(c.id, today);
+  sim.realDay = Math.max(sim.realDay, today);
+};
 const registrations = new WindowLimiter(REGISTER_PER_HOUR);
 /** The human check at sign-up and login (null = off) */
 const captcha = captchaConfig();
@@ -687,6 +693,7 @@ server.on('upgrade', (req, socket, head) => {
     const c = repl.newClient(ws, a.id, a.name);
     clients.add(c);
     usage.login(a.id);
+    sim.setLastLogin(a.id, realDayOf(Date.now())); // a company that connects is protected from its towns' decline for the next 14 days (R-11)
     // An account that already has a stop from before this record existed is not counted as a first stop
     if (!usage.hasFirstStop(a.id) && ownsStop(a.id)) usage.firstStop(a.id, Date.now(), true);
     if (!usage.hasFirstRoute(a.id) && ownsRoute(a.id)) usage.firstRoute(a.id, Date.now(), true);

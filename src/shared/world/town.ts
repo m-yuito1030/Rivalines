@@ -45,6 +45,19 @@ export interface Town {
   /** Today's riders (boardings and alightings) and cargo units delivered. Moved to log and reset at the day close. Not sent to the screen */
   dayPax?: number;
   dayCargo?: number;
+  /** The companies that carried riders here today (ids, in the order first seen). Moved into lastServed at the day close. Not sent to the screen */
+  dayBy?: number[];
+  /** Each company's last day (day number) of carrying riders here (for servedBy). Not sent to the screen */
+  lastServed?: Record<number, number>;
+  /** Whether any rider was ever carried here. Absent in old saves: decided from pax on loading */
+  everServed?: boolean;
+  /**
+   * The decline (R-11). streak: days in a row without enough service. budget: people the decline may still take away.
+   * noticed: whether the start of the decline was told (the news is H4's). on: declining, decided at the day close (see isDeclining). Not sent to the screen
+   */
+  decline?: { streak: number; budget: number; noticed: boolean; on?: boolean };
+  /** People lost to a company's demolition (cause 'center') not yet made up by new buildings. Left out of the decline's floor check. Not sent to the screen */
+  razed?: number;
 }
 
 /** Population per building level (1..3) (the baseline for villages and towns; bigger cities have more people per building = taller buildings: popMul) */
@@ -88,10 +101,24 @@ export const CARGO_NEED = [0, 100, 600, 2400] as const;
 /** A town is a candidate to rise once its population reaches this share of its tier's upper limit (provisional) */
 export const RISE_POP_SHARE = 0.95;
 
-/** The town as the screen gets it: without the road list and the day-by-day records, plus whether it is declining */
-export function townForClient(t: Town, declining: boolean): Omit<Town, 'log' | 'dayPax' | 'dayCargo'> & { declining: boolean } {
-  const { log: _log, dayPax: _dp, dayCargo: _dc, ...rest } = t;
+/** The town as the screen gets it: without the road list, the day-by-day records and the decline's counts, plus whether it is declining */
+export function townForClient(t: Town, declining: boolean): Omit<Town, 'log' | 'dayPax' | 'dayCargo' | 'dayBy' | 'lastServed' | 'decline' | 'razed'> & { declining: boolean } {
+  const { log: _log, dayPax: _dp, dayCargo: _dc, dayBy: _db, lastServed: _ls, decline: _de, razed: _rz, ...rest } = t;
   return { ...rest, roads: [], declining };
 }
+/** Riders and cargo units a day that count as a served day for a town of each tier (R-11; provisional; index = tier) */
+export const SERVED_MIN = [2, 10, 50, 200, 500] as const;
+/** Days in a row without service after which a town declines (R-11; provisional). Food stretches it by up to DECLINE_FOOD_STRETCH */
+export const DECLINE_DAYS = 30;
+export const DECLINE_FOOD_STRETCH = 0.5;
+/** Share of the population a declining town may lose a day (R-11; provisional). Halved while food reaches it */
+export const DECLINE_SHARE = 0.01;
+export const DECLINE_FOOD_SHARE_MUL = 0.5;
+/** Tiles by the roads looked at for a building to pull down each day (R-11; provisional) */
+export const DECLINE_PICKS = 40;
+/** A company whose last login is at most this many real days ago is protected (00-interfaces 8) */
+export const PROTECT_DAYS = 14;
+/** Extra growth speed at full food supply (H-towns.md 12; provisional) */
+export const FOOD_GROWTH = 0.5;
 /** Days over which the multiplier (and extent) moves to the new tier's values after a rise */
 export const RISE_DAYS = 30;

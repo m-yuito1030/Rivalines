@@ -1,10 +1,32 @@
 import { SEA_LEVEL } from './constants';
+import { FACILITY_TILE } from './facilities';
 import { DX, DY } from './directions';
 import type { GameMap } from './gameMap';
-import { canConnect, connect, hasRoad } from './roads';
-import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
+import { canConnect, connect, hasRoad, removeBuilding } from './roads';
+import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerAnchorOffset, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
-import { CARGO_NEED, LOG_DAYS, PAX_NEED, POP_PER_LEVEL, RISE_DAYS, RISE_POP_SHARE, TIERS, TOWN_CENTRE_GAP, popMul, townRadius, townTier, type District, type Town } from './town';
+import {
+  CARGO_NEED,
+  DECLINE_DAYS,
+  DECLINE_FOOD_SHARE_MUL,
+  DECLINE_FOOD_STRETCH,
+  DECLINE_PICKS,
+  DECLINE_SHARE,
+  FOOD_GROWTH,
+  LOG_DAYS,
+  PAX_NEED,
+  POP_PER_LEVEL,
+  RISE_DAYS,
+  RISE_POP_SHARE,
+  SERVED_MIN,
+  TIERS,
+  TOWN_CENTRE_GAP,
+  popMul,
+  townRadius,
+  townTier,
+  type District,
+  type Town,
+} from './town';
 import type { SimBus } from '../sim/events';
 import type { DayTownFigures } from '../sim/records';
 import { isNumberedTownName, pickTownName } from './townNames';
@@ -131,6 +153,7 @@ function foundTown(map: GameMap, x: number, y: number, used: Set<string>, rng: (
     nextGrowth: 0,
     pax: 0,
     tier,
+    everServed: false,
   };
   map.towns.push(town);
   for (let d = 0; d < 4; d++) {
@@ -427,14 +450,28 @@ function developDistricts(map: GameMap, town: Town, rng: () => number, site: Pla
   while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone]) news?.({ kind: 'pop', town: town.name, n: POP_MARKS[town.milestone++] });
 }
 
-/** Grow a town by one step */
-export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0, news?: NewsSink): void {
-  // Once the tier's limit is reached it does not grow any more (a village stays a village, a city stays a city). If ticksPerDay is passed, buildings start under construction
-  const site = ticksPerDay ? { now, ticksPerDay } : undefined;
-  const T = TIERS[townTier(town)];
-  if (town.pop < T.max && !tryPlaceHouse(map, town, rng, { site, news })) tryExtendRoad(map, town, rng);
-  developDistricts(map, town, rng, site, news);
-  scheduleNext(town, now, rng, hospitalGrowth(map, town).bonus);
+/**
+ * Grow a town by one step. food: how well food reaches the town (0..1, townSupply), which makes it grow faster.
+ * A declining town builds nothing (only its next growth time is set again)
+ */
+export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0, news?: NewsSink, food = 0): void {
+  if (!isDeclining(town)) {
+    // Once the tier's limit is reached it does not grow any more (a village stays a village, a city stays a city). If ticksPerDay is passed, buildings start under construction
+    const site = ticksPerDay ? { now, ticksPerDay } : undefined;
+    const T = TIERS[townTier(town)];
+    const before = town.pop;
+    if (town.pop < T.max && !tryPlaceHouse(map, town, rng, { site, news })) tryExtendRoad(map, town, rng);
+    developDistricts(map, town, rng, site, news);
+    madeUp(town, town.pop - before);
+  }
+  scheduleNext(town, now, rng, hospitalGrowth(map, town).bonus + FOOD_GROWTH * food);
+}
+
+/** The town built again and gained `gain` people: that much of the people lost to a company's demolition is made up (H-towns.md 6) */
+export function madeUp(town: Town, gain: number): void {
+  if (!town.razed || gain <= 0) return;
+  town.razed = Math.max(0, town.razed - gain);
+  if (town.razed <= 0) delete town.razed;
 }
 
 /** Place the initial towns. The count is proportional to the area (at least 2) */
@@ -551,13 +588,66 @@ export function advanceTownRise(town: Town, day: number): void {
   }
 }
 
-/** Whether the town is declining (R-11). The rule comes with the decline (H3); until then no town declines */
-export function isDeclining(_town: Town): boolean {
-  return false;
+/**
+ * Whether the town is declining (R-11): DECLINE_DAYS days in a row without service, stretched by up to half as long while food reaches it
+ * (declineDays). Decided once at the day close, when the count and the food supply change, and kept in decline.on, so every reader
+ * (growth, tier rises, the screen, goals) sees the same answer all day
+ */
+export function isDeclining(town: Town): boolean {
+  return town.decline?.on === true;
 }
 
-/** Step 1 of the towns' day: move the day's riders and cargo into the 30-day record */
-function closeTownRecords(t: Town): void {
+/** Days in a row without service after which a town declines, for a food supply of `food` (0..1) */
+export const declineDays = (food: number): number => DECLINE_DAYS * (1 + DECLINE_FOOD_STRETCH * food);
+
+/**
+ * The companies that carried riders at the town within the last `days` days up to `today` (the last closed day), smallest id first (00-interfaces 5.2)
+ */
+export function servedBy(map: GameMap, townId: number, today: number, days = LOG_DAYS): number[] {
+  const last = map.towns[townId - 1]?.lastServed;
+  if (!last) return [];
+  const out: number[] = [];
+  for (const [id, d] of Object.entries(last)) if (d > today - days) out.push(Number(id));
+  return out.sort((a, b) => a - b);
+}
+
+/**
+ * The town a tile belongs to (0: none) apart from stops, which the caller checks first (00-interfaces 5.2): a building's town, else the town
+ * whose extent holds the tile with the nearest centre
+ */
+export function townOfTile(map: GameMap, x: number, y: number): number {
+  if (!map.inBounds(x, y)) return 0;
+  const own = map.owner.get(map.idx(x, y));
+  if (own) return own;
+  const cells = townIndex(map).cells;
+  const cx = Math.floor(x / TOWN_CELL);
+  const cy = Math.floor(y / TOWN_CELL);
+  let best = 0;
+  let bestD = Infinity;
+  for (let j = cy - 1; j <= cy + 1; j++)
+    for (let i = cx - 1; i <= cx + 1; i++)
+      for (const t of cells.get(cellKey(i, j)) ?? []) {
+        const d = Math.hypot(x - t.x, y - t.y);
+        if (d <= townRadius(t) && (d < bestD || (d === bestD && t.id < best))) ((best = t.id), (bestD = d));
+      }
+  return best;
+}
+
+/**
+ * Step 1 of the towns' day: move the day's riders and cargo into the 30-day record, and the companies that carried riders today into lastServed.
+ * The first riders ever make the town served (townFirstService, once per town). Returns the day's riders and cargo units
+ */
+function closeTownRecords(t: Town, day: number, bus: SimBus): number {
+  const served = (t.dayPax ?? 0) + (t.dayCargo ?? 0);
+  if (t.dayBy?.length) {
+    const last = (t.lastServed ??= {});
+    for (const id of t.dayBy) last[id] = day;
+  }
+  if (!t.everServed && (t.dayPax ?? 0) > 0) {
+    t.everServed = true;
+    bus.emit('townFirstService', { townId: t.id, companyId: t.dayBy?.[0] ?? 0, day });
+  }
+  delete t.dayBy;
   const log = (t.log ??= { pax: [], cargo: [] });
   log.pax.push(t.dayPax ?? 0);
   log.cargo.push(t.dayCargo ?? 0);
@@ -565,6 +655,7 @@ function closeTownRecords(t: Town): void {
   if (log.cargo.length > LOG_DAYS) log.cargo.splice(0, log.cargo.length - LOG_DAYS);
   t.dayPax = 0;
   t.dayCargo = 0;
+  return served;
 }
 
 const regionKey = (t: Town) => Math.floor(t.y / TOWN_REGION) * 65536 + Math.floor(t.x / TOWN_REGION);
@@ -613,6 +704,79 @@ export interface TownsDayHost {
   readonly bus: SimBus;
   /** Raised when something the screen shows of any town changed (the server sends the town list again) */
   townsVer: number;
+  /** The companies connected at some time today (absent: none) */
+  readonly onlineToday?: ReadonlySet<number>;
+  /** Whether a company is protected today (last login within PROTECT_DAYS; absent: nobody is) */
+  isProtected?(id: number): boolean;
+  /** How well food reaches a town (0..1; absent: 0) */
+  townSupply?(townId: number, k: 'food'): number;
+  /** Every stop's catchment as [x, y, reach] squares (absent: no stops) */
+  stopCatch?(): Iterable<readonly [number, number, number]>;
+}
+
+/**
+ * Step 4 of the towns' day for one town (R-11): count the day as served, not counted (only protected companies that did not connect carried here),
+ * or not served, and decide whether the town declines. Returns whether it declines
+ */
+function judgeDecline(sim: TownsDayHost, t: Town, day: number, served: number, food: number): boolean {
+  const dc = (t.decline ??= { streak: 0, budget: 0, noticed: false });
+  if (served >= SERVED_MIN[townTier(t)]) {
+    dc.streak = 0;
+    dc.noticed = false;
+  } else {
+    const away = servedBy(sim.map, t.id, day).some((id) => !sim.onlineToday?.has(id) && sim.isProtected?.(id));
+    if (!away && t.everServed) dc.streak++;
+  }
+  const on = dc.streak >= declineDays(food);
+  if (on) {
+    // The news of the start of the decline comes with H4; noticed is kept for it
+    if (!dc.on) dc.noticed = true;
+    dc.on = true;
+  } else {
+    delete dc.on;
+    dc.budget = 0;
+  }
+  return on;
+}
+
+/** Whether a tile lies in a stop's catchment (squares of [x, y, reach]) */
+const caught = (catchs: readonly (readonly [number, number, number])[], x: number, y: number): boolean =>
+  catchs.some(([cx, cy, r]) => Math.abs(x - cx) <= r && Math.abs(y - cy) <= r);
+
+/**
+ * Step 4: a declining town loses people (R-11). The budget grows by DECLINE_SHARE of the population a day (half while food reaches it);
+ * of DECLINE_PICKS tiles picked by the roads, the building farthest from the centre, outside every stop's catchment and within the budget,
+ * is pulled down (one a day at most). The town never goes below its floor (people lost to a company's demolition are left out)
+ */
+function shrinkTown(map: GameMap, t: Town, rng: () => number, food: number, catchs: readonly (readonly [number, number, number])[]): void {
+  const dc = t.decline!;
+  dc.budget += t.pop * DECLINE_SHARE * (food > 0 ? DECLINE_FOOD_SHARE_MUL : 1);
+  const floor = t.floor ?? TIERS[townTier(t)].min;
+  const near = catchs.filter(([x, y, r]) => Math.abs(x - t.x) <= townRadius(t) + r + 2 && Math.abs(y - t.y) <= townRadius(t) + r + 2);
+  let best: { x: number; y: number; d: number } | undefined;
+  for (let k = 0; k < DECLINE_PICKS && t.roads.length; k++) {
+    const idx = t.roads[(rng() * t.roads.length) | 0];
+    const dir = (rng() * 4) | 0;
+    let x = (idx % map.size) + DX[dir];
+    let y = Math.floor(idx / map.size) + DY[dir];
+    if (!map.inBounds(x, y)) continue;
+    let b = map.building.get(map.idx(x, y));
+    if (!b || b === FACILITY_TILE || map.owner.get(map.idx(x, y)) !== t.id) continue;
+    if ((b & 3) === 0) {
+      const [ax, ay] = fillerAnchorOffset(b);
+      ((x += ax), (y += ay));
+      if (!map.inBounds(x, y)) continue;
+      b = map.building.get(map.idx(x, y));
+      if ((b & 3) === 0) continue;
+    }
+    const pop = POP_PER_LEVEL[b & 3] * popFactorOf(b) * popMul(t);
+    if (pop > dc.budget || t.pop + (t.razed ?? 0) - pop < floor || caught(near, x, y)) continue;
+    const d = (x - t.x) ** 2 + (y - t.y) ** 2;
+    if (!best || d > best.d) best = { x, y, d };
+  }
+  if (!best) return; // nothing fits: the budget is carried over to the next day
+  const r = removeBuilding(map, best.x, best.y);
+  if (r) dc.budget = Math.max(0, dc.budget - r.pop);
 }
 
 /**
@@ -623,12 +787,21 @@ export function townsDayClose(sim: TownsDayHost, day: number): DayTownFigures[] 
   const towns = sim.map.towns;
   townIndex(sim.map, true);
   // 1. The day's records
-  for (const t of towns) closeTownRecords(t);
+  const served = towns.map((t) => closeTownRecords(t, day, sim.bus));
   // 2. Tier rises
   riseTowns(towns, day, sim.bus);
   // 3. Multiplier and extent of rising towns
   for (const t of towns) if (t.rise) advanceTownRise(t, day);
-  // 4. Decline (H3) / 5. Redevelopment (H7) / 6. Road repair (H6)
+  // 4. Decline. The stops' catchments are gathered only when a town declines
+  const rng = makeRng((sim.map.seed ^ Math.imul(day + 1, 0x85ebca6b)) >>> 0);
+  let catchs: (readonly [number, number, number])[] | undefined;
+  towns.forEach((t, i) => {
+    const food = sim.townSupply?.(t.id, 'food') ?? 0;
+    if (!judgeDecline(sim, t, day, served[i], food)) return;
+    catchs ??= [...(sim.stopCatch?.() ?? [])];
+    shrinkTown(sim.map, t, rng, food, catchs);
+  });
+  // 5. Redevelopment (H7) / 6. Road repair (H6)
   let changed = false;
   for (const t of towns) {
     const s = shownAs(t);

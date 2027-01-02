@@ -196,7 +196,7 @@ export class Motion {
         stop.traffic = (stop.traffic ?? 0) + n;
         this.t.onVisit?.(stop, n, tick);
         route.carried = (route.carried ?? 0) + n;
-        this.t.flow.credit(stop, n);
+        this.t.flow.credit(stop, n, route.owner);
         v.cargo.delete(d);
         v.load -= n;
         v.off = (v.off ?? 0) + n;

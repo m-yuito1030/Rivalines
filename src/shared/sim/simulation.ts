@@ -2,9 +2,11 @@ import type { GameMap } from '../world/gameMap';
 import { isAiId } from './economy/aiCompanies';
 import { Government, POLICIES, type GovInfo, classify, corporateTaxRate, policyOfDay, policyOfMonth, runningMul, stanceOfDay, LEVY_BASE, STANCES } from './economy/government';
 import type { TownNews } from '../world/districts';
-import { TOWN_REGION, growTown, makeRng, townsDayClose, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
+import { TOWN_REGION, growTown, makeRng, servedBy, townOfTile, townsDayClose, placeTowns, placeTownsRegion, townsRegionSteps, renameNumberedTowns, type Rng } from '../world/towns';
 import { Transit, type TransitSave } from './network/transit';
-import { tierOfPop, type Town } from '../world/town';
+import { PROTECT_DAYS, tierOfPop, type Town } from '../world/town';
+import { stopCentres } from './network/passengerFlow';
+import { CATCH } from './network/types';
 import { type RatingState, type StaffQuality, newRating, stepRating } from './economy/rating';
 import { migrateStep } from './world/migration';
 import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type CompanyState } from './economy/economy';
@@ -70,6 +72,8 @@ export interface SimState {
   industry?: IndustrySave | IndustrySaveV1;
   /** The steps of the v3 update already done (the day each was done). See upgrade/v3Upgrade.ts */
   upgrades?: Upgrades;
+  /** Each company's last login, as a real day number (R-11, 00-interfaces 8) */
+  lastLogin?: [number, number][];
 }
 
 /** An item of a company's own news. `v3-refund`: the total refunded by the v3 update (the words are made by the screen) */
@@ -107,6 +111,11 @@ function registerBusHandlers(sim: Simulation): void {
   sim.bus.on('cargoDelivered', ({ units, to }) => {
     const t = to.kind === 'town' ? sim.map.towns[to.id - 1] : undefined;
     if (t) t.dayCargo = (t.dayCargo ?? 0) + units;
+  });
+  // People lost to a company's demolition are kept apart from the decline (H-towns.md 6)
+  sim.bus.on('buildingDemolished', ({ townId, pop }) => {
+    const t = sim.map.towns[townId - 1];
+    if (t && pop > 0) t.razed = (t.razed ?? 0) + pop;
   });
 }
 
@@ -249,15 +258,65 @@ export class Simulation {
     this.companyNews = this.companyNews.filter((n) => n.companyId !== id);
     this.players.delete(id);
     this.online.delete(id);
+    this.onlineToday.delete(id);
+    this.lastLogin.delete(id);
     this.transit.frozen.delete(id);
   }
 
   /** Multiplayer: update the companies that are logged in. A disconnected company's routes stop */
   setOnline(ids: Iterable<number>): void {
     this.online.clear();
-    for (const i of ids) this.online.add(i);
+    for (const i of ids) {
+      this.online.add(i);
+      this.onlineToday.add(i);
+    }
     this.transit.frozen.clear();
     for (const id of this.players.keys()) if (!this.online.has(id)) this.transit.frozen.add(id);
+  }
+
+  /** The companies connected at some time today (R-11). Filled by setOnline, topped up with those connected at the day close, emptied after it. Not saved */
+  readonly onlineToday = new Set<number>();
+  /** Each company's last login (real day number; 00-interfaces 8). Saved */
+  private readonly lastLogin = new Map<number, number>();
+  /** The latest real day the server has told (the newest setLastLogin). Not saved: worked out from lastLogin on loading */
+  realDay = 0;
+  /** Called at the start of each day close, before anything else: the server tells the last logins of the connected companies here */
+  beforeDayClose?: () => void;
+
+  /** The server tells that a company was connected on real day `day` (when it connects and before each day close). The simulation never reads the clock */
+  setLastLogin(id: number, day: number): void {
+    if (day > (this.lastLogin.get(id) ?? -Infinity)) this.lastLogin.set(id, day);
+    if (day > this.realDay) this.realDay = day;
+  }
+
+  /** Whether a company is protected on real day `day` (its last login is at most PROTECT_DAYS days before). The one place this is decided (00-interfaces 8) */
+  isProtected(id: number, day = this.realDay): boolean {
+    const last = this.lastLogin.get(id);
+    return last !== undefined && day - last <= PROTECT_DAYS;
+  }
+
+  /** How well food reaches a town (0..1; 0 without industry) */
+  townSupply(townId: number, k: 'food'): number {
+    return this.industry?.townSupply(townId, k) ?? 0;
+  }
+
+  /** Every stop's catchment as [x, y, reach] squares (the towns' decline does not pull down buildings people use) */
+  *stopCatch(): Iterable<readonly [number, number, number]> {
+    for (const s of this.transit.stops.values()) if (!s.waypoint) for (const [x, y] of stopCentres(s)) yield [x, y, CATCH[s.kind]];
+  }
+
+  /** The companies that carried riders at the town in the last `days` days (smallest id first; 00-interfaces 5.2) */
+  servedBy(townId: number, days?: number): number[] {
+    return servedBy(this.map, townId, this.day - 1, days);
+  }
+
+  /** The town a tile belongs to (0: none): a stop's town, a building's town, or the town whose extent holds it (00-interfaces 5.2) */
+  townOfTile(x: number, y: number): number {
+    if (this.map.inBounds(x, y)) {
+      const s = this.transit.stopAtTile(x, y);
+      if (s?.townId) return s.townId;
+    }
+    return townOfTile(this.map, x, y);
   }
 
   /** Random numbers for placing public facilities (town halls, schools) (a separate stream from town growth) */
@@ -308,7 +367,15 @@ export class Simulation {
       this.rng.setState(restore.rng);
       map.towns.push(...restore.towns);
       // Old saves have no tier: fix it from the population now, so the tier no longer follows the population by itself (R-09)
-      for (const t of restore.towns) t.tier ??= tierOfPop(t.pop);
+      for (const t of restore.towns) {
+        t.tier ??= tierOfPop(t.pop);
+        // Old saves: a town that has had any service (riders or goods) counts as served (R-11)
+        if (t.everServed === undefined) {
+          t.everServed = t.pax > 0;
+          t.decline ??= { streak: 0, budget: 0, noticed: false };
+        }
+      }
+      for (const [id, d] of restore.lastLogin ?? []) this.setLastLogin(id, d);
       renameNumberedTowns(map); // a saved world may have towns named with a number ("街621")
       for (const r of restore.townRegions ?? []) map.townRegions.add(r);
       this.transit.restore(restore.transit);
@@ -488,6 +555,7 @@ export class Simulation {
       companyNews: this.companyNews,
       nextCompanyNewsId: this.nextCompanyNewsId,
       upgrades: { ...this.upgrades },
+      lastLogin: [...this.lastLogin],
       ...(this.industry ? { industry: this.industry.save() } : this.industryKept ? { industry: this.industryKept } : {}),
     };
   }
@@ -601,7 +669,7 @@ export class Simulation {
   step(): void {
     this.tick++;
     if (this.tick % 100 === 0) this.finishSites();
-    for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews);
+    for (const t of this.map.towns) if (this.tick >= t.nextGrowth) growTown(this.map, t, this.tick, this.rng, TICKS_PER_DAY, this.pushNews, this.townSupply(t.id, 'food'));
     this.transit.step(this.tick);
     if (this.industry && this.tick % IND_EVERY === 0) this.industry.step();
     if (this.tick % MIGRATE_EVERY === 0) this.migrated += migrateStep(this.map, this.transit, this.rng);
@@ -625,6 +693,9 @@ export class Simulation {
    */
   private closeDay(ended: number): void {
     const step = (n: number) => this.onCloseStep?.(n);
+    // The companies connected now count as connected today (one connected across midnight is not dropped), and the server tells their last logins
+    for (const id of this.online) this.onlineToday.add(id);
+    this.beforeDayClose?.();
     // 1. Payments at the 10-minute marks that fall on this tick (E). They come before the day close even for the same company
     step(1);
     // 2. Facility visitor sales (decided by surrounding population, stops, rivals, and advertising). Booked as today's before closing the day
@@ -743,6 +814,8 @@ export class Simulation {
     for (const r of this.transit.routes.values()) for (const x of r.rest ?? []) x.rested = 0;
     this.onDayClose?.({ day: ended, routes: figures, companies: [...metrics.values()], towns, fiscal });
     this.onDayClosed?.(ended, figures);
+    this.onlineToday.clear();
+    for (const id of this.online) this.onlineToday.add(id);
   }
 
   /**
