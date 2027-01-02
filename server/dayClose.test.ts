@@ -103,7 +103,9 @@ describe('1日の締めの15段(A0)', () => {
     expect(close.day).toBe(364);
     expect(close.fiscal.map((f) => f.companyId).sort((a, b) => a - b)).toEqual([1, 2, 125]);
     expect(close.fiscal.find((f) => f.companyId === 1)!.report).toBe(sim.players.get(1)!.reports.at(-1));
-    expect(close.towns).toEqual([]);
+    // One row per town (TOWN_DAY, filled by bundle H)
+    expect(close.towns.length).toBeGreaterThanOrEqual(1);
+    expect(close.towns.map((t) => t.townId)).toEqual(sim.map.towns.map((t) => t.id));
     expect(close.routes.map((r) => r.route.id)).toEqual([900]);
   });
 

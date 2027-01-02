@@ -239,7 +239,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
         labels.addChild(label);
         townTexts.set(town.id, label);
       }
-      const text = `${town.name} 【${tr(TIERS[townTier(town)].name)}】${town.pop}`;
+      const text = `${town.name} 【${tr(TIERS[townTier(town)].name)}】${Math.round(town.pop)}`;
       if (label.text !== text) label.text = text;
       label.visible = true;
       label.position.set(x, y);

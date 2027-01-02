@@ -723,7 +723,7 @@ export class InfoPanel {
     const hosp = hospitalGrowth(this.map, town);
     return [
       `<div class="ih"><b>🏘 ${esc(town.name)}</b><span><button data-focus data-x="${town.x}" data-y="${town.y}" title="${tr('中心へ移動')}">⌖</button><button data-close>✕</button></span></div>
-      <div class="im">${tr('{name}(成長の範囲 {town}〜{town2}人) ・ 人口', { name: tr(TIERS[townTier(town)].name), town: TIERS[townTier(town)].min.toLocaleString(), town2: TIERS[townTier(town)].max.toLocaleString() })} <b>${town.pop.toLocaleString()}</b>${tr('人(全体の{total}%) ・ 住宅 {houses}戸', { total: total ? Math.round((town.pop / total) * 100) : 0, houses: town.houses })}</div>
+      <div class="im">${tr('{name}(成長の範囲 {town}〜{town2}人) ・ 人口', { name: tr(TIERS[townTier(town)].name), town: TIERS[townTier(town)].min.toLocaleString(), town2: TIERS[townTier(town)].max.toLocaleString() })} <b>${Math.round(town.pop).toLocaleString()}</b>${tr('人(全体の{total}%) ・ 住宅 {houses}戸', { total: total ? Math.round((town.pop / total) * 100) : 0, houses: town.houses })}</div>
       <div class="im">${tr('停留所 {stops} ・ 待ち人数 {waiting}人 ・ 最近の乗降 {town}人', { stops, waiting, town: Math.floor(town.pax) })}</div>${hosp.count ? `<div class="im">${tr('🏥 病院 {count}件: 成長', { count: hosp.count })} <b>+${Math.round(hosp.bonus * 100)}%</b></div>` : ''}`,
     ];
   }

@@ -4,7 +4,9 @@ import type { GameMap } from './gameMap';
 import { canConnect, connect, hasRoad } from './roads';
 import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
-import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type Town } from './town';
+import { POP_PER_LEVEL, RISE_DAYS, TIERS, popMul, townRadius, townTier, type District, type Town } from './town';
+import type { SimBus } from '../sim/events';
+import type { DayTownFigures } from '../sim/records';
 import { isNumberedTownName, pickTownName } from './townNames';
 import { POP_MARKS, demolishMisfit, districtAt, districtVariant, noteBuilt, planDistrict, type NewsSink } from './districts';
 
@@ -454,4 +456,62 @@ export function* townsRegionSteps(map: GameMap, rx: number, ry: number, hook?: F
     yield;
   }
   return mine.length;
+}
+
+/**
+ * Raise a town by one tier (R-10; the conditions are decided in the day close, H2).
+ * The multiplier is held at the old value and then moved to the new tier's over RISE_DAYS (advanceTownRise), so the population does not jump.
+ * Returns false when the town is already at the top tier
+ */
+export function raiseTownTier(town: Town, day: number, bus: SimBus): boolean {
+  const from = townTier(town);
+  if (from >= TIERS.length - 1) return false;
+  const fromMul = popMul(town);
+  const fromRadius = townRadius(town);
+  town.tier = from + 1;
+  town.mul = fromMul; // without this, popMul would return the new tier's value at once and the population would no longer match the buildings
+  town.rise = { day, fromMul, fromRadius };
+  town.floor = Math.min(TIERS[from + 1].min, town.pop);
+  bus.emit('townTierUp', { townId: town.id, from, to: from + 1, day });
+  return true;
+}
+
+/**
+ * Move a rising town's multiplier one day further toward its tier's value (R-09).
+ * The population is scaled by the same ratio, so it still matches the sum over its buildings. At the end, mul and rise are removed
+ */
+export function advanceTownRise(town: Town, day: number): void {
+  const r = town.rise;
+  if (!r) return;
+  const p = Math.min(1, Math.max(0, (day - r.day) / RISE_DAYS));
+  const target = TIERS[townTier(town)].mul;
+  const m = r.fromMul + (target - r.fromMul) * p;
+  const cur = popMul(town);
+  if (cur > 0) town.pop *= m / cur;
+  town.mul = m;
+  if (p >= 1) {
+    delete town.mul;
+    delete town.rise;
+  }
+}
+
+/** What the towns' day close needs from the simulation (kept structural so this file does not import Simulation) */
+export interface TownsDayHost {
+  readonly map: GameMap;
+  readonly bus: SimBus;
+}
+
+/**
+ * Step 7 of the day close: the towns' day (H-towns.md 3). `day` is the day being closed.
+ * Returns one row per town for DayClose.towns (TOWN_DAY)
+ */
+export function townsDayClose(sim: TownsDayHost, day: number): DayTownFigures[] {
+  const towns = sim.map.towns;
+  // 1. The day's records (H2)
+  // 2. Tier rises (H2; raiseTownTier)
+  // 3. Multiplier (and extent) of rising towns
+  for (const t of towns) if (t.rise) advanceTownRise(t, day);
+  // 4. Decline (H3) / 5. Redevelopment (H7) / 6. Road repair (H6)
+  // 7. The rows for DayClose.towns
+  return towns.map((t) => ({ townId: t.id, pop: Math.round(t.pop), tier: townTier(t) }));
 }

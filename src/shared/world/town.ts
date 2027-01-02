@@ -34,6 +34,12 @@ export interface Town {
   districts?: District[];
   /** How many population milestones the town has passed (for the news) */
   milestone?: number;
+  /** The current population multiplier per building (R-09). Absent: TIERS[tier].mul */
+  mul?: number;
+  /** The 30 days after a tier rise, while the multiplier (and later the extent) moves to the new tier's values */
+  rise?: { day: number; fromMul: number; fromRadius: number };
+  /** The lowest population a decline may take the town to (set on a tier rise: min(TIERS[new].min, pop that day)) */
+  floor?: number;
 }
 
 /** Population per building level (1..3) (the baseline for villages and towns; bigger cities have more people per building = taller buildings: popMul) */
@@ -59,4 +65,8 @@ export const tierOfPop = (pop: number): number => {
 };
 export const townTier = (t: Pick<Town, 'pop' | 'tier'>): number => t.tier ?? tierOfPop(t.pop);
 /** Multiplier on population per building (by town tier) */
-export const popMul = (t: Pick<Town, 'pop' | 'tier'> | undefined): number => (t ? TIERS[townTier(t)].mul : 1);
+export const popMul = (t: Pick<Town, 'pop' | 'tier' | 'mul'> | undefined): number => (t ? (t.mul ?? TIERS[townTier(t)].mul) : 1);
+/** The town's extent in tiles. The gradual widening during a rise comes with the extent rules (H2) */
+export const townRadius = (t: Pick<Town, 'pop' | 'tier'>): number => TIERS[townTier(t)].radius;
+/** Days over which the multiplier (and extent) moves to the new tier's values after a rise */
+export const RISE_DAYS = 30;
