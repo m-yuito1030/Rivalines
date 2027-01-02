@@ -83,7 +83,7 @@ describe('housing-complex blocks of three sizes', () => {
     for (let y = 0; y < size && !big; y++) for (let x = 0; x < size && !big; x++) if (danchiSize(map.building.get(map.idx(x, y))) === 'L') big = [x, y];
     const [bx, by] = big!;
     const before = town.pop;
-    expect(removeBuilding(map, bx - 2, by - 1)).toBe(true);
+    expect(removeBuilding(map, bx - 2, by - 1)).not.toBeNull();
     for (let oy = 0; oy < 3; oy++) for (let ox = 0; ox < 3; ox++) expect(map.building.get(map.idx(bx - ox, by - oy))).toBe(0);
     expect(town.pop).toBe(before - POP_PER_LEVEL[3] * 2 * popMul(town));
   });
