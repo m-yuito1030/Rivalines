@@ -19,7 +19,7 @@ import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
 import { BusStopPicker } from './app/busStopPicker';
 import { BottomBar } from './app/bottomBar';
-import { openAddToHome } from './app/otherMenu';
+import { keepInstallPrompt, openInstallGuide } from './app/installGuide';
 import { toolForKey } from './app/toolGroups';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
@@ -85,6 +85,8 @@ import type { GameMap } from '../shared/world/gameMap';
 // The theme goes last, so that it decides the look over the layout style sheets
 import './ui/theme.css';
 
+// The browser offers its install prompt soon after the page opens: keep it for the steps of "Add to Home Screen"
+keepInstallPrompt();
 await initI18n();
 startIcons(document.body);
 const toggleMusic = initMusic();
@@ -765,7 +767,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     item('manual', '📖', 'ui.manualBtn', 40, openManual),
     item('music', '🎵', 'ui.musicBtn', 50, toggleMusic),
     item('settings', '⚙', 'ui.menuBtn', 60, () => settingsSheet.open()),
-    item('home', '📱', 'ui.bar.addHome', 70, () => openAddToHome(() => tools.onMessage?.(locale().t('ui.bar.addHomeHow')))),
+    item('home', '📱', 'ui.bar.addHome', 70, () => void openInstallGuide()),
     item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
     item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
     item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),

@@ -11,6 +11,7 @@ import { openRegisterModal } from './registerModal';
 import { askMailCode, mailAvailable, openForgotModal, openResetModal, showRecoveryCode } from './recoveryModal';
 import { type CaptchaHandle, captchaWaitMessage, mountCaptcha } from './captcha';
 import { initVersionGuard } from './versionGuardPage';
+import { installGuideOnEntry } from './installGuide';
 import './resuming.css';
 
 /** What to do after entering a world (starting the game screen). Passed in from main */
@@ -88,6 +89,8 @@ export function initAuth(startGame: StartGame): void {
     });
     const first = !init.start ? map.towns[0] : null;
     const cam = init.start ? undefined : undefined;
+    // A new account sees the steps of "Add to Home Screen" once, before the map (K-app-shell.md 3.1)
+    if (init.installGuide) await installGuideOnEntry();
     await startGame(map, sim, mirror, first ? { x: first.x, y: first.y } : start, cam);
   }
 

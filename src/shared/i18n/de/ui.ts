@@ -270,7 +270,6 @@ export const DE_UI: Catalog = {
   'ui.bar.moreTools': 'Werkzeugliste anzeigen',
   'ui.bar.mapView': 'Kartenansicht',
   'ui.bar.addHome': 'Zum Home-Bildschirm',
-  'ui.bar.addHomeHow': 'Wähle im Browsermenü „Zum Home-Bildschirm“, um das Spiel wie eine App zu öffnen.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
@@ -285,5 +284,58 @@ export const DE_UI: Catalog = {
   'ja:新しい版を読み込んでいます': 'Die neue Version wird geladen',
   'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
     'Wenn das Neuladen nicht aktualisiert, schließe die App oder den Browser ganz und öffne sie erneut.',
+  // The steps of "Add to Home Screen" (installGuide.ts)
+  'ja:「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Tippe auf „Hinzufügen“. Öffne das Spiel über das Symbol auf dem Home-Bildschirm, um im Vollbild zu spielen.',
+  'ja:メニューを下にスクロールし、「ホーム画面に追加」をタップします。': 'Scrolle im Menü nach unten und tippe auf „Zum Home-Bildschirm“.',
+  'ja:iPhone(Safari)': 'iPhone (Safari)',
+  'ja:画面の下にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Tippe unten auf dem Bildschirm auf die Teilen-Taste. Wenn du sie nicht siehst, tippe auf die Seitenmenü-Taste (…) und dann auf „Teilen“.',
+  'ja:iPad(Safari)': 'iPad (Safari)',
+  'ja:画面の上(アドレスバーの右)にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Tippe oben auf dem Bildschirm (rechts neben der Adressleiste) auf die Teilen-Taste. Wenn du sie nicht siehst, tippe auf die Seitenmenü-Taste (…) und dann auf „Teilen“.',
+  'ja:iPhone・iPad(Chrome・Edge・Firefox)': 'iPhone und iPad (Chrome, Edge, Firefox)',
+  'ja:アドレスバーにある共有ボタンをタップします。': 'Tippe in der Adressleiste auf die Teilen-Taste.',
+  'ja:iOS 16.4 より前の iPhone・iPad では、Safari 以外のブラウザからは追加できません。Safari で開き直してから追加してください。':
+    'Auf iPhone und iPad mit iOS vor 16.4 geht das nur in Safari. Öffne das Spiel in Safari und füge es dort hinzu.',
+  'ja:Android(Chrome・Edge)': 'Android (Chrome, Edge)',
+  'ja:アドレスバーの右にあるその他アイコン(︙)をタップします。': 'Tippe rechts neben der Adressleiste auf das Dreipunkt-Menü (︙).',
+  'ja:「ホーム画面に追加」または「インストールしてショートカットを作成」をタップします。': 'Tippe auf „Zum Startbildschirm hinzufügen“ oder „App installieren“.',
+  'ja:確認画面で「インストール」または「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Tippe in der Bestätigung auf „Installieren“ oder „Hinzufügen“. Öffne das Spiel über das Symbol auf dem Startbildschirm, um im Vollbild zu spielen.',
+  'ja:Android(Firefox)': 'Android (Firefox)',
+  'ja:画面の右上または右下にあるメニューボタン(︙)をタップします。': 'Tippe oben rechts oder unten rechts auf die Menü-Taste (︙).',
+  'ja:「インストール」または「ホーム画面に追加」をタップします。': 'Tippe auf „Installieren“ oder „Zum Startbildschirm hinzufügen“.',
+  'ja:確認画面で「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Tippe in der Bestätigung auf „Hinzufügen“. Öffne das Spiel über das Symbol auf dem Startbildschirm, um im Vollbild zu spielen.',
+  'ja:パソコン(Chrome・Edge)': 'Computer (Chrome, Edge)',
+  'ja:アドレスバーの右にあるインストール アイコンをクリックします。': 'Klicke rechts in der Adressleiste auf das Installieren-Symbol.',
+  'ja:確認画面で「インストール」をクリックします。': 'Klicke in der Bestätigung auf „Installieren“.',
+  'ja:Rivalines が別のウィンドウで開きます。次からは、スタートメニューやデスクトップのアイコンから開けます。':
+    'Rivalines öffnet sich in einem eigenen Fenster. Danach kannst du es über das Startmenü oder das Desktop-Symbol öffnen.',
+  'ja:Mac(Safari)': 'Mac (Safari)',
+  'ja:メニューバーの「ファイル」から「Dockに追加」を選びます。': 'Wähle in der Menüleiste „Ablage“ > „Zum Dock hinzufügen“.',
+  'ja:名前を確かめて、「追加」をクリックします。': 'Prüfe den Namen und klicke auf „Hinzufügen“.',
+  'ja:Dock のアイコンから開くと、Rivalines が別のウィンドウで開きます。': 'Öffne Rivalines über sein Symbol im Dock, dann öffnet es sich in einem eigenen Fenster.',
+  'ja:ホーム画面に追加する': 'Zum Home-Bildschirm hinzufügen',
+  'ja:パソコンにインストールする': 'Auf dem Computer installieren',
+  'ja:Dockに追加する': 'Zum Dock hinzufügen',
+  'ja:ホーム画面に追加すると、Rivalines をアプリのように全画面で使えます。': 'Auf dem Home-Bildschirm nutzt du Rivalines wie eine App im Vollbild.',
+  'ja:パソコンにインストールすると、Rivalines をアプリのように別のウィンドウで使えます。':
+    'Auf dem Computer installiert, nutzt du Rivalines wie eine App in einem eigenen Fenster.',
+  'ja:Dockに追加すると、Rivalines をアプリのように別のウィンドウで使えます。': 'Im Dock nutzt du Rivalines wie eine App in einem eigenen Fenster.',
+  'ja:{device}の手順です。': 'Das sind die Schritte für {device}.',
+  'ja:このブラウザでは、このボタンからもインストールできます。押すと、ブラウザの確認画面が表示されます。':
+    'In diesem Browser kannst du auch mit dieser Taste installieren. Sie öffnet die Bestätigung des Browsers.',
+  'ja:このブラウザでは、このボタンからも追加できます。押すと、ブラウザの確認画面が表示されます。':
+    'In diesem Browser kannst du auch mit dieser Taste hinzufügen. Sie öffnet die Bestätigung des Browsers.',
+  'ja:インストール': 'Installieren',
+  'ja:ホーム画面に追加': 'Zum Home-Bildschirm',
+  'ja:このブラウザでは追加の手順を案内できません。': 'Für diesen Browser können wir die Schritte nicht zeigen.',
+  'ja:ほかの端末の手順': 'Schritte für andere Geräte',
+  'ja:この案内が自動で表示されるのは今回だけです。あとで見るときは、「その他」の「ホーム画面に追加」を開いてください。':
+    'Diese Anleitung öffnet sich nur dieses eine Mal von selbst. Du findest sie später unter „Mehr“ > „Zum Home-Bildschirm“.',
+  'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'Du kannst diese Anleitung jederzeit unter „Mehr“ > „Zum Home-Bildschirm“ öffnen.',
+  'ja:閉じてワールドに入る': 'Schließen und Welt betreten',
   // --- 束 M ---
 };

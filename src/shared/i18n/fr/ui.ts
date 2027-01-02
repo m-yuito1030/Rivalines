@@ -268,7 +268,6 @@ export const FR_UI: Catalog = {
   'ui.bar.moreTools': 'Afficher la liste des outils',
   'ui.bar.mapView': 'Affichage de la carte',
   'ui.bar.addHome': 'Sur l’écran d’accueil',
-  'ui.bar.addHomeHow': 'Choisissez « Sur l’écran d’accueil » dans le menu du navigateur pour ouvrir le jeu comme une application.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
@@ -283,5 +282,58 @@ export const FR_UI: Catalog = {
   'ja:新しい版を読み込んでいます': 'Chargement de la nouvelle version',
   'ja:再読み込みしても更新されないときは、アプリまたはブラウザを一度閉じてから、開き直してください。':
     'Si le rechargement ne met pas à jour le jeu, fermez complètement l’application ou le navigateur, puis rouvrez-le.',
+  // The steps of "Add to Home Screen" (installGuide.ts)
+  'ja:「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Touchez « Ajouter ». Ouvrez le jeu depuis son icône sur l’écran d’accueil pour jouer en plein écran.',
+  'ja:メニューを下にスクロールし、「ホーム画面に追加」をタップします。': 'Faites défiler le menu et touchez « Sur l’écran d’accueil ».',
+  'ja:iPhone(Safari)': 'iPhone (Safari)',
+  'ja:画面の下にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Touchez le bouton Partager en bas de l’écran. S’il n’apparaît pas, touchez le bouton du menu de la page (…), puis « Partager ».',
+  'ja:iPad(Safari)': 'iPad (Safari)',
+  'ja:画面の上(アドレスバーの右)にある共有ボタンをタップします。見当たらないときは、ページメニューボタン(…)をタップしてから「共有」をタップします。':
+    'Touchez le bouton Partager en haut de l’écran (à droite de la barre d’adresse). S’il n’apparaît pas, touchez le bouton du menu de la page (…), puis « Partager ».',
+  'ja:iPhone・iPad(Chrome・Edge・Firefox)': 'iPhone et iPad (Chrome, Edge, Firefox)',
+  'ja:アドレスバーにある共有ボタンをタップします。': 'Touchez le bouton Partager dans la barre d’adresse.',
+  'ja:iOS 16.4 より前の iPhone・iPad では、Safari 以外のブラウザからは追加できません。Safari で開き直してから追加してください。':
+    'Sur un iPhone ou un iPad avec iOS antérieur à 16.4, seul Safari peut ajouter à l’écran d’accueil. Ouvrez le jeu dans Safari, puis ajoutez-le.',
+  'ja:Android(Chrome・Edge)': 'Android (Chrome, Edge)',
+  'ja:アドレスバーの右にあるその他アイコン(︙)をタップします。': 'Touchez l’icône Plus (︙) à droite de la barre d’adresse.',
+  'ja:「ホーム画面に追加」または「インストールしてショートカットを作成」をタップします。': 'Touchez « Ajouter à l’écran d’accueil » ou « Installer l’application ».',
+  'ja:確認画面で「インストール」または「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Dans la confirmation, touchez « Installer » ou « Ajouter ». Ouvrez le jeu depuis son icône sur l’écran d’accueil pour jouer en plein écran.',
+  'ja:Android(Firefox)': 'Android (Firefox)',
+  'ja:画面の右上または右下にあるメニューボタン(︙)をタップします。': 'Touchez le bouton de menu (︙) en haut à droite ou en bas à droite de l’écran.',
+  'ja:「インストール」または「ホーム画面に追加」をタップします。': 'Touchez « Installer » ou « Ajouter à l’écran d’accueil ».',
+  'ja:確認画面で「追加」をタップします。ホーム画面のアイコンから開くと、全画面で遊べます。':
+    'Dans la confirmation, touchez « Ajouter ». Ouvrez le jeu depuis son icône sur l’écran d’accueil pour jouer en plein écran.',
+  'ja:パソコン(Chrome・Edge)': 'Ordinateur (Chrome, Edge)',
+  'ja:アドレスバーの右にあるインストール アイコンをクリックします。': 'Cliquez sur l’icône d’installation à droite de la barre d’adresse.',
+  'ja:確認画面で「インストール」をクリックします。': 'Dans la confirmation, cliquez sur « Installer ».',
+  'ja:Rivalines が別のウィンドウで開きます。次からは、スタートメニューやデスクトップのアイコンから開けます。':
+    'Rivalines s’ouvre dans sa propre fenêtre. Ensuite, vous pourrez l’ouvrir depuis le menu Démarrer ou l’icône du bureau.',
+  'ja:Mac(Safari)': 'Mac (Safari)',
+  'ja:メニューバーの「ファイル」から「Dockに追加」を選びます。': 'Dans la barre des menus, choisissez Fichier > « Ajouter au Dock ».',
+  'ja:名前を確かめて、「追加」をクリックします。': 'Vérifiez le nom, puis cliquez sur « Ajouter ».',
+  'ja:Dock のアイコンから開くと、Rivalines が別のウィンドウで開きます。': 'Ouvrez Rivalines depuis son icône dans le Dock : il s’ouvre dans sa propre fenêtre.',
+  'ja:ホーム画面に追加する': 'Ajouter à l’écran d’accueil',
+  'ja:パソコンにインストールする': 'Installer sur l’ordinateur',
+  'ja:Dockに追加する': 'Ajouter au Dock',
+  'ja:ホーム画面に追加すると、Rivalines をアプリのように全画面で使えます。': 'Sur l’écran d’accueil, Rivalines s’utilise comme une application, en plein écran.',
+  'ja:パソコンにインストールすると、Rivalines をアプリのように別のウィンドウで使えます。':
+    'Installé sur l’ordinateur, Rivalines s’utilise comme une application, dans sa propre fenêtre.',
+  'ja:Dockに追加すると、Rivalines をアプリのように別のウィンドウで使えます。': 'Dans le Dock, Rivalines s’utilise comme une application, dans sa propre fenêtre.',
+  'ja:{device}の手順です。': 'Voici les étapes pour {device}.',
+  'ja:このブラウザでは、このボタンからもインストールできます。押すと、ブラウザの確認画面が表示されます。':
+    'Dans ce navigateur, vous pouvez aussi installer avec ce bouton. Il ouvre la confirmation du navigateur.',
+  'ja:このブラウザでは、このボタンからも追加できます。押すと、ブラウザの確認画面が表示されます。':
+    'Dans ce navigateur, vous pouvez aussi ajouter avec ce bouton. Il ouvre la confirmation du navigateur.',
+  'ja:インストール': 'Installer',
+  'ja:ホーム画面に追加': 'Sur l’écran d’accueil',
+  'ja:このブラウザでは追加の手順を案内できません。': 'Nous ne pouvons pas indiquer les étapes pour ce navigateur.',
+  'ja:ほかの端末の手順': 'Étapes pour les autres appareils',
+  'ja:この案内が自動で表示されるのは今回だけです。あとで見るときは、「その他」の「ホーム画面に追加」を開いてください。':
+    'Ce guide ne s’ouvre tout seul que cette fois. Pour le revoir, ouvrez « Sur l’écran d’accueil » dans « Plus ».',
+  'ja:この案内は、「その他」の「ホーム画面に追加」からいつでも開けます。': 'Vous pouvez ouvrir ce guide à tout moment depuis « Sur l’écran d’accueil » dans « Plus ».',
+  'ja:閉じてワールドに入る': 'Fermer et entrer dans le monde',
   // --- 束 M ---
 };

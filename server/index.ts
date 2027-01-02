@@ -714,6 +714,7 @@ server.on('upgrade', (req, socket, head) => {
         version: GAME_VERSION,
         build: BUILD_ID,
         ...(sim.industry ? { industry: true } : {}),
+        ...(accounts.needsInstallGuide(a.id) ? { installGuide: true } : {}),
       }),
     );
     ws.send(JSON.stringify({ type: 'chatlog', list: chat.recentLog() }));
@@ -753,6 +754,7 @@ server.on('upgrade', (req, socket, head) => {
         return;
       }
       if (m.type === 'fiscalHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askFiscal(history, c.id, m.before, asked) }));
+      if (m.type === 'installGuideSeen') return accounts.markInstallGuideSeen(c.id);
       if (m.type === 'notice-ack') {
         if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;

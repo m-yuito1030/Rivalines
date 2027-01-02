@@ -27,6 +27,7 @@ import type { FrameEvents } from './protocol/events';
 // --- 束 J ---
 // --- 束 K ---
 import type { InitBuild } from './protocol/build';
+import type { InitInstall, InstallGuideSeenMsg } from './protocol/install';
 // --- 束 M ---
 // ===== ここまで =====
 export type Pt = { x: number; y: number };
@@ -215,6 +216,7 @@ export type ClientMsg =
   // --- 束 I ---
   // --- 束 J ---
   // --- 束 K ---
+  | InstallGuideSeenMsg
   // --- 束 M ---
   // ===== v2 からあるもの =====
   | { type: 'readRelease'; id: number }
@@ -397,7 +399,8 @@ export type ServerMsg =
       start: Pt | null;
       version?: string;
       industry?: boolean;
-    } & InitBuild)
+    } & InitBuild &
+      InitInstall)
   /** earn: amounts earned by the company's own vehicles [vehicle id, yen]; facEarn: amounts earned by its own facilities [facility id, yen] (so the screen can show them above whatever earned) */
   | ({ type: 'frame'; tick: number; veh: VehDelta[]; gone: number[]; tiles: TileRec[]; earn?: [number, number][]; facEarn?: [number, number][] } & FrameCrossings & FrameEvents)
   | { type: 'chunk'; cx: number; cy: number; tiles: number[][]; edits: [number, number][] }

@@ -87,7 +87,9 @@ describe('3つのDBを rivalines.db にまとめる', () => {
     const was = before();
     expect((was.CHAT_MESSAGE as unknown[]).length).toBe(3);
     const db = openDataDb(dir, () => {}, T + 100);
-    expect(after(db, Object.keys(was))).toEqual(was);
+    // Players from v2 count as having seen the steps of "Add to Home Screen" (K-2); nothing else of theirs changes
+    const seen = { ...was, ACCOUNT: (was.ACCOUNT as object[]).map((r) => ({ ...r, INSTALL_GUIDE_SEEN: 1 })) };
+    expect(after(db, Object.keys(was))).toEqual(seen);
     expect(rows(db, "SELECT seq FROM sqlite_sequence WHERE name = 'CHAT_MESSAGE'")).toEqual([{ seq: 13 }]);
     const mark = JSON.parse(String(rows(db, `SELECT META_VALUE FROM META WHERE META_KEY = '${MERGED_V2_DB}'`)[0].META_VALUE));
     expect(mark).toEqual({ at: T + 100, files: { 'accounts.db': { ACCOUNT: 2, META: 1 }, 'chat.db': { CHAT_MESSAGE: 3 }, 'history.db': expect.any(Object) } });

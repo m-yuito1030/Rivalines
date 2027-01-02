@@ -69,6 +69,10 @@ export class Net {
   readRelease(id: number) {
     this.send({ type: 'readRelease', id });
   }
+  /** The steps of "Add to Home Screen" were closed, or are not needed (open as an app): the server does not send `installGuide` again */
+  installGuideSeen(): void {
+    this.send({ type: 'installGuideSeen' });
+  }
   /** The player closed a kept notice (the server forgets it) */
   ackNotice(id: number): void {
     this.send({ type: 'notice-ack', id });
