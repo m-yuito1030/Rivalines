@@ -52,6 +52,26 @@ const CURB = '#8a8882';
 const ASPHALT = '#484b52';
 const LINE = '#e9e2c0';
 
+/** The markings of a road tile: centre lines (two-way arms of a straight or a bend), one-way arrows (on the arms traffic comes in by), and crosswalks (three or more arms) */
+export interface RoadMarks {
+  arms: number[];
+  line: number[];
+  arrow: number[];
+  cross: boolean;
+}
+
+export function roadMarks(road: number): RoadMarks {
+  const arms = [0, 1, 2, 3].filter((d) => road & (1 << d));
+  const twoWay = (d: number) => (road & (16 << d)) !== 0;
+  return { arms, line: arms.length <= 2 ? arms.filter(twoWay) : [], arrow: arms.filter((d) => !twoWay(d)), cross: arms.length >= 3 };
+}
+
+/** The arm whose side gets a street lamp (straight roads only, about one tile in six), or -1 */
+export function lampArm(road: number, hv: number): number {
+  const arms = [0, 1, 2, 3].filter((d) => road & (1 << d));
+  return arms.length === 2 && arms[0] + 2 === arms[1] && hv < 0.16 ? arms[0] : -1;
+}
+
 /** Rectangle of an arm (centre -> edge). half = half width, from..to = distance from the centre, off = sideways shift of the strip */
 function arm(ctx: CanvasRenderingContext2D, px: number, py: number, d: number, half: number, from: number, to: number, off = 0): void {
   const [ex, ey] = E[d];
@@ -134,18 +154,18 @@ function roadBase(ctx: CanvasRenderingContext2D, px: number, py: number, road: n
   }
 
   // Centre line (two-way arms only) / one-way arrows
+  const marks = roadMarks(road);
   for (const d of arms) {
-    const twoWay = (road & (16 << d)) !== 0;
     const [ex, ey] = E[d];
     const [nx, ny] = [-ey, ex];
-    if (twoWay && arms.length <= 2) {
+    if (marks.line.includes(d)) {
       ctx.fillStyle = LINE;
       for (const [a, b] of [
         [0.08, 0.2],
         [0.3, 0.42],
       ])
         arm(ctx, px, py, d, 0.012, a, b);
-    } else if (!twoWay) {
+    } else if (marks.arrow.includes(d)) {
       // Inflow side: a white arrow showing the direction of travel (= opposite to the arm direction)
       const ax = c + ex * 0.2;
       const ay = c + ey * 0.2;
@@ -159,7 +179,7 @@ function roadBase(ctx: CanvasRenderingContext2D, px: number, py: number, road: n
     }
   }
   // Crosswalks at intersections (three or more directions)
-  if (arms.length >= 3) {
+  if (marks.cross) {
     ctx.fillStyle = 'rgba(245,245,240,0.9)';
     for (const d of arms) {
       for (let k = -2; k <= 2; k++) {
@@ -184,9 +204,8 @@ function roadBase(ctx: CanvasRenderingContext2D, px: number, py: number, road: n
 /** A street lamp beside the road: a pole, an arm over the roadway, a head, and a soft shadow on the ground */
 function roadLamp(ctx: CanvasRenderingContext2D, px: number, py: number, road: number, hv: number): void {
   const c = 0.5;
-  const arms = [0, 1, 2, 3].filter((d) => road & (1 << d));
-  if (!(arms.length === 2 && arms[0] + 2 === arms[1] && hv < 0.16)) return;
-  const d = arms[0];
+  const d = lampArm(road, hv);
+  if (d < 0) return;
   const [nx, ny] = [-E[d][1], E[d][0]];
   const lu = c + nx * 0.34;
   const lv = c + ny * 0.34;

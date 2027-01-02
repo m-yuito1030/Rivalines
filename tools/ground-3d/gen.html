@@ -1,0 +1,150 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Ground kit from small 3D models (prototype of R-28): road and track parts, slopes, ground textures and cliff walls.
+// ?kit=ground -> road parts (base / pave / marks, centre + 4 arms), road lamps, road slopes, ground textures (5 kinds x 4), cliff walls (E/S x 1-4 levels x soil/rock)
+// ?kit=track  -> ballast bed (centre + 8 arms), sleepers and rails (8 arms), rail slopes
+// Output: an atlas of trimmed frames at 2 sheet pixels per game pixel, and the table {sc, w, h, frames: {name: [x,y,w,h,anchorX,anchorY]}} (anchor = the tile centre at ground height).
+// Axes as in tools/building-3d: +x is the game's +u (lower right), +z is +v (lower left), the tile is x,z in -0.5..0.5. One level (8 game px) is LV units high.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);const KIT=P.get('kit')||'ground';
+const CW=320,CH=300,OX=160,OY=120;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const az=Math.PI/4,el=Math.PI/6,pxu=90.51;const LV=16/(pxu*Math.cos(el));
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const C=(h)=>new THREE.Color(h);
+// ---- tileable noise (period = the canvas), so a texture continues across tiles
+function pnoise(N,cells,seed){const r=rng(seed);const g=new Float32Array(cells*cells).map(()=>r());const out=new Float32Array(N*N);const s=t=>t*t*(3-2*t);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const fx=x/N*cells,fy=y/N*cells;const xi=Math.floor(fx),yi=Math.floor(fy);const tx=s(fx-xi),ty=s(fy-yi);const at=(a,b)=>g[((b+cells)%cells)*cells+((a+cells)%cells)];
+  const a=at(xi,yi),b=at(xi+1,yi),c=at(xi,yi+1),d=at(xi+1,yi+1);out[y*N+x]=a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty}return out}
+function fbm(N,base,oct,seed){const out=new Float32Array(N*N);let amp=1,tot=0;for(let o=0;o<oct;o++){const n=pnoise(N,base<<o,seed+o*17);for(let i=0;i<N*N;i++)out[i]+=n[i]*amp;tot+=amp;amp*=.5}for(let i=0;i<N*N;i++)out[i]/=tot;return out}
+function canvasOf(N,fn){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');const im=g.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const [r,gg,b]=fn(x,y,y*N+x);const k=(y*N+x)*4;im.data[k]=r;im.data[k+1]=gg;im.data[k+2]=b;im.data[k+3]=255}g.putImageData(im,0,0);return c}
+function tex(c,color=true){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const gray=(v)=>{const k=Math.max(0,Math.min(255,v*255));return [k,k,k]};
+// ---- materials (textures repeat once per tile: uv = the tile's u,v, so neighbouring tiles continue each other)
+const N=256;
+function surface(base,grain,seed,{bump=.6,rough=.9,metal=0,period=1}={}){const n=fbm(N,8,4,seed),f=pnoise(N,64,seed+5);
+ const c=canvasOf(N,(x,y,i)=>{const k=1+(n[i]-.5)*grain+(f[i]-.5)*grain*.6;return [base.r*255*k,base.g*255*k,base.b*255*k]});
+ const b=canvasOf(N,(x,y,i)=>gray(n[i]*.5+f[i]*.5));const m=new THREE.MeshStandardMaterial({map:tex(c),bumpMap:tex(b,false),bumpScale:bump,roughness:rough,metalness:metal,envMap:ENV,envMapIntensity:.3,side:THREE.DoubleSide});
+ m.userData.period=period;return m}
+const lin=(h)=>C(h).convertLinearToSRGB();
+const M={
+ curb:surface(lin('#8a8882'),.18,11),
+ walk:(()=>{const n=fbm(N,8,3,21);const c=canvasOf(N,(x,y,i)=>{const joint=(x%26<2||y%26<2)?.78:1;const k=(.94+n[i]*.12)*joint;const b=C('#aaa8a1').convertLinearToSRGB();return [b.r*255*k,b.g*255*k,b.b*255*k]});
+  const b=canvasOf(N,(x,y,i)=>gray((x%26<2||y%26<2)?.2:.6+n[i]*.2));return new THREE.MeshStandardMaterial({map:tex(c),bumpMap:tex(b,false),bumpScale:.8,roughness:.85,envMap:ENV,envMapIntensity:.3,side:THREE.DoubleSide})})(),
+ asphalt:surface(lin('#484b52'),.35,31,{bump:1.2}),
+ line:new THREE.MeshStandardMaterial({color:lin('#e9e2c0'),roughness:.6,envMap:ENV,envMapIntensity:.3,side:THREE.DoubleSide}),
+ white:new THREE.MeshStandardMaterial({color:lin('#f2f2f2'),roughness:.6,envMap:ENV,envMapIntensity:.3,side:THREE.DoubleSide}),
+ shadow:new THREE.MeshBasicMaterial({color:0x08100a,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}),
+ ballast:surface(lin('#7a6a52'),.55,41,{bump:2}),
+ ballastDark:surface(lin('#54463a'),.5,43,{bump:2}),
+ sleeper:new THREE.MeshStandardMaterial({color:lin('#47331f'),roughness:.9,envMap:ENV,envMapIntensity:.3}),
+ rail:new THREE.MeshStandardMaterial({color:lin('#9a958c'),roughness:.45,metalness:.55,envMap:ENV,envMapIntensity:.5}),
+ concrete:surface(lin('#9b968c'),.2,51),
+ pole:new THREE.MeshStandardMaterial({color:lin('#3a3d44'),roughness:.5,metalness:.5,envMap:ENV,envMapIntensity:.6}),
+ lampHead:new THREE.MeshStandardMaterial({color:lin('#d9d7cf'),roughness:.4,envMap:ENV,envMapIntensity:.6,emissive:lin('#ffe9a6'),emissiveIntensity:.15}),
+ catcher:new THREE.ShadowMaterial({opacity:.38}),
+};
+// ---- geometry helpers. Parts are built for the east arm (+x) and turned to the other directions
+function quadGeo(pts,y){const g=new THREE.BufferGeometry();const p=[];for(const [u,v] of pts)p.push(u,y,v);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();return g}
+function add(K,geo,mat,{cast=true,recv=true}={}){const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=recv;K.add(m);return m}
+// a flat strip along +x from a to b, half width h, shifted sideways by off (z), at height y
+const strip=(K,a,b,h,y,mat,off=0)=>add(K,quadGeo([[a,off-h],[b,off-h],[b,off+h],[a,off+h]],y),mat,{cast:false});
+const square=(K,h,y,mat)=>add(K,quadGeo([[-h,-h],[h,-h],[h,h],[-h,h]],y),mat,{cast:false});
+const box=(K,w,h,d,x,y,z,mat)=>{const m=add(K,new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m};
+// Direction vectors as in drawTile.ts: N,E,S,W then NE,SE,SW,NW (u,v)
+const E8=[[0,-1],[1,0],[0,1],[-1,0],[Math.SQRT1_2,-Math.SQRT1_2],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
+const DIAG_LEN=Math.SQRT1_2+.24;const ARM_LEN=[.5,.5,.5,.5,DIAG_LEN,DIAG_LEN,DIAG_LEN,DIAG_LEN];
+function turned(build,d){const K=new THREE.Group();const inner=new THREE.Group();build(inner);const [ex,ez]=E8[d];inner.rotation.y=Math.atan2(-ez,ex);K.add(inner);return K}
+// Bake every transform into the geometry and set uv = world (u,v), so the textures line up between parts and tiles
+function bake(K){K.updateMatrixWorld(true);const ms=[];K.traverse(o=>{if(o.isMesh)ms.push(o)});const G=new THREE.Group();
+ for(const m of ms){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);const pos=g.attributes.position;const uv=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)+.5;uv[i*2+1]=pos.getZ(i)+.5}if(!m.userData.keepUV)g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
+  const n=new THREE.Mesh(g,m.material);n.castShadow=m.castShadow;n.receiveShadow=m.receiveShadow;G.add(n)}return G}
+// ---- road parts (geometry as drawTile.ts roadBase: WS = half width with the sidewalk, WA = the roadway)
+const WS=.27,WA=.2;
+const road={
+ 'base.c':K=>{square(K,WS+.045,.0004,M.shadow);square(K,WS+.015,.001,M.curb)},
+ 'base.arm':K=>{strip(K,0,.51,WS+.045,.0004,M.shadow);strip(K,0,.51,WS+.015,.001,M.curb)},
+ 'pave.c':K=>{square(K,WS,.003,M.walk);square(K,WA,.005,M.asphalt)},
+ 'pave.arm':K=>{strip(K,0,.51,WS,.003,M.walk);strip(K,0,.51,WA,.005,M.asphalt);
+  // a darker gutter along the curb and worn tyre tracks
+  for(const s of [-1,1])strip(K,0,.51,.008,.0055,M.shadow,s*(WA-.008));for(const o of [-.09,.09])strip(K,.12,.5,.03,.006,M.shadow,o)},
+ 'line':K=>{for(const [a,b] of [[.08,.2],[.3,.42]])strip(K,a,b,.012,.008,M.line)},
+ 'arrow':K=>{const s=new THREE.Shape();const P=[[.2-.1,0],[.2+.06,.1],[.2+.02,0],[.2+.06,-.1]];s.moveTo(P[0][0],P[0][1]);for(const p of P.slice(1))s.lineTo(p[0],p[1]);
+  const g=new THREE.ShapeGeometry(s);g.rotateX(Math.PI/2);g.translate(0,.008,0);add(K,g,M.white,{cast:false})},
+ // crosswalk stripes and the stop line across the lane coming in (left-hand traffic: the inbound lane is on the +n side)
+ 'cross':K=>{for(let k=-2;k<=2;k++)strip(K,.27,.36,.014,.008,M.white,k*.07);add(K,quadGeo([[.4,0],[.425,0],[.425,WA-.01],[.4,WA-.01]],.008),M.white,{cast:false})},
+};
+// the lamp stands on the +n side of the first arm (as roadLamp), its arm reaching over the road
+function lamp(K,d){const n=[-E8[d][1],E8[d][0]];const x=n[0]*.34,z=n[1]*.34;const H=15/2/ (pxu*Math.cos(el))*2;
+ box(K,.02,H,.02,x,H/2,z,M.pole);const ax=-n[0]*.09,az2=-n[1]*.09;box(K,Math.abs(ax)+.02,.012,Math.abs(az2)+.02,x+ax/2,H,z+az2/2,M.pole);
+ const h=box(K,.07,.018,.07,x+ax,H-.01,z+az2,M.lampHead);h.castShadow=true;
+ const c=add(K,new THREE.PlaneGeometry(1.2,1.2).rotateX(-Math.PI/2),M.catcher,{cast:false});c.position.y=.001}
+// slope from the centre (height 0) to the edge (one level up) toward the east, turned later
+function shear(K){K.updateMatrixWorld(true);K.traverse(o=>{if(!o.isMesh)return;o.geometry=o.geometry.clone().applyMatrix4(o.matrix);o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);
+ const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=Math.max(0,p.getX(i));p.setY(i,p.getY(i)+x/.5*LV)}o.geometry.computeVertexNormals()})}
+function sideWalls(K,h){for(const s of [-1,1]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,s*h,.5,LV,s*h,.5,0,s*h],3));g.computeVertexNormals();add(K,g,M.concrete,{cast:false})}}
+const rampRoad=K=>{strip(K,0,.5,WS,.006,M.walk);strip(K,0,.5,WA,.007,M.asphalt);strip(K,0,.5,.008,.009,M.line);shear(K);sideWalls(K,WS)};
+// ---- track parts
+const W=.2;
+function bedArm(K,d){const L=ARM_LEN[d];strip(K,0,L,W+.03,.001,M.ballastDark);strip(K,0,L,W-.01,.008,M.ballast)}
+function trackArm(K,d){const L=ARM_LEN[d],k=L/.5;for(const t of [.04,.12,.2,.28,.36,.44])box(K,.035,.012,.3,t*k,.014,0,M.sleeper);
+ for(const s of [-.075,.075])box(K,L,.018,.016,L/2,.026,s,M.rail);const c=add(K,new THREE.PlaneGeometry(L,.4).rotateX(-Math.PI/2),M.catcher,{cast:false});c.position.set(L/2,.0085,0)}
+const rampRail=K=>{strip(K,0,.5,.19,.008,M.ballast);for(const t of [.06,.18,.3,.42])box(K,.035,.012,.3,t,.014,0,M.sleeper);for(const s of [-.07,.07])box(K,.5,.018,.016,.25,.026,s,M.rail);shear(K);sideWalls(K,.19)};
+// ---- ground textures: 2x2 tiles of one tileable texture -> 4 variants (tile (tx&1, ty&1)). Grey, to be multiplied over the ground colour
+const TEXK={grass:{cells:16,oct:5,bump:2.5,seed:61,streak:1},soil:{cells:8,oct:4,bump:3,seed:71,pebble:1},rock:{cells:4,oct:5,bump:5,seed:81,crack:1},sand:{cells:8,oct:3,bump:1.5,seed:91,ripple:1},snow:{cells:4,oct:3,bump:1.2,seed:101}};
+function groundMat(kind){const o=TEXK[kind];const NN=512;const n=fbm(NN,o.cells,o.oct,o.seed),f=pnoise(NN,128,o.seed+3);const r=rng(o.seed);
+ const h=new Float32Array(NN*NN);for(let y=0;y<NN;y++)for(let x=0;x<NN;x++){const i=y*NN+x;let v=n[i]*.7+f[i]*.3;
+  if(o.streak)v=v*.6+(Math.sin((x+y*.3+n[i]*60)*.9)*.5+.5)*.15+f[i]*.25;
+  if(o.ripple)v=v*.5+(Math.sin((x*.6+y*.25)*.35+n[i]*8)*.5+.5)*.5;
+  if(o.crack)v=v*.8+Math.pow(1-Math.abs(n[i]-.5)*2,12)*-.5+.2;
+  h[i]=v}
+ if(o.pebble)for(let k=0;k<900;k++){const cx=r()*NN,cy=r()*NN,rr=1.5+r()*3;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.hypot(dx,dy);if(d<rr){const X=((Math.round(cx+dx)%NN)+NN)%NN,Y=((Math.round(cy+dy)%NN)+NN)%NN;h[Y*NN+X]+=.25*(1-d/rr)}}}
+ const col=canvasOf(NN,(x,y,i)=>gray(.45+h[i]*.9));const b=canvasOf(NN,(x,y,i)=>gray(h[i]));
+ const m=new THREE.MeshStandardMaterial({map:tex(col),bumpMap:tex(b,false),bumpScale:o.bump,roughness:.95,envMap:ENV,envMapIntensity:.25,side:THREE.DoubleSide});return m}
+function groundTile(K,mat,vi){const ox=vi&1,oy=vi>>1;const g=quadGeo([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],0);g.setAttribute('uv',new THREE.Float32BufferAttribute([(ox)/2,(oy)/2,(ox+1)/2,(oy)/2,(ox+1)/2,(oy+1)/2,(ox)/2,(oy+1)/2],2));add(K,g,mat,{cast:false}).userData.keepUV=1}
+// ---- cliff walls: strata at each level and darker toward the foot
+function wallMat(kind,steps){const NN=256,HH=Math.round(64*steps);const n=fbm(NN,kind==='rock'?6:10,4,kind==='rock'?111:121);const c=document.createElement('canvas');c.width=NN;c.height=HH;const g=c.getContext('2d');const im=g.createImageData(NN,HH);
+ const b=document.createElement('canvas');b.width=NN;b.height=HH;const bg=b.getContext('2d');const bm=bg.createImageData(NN,HH);
+ for(let y=0;y<HH;y++)for(let x=0;x<NN;x++){const i=(y%NN)*NN+x;const lv=(y%64)/64;let v=.85+(n[i]-.5)*(kind==='rock'?.5:.3);if(lv<.06)v*=.8;const foot=y/HH;v*=1-Math.max(0,foot-.5)*.45;
+  const k=(y*NN+x)*4;im.data[k]=im.data[k+1]=im.data[k+2]=Math.max(0,Math.min(255,v*255));im.data[k+3]=255;bm.data[k]=bm.data[k+1]=bm.data[k+2]=Math.max(0,Math.min(255,(n[i]+(lv<.06?-.3:0))*255));bm.data[k+3]=255}
+ g.putImageData(im,0,0);bg.putImageData(bm,0,0);const t=tex(c),tb=tex(b,false);for(const x of [t,tb]){x.wrapS=x.wrapT=THREE.ClampToEdgeWrapping}
+ return new THREE.MeshStandardMaterial({map:t,bumpMap:tb,bumpScale:kind==='rock'?4:2.5,roughness:.95,envMap:ENV,envMapIntensity:.25,side:THREE.DoubleSide})}
+function wall(K,side,kind,steps){const mat=wallMat(kind,steps);const g=new THREE.PlaneGeometry(1,steps*LV);const m=add(K,g,mat,{cast:false});m.userData.keepUV=1;
+ if(side==='E'){m.rotation.y=Math.PI/2;m.position.set(.5,-steps*LV/2,0)}else{m.position.set(0,-steps*LV/2,.5)}}
+// ---- shooting
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+function shoot(group,name,post){const sc=new THREE.Scene();sc.add(group);
+ const key=new THREE.DirectionalLight(0xfff1de,2.8);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(14));key.castShadow=true;key.shadow.mapSize.set(2048,2048);const s2=key.shadow.camera;s2.left=-2;s2.right=2;s2.top=2;s2.bottom=-2;s2.near=.5;s2.far=40;key.shadow.bias=-.0004;key.shadow.normalBias=.005;key.shadow.radius=2;sc.add(key);
+ sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a6d5a,1.0));R.render(sc,cam);
+ tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);if(post)post(tg);const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0){console.log('empty',name);return}
+ if(x0===0||y0===0||x1===CW-1||y1===CH-1)console.log('clipped',name);
+ const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({name,c,w,h,ax:OX-x0,ay:OY-y0});
+ sc.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()});key.dispose();key.shadow.map?.dispose()}
+const one=(build)=>{const K=new THREE.Group();build(K);return bake(K)};
+// Scale the grey of a texture so its mean over the opaque pixels is `mean` (the texture is multiplied, so this keeps the ground colour's brightness)
+const norm=(mean)=>(g)=>{const im=g.getImageData(0,0,CW,CH);const d=im.data;let s=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>250){s+=(d[i]+d[i+1]+d[i+2])/3;n++}const k=mean*255/Math.max(1,s/n);
+ for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]+d[i+2])/3*k;d[i]=d[i+1]=d[i+2]=Math.min(255,l)}g.putImageData(im,0,0)};
+if(KIT==='ground'){
+ shoot(one(road['base.c']),'road.base.c');shoot(one(road['pave.c']),'road.pave.c');
+ for(let d=0;d<4;d++){for(const p of ['base','pave'])shoot(bake(turned(road[p+'.arm'],d)),`road.${p}.${d}`);for(const p of ['line','arrow','cross'])shoot(bake(turned(road[p],d)),`road.${p}.${d}`)}
+ for(let d=0;d<2;d++)shoot(one(K=>lamp(K,d)),`road.lamp.${d}`);
+ for(let d=0;d<4;d++)shoot(bake(turned(rampRoad,d)),`ramp.road.${d}`);
+ for(const kind of Object.keys(TEXK)){const m=groundMat(kind);for(let v=0;v<4;v++)shoot(one(K=>groundTile(K,m,v)),`tex.${kind}.${v}`,norm(.93))}
+ for(const kind of ['soil','rock'])for(let s=1;s<=4;s++){shoot(one(K=>wall(K,'E',kind,s)),`wall.E.${kind}.${s}`,norm(.74));shoot(one(K=>wall(K,'S',kind,s)),`wall.S.${kind}.${s}`,norm(.56))}
+}else{
+ shoot(one(K=>{square(K,W+.03,.001,M.ballastDark);square(K,W-.01,.008,M.ballast)}),'rail.bed.c');
+ for(let d=0;d<8;d++){shoot(bake(turned(K=>bedArm(K,d),d)),`rail.bed.${d}`);shoot(bake(turned(K=>trackArm(K,d),d)),`rail.track.${d}`)}
+ for(let d=0;d<4;d++)shoot(bake(turned(rampRail,d)),`ramp.rail.${d}`);
+}
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const AW=1024;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>AW){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const AH=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=AW;atlas.height=AH;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+const meta={sc:.5,w:AW,h:AH,frames:{}};for(const f of frames.sort((a,b)=>a.name<b.name?-1:1))meta.frames[f.name]=[f.x,f.y,f.w,f.h,f.ax,f.ay];
+window.RESULT={png:atlas.toDataURL('image/png'),meta,w:AW,h:AH};window.done=1;
+</script>

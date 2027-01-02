@@ -172,3 +172,70 @@ describe('ChunkRenderer: 地面を何コマかに分けて描く', () => {
     expect(r.container.children.length).toBe(r.chunksVisible);
   });
 });
+
+describe('ChunkRenderer の引数 maxCacheMB・resolution(束 M との約束)と測定', () => {
+  it('resolution を渡すと、寄っても引いても、その倍率で描く。渡さなければ今と同じく寄ると 2 倍', () => {
+    const v = { ...viewAt(128, 128), zoom: 2 };
+    new ChunkRenderer(map).update(v);
+    const auto = canvases[0].width;
+    canvases.length = 0;
+    new ChunkRenderer(map, { resolution: 1 }).update(v);
+    const one = canvases[0].width;
+    canvases.length = 0;
+    new ChunkRenderer(map, { resolution: 0.75 }).update({ ...v, zoom: 0.3 });
+    expect(Math.abs(auto - one * 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(canvases[0].width - one * 0.75)).toBeLessThanOrEqual(1);
+  });
+
+  it('resolution を固定しても、変わったマスの区画は描き直す', () => {
+    const r = new ChunkRenderer(map, { resolution: 0.75 });
+    const v = viewAt(128, 128);
+    settle(r, v);
+    clock.now += 1000;
+    drawn.mockClear();
+    r.markDirty(128, 128);
+    for (let n = 0; n < 400; n++) {
+      r.update(v);
+      clock.now += 8;
+    }
+    expect(drawn).toHaveBeenCalledTimes(cells);
+  });
+
+  it('maxCacheMB を渡すと、その上限で古い区画を捨てる。渡さなければ今の上限(320MB)のまま残す', () => {
+    const keep = new ChunkRenderer(map);
+    const tight = new ChunkRenderer(map, { maxCacheMB: 1 });
+    for (const r of [keep, tight]) {
+      settle(r, viewAt(40, 40));
+      settle(r, viewAt(200, 200));
+    }
+    // Only the chunks of the present view are left with the tight cap: the same as a renderer that has only ever seen this view
+    const fresh = new ChunkRenderer(map);
+    settle(fresh, viewAt(200, 200));
+    expect(tight.cacheMB).toBeCloseTo(fresh.cacheMB, 6);
+    expect(keep.cacheMB).toBeGreaterThan(fresh.cacheMB);
+  });
+
+  it('区画1枚を描いた合計の時間と、空白の画面が埋まるまでの時間を数える', () => {
+    const r = new ChunkRenderer(map);
+    clock.cellMs = 0.01;
+    settle(r, viewAt(128, 128));
+    clock.cellMs = 1;
+    expect(r.drawStat.count).toBe(r.chunksVisible);
+    expect(r.drawStat.mean).toBeCloseTo(cells * 0.01, 5);
+    expect(r.fillStat.count).toBe(1);
+    expect(r.fillStat.last).toBeGreaterThan(0);
+    settle(r, viewAt(200, 200)); // a jump to a far place: blank again
+    expect(r.fillStat.count).toBe(2);
+  });
+});
+
+describe('3D の地面の試作(?ground3d)が読めていないとき', () => {
+  it('線路は今の drawRail で描く', async () => {
+    const { drawRail } = await import('./drawTile');
+    vi.mocked(drawRail).mockClear();
+    const m = new GameMap(256, 1, new Uint8Array(256 * 256).fill(120));
+    m.rail.set(m.idx(128, 128), 10);
+    settle(new ChunkRenderer(m), viewAt(128, 128));
+    expect(drawRail).toHaveBeenCalledTimes(1);
+  });
+});

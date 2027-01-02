@@ -1,6 +1,7 @@
 import { LEVEL_PX, SEA_LEVEL, TILE_H, TILE_W } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { grassPiece } from './groundDetail';
+import { drawGroundTexture3d, drawWall3d, groundSpritesReady } from './groundSprites';
 import { drawSheetTree } from './treeSprites';
 
 /** Deterministic hash/noise for drawing (decided only by coordinates and seed; does not affect game state) */
@@ -145,10 +146,22 @@ export interface Neighbors {
 }
 
 /** Cliff walls (+x side = E face, +y side = S face). With strata lines and a shadow at the foot */
-function drawWall(ctx: CanvasRenderingContext2D, px: number, py: number, side: 'E' | 'S', steps: number, top: RGB, sandy: boolean, detail: boolean): void {
+function drawWall(ctx: CanvasRenderingContext2D, px: number, py: number, side: 'E' | 'S', steps: number, top: RGB, sandy: boolean, detail: boolean, lvl: number): void {
   const d = steps * LEVEL_PX;
   const [x0, y0, x1, y1] = edge(px, py, side);
   const base = mixc(SOIL, top, sandy ? 0.6 : 0.25);
+  if (groundSpritesReady()) {
+    // 3D prototype: the wall colour, with the relief of the kit multiplied over it (its shading already holds the darker face and foot)
+    ctx.fillStyle = css(base);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x1, y1 + d);
+    ctx.lineTo(x0, y0 + d);
+    ctx.closePath();
+    ctx.fill();
+    if (drawWall3d(ctx, px, py, side, steps, lvl)) return;
+  }
   const k = side === 'E' ? 0.74 : 0.56;
   ctx.fillStyle = css(base, k);
   ctx.beginPath();
@@ -207,8 +220,8 @@ export function drawTerrainTile(
   if (lvl > 0) {
     const top = landColor(map, tx, ty, lvl, h);
     const sandy = lvl === 1 && h <= SEA_LEVEL + 3;
-    if (nb.e < lvl) drawWall(ctx, px, py, 'E', lvl - nb.e, top, sandy, detail);
-    if (nb.s < lvl) drawWall(ctx, px, py, 'S', lvl - nb.s, top, sandy, detail);
+    if (nb.e < lvl) drawWall(ctx, px, py, 'E', lvl - nb.e, top, sandy, detail, lvl);
+    if (nb.s < lvl) drawWall(ctx, px, py, 'S', lvl - nb.s, top, sandy, detail, lvl);
     const fill = override ?? css(top);
     ctx.fillStyle = fill;
     diamond(ctx, px, py);
@@ -227,10 +240,17 @@ export function drawTerrainTile(
       if (nb.n === 0) strip(ctx, px, py, 'N', 0.16, '#6a5a38', 0.28);
       if (nb.w === 0) strip(ctx, px, py, 'W', 0.16, '#6a5a38', 0.28);
     }
+    // 3D prototype: the ground texture of the kit replaces the grass grain, the rock cracks, the snow marks and the sand dots
+    const textured = cover !== 'full' && !override && drawGroundTexture3d(ctx, px, py, lvl, sandy, tx, ty);
     if (!detail || cover === 'full' || override) return;
 
     const hv = hash2(tx, ty, seed + 41);
-    if (sandy) {
+    if (textured) {
+      if (!sandy && lvl <= 5 && hv > 0.965) {
+        ctx.fillStyle = hv > 0.985 ? '#fff6a8' : hv > 0.975 ? '#ffffff' : '#f6a0c0';
+        ctx.fillRect(px + (hash2(tx, ty, seed + 9) - 0.5) * 24, py + 10 + hash2(tx, ty, seed + 10) * 10, 2, 2);
+      }
+    } else if (sandy) {
       ctx.fillStyle = 'rgba(120,100,60,0.35)';
       for (let i = 0; i < 4; i++) {
         const u = hash2(tx, ty, seed + 100 + i);
