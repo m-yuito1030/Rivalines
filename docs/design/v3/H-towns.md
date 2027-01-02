@@ -59,7 +59,7 @@ interface SimState {
 - 古いセーブを読んだとき(`Simulation` の読み込み):
   - `tier` が無い街は、その時点の `tierOfPop(pop)` を `tier` に書き込んで固定する(段階が人口だけで勝手に変わらないように)。
   - `everServed` は、読み込んだ時点の `pax > 0` で決める。`pax` は届いた商品でも増える(industries.ts:230)ので、貨物だけが届いていた街も「便が通った」側に入る。貨物も運んだ実績なので、このずれは許す。`decline` は `{ streak: 0, budget: 0, noticed: false }` で作る。
-  - `mul`・`log`・`lastServed` は作らない(初めて要るときに作る)。
+  - `mul`・`log` は作らない(初めて要るときに作る)。`lastServed` は、`everServed` を決める街(古いセーブの街)について、その街の停留所に止まる路線を持つ会社ごとに「最後に締めた日」を入れる(PM 決定。古いセーブで守られる会社を落とさないため)。
   - `woodRng` が無いときは、`makeRng(map.seed ^ 0x3c6ef372)` の初めの状態から始める。
   - `lastLogin` が無いときは、サーバーが `server/usage.ts` の `lastAt` から日の番号を求めて `setLastLogin` で入れる(00-interfaces の10章 H-8)。起動したときに全アカウント分を入れる呼び出しは束 A の A4 が入れる(PM 決定)。
 - 新しく生まれた街は `everServed = false`、`decline` は初めての締めで作る。
@@ -119,7 +119,7 @@ interface SimState {
 ### 1日の分け方(締めの4番)
 その日の `dayPax + dayCargo`(締めの1番で log に移す前の値を取っておく)で分ける。
 - 運ばれた日: `SERVED_MIN[tier]`(仮)以上。`streak = 0`、`noticed = false`。
-- 数えない日: その街で直近30日に乗せ降ろしをした会社(`servedBy(townId)`)のうち、`onlineToday` に入っていなくて `isProtected` が true の会社が1社でもある。`streak` はそのまま。
+- 数えない日: その街で乗せ降ろしをしたことのある会社(`lastServed` をすべて見る。30日で区切らない。ゲームの30日は現実の約15時間で、14日の守りが効かなくなるため。PM 決定)で、今もその街の停留所に止まる路線を持つ会社のうち、`onlineToday` に入っていなくて `isProtected` が true の会社が1社でもある。`streak` はそのまま。
 - 運ばれなかった日: それ以外。`everServed` が true の街だけ `streak += 1`。停留所をすべてなくした街(どの会社も来なくなった街)は、守られる会社がいないので、普通に数える。
 
 ### 寂れの判定 `isDeclining(town)`

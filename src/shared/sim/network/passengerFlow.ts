@@ -14,7 +14,7 @@ const CENTRE_SHARE = 1 / 3;
 /** Town tier from which a centre draws more commuters in the morning (2 = city) */
 const CENTRE_TIER = 2;
 
-function stopCentres(s: Stop): [number, number][] {
+export function stopCentres(s: Stop): [number, number][] {
   return [[s.x, s.y], ...(s.parts ?? []).map((p) => stationTile(p, p.tracks >> 1, p.len >> 1))];
 }
 
@@ -102,9 +102,13 @@ export class PassengerFlow {
     return d;
   }
 
-  credit(stop: Stop, n: number): void {
+  /** Riders boarded or set down at a stop: they count for its town, and `by` (the route's company) is among those that carried riders there today */
+  credit(stop: Stop, n: number, by?: number): void {
     const t = this.t.map.towns[stop.townId - 1];
-    if (t) ((t.pax += n), (t.dayPax = (t.dayPax ?? 0) + n));
+    if (!t) return;
+    t.pax += n;
+    t.dayPax = (t.dayPax ?? 0) + n;
+    if (by && !t.dayBy?.includes(by)) (t.dayBy ??= []).push(by);
   }
 
   /** Demand multiplier derived from the fares of the routes that stop at a stop (the routes' average; rebuilt only when the structure changes) */
@@ -210,7 +214,7 @@ export class PassengerFlow {
         stop.traffic = (stop.traffic ?? 0) + boarded;
         v.load += boarded;
         stop.waiting -= boarded;
-        this.credit(stop, boarded);
+        this.credit(stop, boarded, route.owner);
       }
     }
     const minDone = tick >= v.arrived + order.dwell;
