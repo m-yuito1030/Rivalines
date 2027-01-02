@@ -57,7 +57,6 @@ export function initAuth(startGame: StartGame): void {
     rng: 1,
     towns: [],
     transit: { nextId: 1, delivered: 0, transfers: 0, stops: [], routes: [], vehicles: [] },
-    rivals: [],
   });
 
   // Before login: a page older than the one being served reloads at once (K-app-shell.md 2.4)

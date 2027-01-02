@@ -17,7 +17,6 @@ import {
   yen,
 } from '../../shared/sim/economy/economy';
 import { STAFF, staffRatio } from '../../shared/sim/economy/staff';
-import { type Rival, acquirePrice, divestPrice } from '../../shared/sim/economy/rivals';
 import { net } from '../connection/net';
 import { PACT_DISCOUNTS, type PactState } from '../../shared/sim/economy/pacts';
 import type { PlayerInfo } from '../../shared/protocol';
@@ -43,7 +42,6 @@ export class FinancePanel extends ModalPanel {
     private transit: Transit,
     private rating: () => RatingState,
     private onMessage: (msg: string) => void,
-    private rivals: () => Rival[] = () => [],
     private getDate: () => { year: number; month: number; day: number; period: number; quarter: number } = () => ({ year: 2026, month: 4, day: 1, period: 1, quarter: 1 }),
     private pacts: () => PactState = () => ({ pacts: [], proposals: [], nextId: 1 }),
     private players: () => PlayerInfo[] = () => [],
@@ -74,7 +72,7 @@ export class FinancePanel extends ModalPanel {
   }
 
   private act(b: HTMLElement): void {
-    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'rival-buy' | 'rival-sell' | 'acquire' | 'sell' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu';
+    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu';
     void net
       .cmd({ t: 'fin', op: a, amount: Number(b.dataset.amount), id: Number(b.dataset.id) })
       .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
@@ -83,8 +81,7 @@ export class FinancePanel extends ModalPanel {
   protected render(): void {
     if (this.pressed) return;
     const c = this.company();
-    const rivals = this.rivals();
-    const assets = assetValue(this.map, this.transit, rivals, net.id);
+    const assets = assetValue(this.map, this.transit, net.id);
     const limit = c.maxLoan(c.credit, assets);
     const rate = c.interestRate(c.credit);
     const sum = (l: Record<string, number>, cats: readonly string[]) => cats.reduce((a, k) => a + (l[k] ?? 0), 0);
@@ -122,6 +119,7 @@ export class FinancePanel extends ModalPanel {
       <tr><th colspan="3">${tr('費用')}</th></tr>
       ${COST_CATS.map((k) => `<tr><td>${tr(CAT_LABEL[k]!)}</td><td>${yen(c.today[k] ?? 0)}</td><td>${yen(c.total[k] ?? 0)}</td></tr>`).join('')}
       <tr><td><b>${tr('費用合計')}</b></td><td><b>${yen(sum(c.today, COST_CATS))}</b></td><td><b>${yen(sum(c.total, COST_CATS))}</b></td></tr>
+      ${c.total.refund ? `<tr><td>${tr(CAT_LABEL.refund!)}</td><td>${yen(c.today.refund ?? 0)}</td><td>${yen(c.total.refund)}</td></tr>` : ''}
     </table>`;
     const own = this.map.facilities.filter((f) => (f.owner ?? 'player') === 'player' && f.playerId === net.id);
     const other = this.map.facilities.filter((f) => f.owner === 'city' || ((f.owner ?? 'player') === 'player' && f.playerId !== net.id && f.playerId !== undefined && false));
@@ -188,21 +186,6 @@ export class FinancePanel extends ModalPanel {
     h += others.length
       ? `<div class="frow">${tr('申し込む:')} <select data-pf="to">${others.map((p) => `<option value="${p.id}" ${p.id === this.pactTo ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select> ${tr('割引')} <select data-pf="disc">${PACT_DISCOUNTS.map((d) => `<option value="${d}" ${d === this.pactDisc ? 'selected' : ''}>${Math.round(d * 100)}%</option>`).join('')}</select> <button data-pact="propose">${tr('申し込む')}</button></div>`
       : `<div class="muted">${tr('申し込める会社がありません')}</div>`;
-    h += `<h3>${tr('買収できる競合会社')}</h3>`;
-    h += `<table><tr><th>${tr('会社')}</th><th>${tr('企業価値')}</th><th>${tr('利益/日')}</th><th>${tr('株価')}</th><th>${tr('買収額')}</th><th></th></tr>${rivals
-      .map(
-        (r) =>
-          `<tr><td>${esc(r.name)}${r.acquired ? (r.acquiredBy === net.id ? ` <b>${tr('(傘下)')}</b>` : tr(' (他のプレイヤーの傘下)')) : ''}</td><td>${yen(r.value)}</td><td>${yen(r.profit)}</td><td>${yen(r.value / 100000)}</td><td>${r.acquired ? '-' : yen(acquirePrice(r))}</td><td>${
-            r.acquired && r.acquiredBy !== net.id
-              ? ''
-              : r.acquired
-                ? `<button data-fa="rival-sell" data-id="${r.id}" title="${tr('企業価値の80%で手放す')}">${tr('手放す({divestPrice})', { divestPrice: yen(divestPrice(r)) })}</button>`
-                : `<button data-fa="rival-buy" data-id="${r.id}" ${c.cash < acquirePrice(r) ? 'disabled' : ''}>${tr('買収')}</button>`
-          }</td></tr>`,
-      )
-      .join(
-        '',
-      )}</table><div class="muted">${tr('買収すると、その会社が持つ民間施設が自社のものになり、利益が毎日「子会社の利益」として入ります。企業価値は日々変動します。')}</div>`;
     h += `<h3>${tr('自社の施設(経営資源)')}</h3>`;
     h += own.length
       ? `<table><tr><th>${tr('施設')}</th><th>${tr('売上/日')}</th><th>${tr('維持費/日')}</th><th>${tr('来場者')}</th><th>${tr('評価額')}</th><th></th></tr>${own

@@ -10,7 +10,7 @@ const map = () => new GameMap(256, 7, generateTerrain({ size: 256, seed: 7 }));
 
 /**
  * A small multiplayer world with three online companies (one with an ID that is a multiple of 125) and one offline.
- * Company 1 owns a facility and a route with fares, company 2 owns an acquired rival, 125 has a loan
+ * Company 1 owns a facility and a route with fares, 125 has a loan
  */
 function world(): Simulation {
   const sim = new Simulation(map(), undefined, { multi: true, industry: true });
@@ -21,8 +21,6 @@ function world(): Simulation {
     f.owner = 'player';
     f.playerId = 1;
   }
-  sim.rivals[0].acquired = true;
-  sim.rivals[0].acquiredBy = 2;
   sim.players.get(125)!.loan = 5_000_000;
   sim.transit.routes.set(900, { id: 900, owner: 1, orders: [], name: 'r', mode: 'road' } as unknown as Route);
   return sim;
@@ -90,8 +88,6 @@ describe('1日の締めの15段(A0)', () => {
       expect({ nw: c.netWorth, pax: c.pax, profit: c.profit }).toEqual(m);
       expect(base.get(c.id)).toEqual(m);
     }
-    // Company 2's acquired rival counts in its assets
-    expect(close.companies.find((c) => c.id === 2)!.assets).toBeGreaterThan(0);
   });
 
   it('PT-A-33: 決算の日は DayClose.fiscal に、つないでいる会社の決算が入る。DayClose は締めごとに1回', () => {

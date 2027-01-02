@@ -16,7 +16,7 @@ src/
     sim/
       simulation.ts           各サービスを step() の順に呼ぶ指揮者
       network/                交通ネットワーク(下記)
-      economy/                会社の経営(economy, rating, ranking, weekly, rivals, pacts, auctions, development, analysis)
+      economy/                会社の経営(economy, rating, ranking, weekly, pacts, auctions, development, analysis)
       facility/               施設の来場者・街の施設・公共施設(facilityVisitors, cityBusiness, publicFacilities)
       world/                  暦・天候とイベント・人口移動(calendar, events, migration)
       industry/               産業: 置き場所・生産・稼働率・価格・貨物の積み降ろし(docs/INDUSTRY.md)

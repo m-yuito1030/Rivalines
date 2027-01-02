@@ -562,6 +562,7 @@ export const ES_PANELS: Catalog = {
   'ja:運賃(航空)': 'Tarifas (aviación)',
   'ja:施設の売上': 'Ventas de instalaciones',
   'ja:子会社の利益': 'Beneficio de filiales',
+  'ja:返金(v3 への更新)': 'Reembolso (actualización a la v3)',
   'ja:資産の売却': 'Venta de activos',
   'ja:建設費': 'Construcción',
   'ja:車両購入': 'Compra de vehículos',

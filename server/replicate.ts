@@ -509,7 +509,6 @@ export class Replicator {
         myVehicles: mine.get(c.id) ?? [],
         tick: sim.tick,
         company: companyForScreen(sim.playerCompany(c.id)),
-        rivals: sim.rivals,
         rating: sim.multi ? sim.ratingOf(c.id) : sim.rating,
         delivered: sim.transit.delivered,
         transfers: sim.transit.transfers,
@@ -534,7 +533,7 @@ export class Replicator {
     const a = this.accounts.byId(id);
     const profile = aiProfile(id);
     if (!co || (!a && !profile)) return null;
-    const assets = assetValue(sim.map, sim.transit, sim.rivals, id);
+    const assets = assetValue(sim.map, sim.transit, id);
     let passengers = 0;
     for (const r of sim.transit.routes.values()) if (r.owner === id) passengers += r.carried ?? 0;
     return {

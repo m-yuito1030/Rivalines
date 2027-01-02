@@ -414,7 +414,7 @@ describe('simple timetable: running it', () => {
       if (cat === 'running') pay.push(n);
       real(cat, n);
     };
-    co.endOfDay(1, sim.map, sim.transit, 50, [], 1);
+    co.endOfDay(1, sim.map, sim.transit, 50, 1);
     expect(pay[0]).toBe(Math.round(price * RUNNING_RATE * 0.5 * co.costMul * co.govRunMul));
   });
 

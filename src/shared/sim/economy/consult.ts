@@ -4,11 +4,10 @@ import { listedFacilities, listingLeft, askingPrice } from '../facility/listings
 import type { Transit } from '../network/transit';
 import { devRows, routeEcon, stopEcon } from './analysis';
 import type { Company } from './economy';
-import { type Rival, acquirePrice } from './rivals';
 
 export { CONSULT } from './consultTerms';
 
-export type TipKind = 'start' | 'cash' | 'staff' | 'property' | 'rival' | 'lossRoute' | 'idleRoute' | 'crowd' | 'town' | 'dev' | 'loan' | 'train';
+export type TipKind = 'start' | 'cash' | 'staff' | 'property' | 'lossRoute' | 'idleRoute' | 'crowd' | 'town' | 'dev' | 'loan' | 'train';
 
 /** One piece of advice. The screen words it (kind + p); score is the importance (the most important first) */
 export interface Tip {
@@ -27,7 +26,6 @@ export interface ConsultInput {
   towns: Town[];
   transit: Transit;
   company: Company;
-  rivals: Rival[];
   day: number;
   ownerId?: number;
 }
@@ -62,18 +60,6 @@ export function consultTips(i: ConsultInput, max = 12): Tip[] {
       y: f.y0,
       buy: f.id,
     });
-  }
-  // A rival worth buying
-  for (const r of i.rivals) {
-    if (r.acquired) continue;
-    const price = acquirePrice(r);
-    const days = payback(price, r.profit);
-    if (isFinite(days) && days <= 800)
-      tips.push({
-        kind: 'rival',
-        score: paybackScore(days / 2),
-        p: { id: r.id, name: r.name, price, profit: Math.round(r.profit), days: Math.round(days), afford: c.cash >= price ? 1 : 0 },
-      });
   }
   // Routes losing money, routes with no vehicle, and crowded stops
   for (const r of routes.filter((x) => x.vehicles > 0 && x.profit < 0))

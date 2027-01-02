@@ -140,7 +140,6 @@ export class Mirror {
       case 'misc':
         sim.tick = msg.tick;
         sim.company = Company.from(msg.company as never);
-        sim.rivals = msg.rivals as never;
         sim.rating = msg.rating as never;
         sim.transit.delivered = msg.delivered;
         sim.transit.transfers = msg.transfers;

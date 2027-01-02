@@ -76,7 +76,7 @@ async function startView(init: Extract<ServerMsg, { type: 'watchinit' }>, pickCo
   map.maxHeightChunks = CLIENT_HEIGHT_CHUNKS;
   const sim = new Simulation(
     map,
-    { tick: 0, speed: 1, rng: 1, towns: [], transit: { nextId: 1, delivered: 0, transfers: 0, stops: [], routes: [], vehicles: [] }, rivals: [] },
+    { tick: 0, speed: 1, rng: 1, towns: [], transit: { nextId: 1, delivered: 0, transfers: 0, stops: [], routes: [], vehicles: [] } },
     { multi: true },
   );
   const mirror = new Mirror(map, sim);

@@ -181,7 +181,7 @@ export type Cmd =
   | { t: 'orderShift'; routeId: number; from: number; delta: number }
   | {
       t: 'fin';
-      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'consult-on' | 'consult-off' | 'rival-buy' | 'rival-sell' | 'acquire' | 'sell';
+      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'consult-on' | 'consult-off' | 'acquire' | 'sell';
       amount?: number;
       id?: number;
     };
@@ -413,7 +413,6 @@ export type ServerMsg =
       myVehicles: MyVeh[];
       tick: number;
       company: unknown;
-      rivals: unknown[];
       rating: unknown;
       delivered: number;
       transfers: number;

@@ -2,7 +2,6 @@ import { DX, DY } from '../../world/directions';
 import { type FacilityType, SPRITE_TYPES, DESIGN_COUNT, facilityDims, placeFacility, planFacility } from '../../world/facilities';
 import type { GameMap } from '../../world/gameMap';
 import type { Transit } from '../network/transit';
-import type { Rival } from '../economy/rivals';
 
 /** Depending on town size, private department stores, hotels, and malls get built. They become listed properties owned by no company; buying one makes it the buyer's business asset (if no buyer comes before the deadline, it is demolished and the land is cleared) */
 const RULES: { type: FacilityType; minPop: number; per: number }[] = [
@@ -12,7 +11,7 @@ const RULES: { type: FacilityType; minPop: number; per: number }[] = [
 ];
 
 /** For each town, with a low probability, build a missing facility type along a road near the town centre */
-export function spawnCityBusiness(map: GameMap, transit: Transit, rng: () => number, chance = 0.35, _rivals: Rival[] = []): number {
+export function spawnCityBusiness(map: GameMap, transit: Transit, rng: () => number, chance = 0.35): number {
   let built = 0;
   for (const town of map.towns) {
     if (rng() >= chance) continue;
