@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIG_DELAY_QUIET_TICKS, Delays, WR } from './delays';
+import { BIG_DELAY_QUIET_TICKS, DAY_KEEP, Delays, WR } from './delays';
 import { MIN_TICKS } from './service';
 import type { Route, Vehicle } from './types';
 
@@ -37,17 +37,30 @@ describe('遅延の記録', () => {
     expect(d.ofRoute(r).rows[0].waitMin[WR.breakdown]).toBe(0);
   });
 
-  it('大きな遅れの知らせは、15分を下回るまで同じ路線で続けて出ない', () => {
+  it('大きな遅れの知らせは、その停留所の遅れ(平均)が15分を下回るまで同じ路線で続けて出ない', () => {
     const { d, r, told } = setup();
     d.late(r, 1, 31 * MIN_TICKS, 100, 'jam');
     d.late(r, 2, 40 * MIN_TICKS, 200, null);
     expect(told).toEqual([{ companyId: 1, kind: 'bigDelay', tick: 100, routeId: 1, stopId: 11, lateMin: 31, mainReason: 'jam' }]);
-    d.late(r, 1, 20 * MIN_TICKS, 300, null);
-    d.late(r, 1, 35 * MIN_TICKS, 400, null);
+    // On time now and then: the figure comes down slowly, and nothing is told again before it is below 15 minutes
+    let tick = 300;
+    for (let k = 0; k < 20; k++) {
+      d.late(r, 1, 0, tick++, null);
+      d.late(r, 1, 35 * MIN_TICKS, tick++, null);
+    }
     expect(told).toHaveLength(1);
-    d.late(r, 1, 10 * MIN_TICKS, 500, null);
-    d.late(r, 1, 35 * MIN_TICKS, 600, null);
+    for (let k = 0; k < 20; k++) d.late(r, 1, 0, tick++, null);
+    d.late(r, 1, 35 * MIN_TICKS, tick++, null);
     expect(told).toHaveLength(2);
+  });
+
+  it('車両2台(1台は遅れ、1台は時刻どおり)が交互に着いても、知らせは1回だけ', () => {
+    const { d, r, told } = setup();
+    for (let k = 0; k < 40; k++) {
+      d.late(r, 1, 40 * MIN_TICKS, 1000 + k * 2, 'signal');
+      d.late(r, 1, 0, 1001 + k * 2, null);
+    }
+    expect(told).toHaveLength(1);
   });
 
   it('事故の知らせのあと2時間は、その路線の大きな遅れを知らせない', () => {
@@ -66,7 +79,7 @@ describe('遅延の記録', () => {
     d.late(r, 1, 100, 0, null);
     d.addWait(99, 'jam', 10);
     d.dayClose((id) => id !== 99, 0);
-    expect(d.stopWaits(11)[WR.crossing]).toBe(20);
+    expect(d.stopWaits(11)[WR.crossing]).toBeCloseTo(40 * DAY_KEEP);
     expect(d.stopWaits(99)[WR.jam]).toBe(0);
     const saved = JSON.parse(JSON.stringify(d.save()));
     const d2 = new Delays((id) => routes.get(id));

@@ -8,13 +8,13 @@ export const DELAY_REASONS: readonly DelayReason[] = ['crossing', 'jam', 'signal
 /** Index of each reason in `v.wr` and in the records */
 export const WR = { crossing: 0, jam: 1, signal: 2, accident: 3, breakdown: 4 } as const;
 
-/** A route's delay above this (game minutes) at a stop is told to the company, once until it falls below BIG_DELAY_CLEAR_MIN (I-crossing-passengers.md 5.6, 仮) */
+/** A route's delay above this (game minutes) at a stop is told to the company, once until the stop's figure (mixed like route.late) falls below BIG_DELAY_CLEAR_MIN (I-crossing-passengers.md 5.6, 仮) */
 export const BIG_DELAY_MIN = 30;
 export const BIG_DELAY_CLEAR_MIN = 15;
 /** After a crossing accident on a route, no big delay is told for this long (game 2 hours): the accident was told already */
 export const BIG_DELAY_QUIET_TICKS = 120 * MIN_TICKS;
-/** How much of the records is kept at each day close (older days weigh less) */
-const DAY_KEEP = 0.5;
+/** How much of the records is kept at each day close: older days weigh less, about the last 7 days count (I-crossing-passengers.md 5.5) */
+export const DAY_KEEP = 6 / 7;
 
 /** Waits of one stop, or of one stop of a route: ticks per reason (DELAY_REASONS), and how many arrivals they came with */
 interface DelayRec {
@@ -112,7 +112,8 @@ export class Delays {
     rec.late = rec.late === undefined ? l : rec.late * 0.8 + l * 0.2;
     const min = l / MIN_TICKS;
     if (this.told.has(r.id)) {
-      if (min < BIG_DELAY_CLEAR_MIN) this.told.delete(r.id);
+      // Told already: again only once this stop's figure (not one vehicle on time among late ones) has fallen below the clear line
+      if (rec.late / MIN_TICKS < BIG_DELAY_CLEAR_MIN) this.told.delete(r.id);
       return;
     }
     if (min <= BIG_DELAY_MIN || (this.quiet.get(r.id) ?? -Infinity) > tick) return;
