@@ -1,5 +1,5 @@
 /**
- * Long-term records, kept in SQLite (<data>/history.db). The world itself stays in world.sav, which only holds the last 30-60 days of figures.
+ * Long-term records, kept in the server's database (rivalines.db, see db/open.ts). The world itself stays in world.sav, which only holds the last 30-60 days of figures.
  *
  * Written once per game day, when the day closes: a row for each company that was online, a row for each of its routes, and the weekly results.
  * Only game figures, route names and account IDs are kept (no account names, addresses or chat). A company's rows go away with its account.
@@ -9,10 +9,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { playerMetrics } from '../src/shared/sim/economy/weekly';
 import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
-import { AUDIT, SYSTEM, openDatabase, transaction, upsert } from './sqlite';
+import { AUDIT, SYSTEM, transaction, upsert } from './sqlite';
 
-/** Schema steps, applied in order. Never edit one that was released: add another */
-export const MIGRATIONS = [
+/** The steps of the v2 file history.db, kept only to bring an old file to its last form before it is copied into rivalines.db (db/open.ts). Add nothing here: new steps go to db/schema.ts */
+export const LEGACY = [
   `CREATE TABLE worlds (id INTEGER PRIMARY KEY, seed INTEGER NOT NULL, size INTEGER NOT NULL, started_at INTEGER NOT NULL);
    CREATE TABLE company_day (
      world INTEGER NOT NULL, company INTEGER NOT NULL, day INTEGER NOT NULL,
@@ -144,14 +144,9 @@ export class HistoryDb {
   private world = 0;
   private constructor(private readonly db: DatabaseSync) {}
 
-  /** Open (and create or upgrade) the database. Null when it cannot be used: the game then runs without long-term records */
-  static open(file: string): HistoryDb | null {
-    try {
-      return new HistoryDb(openDatabase(file, MIGRATIONS, true));
-    } catch (e) {
-      console.error('[history] DBを開けません。履歴なしで続けます:', (e as Error).message);
-      return null;
-    }
+  /** Records in the server's database (shared: this class never closes it). Null without one: the game then runs without long-term records */
+  static open(db: DatabaseSync | null | undefined): HistoryDb | null {
+    return db ? new HistoryDb(db) : null;
   }
 
   /** Record into the world that is running now. `fresh` = it was just created (not resumed from a save) */
@@ -306,9 +301,9 @@ export class HistoryDb {
     return true;
   }
 
+  /** Stop deleting in the background. The database stays open: it belongs to the server (db/open.ts) */
   close(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    this.db.close();
   }
 }

@@ -27,7 +27,8 @@ trap 'rm -f "$F.part"' EXIT
 docker run --rm -i --network none --entrypoint sh -v "$VOLUME":/data "$IMAGE" -c 'umask 077; node --input-type=module - >&2 && tar czf - -C /tmp/copy .' >"$F.part" <<'JS'
 import { cpSync, mkdirSync, readdirSync } from 'node:fs';
 mkdirSync('/tmp/copy');
-const skip = /\.db(-wal|-shm|-journal)?$|^server\.lock|\.tmp$/;
+// What was put aside by the move to rivalines.db (*.before-merge, *.broken) stays out: it is deleted after 14 days anyway
+const skip = /\.db(-wal|-shm|-journal)?$|\.(before-merge|broken)(-wal|-shm|-journal)?$|^server\.lock|\.tmp$/;
 const files = readdirSync('/data');
 for (const f of files) if (!skip.test(f)) cpSync(`/data/${f}`, `/tmp/copy/${f}`, { recursive: true, preserveTimestamps: true });
 const dbs = files.filter((f) => f.endsWith('.db'));
@@ -47,5 +48,6 @@ JS
 # A backup without the world is not a backup
 LIST=$(tar tzf "$F.part")
 grep -q 'world\.sav$' <<<"$LIST" || { echo "世界のデータが入っていません: $F" >&2; exit 1; }
+grep -q 'rivalines\.db$' <<<"$LIST" || { echo "DB(rivalines.db)が入っていません: $F" >&2; exit 1; }
 mv "$F.part" "$F"
 echo "保存しました: $F"

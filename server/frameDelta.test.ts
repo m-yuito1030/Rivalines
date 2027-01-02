@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
@@ -38,7 +41,7 @@ describe('車両の通信は、変わった項目だけを送る', () => {
   it('2回目以降は小さく、画面側の車両の状態はサーバーと同じ。全項目は一定のコマごとに送り直される', () => {
     const { sim, a, b } = setup();
     const sent: ServerMsg[] = [];
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const client = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'p1');
     repl.setView(client, 80, 90, 130, 110);
     const cmap = new GameMap(128, 1, new Uint8Array(128 * 128).fill(SEA_LEVEL + 20));
@@ -114,7 +117,7 @@ describe('車両の通信は、変わった項目だけを送る', () => {
       let clock = 1000;
       const time = vi.spyOn(performance, 'now').mockImplementation(() => clock);
       const sent: ServerMsg[] = [];
-      const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+      const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
       const client = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'p1');
       repl.setView(client, 50, 90, 120, 110);
       const cmap = new GameMap(128, 1, new Uint8Array(128 * 128).fill(SEA_LEVEL + 20));

@@ -1,20 +1,20 @@
 /**
- * Where the accounts are kept: SQLite (accounts.db, beside the old accounts.json). `Accounts` holds everything in memory and calls save();
- * only the accounts that changed are written, all in one transaction.
+ * Where the accounts are kept: the ACCOUNT and META tables of the server's database (rivalines.db, see db/open.ts). `Accounts` holds everything in memory and
+ * calls save(); only the accounts that changed are written, all in one transaction.
  *
- * Moving from the JSON file happens once, at the first start: the accounts are copied in one transaction, read back and compared, and the JSON file is
- * renamed to accounts.json.before-db, which is deleted after KEEP_OLD_DAYS (it holds people who have left since). A short note stays in its place as
- * accounts.json: a version from before the database cannot read it and stops, instead of starting with no accounts. To go back to such a version, restore the backup taken before the update.
+ * Moving from the JSON file (a folder from before any database) happens once, at the first start: the accounts are copied in one transaction, read back and
+ * compared, and the JSON file is renamed to accounts.json.before-db, which is deleted after KEEP_OLD_DAYS (it holds people who have left since). A short note
+ * stays in its place as accounts.json: a version from before the database cannot read it and stops, instead of starting with no accounts.
  * Unlike the long-term records, a problem here stops the server: starting with no accounts would let anyone take the names of existing players.
  */
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { chmodSync, existsSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Account } from './accounts';
-import { AUDIT, SYSTEM, openDatabase, transaction, upsert } from './sqlite';
+import { AUDIT, SYSTEM, transaction, upsert } from './sqlite';
 
-/** Schema steps, applied in order. Never edit one that was released: add another */
-export const MIGRATIONS = [
+/** The steps of the v2 file accounts.db, kept only to bring an old file to its last form before it is copied into rivalines.db (db/open.ts). Add nothing here: new steps go to db/schema.ts */
+export const LEGACY = [
   `CREATE TABLE accounts (
      id INTEGER PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL,
      created_at INTEGER NOT NULL, color INTEGER NOT NULL, company TEXT, bio TEXT, last_x REAL, last_y REAL,
@@ -38,9 +38,17 @@ export const MIGRATIONS = [
    DROP TABLE META_OLD;`,
 ];
 
-const KEEP_OLD_DAYS = 14;
 /** What stands in accounts.json once the accounts are in the database. Not JSON on purpose */
-const NOTE = 'The accounts are in accounts.db (see docs/OPERATIONS.md)\n';
+const NOTE = 'The accounts are in rivalines.db (see docs/OPERATIONS.md)\n';
+/** The same note, as every version wrote it */
+const NOTES = [NOTE, 'The accounts are in accounts.db (see docs/OPERATIONS.md)\n'];
+
+/** Whether this accounts.json is the note that stands in for it */
+export function isAccountsNote(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const size = statSync(file).size;
+  return NOTES.some((n) => Buffer.byteLength(n) === size) && NOTES.includes(readFileSync(file, 'utf8'));
+}
 
 /** Text SQLite can store as it is: half of a surrogate pair cannot be, and becomes U+FFFD */
 const text = (s: string | undefined): string | null => (typeof s === 'string' ? Buffer.from(s, 'utf8').toString('utf8') : null);
@@ -100,31 +108,30 @@ const UPDATE = `UPDATE ACCOUNT SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')},
 export type AccountChange = readonly [id: number, account: Account | undefined, by: number];
 
 export class AccountStore {
-  private db?: DatabaseSync;
-  private readonly dbFile: string;
   private readonly idFile: string;
   private readonly keptFile: string;
 
-  /** `jsonFile` is the old file; the database sits beside it */
-  constructor(private readonly jsonFile: string) {
-    this.dbFile = `${jsonFile.replace(/\.json$/, '')}.db`;
+  /** `db` is the server's database (shared: this class never closes it); `jsonFile` is the old file */
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly jsonFile: string,
+  ) {
     this.idFile = `${dirname(jsonFile)}/accounts.nextid`;
     this.keptFile = `${jsonFile}.before-db`;
   }
 
   load(): { list: Account[]; nextId: number } {
-    const hasDb = existsSync(this.dbFile);
-    const noted = this.hasNote();
+    const noted = isAccountsNote(this.jsonFile);
     const hasJson = existsSync(this.jsonFile) && !noted;
-    if (!hasDb && !hasJson) {
-      if (noted || existsSync(this.keptFile)) throw new Error(`アカウントのDB(${this.dbFile})がありません。バックアップから戻してください`);
-      return { list: [], nextId: 1 }; // a new server. The file is made at the first save
+    const empty = this.readAll().length === 0 && this.meta('next_id') === undefined;
+    if (!hasJson && empty) {
+      if (noted || existsSync(this.keptFile)) throw new Error('アカウントのDBが空です。バックアップから戻してください');
+      return { list: [], nextId: 1 }; // a new server
     }
-    const db = this.open();
-    const imported = this.meta('imported_mtime');
     if (hasJson) {
       const mtime = String(statSync(this.jsonFile).mtimeMs);
-      if (imported === undefined && this.readAll().length === 0) this.import(db, mtime);
+      const imported = this.meta('imported_mtime');
+      if (imported === undefined && this.readAll().length === 0) this.import(mtime);
       // Copied already, but stopped before the rename: finish it. Any other JSON file is not ours to guess about
       else if (imported !== mtime) throw new Error(`アカウントのDBと ${this.jsonFile} の両方があります。どちらを使うか決めて、使わない方を別の場所へ移してください`);
       const kept = existsSync(this.keptFile) ? `${this.keptFile}.${Date.now()}` : this.keptFile;
@@ -133,49 +140,28 @@ export class AccountStore {
       utimesSync(kept, new Date(), new Date()); // its time now says when it was put aside
     }
     this.note();
-    this.dropOld();
     const list = this.readAll();
     return { list, nextId: Number(this.meta('next_id') ?? 1) };
-  }
-
-  private hasNote(): boolean {
-    return existsSync(this.jsonFile) && statSync(this.jsonFile).size === NOTE.length && readFileSync(this.jsonFile, 'utf8') === NOTE;
   }
 
   private note(): void {
     if (!existsSync(this.jsonFile)) writeFileSync(this.jsonFile, NOTE);
   }
 
-  /** Delete the files put aside by a move to or from the database once they are old */
-  private dropOld(now = Date.now()): void {
-    const dir = dirname(this.jsonFile);
-    for (const f of readdirSync(dir)) {
-      if (!f.startsWith(basename(this.keptFile)) && !f.startsWith(`${basename(this.dbFile)}.exported-`)) continue;
-      if (now - statSync(`${dir}/${f}`).mtimeMs > KEEP_OLD_DAYS * 86_400_000) rmSync(`${dir}/${f}`);
-    }
-  }
-
-  private open(): DatabaseSync {
-    if (this.db) return this.db;
-    mkdirSync(dirname(this.dbFile), { recursive: true });
-    this.db = openDatabase(this.dbFile, MIGRATIONS);
-    chmodSync(this.dbFile, 0o600);
-    return this.db;
-  }
-
   private readAll(): Account[] {
-    return (this.open().prepare('SELECT * FROM ACCOUNT WHERE DELETE_FLAG = 0 ORDER BY ACCOUNT_ID').all() as Row[]).map(fromRow);
+    return (this.db.prepare('SELECT * FROM ACCOUNT WHERE DELETE_FLAG = 0 ORDER BY ACCOUNT_ID').all() as Row[]).map(fromRow);
   }
 
   private meta(key: string): string | undefined {
-    return (this.open().prepare('SELECT META_VALUE AS value FROM META WHERE META_KEY = ? AND DELETE_FLAG = 0').get(key) as { value: string } | undefined)?.value;
+    return (this.db.prepare('SELECT META_VALUE AS value FROM META WHERE META_KEY = ? AND DELETE_FLAG = 0').get(key) as { value: string } | undefined)?.value;
   }
 
   private setMeta(key: string, value: string): void {
-    if (this.meta(key) !== value) upsert(this.open(), 'META', ['META_KEY'], ['META_VALUE'])([key, value], SYSTEM, Date.now());
+    if (this.meta(key) !== value) upsert(this.db, 'META', ['META_KEY'], ['META_VALUE'])([key, value], SYSTEM, Date.now());
   }
 
-  private import(db: DatabaseSync, mtime: string): void {
+  private import(mtime: string): void {
+    const db = this.db;
     const list = JSON.parse(readFileSync(this.jsonFile, 'utf8')) as Account[];
     const saved = existsSync(this.idFile) ? Number(readFileSync(this.idFile, 'utf8').trim()) : 0;
     transaction(db, () => {
@@ -186,12 +172,13 @@ export class AccountStore {
       const rows = (l: Account[]) => JSON.stringify([...l].sort((a, b) => a.id - b.id).map((a) => [a.id, a.createdAt, toRow(a)]));
       if (rows(this.readAll()) !== rows(list)) throw new Error('アカウントをDBへ移せませんでした(移した内容が元と一致しません)');
     });
+    rmSync(this.idFile, { force: true }); // the next number is in META from now on
     console.log(`[accounts] ${list.length}件のアカウントをDBへ移しました`);
   }
 
   /** Write these accounts, all or none */
   save(changed: readonly AccountChange[], nextId: number): void {
-    const db = this.open();
+    const db = this.db;
     const now = Date.now();
     transaction(db, () => {
       const update = db.prepare(UPDATE);
@@ -205,11 +192,13 @@ export class AccountStore {
       }
       this.setMeta('next_id', String(nextId));
     });
+    // Someone left: empty the -wal file too, so that what was wiped is really gone (it still holds the earlier pages until then)
+    if (changed.some(([, a]) => !a))
+      try {
+        db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      } catch (e) {
+        console.error('[accounts] -wal を空にできませんでした(次の退会のときにまた試します):', (e as Error).message);
+      }
     this.note();
-  }
-
-  close(): void {
-    this.db?.close();
-    this.db = undefined;
   }
 }

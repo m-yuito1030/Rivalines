@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
@@ -204,7 +207,7 @@ describe('セキュリティ: 通信の頻度制限', () => {
 
   it('視界の更新: 1フレームに新しく送るチャンクは上限があり、残りは次のフレームで送る', () => {
     const sim = world();
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const sent: { type: string }[] = [];
     const c = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'a');
     repl.setView(c, 0, 0, 127, 127); // 128x128 タイル(チャンクの大きさによって数が決まる)

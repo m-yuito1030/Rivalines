@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
@@ -132,7 +135,7 @@ describe('simple timetable: running it', () => {
     while (Math.abs(todOf(sim.tick) - 3 * 60 * MIN_TICKS) > 1) sim.transit.step(++sim.tick);
     const n = r.rest!.length;
     expect(n).toBeGreaterThan(0);
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const seen = (id: number) => {
       const sent: { type: string; resting?: number[][] }[] = [];
       repl.misc([repl.newClient({ readyState: 1, send: (m: string) => sent.push(JSON.parse(m)) } as never, id, `p${id}`)]);

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Accounts, type Account } from './accounts';
 import { AccountStore } from './accountStore';
+import { openDataDb } from './db/open';
 import { lockFolder } from './sqlite';
 
 let dir: string;
@@ -13,7 +14,7 @@ let db: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'store-'));
   json = join(dir, 'accounts.json');
-  db = join(dir, 'accounts.db');
+  db = join(dir, 'rivalines.db');
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 const full: Account = {
@@ -31,49 +32,53 @@ const full: Account = {
   eh: 'e'.repeat(64),
   rc: 'c'.repeat(64),
 };
+/** A start of the server: the database of the folder, and the store on it */
+const store = () => new AccountStore(openDataDb(dir), json);
 const small: Account = { id: 1, name: 'Taro', salt: 'a', hash: 'b', createdAt: 1, color: 0 };
 
 describe('アカウントのDB', () => {
-  it('JSONの全項目をそのまま移し、元のファイルは残す。次のIDは引き継ぐ', () => {
+  it('JSONの全項目をそのまま移し、元のファイルは残す。次のIDは引き継ぎ、accounts.nextid は消える', () => {
     const text = JSON.stringify([full, small]);
     writeFileSync(json, text);
     writeFileSync(join(dir, 'accounts.nextid'), '9'); // IDs 4-8 were used by people who left
-    expect(new AccountStore(json).load()).toEqual({ list: [small, full], nextId: 9 });
+    expect(store().load()).toEqual({ list: [small, full], nextId: 9 });
     expect(() => JSON.parse(readFileSync(json, 'utf8'))).toThrow(); // a version from before the database stops here instead of starting with no accounts
     expect(readFileSync(`${json}.before-db`, 'utf8')).toBe(text);
     expect(statSync(db).mode & 0o777).toBe(0o600);
-    expect(new AccountStore(json).load()).toEqual({ list: [small, full], nextId: 9 }); // the second start
+    expect(existsSync(join(dir, 'accounts.nextid'))).toBe(false);
+    expect(store().load()).toEqual({ list: [small, full], nextId: 9 }); // the second start
   });
 
   it('移した直後、名前を変える前に止まっても、次の起動で続きができる', () => {
     writeFileSync(json, JSON.stringify([small]));
     const at = new Date(1_700_000_000_000);
     utimesSync(json, at, at);
-    new AccountStore(json).load();
+    store().load();
     renameSync(`${json}.before-db`, json);
     utimesSync(json, at, at); // as it was before the rename
-    expect(new AccountStore(json).load().list).toEqual([small]);
+    expect(store().load().list).toEqual([small]);
     expect(existsSync(`${json}.before-db`)).toBe(true);
   });
 
   it('壊れたJSON・同じ名前の重複では起動せず、元のファイルに触らない。直せば移せる', () => {
     for (const bad of ['[{', JSON.stringify([small, { ...small, id: 2, name: 'TARO' }])]) {
       writeFileSync(json, bad);
-      expect(() => new AccountStore(json).load()).toThrow();
+      expect(() => store().load()).toThrow();
       expect(readFileSync(json, 'utf8')).toBe(bad);
     }
     writeFileSync(json, JSON.stringify([small]));
-    expect(new AccountStore(json).load().list).toEqual([small]);
+    expect(store().load().list).toEqual([small]);
   });
 
   it('DBがなくなった・壊れた・別のJSONが置かれたときは、空のアカウントで始めずに止まる', () => {
     writeFileSync(json, JSON.stringify([small]));
-    new AccountStore(json).load();
+    store().load();
     writeFileSync(json, JSON.stringify([full]));
     expect(() => new Accounts(json)).toThrow(/両方/);
     rmSync(json);
+    for (const f of [`${db}-wal`, `${db}-shm`]) rmSync(f, { force: true });
     writeFileSync(db, 'not a database, only a text that is long enough to be read as one');
-    expect(() => new Accounts(json)).toThrow();
+    expect(() => new Accounts(json)).toThrow(/rivalines\.db/);
     rmSync(db);
     expect(() => new Accounts(json)).toThrow(/バックアップ/);
   });
@@ -88,21 +93,21 @@ describe('アカウントのDB', () => {
 
   it('文字の半分や、位置の欠けた古いデータでも移せる', () => {
     writeFileSync(json, '[{"id":1,"name":"Taro","salt":"a","hash":"b","createdAt":1,"color":0,"company":"x\\ud83d","last":{"x":null,"y":2}}]');
-    expect(new AccountStore(json).load().list).toEqual([{ ...small, company: 'x\ufffd' }]);
+    expect(store().load().list).toEqual([{ ...small, company: 'x\ufffd' }]);
   });
 
   it('移行の前のファイルは14日で消える(退会した人の情報を残さない)', () => {
     writeFileSync(json, JSON.stringify([small]));
-    new AccountStore(json).load();
+    store().load();
     const kept = `${json}.before-db`;
     const days = (n: number) => new Date(Date.now() - n * 86_400_000);
     utimesSync(kept, days(13), days(13));
-    new AccountStore(json).load();
+    store().load();
     expect(existsSync(kept)).toBe(true);
     utimesSync(kept, days(15), days(15));
-    new AccountStore(json).load();
+    store().load();
     expect(existsSync(kept)).toBe(false);
-    expect(new AccountStore(json).load().list).toEqual([small]);
+    expect(store().load().list).toEqual([small]);
   });
 
   it('保存できなかった登録は、なかったことになる(同じ名前でやり直せる)', async () => {

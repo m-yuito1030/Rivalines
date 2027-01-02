@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMsg } from '../src/shared/protocol';
-import { AUDIT, SYSTEM, openDatabase } from './sqlite';
+import { AUDIT, SYSTEM, transaction } from './sqlite';
 
 export const CHAT_MAX_CHARS = 100;
 export const CHAT_KEEP = 100;
@@ -17,9 +17,11 @@ export const CHAT_ROWS = 1_000_000;
 const REPEAT_MS = 30_000;
 /** Messages marked as deleted in one go */
 const HIDE_STEP = 100;
+/** New messages are written together this often (ms): every commit waits for the disk, and waiting at each message would hold up the game */
+export const CHAT_WRITE_MS = 2000;
 
-/** Schema steps, applied in order. Never edit one that was released: add another */
-export const MIGRATIONS = [
+/** The steps of the v2 file chat.db, kept only to bring an old file to its last form before it is copied into rivalines.db (db/open.ts). Add nothing here: new steps go to db/schema.ts */
+export const LEGACY = [
   `CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL);
    CREATE INDEX messages_at ON messages (at);
    CREATE INDEX messages_account ON messages (account);
@@ -41,7 +43,7 @@ export const MIGRATIONS = [
 const COLUMNS = 'MESSAGE_ID AS id, ACCOUNT_ID AS "from", ACCOUNT_NAME AS name, MESSAGE_TEXT AS text, CREATED_AT AS at';
 
 /**
- * Public chat. Players see the latest CHAT_KEEP messages; every message is kept in <data>/chat.db for CHAT_DAYS days, for the operator.
+ * Public chat. Players see the latest CHAT_KEEP messages; every message is kept in the server's database (CHAT_MESSAGE) for CHAT_DAYS days, for the operator.
  * When an account is deleted or banned, its messages leave the players' screens but stay in the database for the same time. When the operators receive a report, the reported message is attached
  * to the report (so it survives there). A failure of the database never stops the chat: it is logged, and the chat goes on in memory.
  */
@@ -49,6 +51,9 @@ export class Chat {
   private log: ChatMsg[] = [];
   private nextId = 1;
   private db: DatabaseSync | null = null;
+  /** Accepted messages not written yet (see flush) */
+  private pending: ChatMsg[] = [];
+  private timer: NodeJS.Timeout | null = null;
   /** Accounts with messages that players can see (kept here, so that the hourly check does not read the whole table) */
   private shown = new Set<number>();
   private recent = new Map<number, { at: number; text: string }[]>();
@@ -56,15 +61,15 @@ export class Chat {
   /** Messages of each account in its current 24 hours */
   private today = new Map<number, { since: number; n: number }>();
 
-  /** Without a file the messages live in memory only (tests) */
+  /** `db` is the server's database (shared: this class never closes it). Without it the messages live in memory only (tests) */
   constructor(
-    file?: string,
+    db?: DatabaseSync | null,
     now = Date.now(),
     private maxRows = CHAT_ROWS,
   ) {
-    if (!file) return;
+    if (!db) return;
     try {
-      this.db = openDatabase(file, MIGRATIONS, true);
+      this.db = db;
       this.purge(now);
       this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0 ORDER BY MESSAGE_ID DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
         .map((m) => ({ ...m }))
@@ -73,8 +78,9 @@ export class Chat {
       // Never reuse the ID of a deleted message
       const last = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'CHAT_MESSAGE'").get() as { seq: number } | undefined;
       this.nextId = (last?.seq ?? 0) + 1;
+      this.timer = setInterval(() => this.flush(), CHAT_WRITE_MS).unref();
     } catch (e) {
-      console.error('[chat] DBを開けません。メモリの中だけで続けます:', (e as Error).message);
+      console.error('[chat] DBから発言を読めません。メモリの中だけで続けます:', (e as Error).message);
       this.db = null;
     }
   }
@@ -95,6 +101,7 @@ export class Chat {
 
   /** Delete messages older than CHAT_DAYS, and the oldest when there are too many (at start, and every hour) */
   purge(now = Date.now()): void {
+    this.flush();
     const before = now - CHAT_DAYS * DAY_MS;
     this.log = this.log.filter((m) => m.at >= before);
     this.write('古い発言の削除', (db) => {
@@ -114,6 +121,7 @@ export class Chat {
   search(account: number | null, days: number, now = Date.now()): ChatMsg[] {
     const since = now - days * DAY_MS;
     let out = this.log.filter((m) => m.at >= since && (account === null || m.from === account));
+    this.flush();
     this.write('発言の読み出し', (db) => {
       // Two statements: with one "account is null or equal" condition SQLite cannot use the index
       const rows =
@@ -125,8 +133,26 @@ export class Chat {
     return out;
   }
 
+  /** Write the messages accepted since the last time, in one transaction (every CHAT_WRITE_MS, and before the server stops). A failure loses them from the database only */
+  flush(): void {
+    if (!this.pending.length) return;
+    const list = this.pending;
+    this.pending = [];
+    this.write(`発言の保存(${list.length}件)`, (db) =>
+      transaction(db, () => {
+        const put = db.prepare(
+          'INSERT INTO CHAT_MESSAGE (MESSAGE_ID, ACCOUNT_ID, ACCOUNT_NAME, MESSAGE_TEXT, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        );
+        for (const m of list) put.run(m.id, m.from, m.name, m.text, m.from, m.at, m.from, m.at);
+      }),
+    );
+  }
+
+  /** Write what is left and stop writing. The database stays open: it belongs to the server (db/open.ts) */
   close(): void {
-    this.db?.close();
+    this.flush();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
     this.db = null;
   }
 
@@ -149,7 +175,8 @@ export class Chat {
       day = { since: now, n: 0 };
       // After a restart, what the account sent before it still counts
       this.write('発言の件数の確認', (db) => {
-        day!.n = db.prepare('SELECT count(*) AS n FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND CREATED_AT > ?').get(from.id, now - DAY_MS)!.n as number;
+        const waiting = this.pending.filter((m) => m.from === from.id && m.at > now - DAY_MS).length;
+        day!.n = waiting + (db.prepare('SELECT count(*) AS n FROM CHAT_MESSAGE WHERE ACCOUNT_ID = ? AND CREATED_AT > ?').get(from.id, now - DAY_MS)!.n as number);
       });
       this.today.set(from.id, day);
     }
@@ -161,11 +188,7 @@ export class Chat {
     this.log.push(msg);
     this.shown.add(from.id);
     if (this.log.length > CHAT_KEEP) this.log.splice(0, this.log.length - CHAT_KEEP);
-    this.write('発言の保存', (db) =>
-      db
-        .prepare('INSERT INTO CHAT_MESSAGE (MESSAGE_ID, ACCOUNT_ID, ACCOUNT_NAME, MESSAGE_TEXT, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(msg.id, msg.from, msg.name, msg.text, msg.from, msg.at, msg.from, msg.at),
-    );
+    if (this.db) this.pending.push(msg);
     return { ok: true, msg };
   }
 
@@ -182,6 +205,7 @@ export class Chat {
 
   /** Take an account's messages off the players' screens; the operator can still read them until CHAT_DAYS have passed (on account deletion or ban) */
   hide(id: number, by = SYSTEM): void {
+    this.flush(); // its messages that are still waiting are marked too
     this.log = this.log.filter((m) => m.from !== id);
     this.hideRows(id, this.nextId - 1, by);
     this.shown.delete(id);
