@@ -3,6 +3,8 @@ import { FACILITY_TILE } from './facilities';
 import { DX, DY } from './directions';
 import type { GameMap } from './gameMap';
 import { canConnect, connect, hasRoad, removeBuilding } from './roads';
+import { CONN, opposite } from './directions';
+import { roadPlanOf, type PlannedSeg } from './roadPlan';
 import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerAnchorOffset, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
 import {
@@ -222,6 +224,8 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
     if (!isFree(map, x, y) || map.levelAt(x, y) !== map.levelAt(rx, ry) || foreignTile(map, town, x, y)) continue;
     if (opts.filter && !opts.filter(x, y)) continue;
     const dis = districtAt(town, x, y);
+    // Tiles the road plan keeps for a road get no building (R-13. Districts keep their own roads)
+    if (!dis && roadPlanOf(map, town).tiles.has(map.idx(x, y))) continue;
     if (opts.district && dis !== opts.district) continue;
     const dist = Math.abs(x - town.x) + Math.abs(y - town.y);
     // The bigger the city, the wider its high-rise area at the centre
@@ -358,9 +362,156 @@ export function foreignTile(map: GameMap, town: Town, x: number, y: number): boo
   return false;
 }
 
-/** Extend a side road from an existing road tile */
+/** The cap on a town's road tiles */
+const roadCap = (town: Town): number => TIERS[townTier(town)].roads;
+/** Pieces of the plan looked at in one call at most (the rest wait for the next call) */
+const PLAN_SCAN = 48;
+
+/** Whether tile (x,y) has a road running along the axis of direction d (a road parallel to a line in that direction) */
+const runsAlong = (map: GameMap, x: number, y: number, d: number): boolean => {
+  if (!map.inBounds(x, y)) return false;
+  const r = map.road.get(map.idx(x, y));
+  return (r & (CONN(d) | CONN(opposite(d)))) !== 0;
+};
+
+/**
+ * How many tiles a straight road from (x,y) in direction d can be laid, up to len (H-towns.md 8 "引き方"):
+ * it stays inside the extent, out of the districts and other towns, and stops where canConnect says no (a slope, water, a building,
+ * a facility, a viaduct, a station or a switch; a company's track may be crossed where a level crossing is allowed).
+ * Running into a company's road, it joins it and stops. join: whether the last tile reached has a road (not a dead end)
+ */
+interface Reach {
+  n: number;
+  join: boolean;
+  parallel: boolean;
+  /** Tiles after the last one that already had a road (the start counts as one) */
+  tail: number;
+}
+function reach(map: GameMap, town: Town, x: number, y: number, d: number, len: number): Reach {
+  const R = townRadius(town);
+  let n = 0;
+  let tail = 0;
+  let join = false;
+  let parallel = false;
+  const side = (d + 1) & 3;
+  for (; n < len; n++) {
+    const nx = x + DX[d];
+    const ny = y + DY[d];
+    if ((nx - town.x) * (nx - town.x) + (ny - town.y) * (ny - town.y) > R * R) break;
+    if (districtAt(town, nx, ny) || foreignTile(map, town, nx, ny) || !canConnect(map, x, y, d)) break;
+    // A road already within two tiles on either side, running the same way: an old road would run alongside
+    for (let k = 1; k <= 2 && !parallel; k++)
+      for (const s of [-1, 1]) if (runsAlong(map, nx + DX[side] * k * s, ny + DY[side] * k * s, d) && !hasRoad(map, nx, ny)) parallel = true;
+    x = nx;
+    y = ny;
+    join = hasRoad(map, x, y);
+    tail = join ? 0 : tail + 1;
+    if (join && map.infraOwner.get(map.idx(x, y)) !== 0) {
+      n++;
+      break; // a company's road: join it and stop
+    }
+  }
+  return { n, join, parallel, tail };
+}
+
+/** How many of the reached tiles to lay: a stub shorter than 3 tiles past the last road it crossed is left off, where nothing carries the line on */
+const keepOf = (r: Reach, carriedOn: boolean): number => (!carriedOn && r.tail > 0 && r.tail < 3 ? r.n - r.tail : r.n);
+
+/** Lay n tiles of road from (x,y) in direction d (checked with reach first), up to the town's road cap */
+function layStraight(map: GameMap, town: Town, x: number, y: number, d: number, n: number): number {
+  let built = 0;
+  for (let i = 0; i < n && town.roads.length < roadCap(town); i++) {
+    if (!connect(map, x, y, d, false)) break;
+    x += DX[d];
+    y += DY[d];
+    addRoadTile(map, town, x, y);
+    built++;
+  }
+  return built;
+}
+
+/** Whether a piece already has a road over its whole length */
+function laidAlready(map: GameMap, s: PlannedSeg): boolean {
+  for (let i = 0; i < s.len; i++) if (!(map.road.get(map.idx(s.x + DX[s.d] * i, s.y + DY[s.d] * i)) & CONN(s.d))) return false;
+  return true;
+}
+
+/**
+ * Lay one piece of the plan: from its first tile, or a tile next to it where the line before was moved over (a main street moved over a tile).
+ * A main street that cannot get through tries the line a tile to either side. Pieces that would end in a dead end shorter than 3 tiles,
+ * or would run alongside an old road, are not laid. Returns whether road was laid
+ */
+function layPiece(map: GameMap, town: Town, s: PlannedSeg): boolean {
+  const side = (s.d + 1) & 3;
+  // Where the piece can start: its own first tile, a tile to either side, or a tile back or forward along the line
+  const starts: [number, number, number][] = [
+    [s.x, s.y, s.len],
+    [s.x + DX[side], s.y + DY[side], s.len],
+    [s.x - DX[side], s.y - DY[side], s.len],
+    [s.x - DX[s.d], s.y - DY[s.d], s.len + 1],
+    [s.x + DX[s.d], s.y + DY[s.d], s.len - 1],
+  ];
+  const at = starts.find(([x, y, len]) => len > 0 && map.inBounds(x, y) && hasRoad(map, x, y));
+  if (!at) return false;
+  const [x, y, len] = at;
+  const ok = (r: Reach) => !r.parallel && r.n > 0 && (r.n === len || r.n >= 3 || r.join);
+  const r = reach(map, town, x, y, s.d, len);
+  if (ok(r) && r.n === len) return layStraight(map, town, x, y, s.d, keepOf(r, !s.last)) > 0;
+  if (s.rank === 0) {
+    // A main street blocked on the way: try the line a tile over (a short step aside, then on)
+    for (const k of [1, 3]) {
+      const e = (s.d + k) & 3;
+      if (!canConnect(map, x, y, e) || hasRoad(map, x + DX[e], y + DY[e])) continue;
+      const bx = x + DX[e];
+      const by = y + DY[e];
+      if (districtAt(town, bx, by) || foreignTile(map, town, bx, by)) continue;
+      const r2 = reach(map, town, bx, by, s.d, len);
+      if (!ok(r2) || r2.n <= r.n) continue;
+      if (layStraight(map, town, x, y, e, 1) === 0) return false;
+      layStraight(map, town, bx, by, s.d, keepOf(r2, !s.last && r2.n === len));
+      return true;
+    }
+  }
+  return ok(r) ? layStraight(map, town, x, y, s.d, keepOf(r, false)) > 0 : false;
+}
+
+/**
+ * Lay the next piece of the town's road plan (R-13): main streets first, then the rest, each from the centre out.
+ * Returns whether road was laid. It carries on from where the last call stopped
+ */
+export function tryPlanRoad(map: GameMap, town: Town): boolean {
+  if (town.roads.length >= roadCap(town)) return false;
+  const p = roadPlanOf(map, town);
+  for (let seen = 0; seen < PLAN_SCAN; seen++) {
+    if (p.cursor >= p.segs.length) {
+      // The end of a pass: go over the pieces left behind again only if this pass laid something (they may reach now)
+      if (!p.laidInPass) return false;
+      p.cursor = 0;
+      p.laidInPass = false;
+    }
+    const i = p.cursor++;
+    if (p.done[i]) continue;
+    const s = p.segs[i];
+    if (laidAlready(map, s)) {
+      p.done[i] = 1;
+      continue;
+    }
+    if (layPiece(map, town, s)) {
+      p.done[i] = 1;
+      p.laidInPass = true;
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * When the plan has nothing more to lay (it ran into water, slopes or buildings): a side road from an existing road tile, by the same rules
+ * (inside the extent, not alongside an old road, no dead end shorter than 3 tiles)
+ */
 function tryExtendRoad(map: GameMap, town: Town, rng: () => number): boolean {
-  if (town.roads.length >= TIERS[townTier(town)].roads) return false;
+  if (town.roads.length >= roadCap(town)) return false;
+  if (tryPlanRoad(map, town)) return true;
   for (let tries = 0; tries < 12 && town.roads.length; tries++) {
     const idx = town.roads[(rng() * town.roads.length) | 0];
     const road = map.road.get(idx);
@@ -368,7 +519,11 @@ function tryExtendRoad(map: GameMap, town: Town, rng: () => number): boolean {
     const d = (rng() * 4) | 0;
     if (road & (1 << d)) continue;
     const len = 3 + ((rng() * 5) | 0);
-    if (laySegment(map, town, idx % map.size, Math.floor(idx / map.size), d, len) > 0) return true;
+    const x = idx % map.size;
+    const y = Math.floor(idx / map.size);
+    const r = reach(map, town, x, y, d, len);
+    if (r.parallel || r.n === 0 || (r.n < 3 && !r.join)) continue;
+    if (layStraight(map, town, x, y, d, keepOf(r, false)) > 0) return true;
   }
   return false;
 }
@@ -453,13 +608,26 @@ function developDistricts(map: GameMap, town: Town, rng: () => number, site: Pla
  * Grow a town by one step. food: how well food reaches the town (0..1, townSupply), which makes it grow faster.
  * A declining town builds nothing (only its next growth time is set again)
  */
-export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0, news?: NewsSink, food = 0): void {
+/**
+ * Lumber delivered to a town (H-towns.md 12): use takes one house's worth from the town's stock (industries' consumeWood),
+ * rng is the lumber's own random stream (woodRng), so that a world without lumber grows just as before
+ */
+export interface WoodSupply {
+  use(town: Town): boolean;
+  rng: () => number;
+}
+
+export function growTown(map: GameMap, town: Town, now: number, rng: () => number, ticksPerDay = 0, news?: NewsSink, food = 0, wood?: WoodSupply): void {
   if (!isDeclining(town)) {
     // Once the tier's limit is reached it does not grow any more (a village stays a village, a city stays a city). If ticksPerDay is passed, buildings start under construction
     const site = ticksPerDay ? { now, ticksPerDay } : undefined;
     const T = TIERS[townTier(town)];
     const before = town.pop;
-    if (town.pop < T.max && !tryPlaceHouse(map, town, rng, { site, news })) tryExtendRoad(map, town, rng);
+    if (town.pop < T.max) {
+      if (!tryPlaceHouse(map, town, rng, { site, news })) tryExtendRoad(map, town, rng);
+      // With lumber in stock, one more house goes up
+      else if (wood && town.pop < T.max && wood.use(town)) tryPlaceHouse(map, town, wood.rng, { site, news });
+    }
     developDistricts(map, town, rng, site, news);
     madeUp(town, town.pop - before);
   }
