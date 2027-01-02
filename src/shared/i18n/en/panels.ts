@@ -556,6 +556,7 @@ export const EN_PANELS: Catalog = {
   'ja:運賃(航空)': 'Fares (air)',
   'ja:施設の売上': 'Facility sales',
   'ja:子会社の利益': 'Subsidiary profit',
+  'ja:返金(v3 への更新)': 'Refund (update to v3)',
   'ja:資産の売却': 'Asset sales',
   'ja:建設費': 'Construction',
   'ja:車両購入': 'Vehicle purchases',

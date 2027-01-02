@@ -129,6 +129,8 @@ export const CAT_LABEL: Record<string, string> = {
   wage: '従業員の給料',
   recruit: '採用費',
   consult: 'コンサル料',
+  /** Not a sale: not in REVENUE_CATS, so it is kept out of profit, the day's sales, history and the fiscal year */
+  refund: '返金(v3 への更新)',
 };
 
 export interface DayRecord {

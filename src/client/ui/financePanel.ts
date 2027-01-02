@@ -119,6 +119,7 @@ export class FinancePanel extends ModalPanel {
       <tr><th colspan="3">${tr('費用')}</th></tr>
       ${COST_CATS.map((k) => `<tr><td>${tr(CAT_LABEL[k]!)}</td><td>${yen(c.today[k] ?? 0)}</td><td>${yen(c.total[k] ?? 0)}</td></tr>`).join('')}
       <tr><td><b>${tr('費用合計')}</b></td><td><b>${yen(sum(c.today, COST_CATS))}</b></td><td><b>${yen(sum(c.total, COST_CATS))}</b></td></tr>
+      ${c.total.refund ? `<tr><td>${tr(CAT_LABEL.refund!)}</td><td>${yen(c.today.refund ?? 0)}</td><td>${yen(c.total.refund)}</td></tr>` : ''}
     </table>`;
     const own = this.map.facilities.filter((f) => (f.owner ?? 'player') === 'player' && f.playerId === net.id);
     const other = this.map.facilities.filter((f) => f.owner === 'city' || ((f.owner ?? 'player') === 'player' && f.playerId !== net.id && f.playerId !== undefined && false));

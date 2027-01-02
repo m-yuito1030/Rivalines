@@ -563,6 +563,7 @@ export const FR_PANELS: Catalog = {
   'ja:運賃(航空)': 'Recettes (air)',
   'ja:施設の売上': 'Ventes des installations',
   'ja:子会社の利益': 'Bénéfice des filiales',
+  'ja:返金(v3 への更新)': 'Remboursement (mise à jour vers la v3)',
   'ja:資産の売却': "Ventes d'actifs",
   'ja:建設費': 'Construction',
   'ja:車両購入': 'Achats de véhicules',
