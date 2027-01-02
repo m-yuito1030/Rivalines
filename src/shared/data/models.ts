@@ -256,7 +256,7 @@ export const ALL_MODELS: VehicleModel[] = generate();
 export const TRAIN_MODELS = ALL_MODELS.filter((m) => m.mode === 'rail');
 
 /**
- * Freight buses (industry). Kept out of ALL_MODELS and modelsFor(), so worlds without industry show and save exactly what they did before.
+ * Freight buses and freight trains (industry). Kept out of ALL_MODELS and modelsFor(), so worlds without industry show and save exactly what they did before.
  * Names and colours are fictional.
  */
 export const FREIGHT_MODELS: VehicleModel[] = [
@@ -302,6 +302,37 @@ export const FREIGHT_MODELS: VehicleModel[] = [
     sprite: 62,
     freight: true,
   },
+  // Freight trains (G-4). Cap is per car. The sprites borrow passenger train designs until freight train art is drawn (R-08)
+  {
+    id: 'ft-m',
+    mode: 'rail',
+    kind: '貨物列車',
+    name: '貨物列車「つらね」30',
+    cap: 30,
+    speed: 0.42,
+    minCars: 2,
+    maxCars: 12,
+    defaultCars: 6,
+    body: 0x7a5a3a,
+    stripe: 0xd9b36c,
+    sprite: 353,
+    freight: true,
+  },
+  {
+    id: 'ft-l',
+    mode: 'rail',
+    kind: '貨物列車',
+    name: '貨物列車「つらね」40',
+    cap: 40,
+    speed: 0.38,
+    minCars: 4,
+    maxCars: 20,
+    defaultCars: 10,
+    body: 0x4f5d6b,
+    stripe: 0xc9cfd6,
+    sprite: 83,
+    freight: true,
+  },
 ];
 
 const byId = new Map([...ALL_MODELS, ...FREIGHT_MODELS].map((m) => [m.id, m]));
@@ -319,9 +350,12 @@ export const legacyCarsOf = (id: string): number | undefined => (byId.has(id) ? 
 export const modelsFor = (mode: Mode): VehicleModel[] => ALL_MODELS.filter((m) => m.mode === mode);
 export const kindsFor = (mode: Mode): string[] => [...new Set(modelsFor(mode).map((m) => m.kind))];
 export const defaultModel = (mode: Mode, linear = false): string => modelsFor(mode).find((m) => !!m.linear === linear)!.id;
-/** The models a route can use: freight routes use the freight buses, the others the passenger models */
+/** The models a route can use: freight routes use the freight models of their mode, the others the passenger models */
 export const modelsForRoute = (mode: Mode, freight?: boolean): VehicleModel[] => (freight ? FREIGHT_MODELS.filter((m) => m.mode === mode) : modelsFor(mode));
 /** Clamp the car count to the model's range */
+/** A freight model on a passenger route, or the other way round (undefined: they match) */
+export const freightMismatch = (model: VehicleModel, routeFreight?: boolean): string | undefined =>
+  !!model.freight === !!routeFreight ? undefined : routeFreight ? '貨物の路線には、貨物の車両だけを走らせられます' : '貨物の車両は、貨物の路線にだけ走らせられます';
 export const clampCars = (m: VehicleModel, cars: number): number => Math.max(m.minCars, Math.min(m.maxCars, Math.round(cars) || m.defaultCars));
 
 /** The class of an aircraft model: S small, M medium, L large (an airport takes aircraft up to a class that depends on its size) */

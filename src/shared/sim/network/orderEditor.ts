@@ -39,6 +39,7 @@ export class OrderEditor {
     const s = this.t.stops.get(stopId);
     if (!r || !s) return { ok: false, reason: '路線または停留所がありません' };
     if (s.kind !== r.mode) return { ok: false, reason: '種別の違う停留所は追加できません' };
+    if (r.freight && s.under) return { ok: false, reason: '地下鉄の駅では貨物を扱えないため、貨物の路線には追加できません' };
     if (this.t.actor && !this.t.mayUse(s, this.t.actor)) return { ok: false, reason: '他社の停留所は、持ち主の許可がないと使えません' };
     // Aircraft already on the route must be able to use the new airport
     if (r.mode === 'air') {

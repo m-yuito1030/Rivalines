@@ -50,6 +50,7 @@
 | Logs / Lumber | 原木 / 木材 | 丸太, 製材品 | 貨物の種類(v3) |
 | Cargo / Freight | 貨物 | 荷物 | 量の単位は「トン」 |
 | Freight bus | 貨物バス | トラック | |
+| Freight train | 貨物列車 | 貨車, コンテナ列車 | 鉄道の貨物の車両(v3)。貨物バスと合わせて「貨物の車両」 |
 | Freight route | 貨物の路線 | 貨物線 | |
 | Working rate | 稼働率 | 操業率 | 0〜100% |
 

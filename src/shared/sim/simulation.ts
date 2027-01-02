@@ -274,7 +274,8 @@ export class Simulation {
     if (opts.industry) this.industry = new Industries(map, this.transit, this.bus);
     this.pubRng = makeRng(map.seed ^ 0x7f4a7c15);
     this.facRng = makeRng(map.seed ^ 0x3c6ef372);
-    this.transit.onFare = (mode, amount, routeId, vehicleId) => {
+    // _freight: cargo fares. The revenue category is split by it in E4 (fare-road etc. until then)
+    this.transit.onFare = (mode, amount, routeId, vehicleId, _freight) => {
       const r = this.transit.routes.get(routeId);
       if (vehicleId !== undefined && this.multi && r?.owner) this.vehicleEarn.set(vehicleId, (this.vehicleEarn.get(vehicleId) ?? 0) + amount);
       (this.multi && r?.owner ? this.playerCompany(r.owner) : this.company).fare(mode, amount);

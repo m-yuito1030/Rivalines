@@ -8,7 +8,7 @@ import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
 import { nextTrip } from './service';
 import { REST_EVERY, ServiceOps } from './serviceOps';
-import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, legacyCarsOf, modelOf } from '../../data/models';
+import { FREIGHT_MODELS, type Mode, type VehicleModel, aircraftClass, clampCars, defaultModel, freightMismatch, legacyCarsOf, modelOf } from '../../data/models';
 import { CONN, DX8, DY8, sharpTurn } from '../../world/directions';
 import { type StopForm, canPlaceForm } from './stopForm';
 import type { GameMap } from '../../world/gameMap';
@@ -122,8 +122,8 @@ export class Transit {
   delivered = 0;
   /** Number of people who transferred */
   transfers = 0;
-  /** A fare was paid (for management). mode, amount */
-  onFare?: (mode: Mode, amount: number, routeId: number, vehicleId?: number) => void;
+  /** A fare was paid (for management). mode, amount. freight: cargo fares (set only by industries; E4 splits the revenue by it) */
+  onFare?: (mode: Mode, amount: number, routeId: number, vehicleId?: number, freight?: boolean) => void;
   /** Service quality of a stop's owner (multiplier on passenger generation). 1 if not set */
   serviceMul?: (owner: number | undefined) => number;
   /** Multiplier on vehicle speed of a company (short of staff, vehicles run slower) */
@@ -508,7 +508,8 @@ export class Transit {
     const first = this.stops.get(stopIds[0]);
     if (!first || stopIds.some((id) => this.stops.get(id)?.kind !== first.kind)) return null;
     if (stopIds.filter((id) => !this.stops.get(id)?.waypoint).length < 2) return null;
-    if (freight && first.kind !== 'road') return null; // phase 1: freight goes by bus only
+    // Freight: bus stops only, or surface stations only (subway stations do not handle cargo)
+    if (freight && first.kind !== 'road' && (first.kind !== 'rail' || stopIds.some((id) => this.stops.get(id)?.under))) return null;
     const id = this.nextId++;
     const mode = first.kind;
     const route: Route = {
@@ -516,7 +517,7 @@ export class Transit {
       name: `${freight ? '貨物' : mode === 'road' ? 'バス' : mode === 'rail' ? '鉄道' : '航空'}${this.routes.size + 1}`,
       color: ROUTE_COLORS[this.routes.size % ROUTE_COLORS.length],
       mode,
-      modelId: freight ? FREIGHT_MODELS[0].id : defaultModel(mode, mode === 'rail' && stopIds.every((id) => this.onViaduct(this.stops.get(id)!))),
+      modelId: freight ? FREIGHT_MODELS.find((m) => m.mode === mode)!.id : defaultModel(mode, mode === 'rail' && stopIds.every((id) => this.onViaduct(this.stops.get(id)!))),
       period: DAY_TICKS,
       late: 0,
       carried: 0,
@@ -735,7 +736,8 @@ export class Transit {
     if (!d || !r) return { reason: '車両基地または路線がありません' };
     const model = modelOf(modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
-    if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
+    const mixed = freightMismatch(model, r.freight);
+    if (mixed) return { reason: mixed };
     const track = this.trackFits(model, r, d);
     if (track) return { reason: track };
     if (d.kind === 'air') {
@@ -894,7 +896,8 @@ export class Transit {
     if (!yard) return { reason: 'この車両基地には留置線がありません' };
     const model = modelOf(sv.modelId);
     if (r.mode !== d.kind || model.mode !== d.kind) return { reason: '車両基地・路線・車種の種類が一致しません' };
-    if (!!model.freight !== !!r.freight) return { reason: r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます' };
+    const mixed = freightMismatch(model, r.freight);
+    if (mixed) return { reason: mixed };
     if (r.orders.length < 2) return { reason: '路線に停留所が2つ以上必要です' };
     const track = this.trackFits(model, r, d);
     if (track) return { reason: track };

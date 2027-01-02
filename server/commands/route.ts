@@ -2,7 +2,7 @@ import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { MAX_ORDERS_PER_ROUTE, MAX_ROUTES_PER_PLAYER, MINT, clampName, fail, finite } from './util';
 import { refundStock } from './fleet';
-import { clampCars, modelOf } from '../../src/shared/data/models';
+import { clampCars, freightMismatch, modelOf } from '../../src/shared/data/models';
 import { TX_METHODS } from '../../src/shared/protocol';
 import { clampFareMul } from '../../src/shared/sim/network/fares';
 import { DAY_TICKS, RANKS } from '../../src/shared/sim/network/transit';
@@ -32,7 +32,13 @@ export function routeCreate(cmd: Extract<Cmd, { t: 'routeCreate' }>, ctx: Comman
   const foreign = cmd.stops.map((id) => t.stops.get(id)).find((s) => s && !t.mayUse(s, who));
   if (foreign) return fail(tr('「{name}」は他社の停留所です。持ち主の許可がないと路線に使えません', { name: foreign.name }));
   if (cmd.freight && !ctx.sim.industry) return fail(tr('このワールドでは貨物を運べません'));
-  if (cmd.freight && cmd.stops.some((id) => t.stops.get(id)?.kind !== 'road')) return fail(tr('貨物の路線は、いまはバス停だけで作れます'));
+  if (cmd.freight) {
+    // Bus stops only, or surface stations only (subway stations do not handle cargo)
+    const stops = cmd.stops.map((id) => t.stops.get(id));
+    const kind = stops[0]?.kind;
+    if (!stops.every((s) => s && s.kind === kind && (kind === 'road' || (kind === 'rail' && !s.under))))
+      return fail(tr('貨物の路線は、バス停だけか、地上の駅だけで作れます(地下鉄の駅は使えません)'));
+  }
   if (t.planner.sharpSpots(cmd.stops.map((stopId) => ({ stopId }))).size) return fail(tr(SHARP_ROUTE));
   const r = t.addRoute(cmd.stops, !!cmd.freight);
   return r
@@ -40,7 +46,7 @@ export function routeCreate(cmd: Extract<Cmd, { t: 'routeCreate' }>, ctx: Comman
         ok: true,
         id: r.id,
         msg: r.freight
-          ? tr('貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します', { name: r.name })
+          ? tr('貨物の路線「{name}」を作りました。「＋車両」で貨物の車両を買うと走り出します', { name: r.name })
           : tr('路線「{name}」を作りました。路線パネルの「＋車両」で車両を買うと走り出します', { name: r.name }),
       }
     : fail(tr('路線を作れません(同じ種別の停留所を2つ以上選んでください)'));
@@ -167,7 +173,8 @@ export function routeSet(cmd: Extract<Cmd, { t: 'routeSet' }>, ctx: CommandConte
   if (p.modelId !== undefined) {
     const m = modelOf(p.modelId);
     if (m.mode !== r.mode) return fail(tr('種別が違います'));
-    if (!!m.freight !== !!r.freight) return fail(tr(r.freight ? '貨物の路線には、貨物バスだけを走らせられます' : '貨物バスは、貨物の路線にだけ走らせられます'));
+    const mixed = freightMismatch(m, r.freight);
+    if (mixed) return fail(tr(mixed));
     const why = t.wrongTrack(
       m,
       r.orders.map((o) => o.stopId),

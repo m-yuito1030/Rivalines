@@ -20,10 +20,6 @@ export const FR_INDUSTRY: Catalog = {
   'ja:木材': 'Bois de sciage',
   'ja:貨物バス': 'Bus de fret',
   'ja:このワールドでは貨物を運べません': 'Ce monde ne transporte pas de fret.',
-  'ja:貨物の路線は、いまはバス停だけで作れます': 'Pour l’instant, les lignes de fret n’utilisent que des arrêts de bus.',
-  'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物バスを買うと走り出します': 'Ligne de fret « {name} » créée. Achetez un bus de fret avec « + Véhicule » pour la lancer.',
-  'ja:貨物の路線には、貨物バスだけを走らせられます': 'Seuls les bus de fret peuvent circuler sur une ligne de fret.',
-  'ja:貨物バスは、貨物の路線にだけ走らせられます': 'Les bus de fret ne circulent que sur les lignes de fret.',
   'ja:稼働率 {rate}%': 'Activité {rate} %',
   'ja:停止中({input}が届いていません)': 'À l’arrêt (pas de {input} livré)',
   'ja:近くの産業:': 'Industries proches :',
@@ -32,10 +28,24 @@ export const FR_INDUSTRY: Catalog = {
   'ja:{cargo} {n}トン': '{cargo} {n} t',
   'ja:受けとる貨物:': 'Accepte :',
   'ja:貨物の路線を作成(貨物バスで、産業の貨物を運ぶ)': 'Créer une ligne de fret (des bus de fret transportent la production des industries)',
-  'ja:＋貨物': '+ Fret',
   'ja:貨物の路線: 産業の近くのバス停と、その貨物を受けとるバス停を、順にクリックします':
     'Ligne de fret : cliquez sur un arrêt près d’une industrie, puis sur un arrêt qui accepte sa production.',
   'ja:貨物の待ち': 'Fret en attente ',
   'ja:トン': 't',
   'ja:積載{cap}トン': 'Charge {cap} t',
+  'ja:貨物列車': 'Train de fret',
+  'ja:貨物の路線は、バス停だけか、地上の駅だけで作れます(地下鉄の駅は使えません)':
+    'Une ligne de fret n’utilise que des arrêts de bus ou que des gares en surface (pas de stations de métro).',
+  'ja:貨物の路線「{name}」を作りました。「＋車両」で貨物の車両を買うと走り出します':
+    'Ligne de fret « {name} » créée. Achetez un véhicule de fret avec « + Véhicule » pour la lancer.',
+  'ja:貨物の路線には、貨物の車両だけを走らせられます': 'Seuls les véhicules de fret peuvent circuler sur une ligne de fret.',
+  'ja:貨物の車両は、貨物の路線にだけ走らせられます': 'Les véhicules de fret ne circulent que sur les lignes de fret.',
+  'ja:地下鉄の駅では貨物を扱えないため、貨物の路線には追加できません': 'Les stations de métro ne traitent pas le fret : elles ne peuvent pas être ajoutées à une ligne de fret.',
+  'ja:＋貨物バス': '+ Bus de fret',
+  'ja:＋貨物列車': '+ Train de fret',
+  'ja:貨物の路線を作成(貨物列車で、産業の貨物を運ぶ)': 'Créer une ligne de fret (des trains de fret transportent la production des industries)',
+  'ja:貨物の路線: 産業の近くの駅と、その貨物を受けとる駅を、順にクリックします(地下鉄の駅は使えません)':
+    'Ligne de fret : cliquez sur une gare près d’une industrie, puis sur une gare qui reçoit sa marchandise (pas de stations de métro).',
+  'ja:1両{cap}トン・{minCars}〜{maxCars}両': '{cap} t par wagon, {minCars}–{maxCars} wagons',
+  'ja:両({minCars}〜{maxCars})・積載{cars}トン': 'wagons ({minCars}–{maxCars}) ・ charge {cars} t',
 };
