@@ -82,11 +82,8 @@ export const EN_SERVER: Catalog = {
   'ja:この施設は買収できません(プレイヤーの施設と公共施設は対象外です)': "This facility cannot be acquired (players' facilities and public facilities are excluded).",
   'ja:資金が足りません(買収額 {v})': 'Not enough funds (acquisition price {v}).',
   'ja:{name}を {v} で購入しました': 'Bought {name} for {v}.',
-  'ja:{name}を {get} で売却しました。きょうの収益と費用は自社のもので、あすから不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
-    "Sold {name} for {get}. Today's sales and costs are still yours; it is listed as real estate from tomorrow. If no buyer appears within {LISTING_DAYS} days it is demolished and the land cleared.",
-  'ja:すでに売却の手続き中です': 'It is already being sold.',
-  'ja:ほかの会社が購入の手続き中です': 'Another company is already buying it.',
-  'ja:{name}を {v} で購入しました。収益と費用は、あすから自社のものになります': 'Bought {name} for {v}. Its sales and costs become yours from tomorrow.',
+  'ja:{name}を {get} で売却しました。不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
+    'Sold {name} for {get}. It is listed as real estate. If no buyer appears within {LISTING_DAYS} days it is demolished and the land cleared.',
   'ja:名前を入力してください': 'Please enter a name.',
   'ja:他社のものは名前を変えられません': "You cannot rename another company's property.",
   'ja:自社の路線ではありません': 'That route is not yours.',

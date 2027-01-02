@@ -83,11 +83,8 @@ export const DE_SERVER: Catalog = {
     'Diese Anlage kann nicht übernommen werden (Anlagen von Spielern und öffentliche Anlagen sind ausgenommen).',
   'ja:資金が足りません(買収額 {v})': 'Nicht genug Geld (Kaufpreis {v}).',
   'ja:{name}を {v} で購入しました': '{name} für {v} gekauft.',
-  'ja:{name}を {get} で売却しました。きょうの収益と費用は自社のもので、あすから不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
-    '{name} für {get} verkauft. Die heutigen Einnahmen und Kosten bleiben bei Ihnen; ab morgen wird es als Immobilie angeboten. Findet sich innerhalb von {LISTING_DAYS} Tagen kein Käufer, wird es abgerissen und das Grundstück geräumt.',
-  'ja:すでに売却の手続き中です': 'Der Verkauf läuft bereits.',
-  'ja:ほかの会社が購入の手続き中です': 'Eine andere Firma kauft es bereits.',
-  'ja:{name}を {v} で購入しました。収益と費用は、あすから自社のものになります': '{name} für {v} gekauft. Einnahmen und Kosten gehören Ihnen ab morgen.',
+  'ja:{name}を {get} で売却しました。不動産物件として売りに出されます。{LISTING_DAYS}日間買い手がつかないと取り壊されて更地に戻ります':
+    '{name} für {get} verkauft. Es wird als Immobilie angeboten. Findet sich innerhalb von {LISTING_DAYS} Tagen kein Käufer, wird es abgerissen und das Grundstück geräumt.',
   'ja:名前を入力してください': 'Bitte gib einen Namen ein.',
   'ja:他社のものは名前を変えられません': 'Du kannst das Eigentum anderer Firmen nicht umbenennen.',
   'ja:自社の路線ではありません': 'Diese Linie gehört dir nicht.',

@@ -323,14 +323,13 @@ describe('vehicle center on built-up, sloping land', () => {
       ['水の上には建てられません', (sim) => sim.map.setHeight(67, 65, heightOfLevel(0))],
       ['水の上には建てられません', (sim) => sim.map.setHeight(64, 64, heightOfLevel(0))],
     ];
-    for (const owner of ['public', 'city', 'player', 'own', 'selling'] as const)
+    for (const owner of ['public', 'city', 'player', 'own'] as const)
       cases.push([
         owner === 'public' ? '公共の施設があります' : '施設があります。先に撤去してください',
         (sim) => {
-          const f = placeFacility(sim.map, { ok: true, x0: 67, y0: 65, w: 1, h: 1, tiles: [[67, 65]] }, 'sight', owner === 'own' || owner === 'selling' ? 'player' : owner);
+          const f = placeFacility(sim.map, { ok: true, x0: 67, y0: 65, w: 1, h: 1, tiles: [[67, 65]] }, 'sight', owner === 'own' ? 'player' : owner);
           if (owner === 'player') f.playerId = 2;
-          if (owner === 'own' || owner === 'selling') f.playerId = 1;
-          if (owner === 'selling') f.selling = true;
+          if (owner === 'own') f.playerId = 1;
           expect(sim.map.building.get(sim.map.idx(67, 65))).toBe(FACILITY_TILE);
         },
       ]);
