@@ -4,7 +4,7 @@ import type { GameMap } from './gameMap';
 import { canConnect, connect, hasRoad } from './roads';
 import { DANCHI_L_VARIANT, DANCHI_S_VARIANT, DANCHI_VARIANT, SPRITE_VARIANTS, fillerOf, fillerOf3, makeBuilding, popFactorOf } from './buildings';
 import { hospitalGrowth } from './hospital';
-import { POP_PER_LEVEL, RISE_DAYS, TIERS, popMul, townRadius, townTier, type District, type Town } from './town';
+import { CARGO_NEED, LOG_DAYS, PAX_NEED, POP_PER_LEVEL, RISE_DAYS, RISE_POP_SHARE, TIERS, TOWN_CENTRE_GAP, popMul, townRadius, townTier, type District, type Town } from './town';
 import type { SimBus } from '../sim/events';
 import type { DayTownFigures } from '../sim/records';
 import { isNumberedTownName, pickTownName } from './townNames';
@@ -196,13 +196,13 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
     const d = (rng() * 4) | 0;
     const x = rx + DX[d];
     const y = ry + DY[d];
-    if (!isFree(map, x, y) || map.levelAt(x, y) !== map.levelAt(rx, ry)) continue;
+    if (!isFree(map, x, y) || map.levelAt(x, y) !== map.levelAt(rx, ry) || foreignTile(map, town, x, y)) continue;
     if (opts.filter && !opts.filter(x, y)) continue;
     const dis = districtAt(town, x, y);
     if (opts.district && dis !== opts.district) continue;
     const dist = Math.abs(x - town.x) + Math.abs(y - town.y);
     // The bigger the city, the wider its high-rise area at the centre
-    const rs = TIERS[townTier(town)].radius / 10;
+    const rs = townRadius(town) / 10;
     const T = TIERS[townTier(town)];
     const maxLevel = Math.min(T.maxLevel, dist < 8 * rs ? 3 : dist < 20 * rs ? 2 : 1);
     // Mostly low-rise, with high-rise rarely, near the centre
@@ -236,7 +236,8 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
         const bx = x - (o % k); // top-left of the block
         const by = y - Math.floor(o / k);
         let ok = true;
-        for (let u = 0; u < k && ok; u++) for (let v = 0; v < k && ok; v++) ok = isFree(map, bx + u, by + v) && map.levelAt(bx + u, by + v) === map.levelAt(rx, ry);
+        for (let u = 0; u < k && ok; u++)
+          for (let v = 0; v < k && ok; v++) ok = isFree(map, bx + u, by + v) && map.levelAt(bx + u, by + v) === map.levelAt(rx, ry) && !foreignTile(map, town, bx + u, by + v);
         if (ok) return { x: bx + k - 1, y: by + k - 1 };
       }
       return null;
@@ -281,6 +282,59 @@ export function tryPlaceHouse(map: GameMap, town: Town, rng: () => number, opts:
   return false;
 }
 
+/** Side of a cell of the towns' position index. Bigger than the largest extent plus the centre gap, so the 3x3 cells around a tile hold every town that can reach it */
+const TOWN_CELL = 128;
+interface TownIndex {
+  count: number;
+  cells: Map<number, Town[]>;
+}
+const townIndexes = new WeakMap<GameMap, TownIndex>();
+const cellKey = (cx: number, cy: number) => cy * 65536 + cx;
+
+/** The towns' position index (towns listed per cell). Built again at the start of each day close, and when a town is born */
+export function townIndex(map: GameMap, rebuild = false): TownIndex {
+  let ix = townIndexes.get(map);
+  if (!ix || rebuild || ix.count !== map.towns.length) {
+    ix = { count: map.towns.length, cells: new Map() };
+    for (const t of map.towns) {
+      const k = cellKey(Math.floor(t.x / TOWN_CELL), Math.floor(t.y / TOWN_CELL));
+      let list = ix.cells.get(k);
+      if (!list) ix.cells.set(k, (list = []));
+      list.push(t);
+    }
+    townIndexes.set(map, ix);
+  }
+  return ix;
+}
+
+/**
+ * Whether tile (x,y) belongs to another town, so that this town lays no road and puts no building there (R-10).
+ * It does if it is within TOWN_CENTRE_GAP of another town's centre, or inside another town's extent and deeper in it (as a share of the extent)
+ * than in this town's own (a small town that was born inside a big town's extent can still grow around its own centre)
+ */
+export function foreignTile(map: GameMap, town: Town, x: number, y: number): boolean {
+  const ix = townIndex(map);
+  const cx = Math.floor(x / TOWN_CELL);
+  const cy = Math.floor(y / TOWN_CELL);
+  let own = -1;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const list = ix.cells.get(cellKey(cx + dx, cy + dy));
+      if (!list) continue;
+      for (const o of list) {
+        if (o === town) continue;
+        const d = Math.hypot(x - o.x, y - o.y);
+        if (d <= TOWN_CENTRE_GAP) return true;
+        const r = townRadius(o);
+        if (d > r) continue;
+        if (own < 0) own = Math.hypot(x - town.x, y - town.y) / townRadius(town);
+        if (d / r < own) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Extend a side road from an existing road tile */
 function tryExtendRoad(map: GameMap, town: Town, rng: () => number): boolean {
   if (town.roads.length >= TIERS[townTier(town)].roads) return false;
@@ -306,6 +360,7 @@ function laySegment(map: GameMap, town: Town, x: number, y: number, d: number, l
     const nx = x + DX[d];
     const ny = y + DY[d];
     if (inside && !inside(nx, ny)) break;
+    if (foreignTile(map, town, nx, ny)) break;
     if (!canConnect(map, x, y, d)) break;
     const hit = hasRoad(map, nx, ny);
     connect(map, x, y, d, false);
@@ -489,16 +544,75 @@ export function advanceTownRise(town: Town, day: number): void {
   const cur = popMul(town);
   if (cur > 0) town.pop *= m / cur;
   town.mul = m;
+  r.p = p;
   if (p >= 1) {
     delete town.mul;
     delete town.rise;
   }
 }
 
+/** Whether the town is declining (R-11). The rule comes with the decline (H3); until then no town declines */
+export function isDeclining(_town: Town): boolean {
+  return false;
+}
+
+/** Step 1 of the towns' day: move the day's riders and cargo into the 30-day record */
+function closeTownRecords(t: Town): void {
+  const log = (t.log ??= { pax: [], cargo: [] });
+  log.pax.push(t.dayPax ?? 0);
+  log.cargo.push(t.dayCargo ?? 0);
+  if (log.pax.length > LOG_DAYS) log.pax.splice(0, log.pax.length - LOG_DAYS);
+  if (log.cargo.length > LOG_DAYS) log.cargo.splice(0, log.cargo.length - LOG_DAYS);
+  t.dayPax = 0;
+  t.dayCargo = 0;
+}
+
+const regionKey = (t: Town) => Math.floor(t.y / TOWN_REGION) * 65536 + Math.floor(t.x / TOWN_REGION);
+
+/**
+ * How far a town is past the conditions to rise one tier (R-10): the smaller of its riders and cargo against what its tier needs.
+ * 0 if it is not a candidate (declining, top tier, population short of RISE_POP_SHARE of the limit, fewer than 30 days of records, too few riders or cargo).
+ * Whether another capital stands in the region is checked by the caller
+ */
+export function riseScore(t: Town): number {
+  const tier = townTier(t);
+  if (tier >= TIERS.length - 1 || isDeclining(t)) return 0;
+  if (t.pop < TIERS[tier].max * RISE_POP_SHARE) return 0;
+  const log = t.log;
+  if (!log || log.pax.length < LOG_DAYS) return 0;
+  const pax = log.pax.reduce((a, b) => a + b, 0) / log.pax.length / PAX_NEED[tier];
+  if (pax < 1) return 0;
+  if (tier === 0) return pax;
+  const cargo = log.cargo.reduce((a, b) => a + b, 0) / CARGO_NEED[tier];
+  return cargo < 1 ? 0 : Math.min(pax, cargo);
+}
+
+/** Step 2 of the towns' day: in each region at most one town rises a tier, the one furthest past the conditions (then the smallest id) */
+function riseTowns(towns: Town[], day: number, bus: SimBus): void {
+  const capitals = new Set<number>();
+  for (const t of towns) if (townTier(t) === TIERS.length - 1) capitals.add(regionKey(t));
+  const best = new Map<number, { t: Town; score: number }>();
+  for (const t of towns) {
+    const score = riseScore(t);
+    if (score <= 0) continue;
+    const k = regionKey(t);
+    if (townTier(t) === TIERS.length - 2 && capitals.has(k)) continue; // one capital per region
+    const b = best.get(k);
+    if (!b || score > b.score) best.set(k, { t, score }); // towns are in id order, so a tie keeps the smaller id
+  }
+  for (const { t } of best.values()) raiseTownTier(t, day, bus);
+}
+
+/** What the screen shows of a town, to tell whether the town list has to be sent again (H-towns.md 10) */
+const shownAs = (t: Town): string => `${t.name}|${t.tier}|${t.mul}|${t.rise?.p}|${t.floor}|${isDeclining(t)}`;
+const lastShown = new WeakMap<Town, string>();
+
 /** What the towns' day close needs from the simulation (kept structural so this file does not import Simulation) */
 export interface TownsDayHost {
   readonly map: GameMap;
   readonly bus: SimBus;
+  /** Raised when something the screen shows of any town changed (the server sends the town list again) */
+  townsVer: number;
 }
 
 /**
@@ -507,11 +621,23 @@ export interface TownsDayHost {
  */
 export function townsDayClose(sim: TownsDayHost, day: number): DayTownFigures[] {
   const towns = sim.map.towns;
-  // 1. The day's records (H2)
-  // 2. Tier rises (H2; raiseTownTier)
-  // 3. Multiplier (and extent) of rising towns
+  townIndex(sim.map, true);
+  // 1. The day's records
+  for (const t of towns) closeTownRecords(t);
+  // 2. Tier rises
+  riseTowns(towns, day, sim.bus);
+  // 3. Multiplier and extent of rising towns
   for (const t of towns) if (t.rise) advanceTownRise(t, day);
   // 4. Decline (H3) / 5. Redevelopment (H7) / 6. Road repair (H6)
+  let changed = false;
+  for (const t of towns) {
+    const s = shownAs(t);
+    if (lastShown.get(t) !== s) {
+      lastShown.set(t, s);
+      changed = true;
+    }
+  }
+  if (changed) sim.townsVer++;
   // 7. The rows for DayClose.towns
   return towns.map((t) => ({ townId: t.id, pop: Math.round(t.pop), tier: townTier(t) }));
 }

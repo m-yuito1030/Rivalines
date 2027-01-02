@@ -37,9 +37,14 @@ export interface Town {
   /** The current population multiplier per building (R-09). Absent: TIERS[tier].mul */
   mul?: number;
   /** The 30 days after a tier rise, while the multiplier (and later the extent) moves to the new tier's values */
-  rise?: { day: number; fromMul: number; fromRadius: number };
+  rise?: { day: number; fromMul: number; fromRadius: number; /** How far the rise has gone (0..1), moved each day close; the extent widens with it */ p?: number };
   /** The lowest population a decline may take the town to (set on a tier rise: min(TIERS[new].min, pop that day)) */
   floor?: number;
+  /** The last 30 days (R-10, R-11): riders and cargo units per day, oldest first, at most 30 each. Not sent to the screen */
+  log?: { pax: number[]; cargo: number[] };
+  /** Today's riders (boardings and alightings) and cargo units delivered. Moved to log and reset at the day close. Not sent to the screen */
+  dayPax?: number;
+  dayCargo?: number;
 }
 
 /** Population per building level (1..3) (the baseline for villages and towns; bigger cities have more people per building = taller buildings: popMul) */
@@ -66,7 +71,27 @@ export const tierOfPop = (pop: number): number => {
 export const townTier = (t: Pick<Town, 'pop' | 'tier'>): number => t.tier ?? tierOfPop(t.pop);
 /** Multiplier on population per building (by town tier) */
 export const popMul = (t: Pick<Town, 'pop' | 'tier' | 'mul'> | undefined): number => (t ? (t.mul ?? TIERS[townTier(t)].mul) : 1);
-/** The town's extent in tiles. The gradual widening during a rise comes with the extent rules (H2) */
-export const townRadius = (t: Pick<Town, 'pop' | 'tier'>): number => TIERS[townTier(t)].radius;
+/** The town's extent in tiles. During a rise it widens from the old tier's extent to the new one's at the same pace as the multiplier */
+export const townRadius = (t: Pick<Town, 'pop' | 'tier' | 'rise'>): number => {
+  const R = TIERS[townTier(t)].radius;
+  const r = t.rise;
+  return r ? r.fromRadius + (R - r.fromRadius) * (r.p ?? 0) : R;
+};
+/** How many days of records a town keeps (R-10) */
+export const LOG_DAYS = 30;
+/** No road or building of a town goes within this many tiles of another town's centre (provisional) */
+export const TOWN_CENTRE_GAP = 10;
+/** Riders per day (the 30-day average) a town of each tier needs to rise one tier (provisional; index = the current tier) */
+export const PAX_NEED = [40, 200, 1000, 4000] as const;
+/** Cargo units over 30 days a town of each tier needs to rise one tier (provisional; none from village to town) */
+export const CARGO_NEED = [0, 100, 600, 2400] as const;
+/** A town is a candidate to rise once its population reaches this share of its tier's upper limit (provisional) */
+export const RISE_POP_SHARE = 0.95;
+
+/** The town as the screen gets it: without the road list and the day-by-day records, plus whether it is declining */
+export function townForClient(t: Town, declining: boolean): Omit<Town, 'log' | 'dayPax' | 'dayCargo'> & { declining: boolean } {
+  const { log: _log, dayPax: _dp, dayCargo: _dc, ...rest } = t;
+  return { ...rest, roads: [], declining };
+}
 /** Days over which the multiplier (and extent) moves to the new tier's values after a rise */
 export const RISE_DAYS = 30;

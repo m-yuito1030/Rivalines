@@ -1,4 +1,4 @@
-import { POP_PER_LEVEL, TIERS, popMul, townTier } from '../../world/town';
+import { POP_PER_LEVEL, popMul, townRadius, townTier } from '../../world/town';
 import { isOffice, popFactorOf } from '../../world/buildings';
 import { FACILITY_SPECS, facilitiesNear, facilityAttract, hourFactor } from '../../world/facilities';
 import { FARE, fareDemand, fareMulOf } from './fares';
@@ -62,7 +62,7 @@ export class PassengerFlow {
     s.pop = pop;
     if (best) s.townId = best;
     const town = m.towns[s.townId - 1];
-    const centre = !!town && townTier(town) >= CENTRE_TIER && Math.hypot(s.x - town.x, s.y - town.y) <= TIERS[townTier(town)].radius * CENTRE_SHARE;
+    const centre = !!town && townTier(town) >= CENTRE_TIER && Math.hypot(s.x - town.x, s.y - town.y) <= townRadius(town) * CENTRE_SHARE;
     this.t.stats.setMix(s.id, pop, opop, centre);
     this.refreshIndustryCatchment(s, centres);
     const near = [...facs.values()];
@@ -104,7 +104,7 @@ export class PassengerFlow {
 
   credit(stop: Stop, n: number): void {
     const t = this.t.map.towns[stop.townId - 1];
-    if (t) t.pax += n;
+    if (t) ((t.pax += n), (t.dayPax = (t.dayPax ?? 0) + n));
   }
 
   /** Demand multiplier derived from the fares of the routes that stop at a stop (the routes' average; rebuilt only when the structure changes) */

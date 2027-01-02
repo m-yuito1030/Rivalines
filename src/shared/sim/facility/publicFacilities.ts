@@ -1,4 +1,4 @@
-import { TIERS, townTier } from '../../world/town';
+import { TIERS, townRadius, townTier } from '../../world/town';
 import { DX, DY } from '../../world/directions';
 import { FACILITY_SPECS, type Facility, type FacilityType, placeFacility, planFacility } from '../../world/facilities';
 import type { GameMap } from '../../world/gameMap';
@@ -99,7 +99,7 @@ export function placePublicFacilities(map: GameMap, transit: Transit, rng: () =>
     if (!map.facilities.some((f) => f.type === 'cityhall' && f.townId === town.id)) {
       const order: Size[] = cityhallSize(town.pop) === 'L' ? ['L', 'M', 'S'] : cityhallSize(town.pop) === 'M' ? ['M', 'S'] : ['S'];
       for (const sz of order) {
-        const rs = TIERS[townTier(town)].radius / 10; // the bigger the town, the wider the search
+        const rs = townRadius(town) / 10; // the bigger the town, the wider the search
         const f = tryPlace(map, transit, rng, town, 'cityhall', sz, 2, 9 * rs, 30 + 25 * townTier(town));
         if (f) {
           built++;
@@ -117,7 +117,7 @@ export function placePublicFacilities(map: GameMap, transit: Transit, rng: () =>
         map.facilityVer++;
       }
     if (wantSights > 0 && rng() < 0.5 && map.facilities.filter((f) => f.type === 'sight' && f.townId === town.id).length < wantSights) {
-      const rs = TIERS[townTier(town)].radius / 10;
+      const rs = townRadius(town) / 10;
       const sz = sightSize(town, rng());
       const order: Size[] = sz === 'L' ? ['L', 'M', 'S'] : sz === 'M' ? ['M', 'S'] : ['S'];
       for (const s of order) {
@@ -137,7 +137,7 @@ export function placePublicFacilities(map: GameMap, transit: Transit, rng: () =>
       const sz = schoolSize(town.pop, rng());
       const order: Size[] = sz === 'L' ? ['L', 'M', 'S'] : sz === 'M' ? ['M', 'S'] : ['S'];
       for (const s of order) {
-        const rs = TIERS[townTier(town)].radius / 10;
+        const rs = townRadius(town) / 10;
         const f = tryPlace(map, transit, rng, town, 'school', s, 3, 18 * rs, 40 + 30 * townTier(town), (x, y) => schoolSpacingOk(map, x, y));
         if (f) {
           built++;

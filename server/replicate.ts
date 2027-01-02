@@ -5,6 +5,8 @@ import type { Simulation } from '../src/shared/sim/simulation';
 import { FULL_VEH_EVERY, type FlightMsg, type MyVeh, type PlayerInfo, type ServerMsg, type TileRec, type VehDelta, type VehMsg } from '../src/shared/protocol';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
+import { townForClient } from '../src/shared/world/town';
+import { isDeclining } from '../src/shared/world/towns';
 import { type Company, type CompanyState, assetValue, runningCost } from '../src/shared/sim/economy/economy';
 import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
@@ -62,6 +64,8 @@ export interface Client {
   structVer: number;
   facVer: number;
   townCount: number;
+  /** The simulation's townsVer when the town list was last sent */
+  townsVer: number;
   /** When the town list was last sent */
   townsAt: number;
   lastDiscover: number;
@@ -128,6 +132,7 @@ export class Replicator {
       structVer: -1,
       facVer: -1,
       townCount: -1,
+      townsVer: -1,
       townsAt: 0,
       lastDiscover: 0,
       noticeSeq: -1,
@@ -441,10 +446,12 @@ export class Replicator {
         if (c.ws.readyState === 1) c.ws.send(msg);
       }
       // The list is long and goes out whole, so while towns are still being made it is not sent again for each of them
-      if (c.townCount !== sim.map.towns.length && (!sim.discovering || now - c.townsAt > TOWNS_EVERY_MS)) {
+      // It is also sent again when a tier, multiplier or extent changed at the day close (about once a day)
+      if ((c.townCount !== sim.map.towns.length || c.townsVer !== sim.townsVer) && (!sim.discovering || now - c.townsAt > TOWNS_EVERY_MS)) {
         c.townsAt = now;
         c.townCount = sim.map.towns.length;
-        this.send(c, { type: 'towns', towns: sim.map.towns.map((t) => ({ ...t, roads: [] })) });
+        c.townsVer = sim.townsVer;
+        this.send(c, { type: 'towns', towns: sim.map.towns.map((t) => townForClient(t, isDeclining(t))) });
       }
     }
     if (now - this.lastStructAt > 400) this.lastStructAt = now;
