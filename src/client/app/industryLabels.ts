@@ -5,6 +5,7 @@ import { LEVEL_PX } from '../../shared/world/constants';
 import type { GameMap } from '../../shared/world/gameMap';
 import { CARGO_NAMES, IND_SIZE, INDUSTRY_SPECS, type IndustryKind } from '../../shared/sim/industry/config';
 import type { IndustryView } from '../../shared/sim/industry/types';
+import { industrySpritesReady } from '../render/industrySprites';
 
 /** Not drawn when zoomed out beyond this (the whole map would be covered in text) */
 export const INDUSTRY_MIN_ZOOM = 0.1;
@@ -29,7 +30,7 @@ export function industryStatus(i: IndustryView): string {
   return tr('稼働率 {rate}%', { rate: i.rate });
 }
 
-/** Industries on the map: an outline of the site and a label with the name and the working rate (worlds with industry only) */
+/** Industries on the map: a label with the name and the working rate, and an outline of the site when its picture is missing (worlds with industry only) */
 export class IndustryLabels {
   private texts = new Map<number, Text>();
   private g = new Graphics();
@@ -38,6 +39,7 @@ export class IndustryLabels {
     private layer: Container,
     private map: GameMap,
     private list: () => IndustryView[],
+    private spritesReady: () => boolean = industrySpritesReady,
   ) {
     layer.addChild(this.g);
   }
@@ -55,9 +57,12 @@ export class IndustryLabels {
         };
         const c = pt(i.x + size / 2, i.y + size / 2);
         if (c.x < -200 || c.x > w + 200 || c.y < -80 || c.y > h + 80) continue;
-        const corners = [pt(i.x, i.y), pt(i.x + size, i.y), pt(i.x + size, i.y + size), pt(i.x, i.y + size)];
-        this.g.poly(corners.flatMap((p) => [p.x, p.y])).fill({ color: COLOR[i.kind], alpha: i.unreserved ? 0.12 : 0.35 });
-        this.g.poly(corners.flatMap((p) => [p.x, p.y])).stroke({ color: COLOR[i.kind], width: 2, alpha: 0.9 });
+        // The sites are drawn with the map (industrySprites). The outline stays only while that picture is missing: before the atlas is loaded or when it failed, and for legacy sites that are not drawn
+        if (i.unreserved || !this.spritesReady()) {
+          const corners = [pt(i.x, i.y), pt(i.x + size, i.y), pt(i.x + size, i.y + size), pt(i.x, i.y + size)];
+          this.g.poly(corners.flatMap((p) => [p.x, p.y])).fill({ color: COLOR[i.kind], alpha: i.unreserved ? 0.12 : 0.35 });
+          this.g.poly(corners.flatMap((p) => [p.x, p.y])).stroke({ color: COLOR[i.kind], width: 2, alpha: 0.9 });
+        }
         const label = this.labelFor(i.id);
         const text = `${tr(INDUSTRY_SPECS[i.kind].name)}\n${industryStatus(i)}`;
         if (label.text !== text) label.text = text;

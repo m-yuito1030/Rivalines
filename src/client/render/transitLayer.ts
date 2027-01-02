@@ -17,6 +17,7 @@ import { SPAN_VIADUCT, viaductLevel } from '../../shared/world/spans';
 import { type StopQueue, stopLayout } from '../../shared/sim/network/stopForm';
 import { type StationInfo, allStationTiles, designParts, isKitDesign, stationParts, stationTiles } from '../../shared/world/stations';
 import { GHOST_BUILDING_ALPHA, type View } from './chunkRenderer';
+import type { IndustrySites } from './industrySprites';
 import { AIR_SCALE, BUS_SCALE, setVehicleSmoothing, trainFrame, vehicleFrame } from './vehicleSprites';
 import { type Facility, isSpriteFacility } from '../../shared/world/facilities';
 
@@ -149,6 +150,11 @@ export class TransitLayer {
   private daylight = 0xffffff;
 
   /** Colour of the light at this time of day (see Daylight). The vehicles are tinted one by one, not their layer: their lamps (added later) are not tinted */
+  /** Industry sites, so their tall parts are redrawn over the vehicles and stations behind them (worlds with industry only) */
+  setIndustries(sites: IndustrySites | null): void {
+    this.front.industries = sites;
+  }
+
   setDaylight(tint: number): void {
     if (tint === this.daylight) return;
     this.daylight = tint;

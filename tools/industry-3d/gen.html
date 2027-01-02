@@ -1,0 +1,266 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+// Renders the industry sites (R-08) from small procedural 3D models: 100 designs (iron mine 20, steel mill 20, factory 10, farm / fishing port / food plant / forest / sawmill 10 each),
+// each as a base picture and three overlays that add the equipment of the investment stages 1..3, plus one "work" part per site size (a fence and a pile of materials for an investment under way).
+// View and light are the same as tools/building-3d: 2:1 isometric (azimuth 45, elevation 30), light from the upper left, 2 sheet pixels per game pixel.
+// Axes: +x is the game's +u (lower right on screen), +z is +v (lower left). The model origin is the centre of the site (n x n tiles, 1 unit = 1 tile).
+// An overlay is drawn with the base (and the lower stages) in the depth buffer only, so what stands in front of it hides it: laid over the base it gives the right picture.
+// Output: an atlas and the table { sc, w, h (atlas size), <kind>: [design] -> [base, stage1, stage2, stage3], work: { "2"|"3"|"4": frame } } of frames [x,y,w,h,anchorX,anchorY] (anchor = the centre of the site).
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const P=new URLSearchParams(location.search);
+const LIM=P.get('lim')?+P.get('lim'):999,ONLY=P.get('only');
+const CW=800,CH=860,OX=400,OY=640;
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.setSize(CW,CH,false);R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const pm=new THREE.PMREMGenerator(R);const ENV=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const PI=Math.PI;
+const mul=(c,k)=>c.map(v=>Math.max(0,Math.min(255,v*k)));
+const col=c=>new THREE.Color().setRGB(c[0]/255,c[1]/255,c[2]/255,THREE.SRGBColorSpace);
+const css=c=>`rgb(${c.map(v=>Math.round(Math.max(0,Math.min(255,v)))).join(',')})`;
+function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const MATS=new Map();
+const std=(c,o={})=>{const k=c.join(',')+JSON.stringify(o);let m=MATS.get(k);if(!m){m=new THREE.MeshStandardMaterial({color:col(c),roughness:.75,metalness:.05,envMap:ENV,envMapIntensity:.35,...o});MATS.set(k,m)}return m};
+const metal=c=>std(c,{metalness:.45,roughness:.45});
+const WATER=new THREE.MeshStandardMaterial({color:col([58,112,150]),roughness:.15,metalness:.3,envMap:ENV,envMapIntensity:.9});
+function add(K,geo,mat,x,y,z,sh=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;K.add(m);return m}
+// ---- textures for walls (corrugated, brick, panel, glass) with a band of windows
+const TEX=new Map();
+function wallTex(c,style){const k=style+c.join(',');let t=TEX.get(k);if(t)return t;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');
+ g.fillStyle=css(c);g.fillRect(0,0,64,64);const r=rng(c[0]*31+c[1]*7+c[2]);
+ if(style==='corr'){for(let x=0;x<64;x+=4){g.fillStyle=css(mul(c,.86));g.fillRect(x,0,1.5,64);g.fillStyle=css(mul(c,1.08));g.fillRect(x+2,0,1,64)}}
+ else if(style==='brick'){for(let y=0;y<64;y+=6){g.fillStyle=css(mul(c,.78));g.fillRect(0,y,64,1.2);for(let x=((y/6)%2)*6;x<64;x+=12)g.fillRect(x,y,1.2,6)}}
+ else if(style==='panel'){for(let y=0;y<64;y+=16){g.fillStyle=css(mul(c,.82));g.fillRect(0,y,64,1.5)}for(let x=0;x<64;x+=32){g.fillStyle=css(mul(c,.88));g.fillRect(x,0,1.5,64)}}
+ else if(style==='glass'){g.fillStyle=css([60,96,130]);g.fillRect(0,0,64,64);for(let x=0;x<64;x+=16){g.fillStyle=css([200,204,210]);g.fillRect(x,0,2,64)}for(let y=0;y<64;y+=21){g.fillRect(0,y,64,2)}g.fillStyle='rgba(255,255,255,.18)';g.fillRect(4,0,6,64)}
+ if(style!=='glass'){g.fillStyle='rgba(30,40,56,.8)';for(let x=3;x<64;x+=16)g.fillRect(x,22,10,8)}
+ for(let i=0;i<200;i++){g.fillStyle=`rgba(0,0,0,${r()*.06})`;g.fillRect(r()*64,r()*64,2,2)}
+ const gr=g.createLinearGradient(0,40,0,64);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=gr;g.fillRect(0,40,64,24);
+ t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;TEX.set(k,t);return t}
+function wallMat(c,style,w,h){const t=wallTex(c,style).clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(w*4)),Math.max(1,Math.round(h*3.2)));return new THREE.MeshStandardMaterial({map:t,roughness:.7,metalness:style==='corr'||style==='panel'?.2:.05,envMap:ENV,envMapIntensity:.35})}
+function groundTex(kind,c){const k='g'+kind+c.join(',');let t=TEX.get(k);if(t)return t;const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle=css(c);g.fillRect(0,0,128,128);const r=rng(c[0]+c[2]*3);
+ const n=kind==='grass'?1600:kind==='gravel'?2400:kind==='dirt'?900:500;for(let i=0;i<n;i++){g.fillStyle=css(mul(c,.82+r()*.34));const s=kind==='gravel'?1.5:kind==='dirt'?3+r()*4:2;g.fillRect(r()*128,r()*128,s,s)}
+ if(kind==='asphalt'){g.strokeStyle='rgba(235,235,225,.55)';g.lineWidth=1.5;for(let x=10;x<128;x+=22){g.beginPath();g.moveTo(x,6);g.lineTo(x,30);g.stroke()}}
+ t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;TEX.set(k,t);return t}
+// ---- the site: a pad of gravel, dirt or concrete with a kerb (the ground says "industry", not "town")
+const PAD=.034;
+const GROUND={grass:[92,124,70],gravel:[150,146,136],dirt:[150,122,88],asphalt:[96,98,102],concrete:[168,168,162]};
+function pad(K,n,kind){add(K,new THREE.BoxGeometry(n-.02,.03,n-.02),std([120,118,112],{roughness:.95}),0,.015,0,false);
+ const t=groundTex(kind,GROUND[kind]).clone();t.needsUpdate=true;t.repeat.set(n,n);add(K,new THREE.BoxGeometry(n-.06,.034,n-.06),new THREE.MeshStandardMaterial({map:t,roughness:.95}),0,.017,0,false)}
+function patch(K,x,z,w,d,kind){const t=groundTex(kind,GROUND[kind]).clone();t.needsUpdate=true;t.repeat.set(w,d);add(K,new THREE.BoxGeometry(w,.004,d),new THREE.MeshStandardMaterial({map:t,roughness:.95}),x,PAD+.002,z,false)}
+// ---- parts (heights in tiles; a town house is about .3 high)
+function shed(K,x,z,w,d,h,o={}){const wc=o.wall||[176,180,186],st=o.style||'corr';const mx=wallMat(wc,st,d,h),mz=wallMat(wc,st,w,h),rm=std(o.rc||mul(wc,.72),{roughness:.6,metalness:.2});
+ add(K,new THREE.BoxGeometry(w,h,d),[mx,mx,rm,rm,mz,mz],x,PAD+h/2,z);const y=PAD+h,roof=o.roof||'flat',along=o.along??(w>=d);
+ if(roof==='gable'){const L=along?w:d,Wd=along?d:w,rh=Math.min(.18,Wd*.3);const s=new THREE.Shape([new THREE.Vector2(-Wd/2-.02,0),new THREE.Vector2(Wd/2+.02,0),new THREE.Vector2(0,rh)]);const g=new THREE.ExtrudeGeometry(s,{depth:L+.03,bevelEnabled:false});g.translate(0,0,-(L+.03)/2);if(along)g.rotateY(PI/2);add(K,g,rm,x,y,z)}
+ else if(roof==='saw'){const L=along?w:d,Wd=along?d:w,m=Math.max(2,Math.round(L/.22)),seg=L/m;for(let i=0;i<m;i++){const s=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(seg,0),new THREE.Vector2(seg,.1)]);const g=new THREE.ExtrudeGeometry(s,{depth:Wd,bevelEnabled:false});g.translate(-L/2+i*seg,0,-Wd/2);if(!along)g.rotateY(PI/2);add(K,g,rm,x,y,z);
+  const gl=add(K,new THREE.BoxGeometry(along?.008:Wd,.09,along?Wd:.008),std([80,120,150],{metalness:.5,roughness:.2}),x+(along?-L/2+(i+1)*seg-.004:0),y+.05,z+(along?0:-L/2+(i+1)*seg-.004))}}
+ else if(roof==='barrel'){const L=along?w:d,Wd=along?d:w;const g=new THREE.CylinderGeometry(Wd/2,Wd/2,L,20,1,false,0,PI);g.rotateZ(PI/2);if(!along)g.rotateY(PI/2);const m=add(K,g,rm,x,y,z);m.scale.y=.45}
+ else add(K,new THREE.BoxGeometry(w+.01,.012,d+.01),rm,x,y+.006,z);
+ return y}
+function office(K,x,z,w,d,fl,c=[222,220,212]){return shed(K,x,z,w,d,fl*.1,{wall:c,style:'panel',rc:[120,122,128]})}
+function tank(K,x,z,r,h,c=[214,214,210]){add(K,new THREE.CylinderGeometry(r,r,h,20),metal(c),x,PAD+h/2,z);add(K,new THREE.SphereGeometry(r,20,8,0,PI*2,0,PI/2),metal(mul(c,.95)),x,PAD+h,z).scale.y=.3;
+ add(K,new THREE.CylinderGeometry(r*1.01,r*1.01,.012,20),metal(mul(c,.7)),x,PAD+h*.5,z,false);return PAD+h+r*.3}
+function sphereTank(K,x,z,r,c=[230,230,226]){for(const [a,b] of[[1,1],[1,-1],[-1,1],[-1,-1]])add(K,new THREE.CylinderGeometry(.01,.01,r*1.2,5),metal([120,124,130]),x+a*r*.6,PAD+r*.6,z+b*r*.6);add(K,new THREE.SphereGeometry(r,20,14),metal(c),x,PAD+r*1.2,z)}
+function htank(K,x,z,r,len,alongX,c=[200,204,210]){const m=add(K,new THREE.CylinderGeometry(r,r,len,16),metal(c),x,PAD+r+.02,z);if(alongX)m.rotation.z=PI/2;else m.rotation.x=PI/2}
+function chimney(K,x,z,r,h,band=true,c=[190,186,180]){add(K,new THREE.CylinderGeometry(r*.8,r,h,14),std(c),x,PAD+h/2,z);if(band)for(let i=0;i<2;i++)add(K,new THREE.CylinderGeometry(r*.82,r*.82,h*.07,14),std([196,60,50]),x,PAD+h*(.86-i*.16),z,false);
+ add(K,new THREE.CylinderGeometry(r*.6,r*.6,.01,12),std([30,30,32]),x,PAD+h+.005,z,false)}
+function silo(K,x,z,r,h,c=[206,206,200],roofc=[150,154,160]){add(K,new THREE.CylinderGeometry(r,r,h,18),metal(c),x,PAD+h/2,z);add(K,new THREE.ConeGeometry(r*1.05,r*.7,18),metal(roofc),x,PAD+h+r*.35,z);
+ for(let i=1;i<4;i++)add(K,new THREE.CylinderGeometry(r*1.01,r*1.01,.006,18),metal(mul(c,.8)),x,PAD+h*i/4,z,false)}
+function beam(K,x1,y1,z1,x2,y2,z2,w,t,mat){const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2),L=a.distanceTo(b);const m=add(K,new THREE.BoxGeometry(w,t,L),mat,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2);m.lookAt(b.x,b.y,b.z);return m}
+function conveyor(K,x1,z1,y1,x2,z2,y2,w=.05){beam(K,x1,PAD+y1,z1,x2,PAD+y2,z2,w,.025,metal([150,150,146]));beam(K,x1,PAD+y1+.02,z1,x2,PAD+y2+.02,z2,w*.7,.01,std([50,50,52]));
+ const n=Math.max(1,Math.round(Math.hypot(x2-x1,z2-z1)/.25));for(let i=1;i<=n;i++){const t=i/(n+1),yy=y1+(y2-y1)*t;if(yy>.03)add(K,new THREE.BoxGeometry(.012,yy,.012),metal([120,124,130]),x1+(x2-x1)*t,PAD+yy/2,z1+(z2-z1)*t)}}
+function lattice(K,x,z,w,h,c=[180,70,50]){const m=metal(c);for(const [a,b] of[[1,1],[1,-1],[-1,1],[-1,-1]])beam(K,x+a*w/2,PAD,z+b*w/2,x+a*w*.3,PAD+h,z+b*w*.3,.014,.014,m);
+ for(let i=1;i<5;i++){const y=PAD+h*i/5,s=w*(1-.4*i/5);add(K,new THREE.BoxGeometry(s,.01,.01),m,x,y,z+s/2);add(K,new THREE.BoxGeometry(s,.01,.01),m,x,y,z-s/2);add(K,new THREE.BoxGeometry(.01,.01,s),m,x+s/2,y,z);add(K,new THREE.BoxGeometry(.01,.01,s),m,x-s/2,y,z)}return PAD+h}
+function headframe(K,x,z,h,c){const top=lattice(K,x,z,.22,h,c);const wheel=add(K,new THREE.TorusGeometry(.07,.01,6,20),metal([60,60,64]),x,top+.05,z);wheel.rotation.y=PI/4;add(K,new THREE.BoxGeometry(.1,.08,.1),std([150,80,60]),x,PAD+.04,z+.18)}
+function gantry(K,x,z,span,h,alongX,c=[230,180,40]){const m=metal(c);const dx=alongX?0:span/2,dz=alongX?span/2:0;for(const s of[-1,1]){add(K,new THREE.BoxGeometry(.03,h,.03),m,x+s*dx,PAD+h/2,z+s*dz)}
+ add(K,new THREE.BoxGeometry(alongX?.04:span+.08,.04,alongX?span+.08:.04),m,x,PAD+h,z);add(K,new THREE.BoxGeometry(.06,.05,.06),metal([60,60,64]),x,PAD+h-.04,z);add(K,new THREE.BoxGeometry(.004,h*.5,.004),metal([40,40,40]),x,PAD+h*.7,z,false)}
+function jibCrane(K,x,z,h,ang,c=[220,80,50]){const m=metal(c);add(K,new THREE.BoxGeometry(.05,h,.05),m,x,PAD+h/2,z);const j=beam(K,x,PAD+h,z,x+Math.cos(ang)*h*.9,PAD+h*.8,z+Math.sin(ang)*h*.9,.025,.025,m);add(K,new THREE.BoxGeometry(.07,.05,.07),metal([80,80,84]),x,PAD+h+.02,z)}
+function pile(K,x,z,r,h,c){const m=add(K,new THREE.ConeGeometry(r,h,14),std(c,{roughness:1}),x,PAD+h/2,z);m.scale.z=.85;return m}
+function pit(K,x,z,r,steps,c=[150,118,84]){const top=steps*.035;add(K,new THREE.CylinderGeometry(r,r*1.08,top,28,1,true),std(mul(c,1.05),{roughness:1,side:THREE.DoubleSide}),x,PAD+top/2,z);
+ for(let i=0;i<steps;i++){const rr=r*(1-i/steps),h=top-i*.035;add(K,new THREE.CylinderGeometry(rr,rr,h,28),std(mul(c,1-i*.1),{roughness:1}),x,PAD+h/2,z,false)}
+ add(K,new THREE.CylinderGeometry(r*.8/steps,r*.8/steps,.006,20),WATER,x,PAD+.038,z,false)}
+function rails(K,x1,z1,x2,z2){const a=Math.atan2(x2-x1,z2-z1),L=Math.hypot(x2-x1,z2-z1),cx=(x1+x2)/2,cz=(z1+z2)/2;const bal=add(K,new THREE.BoxGeometry(.1,.008,L),std([130,124,116]),cx,PAD+.004,cz,false);bal.rotation.y=a;
+ for(const s of[-.025,.025]){const m=add(K,new THREE.BoxGeometry(.006,.008,L),metal([90,90,96]),cx+Math.cos(a)*s,PAD+.012,cz-Math.sin(a)*s,false);m.rotation.y=a}}
+function truck(K,x,z,alongX,c=[220,180,40]){const G=new THREE.Group();G.position.set(x,PAD,z);if(!alongX)G.rotation.y=PI/2;add(G,new THREE.BoxGeometry(.09,.045,.05),std(c),0,.04,0);add(G,new THREE.BoxGeometry(.035,.05,.05),std(mul(c,.8)),.065,.045,0);K.add(G)}
+function wagon(K,x,z,alongX,c=[120,80,60]){const m=add(K,new THREE.BoxGeometry(alongX?.12:.05,.04,alongX?.05:.12),std(c),x,PAD+.035,z);add(K,new THREE.BoxGeometry(alongX?.1:.04,.012,alongX?.04:.1),std([70,60,50]),x,PAD+.056,z,false)}
+function tree(K,x,z,s=1,c=[64,112,60],conifer=false){add(K,new THREE.CylinderGeometry(.01*s,.014*s,.1*s,6),std([92,66,44]),x,PAD+.05*s,z);
+ if(conifer){for(let i=0;i<3;i++)add(K,new THREE.ConeGeometry(.06*s*(1-i*.22),.1*s,8),std(mul(c,.8+i*.1),{roughness:.9}),x,PAD+.1*s+i*.05*s,z)}
+ else{const r=rng(Math.floor(x*977+z*131+s*7));for(let i=0;i<3;i++)add(K,new THREE.IcosahedronGeometry(.065*s*(1-i*.15),1),std(mul(c,.85+i*.12),{roughness:.9}),x+(r()-.5)*.03*s,PAD+.12*s+i*.045*s,z+(r()-.5)*.03*s)}}
+function pond(K,x,z,w,d){add(K,new THREE.BoxGeometry(w+.03,.006,d+.03),std([120,110,96]),x,PAD+.001,z,false);add(K,new THREE.BoxGeometry(w,.008,d),WATER,x,PAD+.003,z,false)}
+function field(K,x,z,w,d,c,alongX){const cv=document.createElement('canvas');cv.width=64;cv.height=64;const g=cv.getContext('2d');g.fillStyle=css([120,94,66]);g.fillRect(0,0,64,64);for(let i=0;i<64;i+=8){g.fillStyle=css(c);g.fillRect(alongX?0:i,alongX?i:0,alongX?64:5,alongX?5:64)}
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w*2,d*2);add(K,new THREE.BoxGeometry(w,.01,d),new THREE.MeshStandardMaterial({map:t,roughness:1}),x,PAD+.004,z,false)}
+function greenhouse(K,x,z,w,d,alongX=true){const g=new THREE.CylinderGeometry(alongX?d/2:w/2,alongX?d/2:w/2,alongX?w:d,14,1,false,0,PI);g.rotateZ(PI/2);if(!alongX)g.rotateY(PI/2);
+ const m=add(K,g,new THREE.MeshStandardMaterial({color:col([220,234,236]),roughness:.1,metalness:.2,envMap:ENV,envMapIntensity:1.1,transparent:true,opacity:.8}),x,PAD,z);m.scale.y=.6}
+function boat(K,x,z,alongX,c=[230,230,226],h=[40,90,150]){const G=new THREE.Group();G.position.set(x,PAD-.01,z);if(!alongX)G.rotation.y=PI/2;add(G,new THREE.BoxGeometry(.22,.04,.07),std(h),0,.02,0);const bow=add(G,new THREE.ConeGeometry(.035,.06,4),std(h),.13,.02,0);bow.rotation.z=-PI/2;
+ add(G,new THREE.BoxGeometry(.07,.05,.05),std(c),-.04,.065,0);add(G,new THREE.CylinderGeometry(.004,.004,.12,4),metal([80,80,80]),.03,.1,0);K.add(G)}
+function logs(K,x,z,len,rows,alongX,c=[150,110,70]){for(let r=0;r<rows;r++)for(let i=0;i<rows-r+1;i++){const m=add(K,new THREE.CylinderGeometry(.018,.018,len,8),std(c),0,0,0);const o=(i-(rows-r)/2)*.038;
+ if(alongX){m.rotation.z=PI/2;m.position.set(x,PAD+.018+r*.032,z+o)}else{m.rotation.x=PI/2;m.position.set(x+o,PAD+.018+r*.032,z)}
+ const e=add(K,new THREE.CircleGeometry(.016,8),std([214,180,130]),0,0,0,false);if(alongX){e.rotation.y=PI/2;e.position.set(x+len/2+.001,m.position.y,m.position.z)}else{e.position.set(m.position.x,m.position.y,z+len/2+.001)}}}
+function planks(K,x,z,w,d,h,c=[214,176,120]){for(let i=0;i<Math.round(h/.02);i++)add(K,new THREE.BoxGeometry(w,.016,d),std(mul(c,i%2?.92:1.04)),x,PAD+.009+i*.02,z)}
+function containers(K,x,z,rows,cols,alongX,seed){const r=rng(seed);const C=[[190,70,50],[50,100,170],[60,140,90],[220,160,50],[170,170,176],[120,70,130]];for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const hN=1+Math.floor(r()*2);for(let k=0;k<hN;k++)add(K,new THREE.BoxGeometry(alongX?.14:.055,.05,alongX?.055:.14),std(C[Math.floor(r()*6)]),x+(alongX?i*.15:j*.06),PAD+.025+k*.052,z+(alongX?j*.06:i*.15))}}
+function lamp(K,x,z,h){add(K,new THREE.BoxGeometry(.014,h,.014),metal([170,174,180]),x,PAD+h/2,z);add(K,new THREE.BoxGeometry(.08,.03,.08),new THREE.MeshStandardMaterial({color:col([250,250,240]),emissive:col([255,236,190]),emissiveIntensity:.6}),x,PAD+h+.015,z)}
+function pipes(K,x1,z1,x2,z2,y,c=[190,170,60]){beam(K,x1,PAD+y,z1,x2,PAD+y,z2,.02,.02,metal(c));const L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.round(L/.2));for(let i=0;i<=n;i++){const t=i/n;add(K,new THREE.BoxGeometry(.01,y,.01),metal([120,124,130]),x1+(x2-x1)*t,PAD+y/2,z1+(z2-z1)*t)}}
+function solar(K,x,z,w,d,y){for(let i=0;i<Math.max(1,Math.round(w/.09));i++)add(K,new THREE.BoxGeometry(.075,.006,d),std([34,52,96],{metalness:.6,roughness:.25}),x-w/2+.045+i*.09,y+.02,z).rotation.z=-.3}
+function fence(K,pts,h=.05,c=[180,184,188]){for(let i=0;i+1<pts.length;i++){const [x1,z1]=pts[i],[x2,z2]=pts[i+1];beam(K,x1,PAD+h/2,z1,x2,PAD+h/2,z2,.005,h,std(c,{transparent:true,opacity:.75}))}}
+const SHED=[[176,180,186],[196,196,190],[150,160,170],[188,174,150],[120,140,160],[204,196,176],[160,100,80],[214,214,210]];
+const ROOFC=[[90,110,140],[120,124,130],[70,120,110],[150,80,60],[190,190,186],[70,74,82]];
+// ---- iron mine (2x2): INDUSTRY_DESIGNS.md 1..20
+function mine(k){const K=new THREE.Group(),n=2,r=rng(k*97+11);pad(K,n,k===0||k===6||k===7||k===16?'dirt':'gravel');const rust=[[180,70,50],[150,90,60],[90,96,104]][k%3],sc=SHED[k%8];
+ const ore=[122,84,64];
+ switch(k){
+  case 0:pit(K,0,-.1,.62,5);truck(K,.45,.45,true);break;
+  case 1:add(K,new THREE.BoxGeometry(.9,.22,.5),std([130,118,100],{roughness:1}),-.1,PAD+.11,-.35);add(K,new THREE.BoxGeometry(.14,.12,.02),std([40,36,34]),-.1,PAD+.06,-.09);headframe(K,.3,-.2,.5,rust);rails(K,-.1,-.08,-.1,.6);wagon(K,-.1,.3,false);break;
+  case 2:headframe(K,-.15,-.15,.65,rust);shed(K,.3,-.25,.3,.3,.18,{wall:sc,roof:'gable'});add(K,new THREE.ConeGeometry(.13,.16,4),metal([110,110,114]),.25,PAD+.26,.25).rotation.x=PI;add(K,new THREE.BoxGeometry(.06,.18,.06),metal([110,110,114]),.25,PAD+.09,.25);break;
+  case 3:pile(K,-.35,-.35,.28,.22,ore);conveyor(K,.35,.2,.02,-.2,-.25,.3);shed(K,.35,.25,.3,.25,.16,{wall:sc});break;
+  case 4:shed(K,.1,-.2,.6,.4,.26,{wall:sc,roof:'saw'});pile(K,-.45,.3,.22,.18,ore);pile(K,-.1,.35,.18,.14,mul(ore,.9));break;
+  case 5:rails(K,-.7,.1,.7,.1);for(let i=0;i<3;i++)wagon(K,-.35+i*.18,.1,true);add(K,new THREE.BoxGeometry(.5,.18,.3),std([130,118,100],{roughness:1}),-.2,PAD+.09,-.4);shed(K,.4,-.35,.3,.25,.14,{wall:sc});break;
+  case 6:pit(K,-.1,-.1,.55,4,[160,128,92]);add(K,new THREE.BoxGeometry(.08,.006,.9),std([130,110,86]),.55,PAD+.003,0,false);truck(K,.55,.3,false);truck(K,.55,-.2,false,[200,150,40]);break;
+  case 7:for(let i=0;i<4;i++)add(K,new THREE.BoxGeometry(1.5-i*.3,.06,.9-i*.15),std(mul([160,130,96],1-i*.06),{roughness:1}),-.1,PAD+.03+i*.06,-.2-i*.05);truck(K,.5,.5,true);break;
+  case 8:pit(K,0,0,.55,3,[130,116,96]);add(K,new THREE.CylinderGeometry(.36,.36,.01,24),WATER,0,PAD-.05,0,false);headframe(K,.5,-.5,.35,[120,100,80]);tree(K,-.5,.5,1);tree(K,-.6,.3,.8);break;
+  case 9:shed(K,0,-.1,.6,.45,.3,{wall:sc,roof:'gable'});chimney(K,.35,-.4,.04,.6);pile(K,-.4,.4,.2,.15,ore);break;
+  case 10:for(let i=0;i<4;i++)silo(K,-.4+i*.27,-.25,.1,.4,[190,190,186]);conveyor(K,-.5,.3,.05,.4,.3,.45);shed(K,.2,.35,.35,.2,.14,{wall:sc});break;
+  case 11:pile(K,-.2,-.1,.32,.24,ore);pile(K,.3,-.35,.22,.16,ore);gantry(K,0,.25,1.2,.35,true);rails(K,-.7,.45,.7,.45);break;
+  case 12:shed(K,-.15,-.2,.35,.35,.34,{wall:sc});lattice(K,.3,-.3,.2,.4,[110,120,130]);conveyor(K,-.15,.1,.3,.3,.4,.05);pile(K,.35,.45,.15,.1,ore);break;
+  case 13:add(K,new THREE.BoxGeometry(.6,.2,.4),std([130,118,100],{roughness:1}),-.2,PAD+.1,-.35);lattice(K,.4,-.4,.14,.45,[160,160,166]);lattice(K,.4,.4,.14,.35,[160,160,166]);beam(K,.4,PAD+.45,-.4,.4,PAD+.35,.4,.004,.004,metal([40,40,40]));for(let i=0;i<3;i++)add(K,new THREE.BoxGeometry(.04,.03,.04),std([190,70,50]),.4,PAD+.42-i*.035,-.2+i*.2);break;
+  case 14:add(K,new THREE.ConeGeometry(.7,.45,4),std([150,146,140],{roughness:1}),-.15,PAD+.22,-.15).rotation.y=PI/4;add(K,new THREE.ConeGeometry(.3,.12,4),std([244,246,250]),-.15,PAD+.4,-.15).rotation.y=PI/4;shed(K,.45,.3,.3,.3,.15,{wall:[150,90,70],roof:'gable',rc:[240,242,246]});break;
+  case 15:add(K,new THREE.BoxGeometry(.5,.16,.3),std([120,108,92],{roughness:1}),-.1,PAD+.08,-.3);add(K,new THREE.BoxGeometry(.12,.1,.02),std([40,36,34]),-.1,PAD+.05,-.14);for(let i=0;i<9;i++){const a=i/9*PI*2;tree(K,Math.cos(a)*.75,Math.sin(a)*.75,1+r()*.3,[60,110,58],i%2===0)}break;
+  case 16:for(let i=0;i<10;i++)add(K,new THREE.DodecahedronGeometry(.05+r()*.07,0),std(mul([140,130,120],.8+r()*.3),{roughness:1}),(r()-.5)*1.3,PAD+.04,(r()-.5)*1.3);truck(K,.5,.5,true,[200,140,40]);break;
+  case 17:pile(K,-.35,-.3,.35,.3,[110,104,98]);pond(K,.35,.2,.5,.4);shed(K,.4,-.4,.25,.2,.12,{wall:sc});break;
+  case 18:office(K,-.3,-.3,.45,.3,2);add(K,new THREE.BoxGeometry(.3,.02,.12),metal([120,124,130]),.35,PAD+.01,.1);shed(K,.35,-.25,.16,.16,.12,{wall:[230,230,226]});pile(K,-.35,.35,.2,.14,ore);break;
+  case 19:pit(K,-.1,-.1,.5,4,[140,116,90]);for(const [a,b] of[[.6,-.6],[-.6,.6],[.6,.6]])lamp(K,a,b,.4);break;
+ }
+ return K}
+// ---- steel mill (4x4)
+function furnace(K,x,z,s=1){add(K,new THREE.CylinderGeometry(.16*s,.22*s,.7*s,14),std([110,80,66]),x,PAD+.35*s,z);add(K,new THREE.CylinderGeometry(.08*s,.16*s,.2*s,12),std([90,70,60]),x,PAD+.8*s,z);
+ for(const a of[0,1])add(K,new THREE.CylinderGeometry(.03*s,.03*s,.5*s,8),metal([150,150,150]),x+(a?.18:-.18)*s,PAD+1.1*s,z);beam(K,x-.18*s,PAD+1.35*s,z,x+.18*s,PAD+1.35*s,z,.03*s,.03*s,metal([150,150,150]));
+ lattice(K,x,z+.3*s,.2*s,.9*s,[120,124,130])}
+function stoves(K,x,z,alongX,n=3){for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.2;const xx=alongX?x+o:x,zz=alongX?z:z+o;add(K,new THREE.CylinderGeometry(.08,.08,.6,14),std([170,110,80]),xx,PAD+.3,zz);add(K,new THREE.SphereGeometry(.08,14,6,0,PI*2,0,PI/2),std([150,100,76]),xx,PAD+.6,zz)}}
+function cokeOvens(K,x,z,alongX){const w=alongX?1.2:.35,d=alongX?.35:1.2;add(K,new THREE.BoxGeometry(w,.3,d),wallMat([150,90,70],'brick',w,.3),x,PAD+.15,z);add(K,new THREE.BoxGeometry(w+.02,.03,d+.02),std([70,70,72]),x,PAD+.31,z)}
+function mill(k){const K=new THREE.Group(),n=4,r=rng(k*131+7);pad(K,n,k===18?'concrete':'asphalt');const sc=SHED[(k*3)%8],rc=ROOFC[k%6];
+ const longShed=(x,z,w,d,h,o={})=>shed(K,x,z,w,d,h,{wall:sc,rc,...o});
+ rails(K,-1.9,1.55,1.9,1.55);
+ switch(k){
+  case 0:furnace(K,-.3,-.5);longShed(.6,.5,1.2,.6,.4);stoves(K,-1,-.5,false);break;
+  case 1:furnace(K,-.7,-.5);furnace(K,.4,-.6,.9);longShed(0,.6,1.6,.5,.35);break;
+  case 2:longShed(-.2,-.2,1.1,.8,.6,{roof:'gable'});chimney(K,.8,-.8,.1,1.4);break;
+  case 3:longShed(0,-.2,1.6,1,.5,{style:'panel',wall:[210,214,218]});for(let i=0;i<3;i++)add(K,new THREE.CylinderGeometry(.03,.03,.3,8),metal([60,60,64]),-.4+i*.4,PAD+.65,-.2);break;
+  case 4:longShed(0,0,2.6,.6,.35,{roof:'barrel'});longShed(-.6,-.9,1.2,.5,.3);break;
+  case 5:cokeOvens(K,-.6,0,false);cokeOvens(K,-.1,0,false);chimney(K,.6,-.8,.08,1.2);break;
+  case 6:add(K,new THREE.CylinderGeometry(.42,.42,.8,24),metal([150,160,170]),-.7,PAD+.4,-.7);longShed(.5,.2,1.4,.8,.4);break;
+  case 7:longShed(0,-.1,2,1.4,.34,{roof:'saw'});break;
+  case 8:furnace(K,0,-.4);stoves(K,-.75,-.4,false,4);longShed(.8,.4,.8,.6,.3);break;
+  case 9:longShed(0,.1,2.8,.5,.4,{roof:'gable'});longShed(-.7,-.7,.8,.6,.55);for(let i=0;i<5;i++)add(K,new THREE.BoxGeometry(.3,.03,.12),std([200,110,60],{emissive:col([120,40,10])}),-1+i*.5,PAD+.02,.7);break;
+  case 10:for(let i=0;i<4;i++)for(let j=0;j<2;j++)planks(K,-1.1+i*.55,-.3+j*.5,.4,.3,.08+r()*.06,[120,124,132]);gantry(K,0,0,1.4,.5,true,[220,200,60]);longShed(0,-1,2,.5,.35);break;
+  case 11:gantry(K,-.6,0,2.4,.6,false,[230,170,40]);gantry(K,.6,0,2.4,.6,false,[230,170,40]);for(let i=0;i<5;i++)planks(K,(r()-.5)*1.4,(r()-.5)*1.6,.3,.2,.08,[110,114,124]);break;
+  case 12:for(let i=0;i<2;i++){add(K,new THREE.CylinderGeometry(.3,.4,1,20,1,true),std([196,196,190],{side:THREE.DoubleSide}),-.7+i*.8,PAD+.5,-.7)}longShed(.3,.5,1.6,.6,.35);break;
+  case 13:longShed(0,0,1.8,.9,.4);for(let i=0;i<3;i++)chimney(K,-.6+i*.6,-.9,.07,1.1+i*.1);break;
+  case 14:longShed(0,-.3,2.6,.8,.4,{roof:'gable'});rails(K,-1.9,.5,1.9,.5);for(let i=0;i<4;i++)wagon(K,-.6+i*.22,.5,true,[90,90,96]);break;
+  case 15:longShed(-.4,-.2,1.4,.7,.3);for(let i=0;i<8;i++){const m=add(K,new THREE.CylinderGeometry(.04,.04,1,10),metal([140,140,146]),.9,PAD+.04+Math.floor(i/4)*.08,-.6+(i%4)*.09);m.rotation.x=PI/2}break;
+  case 16:longShed(0,-.1,2.2,1.2,.55,{roof:'gable',style:'panel'});for(let i=0;i<6;i++)add(K,new THREE.BoxGeometry(.02,.6,.02),metal([90,96,104]),-1.1+i*.44,PAD+.3,.52);break;
+  case 17:add(K,new THREE.BoxGeometry(4,.02,1.1),WATER,0,PAD-.004,-1.45,false);add(K,new THREE.BoxGeometry(4,.05,.06),std([170,170,166]),0,PAD,-.88);longShed(0,.2,2.2,.9,.4);jibCrane(K,-1.2,-.8,.6,-PI/2);break;
+  case 18:longShed(0,-.1,1.8,1,.45,{style:'brick',wall:[160,90,70],roof:'saw',rc:[90,90,96]});chimney(K,1,-.9,.09,1.2,false,[160,90,70]);break;
+  case 19:longShed(0,0,2.4,1.2,.45,{style:'panel',wall:[214,220,228],rc:[180,186,194]});longShed(-1.2,-1.2,.6,.5,.3,{style:'glass'});break;
+ }
+ return K}
+// ---- factory (3x3)
+function factory(k){const K=new THREE.Group(),n=3,r=rng(k*53+3);pad(K,n,'concrete');const sc=SHED[(k*5)%8],rc=ROOFC[(k*2)%6];
+ switch(k){
+  case 0:shed(K,0,-.1,1.6,1.1,.3,{wall:sc,rc,roof:'saw'});break;
+  case 1:shed(K,0,-.1,1.7,1,.38,{wall:sc,rc});office(K,-.2,.75,.8,.3,2);break;
+  case 2:shed(K,-.1,-.3,1.8,.9,.35,{wall:[220,222,226],rc:[120,124,130]});for(let i=0;i<6;i++)for(let j=0;j<2;j++)add(K,new THREE.BoxGeometry(.06,.03,.035),std([[200,60,50],[50,90,170],[230,230,230],[40,40,44]][(i+j)%4]),-.7+i*.15,PAD+.02,.55+j*.15);break;
+  case 3:shed(K,0,-.2,1.5,1,.34,{wall:[236,236,234],style:'panel',rc:[90,110,150]});htank(K,.4,.7,.06,.4,true);break;
+  case 4:shed(K,-.2,-.1,1.4,1,.36,{wall:[200,196,186],roof:'gable',rc:[120,80,60]});chimney(K,.8,-.8,.07,.9,false,[150,80,60]);break;
+  case 5:shed(K,0,-.2,1.9,1,.5,{wall:sc,style:'glass',rc:[90,96,104]});office(K,-.1,.7,1.2,.3,2,[240,240,238]);break;
+  case 6:shed(K,-.2,-.2,1.5,1,.42,{wall:sc,rc});for(let i=0;i<3;i++)add(K,new THREE.CylinderGeometry(.03,.03,.25,10),metal([120,124,130]),-.6+i*.3,PAD+.55,-.2);break;
+  case 7:shed(K,-.1,-.2,1.5,.9,.32,{wall:sc,rc});solar(K,-.1,-.2,1.3,.7,PAD+.33);break;
+  case 8:shed(K,-.3,-.2,1.1,1,.34,{wall:sc,rc});for(let i=0;i<3;i++)tank(K,.8,-.7+i*.35,.13,.38,[220,220,214]);pipes(K,.5,-.7,.5,.3,.3);break;
+  case 9:for(let i=0;i<2;i++)for(let j=0;j<2;j++)shed(K,-.5+i*.85,-.5+j*.75,.6,.5,.2+r()*.1,{wall:SHED[(i*2+j+k)%8],roof:(i+j)%2?'gable':'flat',rc:ROOFC[(i+j*3)%6]});break;
+ }
+ return K}
+// ---- farm (3x3)
+const CROP=[[96,150,70],[190,170,80],[120,160,60],[170,140,70],[80,130,80]];
+function farm(k){const K=new THREE.Group(),n=3,r=rng(k*71+5);pad(K,n,'dirt');const c1=CROP[k%5],c2=CROP[(k+2)%5];
+ field(K,-.35,-.35,1.9,1.9,c1,k%2===0);
+ switch(k%5){
+  case 0:shed(K,.9,.2,.5,.4,.2,{wall:[170,60,50],roof:'gable',rc:[80,80,86]});silo(K,.9,-.4,.12,.45);break;
+  case 1:shed(K,.2,.95,.7,.35,.18,{wall:[230,226,214],roof:'gable',rc:[110,70,50]});greenhouse(K,.9,-.3,.35,.9,false);break;
+  case 2:shed(K,.9,.5,.45,.5,.22,{wall:[150,110,80],roof:'barrel',rc:[120,124,130]});for(let i=0;i<3;i++)tree(K,.9+(i-1)*.25,-.6,.9);break;
+  case 3:silo(K,.8,.8,.14,.55,[120,140,170]);silo(K,1.05,.5,.12,.5,[120,140,170]);shed(K,.9,-.2,.4,.5,.18,{wall:[210,200,180],roof:'gable'});break;
+  case 4:greenhouse(K,.9,.2,.4,1.2,false);shed(K,.3,1,.6,.3,.16,{wall:[190,180,160],roof:'gable',rc:[90,90,96]});break;
+ }
+ if(k>=5){field(K,-.35,.95,1.9,.4,c2,true);truck(K,.4,.5,true,[60,120,60])}else tree(K,-1.2,1.1,1.1);
+ return K}
+// ---- fishing port (2x2): the back half is water with a quay
+function port(k){const K=new THREE.Group(),n=2,r=rng(k*43+9);pad(K,n,'concrete');const alongX=k%2===0;
+ if(alongX){add(K,new THREE.BoxGeometry(1.96,.02,.8),WATER,0,PAD-.006,-.57,false);add(K,new THREE.BoxGeometry(1.96,.04,.04),std([180,180,176]),0,PAD,-.17)}
+ else{add(K,new THREE.BoxGeometry(.8,.02,1.96),WATER,-.57,PAD-.006,0,false);add(K,new THREE.BoxGeometry(.04,.04,1.96),std([180,180,176]),-.17,PAD,0)}
+ const H=[[40,90,150],[190,60,50],[60,120,90],[230,230,226],[40,60,90]];
+ const bx=(a,b)=>alongX?[a,b]:[b,a];
+ for(let i=0;i<1+(k%3);i++){const [x,z]=bx(-.55+i*.45,-.45-(i%2)*.15);boat(K,x,z,alongX,[230,230,226],H[(k+i)%5])}
+ const [sx,sz]=bx(.1,.35);shed(K,sx,sz,alongX?.9:.45,alongX?.45:.9,.2,{wall:SHED[(k*3)%8],roof:k%3===0?'gable':'flat',rc:ROOFC[k%6]});
+ if(k>=5){const [cx,cz]=bx(.75,-.05);jibCrane(K,cx,cz,.35,alongX?-PI/2:PI,[230,170,40])}
+ else for(let i=0;i<3;i++){const [x,z]=bx(-.6+i*.12,.05);add(K,new THREE.BoxGeometry(.08,.05,.08),std([[60,120,200],[230,230,226],[210,90,60]][i%3]),x,PAD+.025,z)}
+ return K}
+// ---- food plant (3x3)
+function foodplant(k){const K=new THREE.Group(),n=3,r=rng(k*61+13);pad(K,n,'concrete');const wc=[[236,236,232],[230,226,214],[220,230,236],[240,232,220]][k%4],rc=[[90,140,190],[200,90,60],[90,150,110],[190,190,186]][k%4];
+ shed(K,-.15,-.2,1.5,1,.34+(k%3)*.04,{wall:wc,style:'panel',rc,roof:k%3===2?'gable':'flat'});
+ if(k%2===0)for(let i=0;i<3;i++)tank(K,-.8+i*.32,.75,.12,.34,[226,228,230]);else office(K,-.4,.75,.9,.3,2,wc);
+ if(k>=5){shed(K,.85,.6,.4,.5,.2,{wall:[200,206,214]});truck(K,.7,-.6,false,[230,230,226])}
+ return K}
+// ---- forest (3x3): a stand of trees with a cleared patch and a log yard
+function forest(k){const K=new THREE.Group(),n=3,r=rng(k*37+17);pad(K,n,'grass');const con=k%2===0,tc=[[50,96,56],[66,110,60],[44,86,64],[80,118,62]][k%4];
+ patch(K,.55,.55,1,1,'dirt');
+ for(let i=0;i<60+(k%3)*8;i++){const x=(r()-.5)*2.75,z=(r()-.5)*2.75;if(x>-.02&&z>-.02)continue;tree(K,x,z,1.5+r()*.8,tc,con||r()<.3)}
+ logs(K,.55,.55,.5,3,k%3===0);if(k>=5)truck(K,.9,.15,false,[80,110,70]);else add(K,new THREE.BoxGeometry(.2,.12,.15),std([150,110,80]),.95,PAD+.06,.2);
+ return K}
+// ---- sawmill (3x3)
+function sawmill(k){const K=new THREE.Group(),n=3,r=rng(k*29+19);pad(K,n,'gravel');const wc=[[150,110,80],[176,180,186],[188,174,150],[120,90,70]][k%4];
+ shed(K,-.2,-.35,1.4,.8,.3,{wall:wc,style:k%2?'corr':'brick',roof:k%3===0?'saw':'gable',rc:ROOFC[(k+1)%6]});
+ logs(K,-.5,.7,.6,3,true);planks(K,.35,.65,.4,.25,.1);if(k%2===0)chimney(K,.8,-.8,.05,.6,false,[120,124,130]);
+ if(k>=5){conveyor(K,-.9,.4,.02,-.9,-.1,.2);truck(K,.5,.2,true,[120,100,70])}
+ return K}
+// ---- investment stages: each adds equipment at one corner of the site (1 left, 2 right, 3 back). The front corner is kept for the work part
+function corner(n,s){const c=n/2-(n===2?.3:.42);return [[-c,c],[c,-c],[-c,-c]][s-1]}
+const STAGE={
+ mine:(K,k,s,x,z)=>[()=>pile(K,x,z,.17,.14,[122,84,64]),()=>{silo(K,x,z,.09,.34,[190,190,186]);conveyor(K,x+.1,z+.1,.38,x+.35,z+.3,.02,.035)},()=>headframe(K,x,z,.42,[180,70,50])][s-1](),
+ mill:(K,k,s,x,z)=>[()=>{for(let i=0;i<2;i++)tank(K,x+i*.3-.15,z,.13,.4,[200,204,210])},()=>{sphereTank(K,x,z,.18);pipes(K,x-.3,z,x,z+.35,.25)},()=>{gantry(K,x,z,.8,.55,k%2===0,[230,170,40]);chimney(K,x+.25,z+.25,.06,.9)}][s-1](),
+ factory:(K,k,s,x,z)=>[()=>{tank(K,x,z,.12,.32,[220,222,226]);tank(K,x+.25,z+.05,.1,.28,[220,222,226])},()=>shed(K,x,z,.45,.45,.24,{wall:SHED[(k+4)%8],rc:ROOFC[(k+1)%6],roof:'gable'}),()=>{chimney(K,x,z,.06,.8);containers(K,x+.15,z+.25,2,2,true,k*5+s)}][s-1](),
+ farm:(K,k,s,x,z)=>[()=>silo(K,x,z,.12,.42),()=>greenhouse(K,x,z,.55,.3,true),()=>shed(K,x,z,.45,.4,.22,{wall:[170,60,50],roof:'gable',rc:[80,80,86]})][s-1](),
+ // the port's back half is water, so its equipment stands on the land side
+ port:(K,k,s)=>{const a=k%2===0,bx=(u,v)=>a?[u,v]:[v,u];const [x,z]=bx(...[[-.7,.62],[.75,0],[-.75,-.08]][s-1]);[()=>{for(let i=0;i<3;i++)add(K,new THREE.BoxGeometry(.08,.05,.08),std([[60,120,200],[230,230,226],[210,90,60]][i]),x+(i-1)*.1,PAD+.025,z)},()=>shed(K,x,z,a?.3:.25,a?.25:.3,.18,{wall:[220,226,232],style:'panel',rc:[90,140,190]}),()=>jibCrane(K,x,z,.4,a?-PI/2:PI,[230,170,40])][s-1]()},
+ foodplant:(K,k,s,x,z)=>[()=>{tank(K,x,z,.12,.36,[226,228,230]);tank(K,x+.22,z+.1,.1,.3,[226,228,230])},()=>{shed(K,x,z,.4,.4,.2,{wall:[200,206,214]});truck(K,x+.2,z+.3,true,[230,230,226])},()=>{silo(K,x,z,.13,.55,[230,232,234]);silo(K,x+.28,z,.11,.5,[230,232,234])}][s-1](),
+ forest:(K,k,s,x,z)=>[()=>logs(K,x,z,.45,3,true),()=>{shed(K,x,z,.35,.3,.16,{wall:[150,110,80],roof:'gable',rc:[80,80,86]});truck(K,x+.2,z+.25,true,[80,110,70])},()=>{lattice(K,x,z,.16,.5,[200,60,50]);logs(K,x+.25,z+.15,.4,2,false)}][s-1](),
+ sawmill:(K,k,s,x,z)=>[()=>planks(K,x,z,.35,.25,.12),()=>{logs(K,x,z,.5,3,false);gantry(K,x,z,.5,.32,true,[230,170,40])},()=>{shed(K,x,z,.45,.4,.24,{wall:[176,180,186],rc:ROOFC[k%6]});chimney(K,x+.2,z-.2,.045,.55,false,[120,124,130])}][s-1](),
+};
+// ---- the work part: a fence round the front corner, a pile of materials and a small crane (an investment under way)
+function work(n){const K=new THREE.Group();const c=n/2-.05,i=n/2-(n===2?.55:.75);fence(K,[[i,c],[c,c],[c,i]]);fence(K,[[i,c],[i,c-.12]]);fence(K,[[c,i],[c-.12,i]]);
+ pile(K,c-.2,c-.2,.1,.08,[180,170,150]);planks(K,c-.12,c-.38,.14,.08,.06,[120,124,132]);jibCrane(K,c-.35,c-.12,.3,-PI*.75,[240,190,40]);return K}
+// ---- camera / light (same as tools/building-3d)
+const az=PI/4,el=PI/6,pxu=90.51;
+const cam=new THREE.OrthographicCamera(-OX/pxu,(CW-OX)/pxu,OY/pxu,-(CH-OY)/pxu,-400,600);cam.position.set(Math.cos(el)*Math.cos(az)*200,Math.sin(el)*200,Math.cos(el)*Math.sin(az)*200);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const frames=[];const tmp=document.createElement('canvas');tmp.width=CW;tmp.height=CH;const tg=tmp.getContext('2d',{willReadFrequently:true});
+const DEPTH=new THREE.MeshBasicMaterial({colorWrite:false});
+function mask(G){G.traverse(o=>{if(o.isMesh){o.material=DEPTH;o.castShadow=false;o.receiveShadow=false}})}
+// groups: [group, drawn] pairs. Masked groups only fill the depth buffer. A shadow catcher over the pad keeps the shadows of what is drawn
+function shoot(groups,n,tag,kind,level){const sc=new THREE.Scene();for(const g of groups)sc.add(g);
+ if(n){const sh=add(sc,new THREE.PlaneGeometry(n-.06,n-.06),new THREE.ShadowMaterial({opacity:.3}),0,PAD+.0005,0,false);sh.rotation.x=-PI/2}
+ const key=new THREE.DirectionalLight(0xfff1de,2.8);key.position.copy(new THREE.Vector3(-1.1,1.4,.9).transformDirection(cam.matrixWorld).multiplyScalar(14));key.castShadow=true;key.shadow.mapSize.set(2048,2048);const s2=key.shadow.camera;s2.left=-3;s2.right=3;s2.top=3;s2.bottom=-3;s2.near=.5;s2.far=40;key.shadow.bias=-.0004;key.shadow.normalBias=.01;sc.add(key);
+ sc.add(new THREE.HemisphereLight(0xdfe9ff,0x6a6d5a,1.0));R.render(sc,cam);
+ tg.clearRect(0,0,CW,CH);tg.drawImage(R.domElement,0,0);const d=tg.getImageData(0,0,CW,CH).data;let x0=CW,y0=CH,x1=-1,y1=-1;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(d[(y*CW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ for(const g of groups)sc.remove(g);key.dispose();key.shadow.map?.dispose();
+ if(x1<0){console.log('empty',tag,kind,level);return}
+ if(x0===0||y0===0||x1===CW-1||y1===CH-1)console.log('clipped',tag,kind,level);
+ const w=x1-x0+1,h=y1-y0+1;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tmp,x0,y0,w,h,0,0,w,h);frames.push({tag,kind,level,c,w,h,ax:OX-x0,ay:OY-y0})}
+const KINDS={mine:{f:mine,cnt:20,n:2},mill:{f:mill,cnt:20,n:4},factory:{f:factory,cnt:10,n:3},farm:{f:farm,cnt:10,n:3},port:{f:port,cnt:10,n:2},foodplant:{f:foodplant,cnt:10,n:3},forest:{f:forest,cnt:10,n:3},sawmill:{f:sawmill,cnt:10,n:3}};
+const meta={sc:.5,work:{}};
+for(const [t,T] of Object.entries(KINDS)){meta[t]=Array.from({length:T.cnt},()=>[null,null,null,null]);if(ONLY&&ONLY!==t)continue;
+ for(let k=0;k<Math.min(T.cnt,LIM);k++){const base=T.f(k);shoot([base],0,t,k,0);mask(base);const done=[base];
+  for(let s=1;s<=3;s++){const G=new THREE.Group();const [x,z]=corner(T.n,s);STAGE[t](G,k,s,x,z);shoot([...done,G],T.n,t,k,s);mask(G);done.push(G)}
+  for(const g of done)g.traverse(o=>o.geometry?.dispose())}
+ console.log('done',t)}
+for(const n of[2,3,4])shoot([work(n)],n,'work',n,0);
+frames.sort((p,q)=>q.h-p.h||q.w-p.w);const W=4096;let x=0,y=0,rowh=0;for(const f of frames){if(x+f.w+1>W){x=0;y+=rowh+1;rowh=0}f.x=x;f.y=y;x+=f.w+1;rowh=Math.max(rowh,f.h)}
+const H=y+rowh+1;const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;const ag=atlas.getContext('2d');for(const f of frames)ag.drawImage(f.c,f.x,f.y);
+for(const f of frames){const fr=[f.x,f.y,f.w,f.h,f.ax,f.ay];if(f.tag==='work')meta.work[f.kind]=fr;else meta[f.tag][f.kind][f.level]=fr}
+meta.w=W;meta.h=H;window.RESULT={png:atlas.toDataURL('image/png'),meta,w:W,h:H};window.done=1;
+</script>
