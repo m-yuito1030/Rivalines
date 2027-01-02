@@ -168,9 +168,10 @@ describe('マルチプレイ: 会社・コマンド・所有', () => {
     expect(execute(sim, 1, { t: 'fin', op: 'payout', amount: 0.9 }).ok).toBe(false);
     expect(execute(sim, 1, { t: 'build', tool: 'nuke' as never, a: { x: 1, y: 1 }, b: { x: 2, y: 2 } }).ok).toBe(false);
     expect(execute(sim, 1, { t: 'tx', m: 'toString' as never, a: [] }).ok).toBe(false);
-    // PT14: the rival companies were removed in v3; an old screen sending these is refused without a crash
+    // PT14: the rival companies and the consultant were removed in v3; an old screen sending these is refused without a crash
     const cash = c.cash;
-    for (const op of ['rival-buy', 'rival-sell'] as never[]) expect(execute(sim, 1, { t: 'fin', op, id: 1 })).toMatchObject({ ok: false, msg: '不正な操作です' });
+    for (const op of ['rival-buy', 'rival-sell', 'consult-on', 'consult-off'] as never[])
+      expect(execute(sim, 1, { t: 'fin', op, id: 1 })).toMatchObject({ ok: false, msg: '不正な操作です' });
     expect(c.cash).toBe(cash);
   });
 

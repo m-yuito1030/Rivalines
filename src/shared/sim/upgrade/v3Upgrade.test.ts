@@ -3,7 +3,19 @@ import { SEA_LEVEL } from '../../world/constants';
 import { GameMap } from '../../world/gameMap';
 import { Simulation, type SimState } from '../simulation';
 import { profitTotalOf, standings } from '../economy/weekly';
-import { type OldAuctions, type OldRival, UPGRADE_MARKS, type UpgradeStep, V3_STEPS, acquirePrice, applyV3Upgrade, rightsStep, rivalsStep } from './v3Upgrade';
+import {
+  type OldAuctions,
+  type OldRival,
+  UPGRADE_MARKS,
+  type UpgradeStep,
+  V3_STEPS,
+  acquirePrice,
+  applyV3Upgrade,
+  rightsStep,
+  rivalsStep,
+  consultStep,
+  CONSULT,
+} from './v3Upgrade';
 import { playerMetrics } from '../economy/weekly';
 import { assetValue, facilityValue } from '../economy/economy';
 import { placeFacility, planFacility } from '../../world/facilities';
@@ -17,7 +29,6 @@ function v2Save(): SimState {
   const sim = new Simulation(flat(), undefined, { multi: true });
   sim.tick = 30 * 18000 + 100;
   for (const id of [1, 2, 3]) sim.playerCompany(id).earn('fare-road', 1_000_000 * id);
-  sim.playerCompany(2).consult = { next: 40 };
   sim.weekly.onDay(sim.day, [1, 2, 3], (id) => ({ nw: sim.playerCompany(id).cash, pax: 0, profit: profitTotalOf(sim.playerCompany(id)) }));
   const s = JSON.parse(JSON.stringify(sim.state())) as SimState & { upgrades?: unknown };
   delete s.upgrades;
@@ -57,7 +68,6 @@ describe('v3 への更新(B1)', () => {
     expect(sim.upgrades).toEqual({});
     expect([...sim.players].map(([id, c]) => [id, c.cash])).toEqual(cash);
     for (const c of sim.players.values()) expect(c.notices).toEqual([]);
-    expect(sim.playerCompany(2).consult).toEqual({ next: 40 }); // nothing is removed before B4
   });
 
   it('PT4・PT5: 段階ごとの印。済んだ段階は二度と行わず、残りだけを1度ずつ行う', () => {
@@ -194,7 +204,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     sim.records.enabled = true;
     const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
     const r = applyV3Upgrade(sim, save);
-    expect(r.done).toEqual(['v3Rivals', 'v3Rights']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
     expect(V3_STEPS).toContain(rivalsStep);
     expect(acquirePrice({ value: 3_333_333 })).toBe(3_833_000);
     expect(sim.playerCompany(1).cash - cash[0]).toBe(11_500_000 + 3_833_000);
@@ -286,7 +296,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     const save = { ...v2WithRivals(), upgrades: { v3Rivals: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(1).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights']);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult']);
     expect(sim.playerCompany(1).cash).toBe(cash);
   });
 
@@ -325,7 +335,7 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
     sim.records.enabled = true;
     const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
     const r = applyV3Upgrade(sim, save);
-    expect(r.done).toEqual(['v3Rivals', 'v3Rights']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
     expect(V3_STEPS).toContain(rightsStep);
     expect(sim.playerCompany(1).cash - cash[0]).toBe(3_700_000);
     expect(sim.playerCompany(2).cash - cash[1]).toBe(3_000_000);
@@ -374,7 +384,7 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
     const save = { ...v2WithRights(), rivals: [{ id: 1, name: 'あおば', value: 10_000_000, profit: 0, acquired: true, acquiredBy: 1 }], upgrades: { v3Rivals: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(1).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights']);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights', 'v3Consult']);
     expect(sim.playerCompany(1).cash - cash).toBe(3_700_000);
   });
 
@@ -398,5 +408,86 @@ describe('v3 への更新(B3: 競売と独占権)', () => {
     const sim = load(save);
     const r = applyV3Upgrade(sim, save);
     expect(r.noticed).toEqual([1]);
+  });
+});
+
+/** A v2 save where company 2 has a consulting contract (and also a monopoly right), company 3 has none */
+function v2WithConsult(): SimState {
+  const s = v2Save();
+  for (const [id, c] of s.players!) if (id === 2) c.consult = { next: 40 };
+  s.auctions = { lots: [], rights: [{ townId: 1, type: 'mall', owner: 2, paid: 2_000_000 }], nextId: 1 };
+  return s;
+}
+
+describe('v3 への更新(B4: コンサル)', () => {
+  it('PT3: コンサルと契約中の会社に100万円を返し、契約はなくなる。契約のない会社には払わない', () => {
+    const save = v2WithConsult();
+    const keep = JSON.stringify(save);
+    const sim = load(save);
+    sim.records.enabled = true;
+    const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
+    const r = applyV3Upgrade(sim, save);
+    expect(V3_STEPS).toContain(consultStep);
+    expect(CONSULT.fee).toBe(1_000_000);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights', 'v3Consult']);
+    expect(sim.playerCompany(2).cash - cash[1]).toBe(2_000_000 + 1_000_000);
+    expect(sim.playerCompany(1).cash).toBe(cash[0]);
+    expect(sim.playerCompany(3).cash).toBe(cash[2]);
+    expect(sim.records.drain().map((e) => (e.kind === 'money' ? [e.companyId, e.entryKind, e.amount] : null))).toEqual([
+      [2, 'refund_rights', 2_000_000],
+      [2, 'refund_consult', 1_000_000],
+    ]);
+    expect(sim.playerCompany(2).notices).toHaveLength(1);
+    expect((sim.playerCompany(2).notices[0] as V3UpgradeNotice).refunds.map((x) => x.reason)).toEqual(['right', 'consult']);
+    // One item in the company's own news for the total of both refunds
+    expect(sim.companyNews.filter((n) => n.companyId === 2).map((n) => n.amount)).toEqual([3_000_000]);
+    expect(r.noticed).toEqual([2]);
+    const st = sim.state();
+    expect(new Map(st.players).get(2)!.consult).toBeUndefined();
+    expect(JSON.stringify(save)).toBe(keep);
+  });
+
+  it('PT4: 読み直して更新しても二重に払わない。次の締めで料金は引かれない', () => {
+    const save = v2WithConsult();
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    const st = sim.state();
+    const again = load(st);
+    const cash = again.playerCompany(2).cash;
+    expect(applyV3Upgrade(again, st).done).toEqual([]);
+    expect(again.playerCompany(2).cash).toBe(cash);
+    again.setOnline([1, 2, 3]);
+    const close = again.tick + TICKS_PER_DAY - ((again.tick + TICKS_PER_DAY / 4) % TICKS_PER_DAY);
+    while (again.tick < close) again.step();
+    expect(again.playerCompany(2).total.consult ?? 0).toBe(0);
+  });
+
+  it('PT5: v3Rivals と v3Rights が立っているセーブでは、コンサルの分だけを払う', () => {
+    const save = { ...v2WithConsult(), upgrades: { v3Rivals: 2, v3Rights: 2 } };
+    const sim = load(save);
+    const cash = sim.playerCompany(2).cash;
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Consult']);
+    expect(sim.playerCompany(2).cash - cash).toBe(1_000_000);
+  });
+
+  it('PT6: 返金は週間ランキングの今週の伸びと利益に入らない', () => {
+    const save = v2WithConsult();
+    const sim = load(save);
+    const gain = (id: number) => playerMetrics(sim, id).nw - new Map(sim.weekly.toJSON().base).get(id)!.nw;
+    const before = [1, 2, 3].map(gain);
+    const profit = [1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)));
+    applyV3Upgrade(sim, save);
+    expect([1, 2, 3].map(gain)).toEqual(before);
+    expect([1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)))).toEqual(profit);
+  });
+
+  it('PT8: 削除された会社の契約の分は払わない', () => {
+    const save = v2WithConsult();
+    const players = save.players!;
+    save.players = players.filter(([id]) => id !== 2);
+    const sim = load(save);
+    // The removed company's contract is still in the save that was read (as if the company was deleted later)
+    const r = applyV3Upgrade(sim, { ...save, players });
+    expect(r.noticed).toEqual([]);
   });
 });

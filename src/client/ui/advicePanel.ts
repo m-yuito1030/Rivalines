@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { ModalPanel } from './modalPanel';
 import { type Company, yen } from '../../shared/sim/economy/economy';
-import { CONSULT, type Tip, consultTips } from '../../shared/sim/economy/consult';
+import { type Tip, adviceTips } from '../../shared/sim/economy/advice';
 import type { Facility } from '../../shared/world/facilities';
 import type { Town } from '../../shared/world/town';
 import type { Transit } from '../../shared/sim/network/transit';
@@ -54,8 +54,8 @@ function words(t: Tip): string {
   }
 }
 
-/** The consultant: for a fee every month, it points out good properties, companies to buy, and what to fix, most important first */
-export class ConsultPanel extends ModalPanel {
+/** Advice (free since v3): points out good properties and what to fix, most important first. Bundle J moves it into the goals window */
+export class AdvicePanel extends ModalPanel {
   private pressed = false;
 
   constructor(
@@ -70,7 +70,7 @@ export class ConsultPanel extends ModalPanel {
     private onMessage: (msg: string) => void,
   ) {
     super(modal, 2000);
-    modal.querySelector('#consultClose')?.addEventListener('click', () => this.close());
+    modal.querySelector('#adviceClose')?.addEventListener('click', () => this.close());
     modal.addEventListener('pointerdown', () => (this.pressed = true));
     window.addEventListener('pointerup', () => setTimeout(() => (this.pressed = false), 0));
     window.addEventListener('pointercancel', () => (this.pressed = false));
@@ -84,7 +84,7 @@ export class ConsultPanel extends ModalPanel {
       }
       const b = t.closest<HTMLElement>('[data-cmd]');
       if (!b) return;
-      const op = b.dataset.cmd as 'consult-on' | 'consult-off' | 'acquire';
+      const op = b.dataset.cmd as 'acquire';
       void net
         .cmd({ t: 'fin', op, id: b.dataset.id ? Number(b.dataset.id) : undefined })
         .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
@@ -94,16 +94,8 @@ export class ConsultPanel extends ModalPanel {
   protected render(): void {
     if (this.pressed) return;
     const c = this.company();
-    const fee = yen(CONSULT.fee);
-    let h = `<div class="muted">${tr('{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。', { days: CONSULT.days, fee })}</div>`;
-    if (!c.consult) {
-      h += `<div class="frow"><button data-cmd="consult-on" ${c.cash < CONSULT.fee ? 'disabled' : ''}>${tr('契約する(初回 {fee})', { fee })}</button><span class="muted"> ${tr('現金 {cash}', { cash: yen(c.cash) })}</span></div>`;
-      this.body.innerHTML = h;
-      return;
-    }
-    const left = Math.max(0, c.consult.next - this.day());
-    h += `<div class="frow">${tr('契約中(次の支払いは {left}日後・{fee})', { left, fee })} <button data-cmd="consult-off">${tr('解約する')}</button></div>`;
-    const tips = consultTips({
+    let h = '';
+    const tips = adviceTips({
       facilities: this.facilities(),
       towns: this.towns(),
       transit: this.transit,

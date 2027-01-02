@@ -10,7 +10,6 @@ import type { Mode } from '../../data/models';
 import { DAY_TICKS, type Stop, type Transit, todOf } from '../network/transit';
 import { fiscalRange } from '../world/calendar';
 import { devIncome } from './development';
-import { CONSULT } from './consultTerms';
 import type { EntryKind, MoneyDetail } from '../records';
 import type { CompanyNotice } from '../../protocol/notices';
 import { DEFAULT_BUDGET, STAFF, type StaffBudget, requiredStaff, staffMulOf, staffRatio } from './staff';
@@ -193,6 +192,7 @@ export interface CompanyState {
   staffReady?: boolean;
   staffReq?: number;
   staffMul?: number;
+  /** Before v3 only: the consulting contract (read once by the v3 update, then no longer saved) */
   consult?: { next: number };
   /** Notices kept until the player closes them, and the last notice number (v3) */
   notices?: CompanyNotice[];
@@ -246,8 +246,6 @@ export class Company {
   /** Worked out every day (not by the screen): the staff needed, and the multiplier on speed / passengers / facility sales that follows from the shortage */
   staffReq = 0;
   staffMul = 1;
-  /** The consulting contract (the day the next fee is due), or undefined when there is none */
-  consult?: { next: number };
   /** Notices kept until the player closes them (00-interfaces.md 3). Saved with the company */
   notices: CompanyNotice[] = [];
   /** The last notice number given (numbers are never reused, so a late ack cannot close a newer notice) */
@@ -389,13 +387,6 @@ export class Company {
       this.trainingPending = undefined;
     }
     this.staffDay(map, transit, ownerId);
-    // Consulting fee: when it is due; if the company cannot pay, the contract ends
-    if (this.consult && day >= this.consult.next) {
-      if (this.afford(CONSULT.fee)) {
-        this.pay('consult', CONSULT.fee);
-        this.consult.next += CONSULT.days;
-      } else this.consult = undefined;
-    }
     // Interest (prorated daily)
     this.pay('interest', Math.round((this.loan * this.interestRate(this.credit)) / 360));
     // Real-estate income from line development
@@ -592,7 +583,6 @@ export class Company {
       staffReady: this.staffReady,
       staffReq: this.staffReq,
       staffMul: this.staffMul,
-      consult: this.consult,
       notices: this.notices,
       noticeSeq: this.noticeSeq,
     };
@@ -624,7 +614,6 @@ export class Company {
     c.staffReady = s.staffReady ?? false;
     c.staffReq = s.staffReq ?? 0;
     c.staffMul = s.staffMul ?? 1;
-    c.consult = s.consult;
     c.notices = s.notices ?? [];
     c.noticeSeq = s.noticeSeq ?? c.notices.reduce((a, n) => Math.max(a, n.id), 0);
     return c;

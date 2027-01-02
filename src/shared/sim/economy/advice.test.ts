@@ -4,14 +4,14 @@ import { planFacility, placeFacility } from '../../world/facilities';
 import { GameMap } from '../../world/gameMap';
 import { Transit } from '../network/transit';
 import { Company } from './economy';
-import { CONSULT, consultTips } from './consult';
+import { adviceTips } from './advice';
 
 const flat = (): GameMap => new GameMap(160, 1, new Uint8Array(160 * 160).fill(SEA_LEVEL + 10));
 
 describe('コンサル', () => {
   it('路線が一つもないときは、最初にやることを教える。契約していない会社では画面に出ない(出すかどうかは画面側)', () => {
     const m = flat();
-    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 0 });
+    const tips = adviceTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 0 });
     expect(tips[0].kind).toBe('start');
   });
 
@@ -32,7 +32,7 @@ describe('コンサル', () => {
     const good = mk(20, 2_000_000);
     const weak = mk(60, 100);
     const none = mk(100, 0);
-    const tips = consultTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 3 }).filter((t) => t.kind === 'property');
+    const tips = adviceTips({ facilities: m.facilities, towns: [], transit: new Transit(m), company: new Company(), day: 3 }).filter((t) => t.kind === 'property');
     expect(tips.map((t) => t.buy)).toContain(good.id);
     expect(tips.map((t) => t.buy)).not.toContain(none.id);
     const iGood = tips.findIndex((t) => t.buy === good.id);
@@ -47,25 +47,18 @@ describe('コンサル', () => {
     c.staffMul = 0.6;
     c.staffReq = 50;
     c.cash = 1_000_000;
-    const kinds = consultTips({ facilities: [], towns: [], transit: new Transit(m), company: c, day: 0 }).map((t) => t.kind);
+    const kinds = adviceTips({ facilities: [], towns: [], transit: new Transit(m), company: c, day: 0 }).map((t) => t.kind);
     expect(kinds).toContain('staff');
     expect(kinds).toContain('cash');
   });
 
-  it('料金は期日に引かれ、払えなければ契約が終わる。保存と復元で契約が残る', () => {
+  it('v3: コンサルの契約はなく、古いセーブの契約は読み込まれず、料金も引かれない', () => {
     const m = flat();
     const t = new Transit(m);
-    const c = new Company();
-    c.consult = { next: 10 };
-    c.endOfDay(9, m, t, 50);
-    expect(c.total.consult ?? 0).toBe(0);
+    const c = Company.from({ ...new Company().toJSON(), consult: { next: 10 } });
     c.endOfDay(10, m, t, 50);
-    expect(c.total.consult).toBe(CONSULT.fee);
-    expect(c.consult!.next).toBe(10 + CONSULT.days);
-    expect(Company.from(JSON.parse(JSON.stringify(c.toJSON()))).consult).toEqual({ next: 10 + CONSULT.days });
-    c.cash = 10;
-    c.consult = { next: 11 };
-    c.endOfDay(11, m, t, 50);
-    expect(c.consult).toBeUndefined();
+    expect(c.total.consult ?? 0).toBe(0);
+    expect('consult' in c).toBe(false);
+    expect('consult' in c.toJSON()).toBe(false);
   });
 });
