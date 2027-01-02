@@ -18,7 +18,7 @@ import {
   type TownCargo,
 } from './config';
 import { mineOutputMultiplier, produce, receive, updateProcessorPrice, updateRate, updateTown } from './economy';
-import { industrySiteFree, nearbyIndustrySite, placeIndustriesRegion, placeNewIndustriesRegion, regionKey, regionsPerSide } from './placement';
+import { drain, industrySiteFree, nearbyIndustrySite, placeIndustriesRegionSteps, placeNewIndustriesRegionSteps, regionKey, regionsPerSide } from './placement';
 import type { Industry, IndustrySave, IndustrySaveV1, IndustryView, TownCargoState, TownDemand } from './types';
 
 export * from './config';
@@ -102,21 +102,36 @@ export class Industries {
 
   /** Place the industries of a region once, after its towns exist: the iron chain first, then the v3 kinds (each only once) */
   ensureRegion(rx: number, ry: number): void {
+    drain(this.ensureRegionSteps(rx, ry));
+  }
+
+  /**
+   * ensureRegion a little at a time (the server runs it within the time budget of each loop, like the towns of a new region).
+   * The region is marked at once; the caller must run it to the end before saving (Simulation.finishRegion does).
+   * A site built on while the search went on is skipped.
+   */
+  *ensureRegionSteps(rx: number, ry: number): Generator<void, void> {
     const key = regionKey(this.map.size, rx, ry);
     if (this.regions.has(key) && this.regions3.has(key)) return;
     if (!this.regions.has(key)) {
       this.regions.add(key);
-      for (const ind of placeIndustriesRegion(this.map, rx, ry, this.map.towns)) this.place(ind);
+      for (const ind of yield* placeIndustriesRegionSteps(this.map, rx, ry, this.map.towns)) this.placeIfFree(ind);
     }
-    if (!this.regions3.has(key)) this.placeNew(key);
+    if (!this.regions3.has(key)) yield* this.placeNewSteps(key);
     this.version++;
   }
 
+  /** Put a newly placed industry in, unless its site was taken meanwhile */
+  private placeIfFree(ind: Industry): void {
+    if (industrySiteFree(this.map, ind.x, ind.y, IND_SIZE[ind.kind])) this.place(ind);
+  }
+
   /** The v3 kinds of a region, on free land only, away from the region's industries where they actually are */
-  private placeNew(key: number): void {
+  private *placeNewSteps(key: number): Generator<void, void> {
     this.regions3.add(key);
     const n = regionsPerSide(this.map.size);
-    for (const ind of placeNewIndustriesRegion(this.map, key % n, Math.floor(key / n), this.map.towns, this.byRegion.get(key) ?? [])) this.place(ind);
+    const found = yield* placeNewIndustriesRegionSteps(this.map, key % n, Math.floor(key / n), this.map.towns, this.byRegion.get(key) ?? []);
+    for (const ind of found) this.placeIfFree(ind);
   }
 
   /** Place industries in every region that has towns (small maps at the start; old saves when industry is turned on) */
@@ -365,7 +380,7 @@ export class Industries {
     for (const r of d.regions ?? []) this.regions.add(r);
     this.regions3.clear();
     for (const r of (d.v === 2 && d.regions3) || []) this.regions3.add(r);
-    for (const r of this.regions) if (!this.regions3.has(r)) this.placeNew(r);
+    for (const r of this.regions) if (!this.regions3.has(r)) drain(this.placeNewSteps(r));
     for (const s of this.t.stops.values()) if (!s.waypoint) this.t.flow.refreshIndustryCatchment(s);
     this.towns.clear();
     for (const t of d.towns ?? []) this.towns.set(t.id, d.v === 2 ? copyTown(t as TownDemand) : townFromV1(t as IndustrySaveV1['towns'][number]));

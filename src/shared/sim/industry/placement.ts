@@ -89,17 +89,23 @@ function regionSearch(map: GameMap, rx: number, ry: number, towns: readonly Town
     return [clampX(cx + Math.cos(a) * d), clampY(cy + Math.sin(a) * d)];
   };
   /** The best of `tries` random spots that pass `ok`, by `score` (higher is better) */
-  const best = (tries: number, ok: (x: number, y: number) => boolean, score: (x: number, y: number) => number, from: () => [number, number] = sample): [number, number] | null => {
+  /** A generator that yields after each try, so the search can be spread over several ticks */
+  const best = function* (
+    tries: number,
+    ok: (x: number, y: number) => boolean,
+    score: (x: number, y: number) => number,
+    from: () => [number, number] = sample,
+  ): Generator<void, [number, number] | null> {
     let pick: [number, number] | null = null;
     let top = -Infinity;
     for (let n = 0; n < tries; n++) {
       const [x, y] = from();
-      if (!ok(x, y)) continue;
-      const s = score(x, y);
+      const s = ok(x, y) ? score(x, y) : -Infinity;
       if (s > top) {
         top = s;
         pick = [x, y];
       }
+      yield;
     }
     return pick;
   };
@@ -112,6 +118,19 @@ function regionSearch(map: GameMap, rx: number, ry: number, towns: readonly Town
  * Mines go on high ground away from towns; the mill goes near a mine; the factory goes near the region's biggest town.
  */
 export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, towns: readonly Town[]): Industry[] {
+  return drain(placeIndustriesRegionSteps(map, rx, ry, towns));
+}
+
+/** Run a step-by-step placement to the end */
+export function drain<T>(steps: Generator<void, T>): T {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** placeIndustriesRegion a little at a time: it yields after each site it tries (for the server's tick loop) */
+export function* placeIndustriesRegionSteps(map: GameMap, rx: number, ry: number, towns: readonly Town[]): Generator<void, Industry[]> {
   const r = regionSearch(map, rx, ry, towns, 0x1d0571e5);
   if (!r) return [];
   const { key, townDist, around, best } = r;
@@ -124,7 +143,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
   // Mines: high ground near the mountains, away from towns.
   const mines: Industry[] = [];
   for (let k = 0; k < PER_REGION.mine; k++) {
-    const p = best(
+    const p = yield* best(
       160,
       (x, y) => industrySiteFree(map, x, y, IND_SIZE.mine) && townDist(x, y) >= AWAY_FROM_TOWN && spaced(x, y),
       (x, y) => map.heightAt(x + 1, y + 1),
@@ -139,7 +158,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
   const anchor = mines[0];
   let mill: Industry | null = null;
   for (let k = 0; k < PER_REGION.mill && anchor; k++) {
-    const p = best(
+    const p = yield* best(
       200,
       (x, y) => industrySiteFree(map, x, y, IND_SIZE.mill) && townDist(x, y) >= AWAY_FROM_TOWN && spaced(x, y) && Math.hypot(x - anchor.x, y - anchor.y) <= MILL_NEAR_MINE,
       (x, y) => -Math.abs(Math.hypot(x - anchor.x, y - anchor.y) - 70),
@@ -153,7 +172,7 @@ export function placeIndustriesRegion(map: GameMap, rx: number, ry: number, town
   // The factory: between the biggest town and the mill
   const big = [...r.towns].sort((a, b) => b.pop - a.pop || a.id - b.id)[0];
   for (let k = 0; k < PER_REGION.factory && big; k++) {
-    const p = best(
+    const p = yield* best(
       200,
       (x, y) => {
         const d = Math.hypot(big.x - x, big.y - y);
@@ -213,6 +232,17 @@ export function portHasSea(isSea: (x: number, y: number) => boolean, x: number, 
  * It keeps IND_SPACING from `existing` (the region's industries where they actually are: in an old save they may have been moved).
  */
 export function placeNewIndustriesRegion(map: GameMap, rx: number, ry: number, towns: readonly Town[], existing: readonly { x: number; y: number }[] = []): Industry[] {
+  return drain(placeNewIndustriesRegionSteps(map, rx, ry, towns, existing));
+}
+
+/** placeNewIndustriesRegion a little at a time (it yields after each site it tries, and after each row of the coast search) */
+export function* placeNewIndustriesRegionSteps(
+  map: GameMap,
+  rx: number,
+  ry: number,
+  towns: readonly Town[],
+  existing: readonly { x: number; y: number }[] = [],
+): Generator<void, Industry[]> {
   const r = regionSearch(map, rx, ry, towns, 0x0f00d5ee);
   if (!r) return [];
   const { key, townDist, around, best } = r;
@@ -239,9 +269,9 @@ export function placeNewIndustriesRegion(map: GameMap, rx: number, ry: number, t
     return hi - lo;
   };
   /** A processor about PLANT_DIST tiles from its first supplier, away from towns */
-  const plant = (kind: IndustryKind, anchor: Industry | undefined) => {
+  const plant = function* (kind: IndustryKind, anchor: Industry | undefined): Generator<void, void> {
     for (let k = 0; k < PER_REGION[kind] && anchor; k++) {
-      const p = best(
+      const p = yield* best(
         200,
         (x, y) => away(kind)(x, y) && Math.hypot(x - anchor.x, y - anchor.y) <= MILL_NEAR_MINE,
         (x, y) => -Math.abs(Math.hypot(x - anchor.x, y - anchor.y) - PLANT_DIST),
@@ -254,16 +284,16 @@ export function placeNewIndustriesRegion(map: GameMap, rx: number, ry: number, t
   // Farms: flat, low land away from towns
   const farms: Industry[] = [];
   for (let k = 0; k < PER_REGION.farm; k++) {
-    const p = best(160, away('farm'), (x, y) => -bumpy(x, y, IND_SIZE.farm) * 8 - (map.heightAt(x + 1, y + 1) - SEA_LEVEL));
+    const p = yield* best(160, away('farm'), (x, y) => -bumpy(x, y, IND_SIZE.farm) * 8 - (map.heightAt(x + 1, y + 1) - SEA_LEVEL));
     if (p) farms.push(add('farm', k, p));
   }
   // The fishing port: on the coast of the sea. A region without a coast has none (its food plant works on crops alone)
   let port: Industry | undefined;
   const water = seaTest(map);
   const isSea = water.sea;
-  const coast = coastPoints(r, water);
+  const coast = yield* coastPoints(r, water);
   for (let k = 0; k < PER_REGION.port && coast.length; k++) {
-    const p = best(
+    const p = yield* best(
       160,
       (x, y) => industrySiteFree(map, x, y, IND_SIZE.port) && spaced(x, y) && portHasSea(isSea, x, y),
       (x, y) => -map.heightAt(x, y),
@@ -274,14 +304,14 @@ export function placeNewIndustriesRegion(map: GameMap, rx: number, ry: number, t
     );
     if (p) port = add('port', k, p);
   }
-  plant('foodplant', farms[0] ?? port);
+  yield* plant('foodplant', farms[0] ?? port);
   // Forests: high ground, but below the mountain tops where the mines are
   const forests: Industry[] = [];
   for (let k = 0; k < PER_REGION.forest; k++) {
-    const p = best(160, away('forest'), (x, y) => -Math.abs(map.heightAt(x + 1, y + 1) - SEA_LEVEL - FOREST_ABOVE_SEA));
+    const p = yield* best(160, away('forest'), (x, y) => -Math.abs(map.heightAt(x + 1, y + 1) - SEA_LEVEL - FOREST_ABOVE_SEA));
     if (p) forests.push(add('forest', k, p));
   }
-  plant('sawmill', forests[0]);
+  yield* plant('sawmill', forests[0]);
   return out;
 }
 
@@ -289,7 +319,7 @@ export function placeNewIndustriesRegion(map: GameMap, rx: number, ry: number, t
 const COAST_STEP = 16;
 
 /** Points halfway between sea and land on a grid over the region: where a port search starts */
-function coastPoints(r: NonNullable<ReturnType<typeof regionSearch>>, water: ReturnType<typeof seaTest>): [number, number][] {
+function* coastPoints(r: NonNullable<ReturnType<typeof regionSearch>>, water: ReturnType<typeof seaTest>): Generator<void, [number, number][]> {
   const out: [number, number][] = [];
   const x1 = r.x0 + r.w - r.edge - MAX_IND_SIZE;
   const y1 = r.y0 + r.h - r.edge - MAX_IND_SIZE;
@@ -298,7 +328,10 @@ function coastPoints(r: NonNullable<ReturnType<typeof regionSearch>>, water: Ret
   const seaAt: boolean[] = [];
   const at = (i: number, j: number): [number, number] => [r.x0 + r.edge + i * COAST_STEP, r.y0 + r.edge + j * COAST_STEP];
   // Low ground first (cheap), and the wide-sea test only where it meets land
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) seaAt.push(water.low(...at(i, j)));
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) seaAt.push(water.low(...at(i, j)));
+    yield;
+  }
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       if (!seaAt[j * cols + i]) continue;
@@ -310,6 +343,7 @@ function coastPoints(r: NonNullable<ReturnType<typeof regionSearch>>, water: Ret
         [i, j + 1],
       ].filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seaAt[b * cols + a]);
       if (land.length && water.sea(...at(i, j))) for (const [a, b] of land) out.push(at((i + a) / 2, (j + b) / 2));
+      if (land.length) yield;
     }
   return out;
 }
