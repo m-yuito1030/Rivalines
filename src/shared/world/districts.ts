@@ -68,8 +68,10 @@ const districtSpot = (town: Town, d: District) => ({ townId: town.id, x: (d.x0 +
 /** Report the population marks a town has passed (the marks it was born past are not news). Called after it grows and after its multiplier rises */
 export function notePopMarks(town: Town, news?: NewsSink): void {
   if (town.milestone === undefined) town.milestone = POP_MARKS.filter((m) => town.pop >= m).length;
-  while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone])
-    news?.({ kind: 'pop', town: town.name, townId: town.id, x: town.x, y: town.y, n: POP_MARKS[town.milestone++] });
+  while (town.milestone < POP_MARKS.length && town.pop >= POP_MARKS[town.milestone]) {
+    const n = POP_MARKS[town.milestone++]; // not inside news?.(): without a sink the arguments are not evaluated and the loop would never end
+    news?.({ kind: 'pop', town: town.name, townId: town.id, x: town.x, y: town.y, n });
+  }
 }
 
 const want = (town: Town): number => DISTRICTS_WANTED[townTier(town)];
