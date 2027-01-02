@@ -16,7 +16,7 @@ src/
     sim/
       simulation.ts           各サービスを step() の順に呼ぶ指揮者
       network/                交通ネットワーク(下記)
-      economy/                会社の経営(economy, rating, ranking, weekly, pacts, development, analysis)
+      economy/                会社の経営(economy, rating, ranking, weekly, pacts, development, analysis, advice)
       facility/               施設の来場者・街の施設・公共施設(facilityVisitors, cityBusiness, publicFacilities)
       world/                  暦・天候とイベント・人口移動(calendar, events, migration)
       industry/               産業: 置き場所・生産・稼働率・価格・貨物の積み降ろし(docs/INDUSTRY.md)
@@ -25,7 +25,7 @@ src/
     app/                      画面の部品(auth, toast, toolbar, stationPicker, facilityPicker, bulldozeOptions, playerMenu, dom)
     connection/               サーバーとの接続(net.ts)と、届いた状態の反映(mirror.ts)
     render/                   描画(chunkRenderer, transitLayer, frontOverlay, buildingSprites, vehicleSprites, camera …)
-    ui/                       各パネル。全画面ウィンドウは ModalPanel(開閉と定期再描画)を継承(finance, ranking, list, diagram, stats, analysis)。info / route は別
+    ui/                       各パネル。全画面ウィンドウは ModalPanel(開閉と定期再描画)を継承(finance, ranking, list, diagram, stats, analysis, advice)。info / route は別
     assets/ style.css
 server/                       Node 側(1つの世界を進行する)
   index.ts                    HTTP / WebSocket / 進行ループ / 保存

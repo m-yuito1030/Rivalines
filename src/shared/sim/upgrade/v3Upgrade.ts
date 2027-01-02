@@ -154,8 +154,22 @@ export const rightsStep: UpgradeStep = {
   },
 };
 
-/** The steps, in the order they run. B4, C, E and J each add their own step here */
-export const V3_STEPS: UpgradeStep[] = [rivalsStep, rightsStep];
+/** The consulting contract as saves before v3 kept it: a fee every `days` days. The refund is one fee */
+export const CONSULT = { fee: 1_000_000, days: 30 } as const;
+
+/**
+ * B4 (R-17): the paid consultant is removed (the advice stays, free). A company with a contract gets one fee back.
+ * The contract itself is dropped when the company is read (Company.from no longer keeps it)
+ */
+export const consultStep: UpgradeStep = {
+  mark: 'v3Consult',
+  run(ctx) {
+    for (const [id, c] of ctx.restore.players ?? []) if (c.consult) ctx.refund(id, 'consult', CONSULT.fee);
+  },
+};
+
+/** The steps, in the order they run. C, E and J each add their own step here */
+export const V3_STEPS: UpgradeStep[] = [rivalsStep, rightsStep, consultStep];
 
 export interface UpgradeResult {
   /** Marks set by this call */

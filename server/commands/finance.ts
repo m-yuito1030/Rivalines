@@ -2,7 +2,6 @@ import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
 import { LISTING_DAYS, isForSale } from '../../src/shared/sim/facility/listings';
-import { CONSULT } from '../../src/shared/sim/economy/consultTerms';
 import { STAFF } from '../../src/shared/sim/economy/staff';
 import { TRAINING } from '../../src/shared/sim/economy/economy';
 import { assetValueFor, facilityValue, yen } from '../economyApi';
@@ -42,17 +41,6 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
     co.staffBudget[cmd.op === 'budget-hire' ? 'hire' : cmd.op === 'budget-ad' ? 'ad' : 'edu'] = amount;
     return { ok: true, msg: tr('1日の予算を {amount} にしました', { amount: yen(amount) }) };
   }
-  if (cmd.op === 'consult-on') {
-    if (co.consult) return fail(tr('すでにコンサルと契約しています'));
-    if (!co.spend('consult', CONSULT.fee)) return fail(tr('資金が足りません(コンサル料 {fee})', { fee: yen(CONSULT.fee) }));
-    co.consult = { next: sim.day + CONSULT.days };
-    return { ok: true, msg: tr('コンサルと契約しました({fee}を支払い、{days}日ごとに同額がかかります)', { fee: yen(CONSULT.fee), days: CONSULT.days }) };
-  }
-  if (cmd.op === 'consult-off') {
-    if (!co.consult) return fail(tr('コンサルとは契約していません'));
-    co.consult = undefined;
-    return { ok: true, msg: tr('コンサルの契約を終えました') };
-  }
   if (cmd.op === 'borrow') {
     const err = co.borrow(amount, co.credit, assets);
     return err ? fail(err) : { ok: true, msg: tr('{amount}を借り入れました', { amount: yen(amount) }) };
@@ -61,7 +49,7 @@ export function fin(cmd: Extract<Cmd, { t: 'fin' }>, ctx: CommandContext): CmdRe
     const paid = co.repay(amount === 0 ? Infinity : amount);
     return paid > 0 ? { ok: true, msg: tr('{paid}を返済しました', { paid: yen(paid) }) } : fail(tr('返済できません(現金不足または借入なし)'));
   }
-  // rival-buy / rival-sell (the rival companies were removed in v3): an old screen still sending them gets the fallback below
+  // rival-buy / rival-sell / consult-on / consult-off (removed in v3): an old screen still sending them gets the fallback below
   if (cmd.op === 'acquire' || cmd.op === 'sell') {
     const f = map.facilities.find((x) => x.id === cmd.id);
     if (!f) return fail(tr('施設が見つかりません'));

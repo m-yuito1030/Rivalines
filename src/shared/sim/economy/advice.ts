@@ -5,8 +5,6 @@ import type { Transit } from '../network/transit';
 import { devRows, routeEcon, stopEcon } from './analysis';
 import type { Company } from './economy';
 
-export { CONSULT } from './consultTerms';
-
 export type TipKind = 'start' | 'cash' | 'staff' | 'property' | 'lossRoute' | 'idleRoute' | 'crowd' | 'town' | 'dev' | 'loan' | 'train';
 
 /** One piece of advice. The screen words it (kind + p); score is the importance (the most important first) */
@@ -21,7 +19,7 @@ export interface Tip {
   buy?: number;
 }
 
-export interface ConsultInput {
+export interface AdviceInput {
   facilities: Facility[];
   towns: Town[];
   transit: Transit;
@@ -35,8 +33,8 @@ const payback = (price: number, daily: number): number => (daily > 0 ? price / d
 /** A score from a payback in days: quicker is better */
 const paybackScore = (days: number): number => Math.max(10, Math.min(300, 320 - days));
 
-/** The advice the consultant gives right now, most important first (at most `max`) */
-export function consultTips(i: ConsultInput, max = 12): Tip[] {
+/** The advice given right now, most important first (at most `max`) */
+export function adviceTips(i: AdviceInput, max = 12): Tip[] {
   const tips: Tip[] = [];
   const { company: c, transit: t } = i;
   const mine = (id: number | undefined) => i.ownerId === undefined || id === i.ownerId;

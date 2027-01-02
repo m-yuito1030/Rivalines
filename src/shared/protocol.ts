@@ -180,7 +180,7 @@ export type Cmd =
   | { t: 'orderShift'; routeId: number; from: number; delta: number }
   | {
       t: 'fin';
-      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'consult-on' | 'consult-off' | 'acquire' | 'sell';
+      op: 'borrow' | 'repay' | 'payout' | 'train' | 'budget-hire' | 'budget-ad' | 'budget-edu' | 'acquire' | 'sell';
       amount?: number;
       id?: number;
     };

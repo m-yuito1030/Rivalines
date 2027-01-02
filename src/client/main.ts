@@ -53,7 +53,7 @@ import { loadVehicleSprites } from './render/vehicleSprites';
 import { StatsPanel } from './ui/statsPanel';
 import { AnalysisPanel } from './ui/analysisPanel';
 import { ForSalePanel } from './ui/forSalePanel';
-import { ConsultPanel } from './ui/consultPanel';
+import { AdvicePanel } from './ui/advicePanel';
 import { ForSaleLabels } from './app/forSaleLabels';
 import { IndustryLabels } from './app/industryLabels';
 import { FinancePanel } from './ui/financePanel';
@@ -582,9 +582,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  const consultPanel = new ConsultPanel(
-    $('consult-modal'),
-    $('consultBody'),
+  const advicePanel = new AdvicePanel(
+    $('advice-modal'),
+    $('adviceBody'),
     () => sim.company,
     () => map.facilities,
     () => map.towns,
@@ -754,7 +754,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   window.setInterval(() => guide.refreshCue(), 180);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
   const newsUnread = () => newsPanel.hasUnread || $('releaseBtn').classList.contains('unread');
-  // "More" on the bottom bar. The analysis, statistics, properties and consultant stay here until the new management window (D4)
+  // "More" on the bottom bar. The analysis, statistics, properties and advice stay here until the new management window (D4)
   const item = (id: string, icon: string, key: string, order: number, open: () => void): OtherItem => {
     const it: OtherItem = { id, icon, order, open, label: () => stripIcons(locale().t(key)).replace(/\s*\([A-Z]\)$/, '') };
     return it;
@@ -769,7 +769,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
     item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
     item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),
-    item('consult', '🧭', 'ui.consultBtn', 140, () => consultPanel.toggle()),
+    item('advice', '🧭', 'ui.consultBtn', 140, () => advicePanel.toggle()),
   ])
     registerOtherItem(it);
   // On a phone the bar has room for five buttons only: these windows are in "More" too
