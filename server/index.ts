@@ -765,6 +765,11 @@ server.on('upgrade', (req, socket, head) => {
         const res = r && r.owner === c.id ? { ok: true, data: sim.transit.delays.ofRoute(r) } : { ok: false };
         return void ws.send(JSON.stringify({ type: 'res', req: m.req, res }));
       }
+      if (m.type === 'setDelayOverlay') {
+        // The map's delay display of this connection only (I-crossing-passengers.md 5.5). Watchers never come here (server/watch.ts takes only 'pick')
+        c.delayOn = m.on === true;
+        return;
+      }
       if (m.type === 'notice-ack') {
         if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;

@@ -268,6 +268,10 @@ export class Net {
   }
 
   /** The delays of one of the company's routes, per stop (protocol/delay.ts) */
+  /** The map's delay display was switched on this device: only this connection then gets the company's vehicles' delays (I-crossing-passengers.md 5.5) */
+  setDelayOverlay(on: boolean): void {
+    this.send({ type: 'setDelayOverlay', on });
+  }
   routeDelay(routeId: number): Promise<CmdResult> {
     return this.ask((req) => ({ type: 'routeDelay', req, routeId }));
   }

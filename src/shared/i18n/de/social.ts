@@ -119,4 +119,6 @@ export const DE_SOCIAL: Catalog = {
   'ja:単位は分です。「遅延」はダイヤより遅れた時間、ほかの列は1回の到着あたりの待ち時間です。':
     'In Minuten. „Verspätung“ ist die Zeit hinter dem Fahrplan, die anderen Spalten sind die Wartezeit pro Ankunft.',
   'ja:遅延の大きい順': 'Größte Verspätung zuerst',
+  'ja:車両の遅延': 'Verspätung der Fahrzeuge',
+  'ja:{min}分遅れ': '{min} Min. verspätet',
 };
