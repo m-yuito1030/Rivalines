@@ -119,7 +119,7 @@ export class FinancePanel extends ModalPanel {
   }
 
   private act(b: HTMLElement): void {
-    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'budget-ad';
+    const a = b.dataset.fa as 'payout' | 'borrow' | 'repay' | 'acquire' | 'sell' | 'train' | 'auto-hire' | 'budget-ad';
     void net
       .cmd({ t: 'fin', op: a, amount: Number(b.dataset.amount), id: Number(b.dataset.id) })
       .then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
@@ -207,9 +207,11 @@ export class FinancePanel extends ModalPanel {
       const hires = c.autoHire ? applicants : 0;
       const row = (op: 'ad', label: string, note: string) =>
         `<div class="frow">${label} ${STAFF.budgets.map((m) => `<button data-fa="budget-${op}" data-amount="${m}" class="${c.staffBudget[op] === m ? 'on' : ''}">${m === 0 ? tr('なし') : yen(m)}</button>`).join('')}<span class="muted"> ${note}</span></div>`;
-      h += `<h3>${tr('従業員(採用・広告・教育)')}</h3><div class="muted">${tr('車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。')}</div>`;
+      h += `<h3>${tr('従業員(採用・広告・研修)')}</h3><div class="muted">${tr('車両・駅・空港・車両基地・自社の施設には、それぞれ必要な従業員数があります。足りないと、車両が遅くなり、乗客と施設の売上が減ります。')}</div>`;
       h += `<div class="fgrid"><div>${tr('従業員 / 必要数')}</div><div class="n ${ratio < 1 ? 'neg' : ''}"><b>${Math.floor(c.staff)}</b> / ${c.staffReq}</div><div>${tr('熟練度')}</div><div class="n">${Math.round(c.skill)} / 100</div><div>${tr('充足率(熟練度込み)')}</div><div class="n ${ratio < 1 ? 'neg' : ''}">${Math.round(ratio * 100)}%</div><div>${tr('現在の業務効率(速度・乗客・施設売上)')}</div><div class="n">${Math.round(c.staffMul * 100)}%</div><div>${tr('給料(毎日)')}</div><div class="n">${yen(Math.round(c.staff * STAFF.wage))}</div><div>${tr('採用の見込み(1日)')}</div><div class="n">${tr('応募 {a}人 / 採用 {h}人', { a: Math.floor(applicants), h: Math.floor(hires) })}</div></div>`;
-      h += row('ad', tr('広告費(1日):'), tr('多いほど応募が増えます。必要数に届くと採用は止まります'));
+      // Until the new staff screen (E6), one switch so a company that starts with auto hire off (an old save with no hiring budget) can hire again
+      h += `<div class="frow"><button data-fa="auto-hire" data-amount="${c.autoHire ? 0 : 1}" class="${c.autoHire ? 'on' : ''}">${tr('足りない人数を自動で採用する')}</button></div>`;
+      h += row('ad', tr('広告費(1日):'), tr('自動で採用している間、足りない人数がいるときだけかかります。多いほど応募が増えます'));
       h += `<div class="frow"><button data-fa="train" ${c.skill >= 100 || c.cash < c.trainCost ? 'disabled' : ''}>${tr('研修する({cost})', { cost: yen(c.trainCost) })}</button><span class="muted"> ${tr('熟練度が上がります。新しく入った人は熟練度が低く、時間がたつと下がります')}</span></div>`;
     }
     const ps = this.players();

@@ -19,11 +19,14 @@ function words(t: Tip): string {
     case 'cash':
       return tr('現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。', { cash: yen(Number(p.cash)) });
     case 'staff':
-      return tr('従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。', {
-        need: p.need,
-        have: p.have,
-        pct: p.pct,
-      });
+      return tr(
+        '従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で「足りない人数を自動で採用する」を選び、広告費の予算を上げましょう。',
+        {
+          need: p.need,
+          have: p.have,
+          pct: p.pct,
+        },
+      );
     case 'property':
       return tr('優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。', {
         name: n,

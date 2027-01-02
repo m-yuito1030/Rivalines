@@ -3,6 +3,10 @@ import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { Simulation } from '../src/shared/sim/simulation';
 import { AI_ID_BASE, aiProfile, isAiId, AI_PROFILES, AI_MAX } from '../src/shared/sim/economy/aiCompanies';
 import { facilityValue } from '../src/shared/sim/economy/economy';
+import { GameMap } from '../src/shared/world/gameMap';
+import { SEA_LEVEL } from '../src/shared/world/constants';
+import { placeFacility, planFacility } from '../src/shared/world/facilities';
+import { TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import { planRoad, planRoadSteps } from '../src/shared/sim/ai/roadPlanner';
 import { autoRailPath, autoRailPathSteps } from '../src/shared/world/rails';
 import { CONN } from '../src/shared/world/directions';
@@ -333,4 +337,52 @@ describe('AI 会社の貨物の路線', () => {
     expect(s.failed.size).toBe(0);
     expect([...s.failedFreight]).toEqual(['17>industry18']);
   });
+});
+
+describe('AI 会社の従業員(E1)', () => {
+  it('早送りしても人を減らし続けず、熟練度は研修で釣り合う(古いセーブで自動の採用が切でも入に戻す)', () => {
+    const size = 128;
+    const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));
+    const sim = new Simulation(map, undefined, { multi: true });
+    map.towns.length = 0;
+    map.facilities.length = 0;
+    const ai = new AiPlanner(sim, 1);
+    ai.init();
+    const id = AI_ID_BASE;
+    sim.setOnline([id]);
+    for (const [x, y] of [
+      [20, 20],
+      [60, 20],
+      [20, 60],
+      [60, 60],
+    ]) {
+      const f = placeFacility(
+        map,
+        planFacility(map, x, y, 'stadium', () => false),
+        'stadium',
+        'player',
+      );
+      f.playerId = id;
+    }
+    const co = sim.playerCompany(id);
+    co.autoHire = false; // an old save whose hiring budget was 0
+    co.cash = 1e10;
+    const inner = ai as unknown as { states: unknown[]; staffStep(s: unknown): void };
+    const staff: number[] = [];
+    const skill: number[] = [];
+    for (let d = 0; d < 150; d++) {
+      inner.staffStep(inner.states[0]);
+      for (let i = 0; i < TICKS_PER_DAY; i++) sim.step();
+      staff.push(co.staff);
+      skill.push(co.skill);
+    }
+    expect(co.autoHire).toBe(true);
+    expect(co.staffReq).toBeGreaterThan(0);
+    // The staff stays at or above what is needed over the last 100 days (it does not keep shrinking)
+    for (const n of staff.slice(50)) expect(n).toBeGreaterThanOrEqual(co.staffReq);
+    expect(Math.min(...staff.slice(100))).toBeGreaterThanOrEqual(Math.min(...staff.slice(50, 100)) * 0.98);
+    // The skill settles around the training line (50): trained back up, never run down
+    for (const s of skill.slice(50)) expect(s).toBeGreaterThan(40);
+    expect(Math.max(...skill.slice(50))).toBeLessThan(70);
+  }, 120_000);
 });
