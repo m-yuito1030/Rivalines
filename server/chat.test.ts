@@ -1,9 +1,23 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { Chat, CHAT_DAYS, CHAT_KEEP } from './chat';
 import { Announcements } from './announcements';
+import { SCHEMA } from './db/schema';
+import { openDatabase } from './sqlite';
+
+/** The server's database in this file: one connection per file, shared like the server shares it */
+const opened = new Map<string, DatabaseSync>();
+const dbOf = (f: string): DatabaseSync => {
+  if (!opened.has(f)) {
+    const db = openDatabase(f, SCHEMA);
+    db.exec('PRAGMA synchronous = OFF'); // many messages in a row: the test does not wait for the disk at each one
+    opened.set(f, db);
+  }
+  return opened.get(f)!;
+};
 
 const a = { id: 1, name: '白見急行' };
 const b = { id: 2, name: 'taro' };
@@ -31,17 +45,17 @@ describe('全体チャット', () => {
   it('1人が24時間に送れるのは500件まで(再起動しても数え直さない)。DBに残す件数にも上限がある', () => {
     const f = join(mkdtempSync(join(tmpdir(), 'chat-')), 'chat.db');
     const start = Date.now();
-    let c = new Chat(f, start);
+    let c = new Chat(dbOf(f), start);
     let ok = 0;
     for (let i = 0; i < 300; i++) if (c.post(a, `m${i}`, start + i * 3000).ok) ok++;
     c.close();
-    c = new Chat(f, start + 900_000);
+    c = new Chat(dbOf(f), start + 900_000);
     for (let i = 300; i < 600; i++) if (c.post(a, `m${i}`, start + i * 3000).ok) ok++;
     expect(ok).toBe(500);
     expect(c.post(b, 'ほかの人', start + 1_800_000).ok).toBe(true);
     expect(c.post(a, '次の日', start + 900_000 + 86_400_000 + 1).ok).toBe(true);
     c.close();
-    c = new Chat(f, start + 1_800_000, 100);
+    c = new Chat(dbOf(f), start + 1_800_000, 100);
     expect(c.search(null, 2, start + 1_800_000)).toHaveLength(100);
     expect(c.search(null, 2, start + 1_800_000).at(-1)?.text).toBe('次の日');
     c.close();
@@ -77,10 +91,10 @@ describe('チャットの保存', () => {
 
   it('再起動しても残る。番号は続きから付く。画面に出すのは直近100件だけで、運営は古いものも読める', () => {
     const f = file();
-    const c = new Chat(f, T);
+    const c = new Chat(dbOf(f), T);
     for (let i = 0; i < CHAT_KEEP + 5; i++) c.post({ id: i % 2 ? 1 : 2 + i, name: 'n' }, `m${i}`, T + i * 60_000);
     c.close();
-    const d = new Chat(f, T + DAY);
+    const d = new Chat(dbOf(f), T + DAY);
     expect(d.recentLog()).toHaveLength(CHAT_KEEP);
     expect(d.recentLog().at(-1)).toEqual({ id: CHAT_KEEP + 5, from: 2 + CHAT_KEEP + 4, name: 'n', text: `m${CHAT_KEEP + 4}`, at: T + (CHAT_KEEP + 4) * 60_000 });
     expect(d.search(null, 120, T + DAY)).toHaveLength(CHAT_KEEP + 5);
@@ -94,7 +108,7 @@ describe('チャットの保存', () => {
 
   it(`${CHAT_DAYS}日を過ぎた発言は、画面とファイルの両方から消える`, () => {
     const f = file();
-    const c = new Chat(f, T);
+    const c = new Chat(dbOf(f), T);
     c.post(a, 'too-old-message', T);
     c.post(b, 'still-here', T + DAY);
     c.purge(T + CHAT_DAYS * DAY);
@@ -105,20 +119,20 @@ describe('チャットの保存', () => {
     expect(readFileSync(f).includes('too-old-message')).toBe(false);
     expect(readFileSync(f).includes('still-here')).toBe(true);
     // Also when the server was off when the time came
-    const d = new Chat(f, T + (CHAT_DAYS + 2) * DAY);
+    const d = new Chat(dbOf(f), T + (CHAT_DAYS + 2) * DAY);
     expect(d.recentLog()).toEqual([]);
     d.close();
   });
 
   it('退会・BANした人の発言は、画面には出ないが、期限までは運営が読める', () => {
     const f = file();
-    const c = new Chat(f, T);
+    const c = new Chat(dbOf(f), T);
     c.post(b, 'two', T);
     c.post(a, 'one', T);
     c.hide(1);
     expect(c.authors()).toEqual([2]);
     c.close();
-    const d = new Chat(f, T);
+    const d = new Chat(dbOf(f), T);
     expect(d.recentLog().map((m) => m.text)).toEqual(['two']);
     expect(d.search(1, 120, T).map((m) => m.text)).toEqual(['one']);
     d.purge(T + CHAT_DAYS * DAY + 1);
@@ -129,10 +143,8 @@ describe('チャットの保存', () => {
     d.close();
   });
 
-  it('ファイルが壊れていても、チャットは使える(メモリの中だけ)', () => {
-    const f = file();
-    writeFileSync(f, 'broken '.repeat(200));
-    const c = new Chat(f, T);
+  it('DBから読めなくても、チャットは使える(メモリの中だけ)', () => {
+    const c = new Chat(new DatabaseSync(':memory:'), T);
     expect(c.post(a, 'hello', T)).toMatchObject({ ok: true });
     expect(c.recentLog()).toHaveLength(1);
     expect(c.search(null, 1, T)).toHaveLength(1);

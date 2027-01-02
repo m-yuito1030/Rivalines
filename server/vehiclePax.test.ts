@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
@@ -32,7 +35,7 @@ describe('乗降客数と、車両が稼いだ額を画面へ送る', () => {
     const { sim, map, a, b } = setup();
     // 自社の画面(プレイヤー1)と、他社の画面(プレイヤー2)
     const sent: Record<number, { type: string; veh?: { state: string; on: number; off: number }[]; earn?: [number, number][] }[]> = { 1: [], 2: [] };
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const mk = (id: number) => {
       const c = repl.newClient({ readyState: 1, send: (s: string) => sent[id].push(JSON.parse(s)) } as never, id, `p${id}`);
       repl.setView(c, 80, 90, 130, 110);

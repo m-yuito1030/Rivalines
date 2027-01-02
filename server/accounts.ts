@@ -1,9 +1,11 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
 import { validRegistrationName } from '../src/shared/accountName';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { AccountStore } from './accountStore';
+import { openDataDb } from './db/open';
 import type { EmailVault } from './emailVault';
 import { isReservedName } from './reservedNames';
 import { OPERATOR, SYSTEM } from './sqlite';
@@ -54,6 +56,8 @@ const MAIL_TOKEN_MS = 30 * 60 * 1000;
 export interface AccountsOptions {
   /** Encrypts the addresses. Without it no address can be registered */
   vault?: EmailVault;
+  /** The server's database (db/open.ts). Without it, the database of the file's folder is opened (tests and tools) */
+  db?: DatabaseSync;
 }
 
 /** A salted password hash */
@@ -77,7 +81,8 @@ export class Accounts {
 
   constructor(file: string, opts: AccountsOptions = {}) {
     this.vault = opts.vault;
-    this.store = new AccountStore(file);
+    if (!opts.db) mkdirSync(dirname(file), { recursive: true });
+    this.store = new AccountStore(opts.db ?? openDataDb(dirname(file)), file);
     const kept = this.store.load();
     this.list = kept.list;
     for (const a of this.list) this.index(a);

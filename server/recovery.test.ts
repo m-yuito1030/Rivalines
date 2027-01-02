@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { LOCALES } from '../src/shared/i18n';
@@ -9,6 +9,10 @@ import { Accounts, normalizeEmail } from './accounts';
 import { EmailVault } from './emailVault';
 import { mailConfig } from './mail';
 import { Recovery } from './recovery';
+
+/** The bytes of the server's database file and its -wal file */
+const dbBytes = (file: string): string =>
+  [join(dirname(file), 'rivalines.db'), join(dirname(file), 'rivalines.db-wal')].map((f) => (existsSync(f) ? readFileSync(f, 'latin1') : '')).join('');
 
 const L = LOCALES.ja;
 const cfg = mailConfig({ MAIL_API_KEY: 'k', MAIL_FROM: 'R <n@example.com>', PUBLIC_URL: 'https://example.com' })!;
@@ -115,7 +119,7 @@ describe('メールアドレスの扱い', () => {
     const { file, accounts, taro } = env;
     await giveEmail(env, 'Taro@Example.com');
     expect(accounts.recoveryState(taro.id).email).toBe('taro@example.com');
-    const raw = readFileSync(file.replace(/json$/, 'db'), 'latin1');
+    const raw = dbBytes(file);
     expect(raw).not.toMatch(/taro@|example\.com/i);
     const again = new Accounts(file, { vault });
     expect(again.emailOf(taro.id)).toBe('taro@example.com');
@@ -238,7 +242,7 @@ describe('復旧コード', () => {
   it('コードは再起動後も有効で、ファイルには平文で残らない', async () => {
     const { file, accounts, taro } = await setup();
     const code = accounts.issueRecoveryCode(taro.id)!;
-    expect(readFileSync(file.replace(/json$/, 'db'), 'latin1')).not.toContain(code.replace(/-/g, '').slice(0, 8));
+    expect(dbBytes(file)).not.toContain(code.replace(/-/g, '').slice(0, 8));
     const again = new Accounts(file);
     expect((await again.recoverWithCode('taro', code, 'newsecret1')).ok).toBe(true);
   });
@@ -251,7 +255,7 @@ describe('DB移行後の監査で見つかった問題', () => {
     const secret = Buffer.from(readFileSync(join(env.dir, 'token.secret'), 'utf8').trim(), 'hex');
     const old = createHmac('sha256', secret).update('email|a@example.com').digest('hex');
     expect(env.taro.eh).not.toBe(old);
-    const db = new DatabaseSync(env.file.replace(/json$/, 'db'));
+    const db = new DatabaseSync(join(dirname(env.file), 'rivalines.db'));
     db.prepare('UPDATE ACCOUNT SET EMAIL_HASH = ?').run(old);
     db.close();
     expect(new Accounts(env.file, { vault }).byEmail('a@example.com')?.name).toBe('taro');

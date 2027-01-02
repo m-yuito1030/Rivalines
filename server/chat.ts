@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMsg } from '../src/shared/protocol';
-import { AUDIT, SYSTEM, openDatabase } from './sqlite';
+import { AUDIT, SYSTEM } from './sqlite';
 
 export const CHAT_MAX_CHARS = 100;
 export const CHAT_KEEP = 100;
@@ -18,8 +18,8 @@ const REPEAT_MS = 30_000;
 /** Messages marked as deleted in one go */
 const HIDE_STEP = 100;
 
-/** Schema steps, applied in order. Never edit one that was released: add another */
-export const MIGRATIONS = [
+/** The steps of the v2 file chat.db, kept only to bring an old file to its last form before it is copied into rivalines.db (db/open.ts). Add nothing here: new steps go to db/schema.ts */
+export const LEGACY = [
   `CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL);
    CREATE INDEX messages_at ON messages (at);
    CREATE INDEX messages_account ON messages (account);
@@ -41,7 +41,7 @@ export const MIGRATIONS = [
 const COLUMNS = 'MESSAGE_ID AS id, ACCOUNT_ID AS "from", ACCOUNT_NAME AS name, MESSAGE_TEXT AS text, CREATED_AT AS at';
 
 /**
- * Public chat. Players see the latest CHAT_KEEP messages; every message is kept in <data>/chat.db for CHAT_DAYS days, for the operator.
+ * Public chat. Players see the latest CHAT_KEEP messages; every message is kept in the server's database (CHAT_MESSAGE) for CHAT_DAYS days, for the operator.
  * When an account is deleted or banned, its messages leave the players' screens but stay in the database for the same time. When the operators receive a report, the reported message is attached
  * to the report (so it survives there). A failure of the database never stops the chat: it is logged, and the chat goes on in memory.
  */
@@ -56,15 +56,15 @@ export class Chat {
   /** Messages of each account in its current 24 hours */
   private today = new Map<number, { since: number; n: number }>();
 
-  /** Without a file the messages live in memory only (tests) */
+  /** `db` is the server's database (shared: this class never closes it). Without it the messages live in memory only (tests) */
   constructor(
-    file?: string,
+    db?: DatabaseSync | null,
     now = Date.now(),
     private maxRows = CHAT_ROWS,
   ) {
-    if (!file) return;
+    if (!db) return;
     try {
-      this.db = openDatabase(file, MIGRATIONS, true);
+      this.db = db;
       this.purge(now);
       this.log = (this.db.prepare(`SELECT ${COLUMNS} FROM CHAT_MESSAGE WHERE DELETE_FLAG = 0 ORDER BY MESSAGE_ID DESC LIMIT ?`).all(CHAT_KEEP) as unknown as ChatMsg[])
         .map((m) => ({ ...m }))
@@ -74,7 +74,7 @@ export class Chat {
       const last = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'CHAT_MESSAGE'").get() as { seq: number } | undefined;
       this.nextId = (last?.seq ?? 0) + 1;
     } catch (e) {
-      console.error('[chat] DBを開けません。メモリの中だけで続けます:', (e as Error).message);
+      console.error('[chat] DBから発言を読めません。メモリの中だけで続けます:', (e as Error).message);
       this.db = null;
     }
   }
@@ -125,8 +125,8 @@ export class Chat {
     return out;
   }
 
+  /** Stop writing. The database stays open: it belongs to the server (db/open.ts) */
   close(): void {
-    this.db?.close();
     this.db = null;
   }
 

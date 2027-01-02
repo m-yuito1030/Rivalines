@@ -1,4 +1,4 @@
-/** Opening the server's SQLite files (history.db, accounts.db, chat.db) and upgrading their tables */
+/** Opening SQLite files (the server's rivalines.db, see db/open.ts) and upgrading their tables */
 import { chmodSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
@@ -24,8 +24,23 @@ export function upsert(db: DatabaseSync, table: string, keys: readonly string[],
   return (values, by, at) => void st.run(...values, by, at, by, at);
 }
 
-/** All of `fn` is written, or none of it */
+let savepoints = 0;
+
+/** All of `fn` is written, or none of it. Inside another transaction on the same connection it becomes a SAVEPOINT: `fn` is undone alone when it throws,
+ * and everything is undone when the outer one is rolled back */
 export function transaction(db: DatabaseSync, fn: () => void): void {
+  if (db.isTransaction) {
+    const name = `SP_${++savepoints}`;
+    db.exec(`SAVEPOINT ${name}`);
+    try {
+      fn();
+      db.exec(`RELEASE ${name}`);
+    } catch (e) {
+      if (db.isTransaction) db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
+      throw e;
+    }
+    return;
+  }
   db.exec('BEGIN IMMEDIATE');
   try {
     fn();
@@ -36,20 +51,23 @@ export function transaction(db: DatabaseSync, fn: () => void): void {
   }
 }
 
+/** Apply the schema steps the database does not have yet, in order. Throws when it is from a newer version (it has more steps than we know) */
+export function migrate(db: DatabaseSync, migrations: readonly string[]): void {
+  const { user_version: at } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (at > migrations.length) throw new Error(`このDBは新しい版のものです(${at})`);
+  for (let v = at; v < migrations.length; v++) transaction(db, () => db.exec(`${migrations[v]} PRAGMA user_version = ${v + 1};`));
+}
+
 /** Open a database and apply the schema steps it does not have yet, in order. Never edit a step that was released: add another. Throws when the file cannot be used.
- * The game waits for every write. `quick` (chat, long-term records) does not wait for the disk at each one: a power cut can lose the last moments,
- * but never damages the file. The accounts do wait. A quick file has a -wal file beside it while it is open.
- * Copying any of these files while the server runs can give a broken copy: scripts/backup.sh takes them with VACUUM INTO. */
-export function openDatabase(file: string, migrations: readonly string[], quick = false): DatabaseSync {
+ * Every write waits for the disk (WAL with synchronous = FULL): a power cut loses nothing that was committed. The file has a -wal file beside it while it is open.
+ * Copying it while the server runs can give a broken copy: scripts/backup.sh takes it with VACUUM INTO. */
+export function openDatabase(file: string, migrations: readonly string[]): DatabaseSync {
   const db = new DatabaseSync(file);
   try {
-    chmodSync(file, 0o600);
+    if (file !== ':memory:') chmodSync(file, 0o600);
     // secure_delete: deleted rows (an account that left, old chat) are overwritten in the file, not just unlinked
-    db.exec(quick ? 'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;' : 'PRAGMA journal_mode = DELETE;');
-    db.exec('PRAGMA busy_timeout = 1000; PRAGMA secure_delete = ON;');
-    const { user_version: at } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-    if (at > migrations.length) throw new Error(`このDBは新しい版のものです(${at})`);
-    for (let v = at; v < migrations.length; v++) transaction(db, () => db.exec(`${migrations[v]} PRAGMA user_version = ${v + 1};`));
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 1000; PRAGMA secure_delete = ON;');
+    migrate(db, migrations);
     return db;
   } catch (e) {
     db.close();

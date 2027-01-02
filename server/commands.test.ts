@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Cmd } from '../src/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
@@ -170,7 +173,7 @@ describe('マルチプレイ: 会社・コマンド・所有', () => {
   it('配信: 視界内のチャンクと車両が送られ、変更タイルが差分で届く', () => {
     const sim = world();
     sim.setOnline([1]);
-    const acc = new Accounts('/tmp/none-' + Math.random() + '.json');
+    const acc = new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json'));
     const repl = new Replicator(sim, acc);
     const sent: unknown[] = [];
     const ws = { readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) };
@@ -205,7 +208,7 @@ describe('配信: 路線の経営データ', () => {
     const b = execute(sim, 1, { t: 'ensureStop', x: 118, y: 100, kind: 'road' });
     const rt = execute(sim, 1, { t: 'routeCreate', stops: [a.id!, b.id!] });
     const r = sim.transit.routes.get(rt.id!)!;
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const sent: { type: string; routeStats?: number[][] }[] = [];
     const c = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'a');
     r.income = 1234;

@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { WebSocket } from 'ws';
 import { GameMap } from '../src/shared/world/gameMap';
@@ -59,7 +62,7 @@ const socket = () => {
 };
 
 const hubOf = (sim: Simulation, max = 5, now = () => 0) => {
-  const accounts = new Accounts(`/tmp/watch-test-${process.pid}-none.json`);
+  const accounts = new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json'));
   const repl = new Replicator(sim, accounts);
   return { repl, hub: new WatchHub(sim, accounts, repl, max, now, () => 0) };
 };

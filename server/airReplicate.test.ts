@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/shared/world/gameMap';
 import { Simulation } from '../src/shared/sim/simulation';
@@ -51,7 +54,7 @@ describe('飛行機の経路が、サーバーから画面へ正しく届く', (
 
     // Server → screen
     const sent: ServerMsg[] = [];
-    const repl = new Replicator(sim, new Accounts('/tmp/none-' + Math.random() + '.json'));
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
     const client = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'p1');
     repl.setView(client, 0, 60, 299, 150);
     const cmap = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));

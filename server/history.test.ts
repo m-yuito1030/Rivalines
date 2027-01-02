@@ -1,23 +1,29 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Simulation, TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
-import { HISTORY_DAYS, HistoryDb, MIGRATIONS } from './history';
+import { openDataDb } from './db/open';
+import { HISTORY_DAYS, HistoryDb, LEGACY } from './history';
 import { openDatabase } from './sqlite';
 
 let dir: string;
+/** The server's database of `dir`: one connection, shared like the server shares it */
+let data: DatabaseSync | undefined;
 const opened: HistoryDb[] = [];
 const open = (): HistoryDb => {
-  const h = HistoryDb.open(join(dir, 'history.db'))!;
+  data ??= openDataDb(dir);
+  const h = HistoryDb.open(data)!;
   opened.push(h);
   return h;
 };
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'rivalines-history-'))));
 afterEach(() => {
   for (const h of opened.splice(0)) h.close();
+  data?.close();
+  data = undefined;
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -71,7 +77,7 @@ describe('長期の記録', () => {
     expect(h.company(1)).toHaveLength(1);
     expect(h.company(1)[0].cash).toBe(777);
     expect(h.counts().worlds).toBe(1);
-    const db = new DatabaseSync(join(dir, 'history.db'));
+    const db = new DatabaseSync(join(dir, 'rivalines.db'));
     // Who made the row and when stays; the change is counted
     expect({ ...db.prepare('SELECT CREATED_BY, UPDATED_BY, UPDATE_COUNT, DELETE_FLAG, CREATED_AT <= UPDATED_AT AS later FROM COMPANY_DAY WHERE COMPANY_ID = 1').get() }).toEqual({
       CREATED_BY: 0,
@@ -119,16 +125,17 @@ describe('長期の記録', () => {
     expect(h.counts()).toMatchObject({ routes: 1, route_day: 6 });
   });
 
-  it('前の形のDBを開くと、路線の記録を保ったまま新しい形に変わる', () => {
+  it('v2 の前の形の history.db も、路線の記録を保ったまま新しい形で rivalines.db に入る', () => {
     const file = join(dir, 'history.db');
-    openDatabase(file, MIGRATIONS.slice(0, 1)).close();
+    openDatabase(file, LEGACY.slice(0, 1)).close();
     const old = new DatabaseSync(file);
     old.exec(
       "INSERT INTO worlds VALUES (1, 1, 1024, 1); INSERT INTO routes VALUES (1, 7, 1, 'a', 'bus'); INSERT INTO route_day VALUES (1, 7, 3, 10, 5, 1, 99), (1, 7, 4, 11, 6, 2, 100)",
     );
     old.close();
     open();
-    const db = new DatabaseSync(file);
+    expect(existsSync(file)).toBe(false);
+    const db = new DatabaseSync(join(dir, 'rivalines.db'));
     const rows = (sql: string) =>
       db
         .prepare(sql)
@@ -189,10 +196,12 @@ describe('長期の記録', () => {
     clock.mockRestore();
   });
 
-  it('DBが壊れていても、例外にせず履歴なしで続ける', () => {
+  it('古い history.db が壊れていても、例外にせず、それを .broken にして空の記録で続ける', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     writeFileSync(join(dir, 'history.db'), 'this is not a database, only some text that is long enough to be read');
-    expect(HistoryDb.open(join(dir, 'history.db'))).toBeNull();
+    expect(open().counts()).toMatchObject({ worlds: 0, company_day: 0 });
+    expect(existsSync(join(dir, 'history.db.broken'))).toBe(true);
+    expect(HistoryDb.open(null)).toBeNull();
     err.mockRestore();
   });
 });

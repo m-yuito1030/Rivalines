@@ -8,6 +8,7 @@ import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts, normalizeEmail, type Account } from './accounts';
+import { openDataDb } from './db/open';
 import { HistoryDb } from './history';
 import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
@@ -74,12 +75,14 @@ startUsageReport(usage, process.env.USAGE_WEBHOOK_URL, `${DATA}/usage-report-sen
 const alerts = Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL);
 /** Encrypts the players' addresses. The key is kept out of the data folder (see emailVault.ts) */
 const vault = process.env.EMAIL_KEY ? new EmailVault(process.env.EMAIL_KEY) : undefined;
-const accounts = new Accounts(`${DATA}/accounts.json`, { vault });
+/** The one database (accounts, chat, long-term records). Opened once, closed when the server stops. It stops the server when the accounts are not safe */
+const db = openDataDb(DATA, (msg) => alerts.notice(msg));
+const accounts = new Accounts(`${DATA}/accounts.json`, { vault, db });
 const reports = new Reports(`${DATA}/reports.json`);
 /** Told to the operator as they happen (counts only: no names, no reasons) */
 const tellSignup = gathered((n) => alerts.notice(`新しい登録が${n > 1 ? `${n}人` : ''}ありました(今日の登録は${usage.daily().at(-1)?.signups ?? n}人)。`));
 const tellReport = gathered((n) => alerts.notice(`通報が${n > 1 ? `${n}件` : ''}届きました。未対応の通報は${reports.all().length}件です。管理画面で確認してください。`));
-const chat = new Chat(`${DATA}/chat.db`);
+const chat = new Chat(db);
 /** Announcements */
 const news = new Announcements(`${DATA}/announcements.json`);
 /** Operator key (without it the admin API is disabled). The public nginx never forwards /api/admin */
@@ -121,7 +124,7 @@ const sim = loaded.sim;
 await openWorld(sim, loaded.restore, { save: writeWorld });
 startRecordsDrain(sim);
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
-const history = HistoryDb.open(`${DATA}/history.db`);
+const history = HistoryDb.open(db);
 history?.attach(sim, sim.tick === 0);
 history?.sweep();
 // Small worlds (e.g. the next version) generate every region's towns at startup instead of waiting for players to explore
@@ -939,6 +942,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
       .finally(() => {
         chat.close();
         history?.close();
+        db.close();
         folderLock.close();
         process.exit(0);
       });
