@@ -32,7 +32,9 @@ describe('入口(gateway)の設定', () => {
   it('ワールドは1つだけ。/next/ は入口に戻す。自宅の環境でも、v1 のデータは開かない', () => {
     const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
     for (const f of ['docker-compose.yml', 'docker-compose.vps.yml']) expect(read(f), f).not.toMatch(/server-next|ENV_NAME: next|SHARED_EXPORT_DIR|v2-next/);
-    expect(read('docker-compose.yml')).toContain('- v2-data:/data');
+    // v3 at home has its own copy (docs/design/v3/A-db.md 3.5): v2's volume stays as v2's backup
+    expect(read('docker-compose.yml')).toContain('- v3-data:/data');
+    expect(read('docker-compose.yml')).not.toContain('- v2-data:');
     expect(read('docker-compose.yml')).not.toContain('- multi-data:');
     const conf = read('deploy/nginx.gateway.conf');
     expect(conf).toContain('location /next/ { absolute_redirect off; return 302 /; }');

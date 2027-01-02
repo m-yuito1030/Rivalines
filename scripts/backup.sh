@@ -2,7 +2,7 @@
 # Pack the production world and account data into ~/backups. Backups older than 14 days are deleted (the privacy policy says about two weeks).
 # Usage: bash scripts/backup.sh   (run it daily from cron; see docs/DEPLOY_VPS.md)
 # Works while the server runs: the databases are copied by SQLite itself. Copying their files as they are gives a broken copy when the server is writing.
-# Environment: CONTAINER (rivalines-server), BACKUP_DIR (~/backups), BACKUP_NAME (rivalines-<date>)
+# Environment: CONTAINER (rivalines-server), BACKUP_DIR (~/backups), BACKUP_NAME (rivalines-<date>), NEED_DB (0 = a backup without rivalines.db is fine: v2's data)
 set -euo pipefail
 umask 077
 DEST="${BACKUP_DIR:-$HOME/backups}"
@@ -48,6 +48,6 @@ JS
 # A backup without the world is not a backup
 LIST=$(tar tzf "$F.part")
 grep -q 'world\.sav$' <<<"$LIST" || { echo "世界のデータが入っていません: $F" >&2; exit 1; }
-grep -q 'rivalines\.db$' <<<"$LIST" || { echo "DB(rivalines.db)が入っていません: $F" >&2; exit 1; }
+[ "${NEED_DB:-1}" = 0 ] || grep -q 'rivalines\.db$' <<<"$LIST" || { echo "DB(rivalines.db)が入っていません: $F" >&2; exit 1; }
 mv "$F.part" "$F"
 echo "保存しました: $F"
