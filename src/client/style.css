@@ -513,4 +513,7 @@ body.debug #stats { display: block; }
   /* Chat at the top left; the figures and the clock at the top right leave room for it */
   #hud > #chatBtn { top: calc(6px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); }
   #status { left: 52px; }
+  /* The first-steps card stays above the bar and the strip; while the build sheet or "More" is open it goes to the top */
+  body #guide { bottom: calc(var(--bar-h) + 14px); }
+  body:has(.build-sheet:not([hidden]), #bottomBar.phone .other-menu:not([hidden])) #guide { top: calc(52px + env(safe-area-inset-top)); bottom: auto; max-height: 28vh; overflow: auto; }
 }
