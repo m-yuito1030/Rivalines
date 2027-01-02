@@ -13,6 +13,7 @@ import { fiscalRange } from '../world/calendar';
 import { devIncome } from './development';
 import { CONSULT } from './consultTerms';
 import type { EntryKind, MoneyDetail } from '../records';
+import type { CompanyNotice } from '../../protocol/notices';
 import { DEFAULT_BUDGET, STAFF, type StaffBudget, requiredStaff, staffMulOf, staffRatio } from './staff';
 
 /** A company's management (funds, sales, costs, loans, acquisitions). Amounts in yen. */
@@ -192,7 +193,16 @@ export interface CompanyState {
   staffReq?: number;
   staffMul?: number;
   consult?: { next: number };
+  /** Notices kept until the player closes them, and the last notice number (v3) */
+  notices?: CompanyNotice[];
+  noticeSeq?: number;
 }
+
+/** Omit over each member of a union (so a notice keeps its own fields) */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** Notices kept at most per company (the oldest go first; a safety net for a company that never logs in) */
+export const MAX_NOTICES = 50;
 
 /** Multiplayer: so facilities' daily earnings update only once, the Simulation sets the ID of the first company that does the close */
 export const FIRST_OWNER = { id: 0 };
@@ -237,6 +247,10 @@ export class Company {
   staffMul = 1;
   /** The consulting contract (the day the next fee is due), or undefined when there is none */
   consult?: { next: number };
+  /** Notices kept until the player closes them (00-interfaces.md 3). Saved with the company */
+  notices: CompanyNotice[] = [];
+  /** The last notice number given (numbers are never reused, so a late ack cannot close a newer notice) */
+  noticeSeq = 0;
   /** Set by the government each day (not saved; it is derived from the date): construction cost multiplier, running cost multiplier, and the corporate tax rate for the next fiscal close */
   buildMul = 1;
   govRunMul = 1;
@@ -247,6 +261,22 @@ export class Company {
   /** Write one money entry (00-interfaces.md 1.3 and 2.3). It does not move any money: pay or earn as well */
   detail(entryKind: EntryKind, amount: number, opts?: { counterpartId?: number; note?: string }): void {
     this.ledger?.({ entryKind, amount, ...opts });
+  }
+
+  /** Keep a notice for the player. Returns it with its number */
+  addNotice<N extends CompanyNotice>(n: DistributiveOmit<N, 'id'>): N {
+    const full = { ...n, id: ++this.noticeSeq } as unknown as N;
+    this.notices.push(full);
+    if (this.notices.length > MAX_NOTICES) this.notices.splice(0, this.notices.length - MAX_NOTICES);
+    return full;
+  }
+
+  /** The player closed a notice. Returns whether it was there */
+  ackNotice(id: number): boolean {
+    const at = this.notices.findIndex((n) => n.id === id);
+    if (at < 0) return false;
+    this.notices.splice(at, 1);
+    return true;
   }
 
   /** Multiplier on running costs (lowered by training) */
@@ -564,6 +594,8 @@ export class Company {
       staffReq: this.staffReq,
       staffMul: this.staffMul,
       consult: this.consult,
+      notices: this.notices,
+      noticeSeq: this.noticeSeq,
     };
   }
 
@@ -594,6 +626,8 @@ export class Company {
     c.staffReq = s.staffReq ?? 0;
     c.staffMul = s.staffMul ?? 1;
     c.consult = s.consult;
+    c.notices = s.notices ?? [];
+    c.noticeSeq = s.noticeSeq ?? c.notices.reduce((a, n) => Math.max(a, n.id), 0);
     return c;
   }
 }

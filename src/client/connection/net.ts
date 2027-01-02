@@ -69,6 +69,10 @@ export class Net {
   readRelease(id: number) {
     this.send({ type: 'readRelease', id });
   }
+  /** The player closed a kept notice (the server forgets it) */
+  ackNotice(id: number): void {
+    this.send({ type: 'notice-ack', id });
+  }
 
   /** The saved session (to skip the login) */
   saved(): { token: string; name: string } | null {

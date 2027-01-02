@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { WebSocketServer } from 'ws';
-import { Simulation } from '../src/shared/sim/simulation';
+import { Simulation, type SimState } from '../src/shared/sim/simulation';
 import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
@@ -22,6 +22,7 @@ import { Reports } from './reports';
 import { Chat, CHAT_DAYS } from './chat';
 import { AiPlanner } from './ai';
 import { startRecordsDrain } from './recordsDrain';
+import { openWorld } from './startup';
 import { editions } from '../src/shared/releaseNews';
 import { Announcements, type NoticeOptions } from './announcements';
 import { removeRetiredFiles } from './retired';
@@ -82,8 +83,8 @@ const news = new Announcements(`${DATA}/announcements.json`);
 /** Operator key (without it the admin API is disabled). The public nginx never forwards /api/admin */
 const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
 
-/** Build the world (huge map). Resumes from the save file if there is one */
-async function loadWorld(): Promise<Simulation> {
+/** Build the world (huge map). Resumes from the save file if there is one (`restore` is the save as read, for the v3 update) */
+async function loadWorld(): Promise<{ sim: Simulation; restore?: SimState }> {
   const map = makeWorldMap(SIZE, SEED);
   if (existsSync(SAVE_FILE)) {
     let d: Awaited<ReturnType<typeof decodeSave>>;
@@ -96,17 +97,26 @@ async function loadWorld(): Promise<Simulation> {
     if (d.header.size === SIZE && d.header.seed === SEED) {
       applyLayers(map, d);
       console.log(`[world] セーブから再開 tick=${d.header.sim.tick}`);
-      return new Simulation(map, d.header.sim, { multi: true, industry: true });
+      return { sim: new Simulation(map, d.header.sim, { multi: true, industry: true }), restore: d.header.sim };
     }
     renameSync(SAVE_FILE, `${SAVE_FILE}.before`); // another size or seed was asked for. The last such world is kept
   }
   console.log(`[world] 新規ワールド ${SIZE}² seed ${SEED}`);
-  return new Simulation(map, undefined, { multi: true, industry: true });
+  return { sim: new Simulation(map, undefined, { multi: true, industry: true }) };
 }
 
-const sim = await loadWorld();
-// Events for the database (money entries, goals, town news). Until the database takes them (A4) they are drained and dropped
-sim.records.enabled = true;
+async function writeWorld(s: Simulation): Promise<void> {
+  const bytes = await encodeSave(s.map, s.state());
+  writeFileSync(SAVE_FILE + '.tmp', bytes, { flush: true }); // on the disk before it takes the place of the good one
+  renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
+  console.log(`[world] 保存 tick=${s.tick} ${(bytes.length / 1024).toFixed(0)}KB`);
+}
+
+const loaded = await loadWorld();
+const sim = loaded.sim;
+// Start-up order (00-interfaces.md 1.2): records on -> v3 update -> save -> drain. Connections are accepted only after this (server.listen at the end).
+// Until the database takes the records (A4) they are drained and dropped
+await openWorld(sim, loaded.restore, { save: writeWorld });
 startRecordsDrain(sim);
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
 const history = HistoryDb.open(`${DATA}/history.db`);
@@ -121,12 +131,7 @@ if (process.env.WORLD_PREGEN === '1') {
 // Game speed (1 = one game day per 30 real minutes). Default 0.5 (one day per 60 minutes). Override with the SPEED env var
 sim.speed = Number(process.env.SPEED ?? 0.5);
 
-async function saveWorld(): Promise<void> {
-  const bytes = await encodeSave(sim.map, sim.state());
-  writeFileSync(SAVE_FILE + '.tmp', bytes, { flush: true }); // on the disk before it takes the place of the good one
-  renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
-  console.log(`[world] 保存 tick=${sim.tick} ${(bytes.length / 1024).toFixed(0)}KB`);
-}
+const saveWorld = (): Promise<void> => writeWorld(sim);
 
 // ---- Connections ----
 /** Server-wide spacing between heavy operations (the next one is refused for 3x the time the last took) */
@@ -695,6 +700,7 @@ server.on('upgrade', (req, socket, head) => {
       }),
     );
     ws.send(JSON.stringify({ type: 'chatlog', list: chat.recentLog() }));
+    repl.sendNotices(c);
     let tokens = 30;
     const refill = setInterval(() => (tokens = Math.min(30, tokens + 10)), 1000); // 10 actions per second (burst of 30)
     const limit = messageLimit();
@@ -725,6 +731,10 @@ server.on('upgrade', (req, socket, head) => {
       if (!m || typeof m !== 'object') return;
       if (m.type === 'readRelease') {
         if (m.id === latestRelease) accounts.markReleaseSeen(c.id, latestRelease);
+        return;
+      }
+      if (m.type === 'notice-ack') {
+        if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;
       }
       if (m.type === 'view') {

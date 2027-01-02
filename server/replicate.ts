@@ -5,7 +5,7 @@ import type { Simulation } from '../src/shared/sim/simulation';
 import { FULL_VEH_EVERY, type FlightMsg, type MyVeh, type PlayerInfo, type ServerMsg, type TileRec, type VehDelta, type VehMsg } from '../src/shared/protocol';
 import type { Vehicle } from '../src/shared/sim/network/transit';
 import { CHUNK, CHUNK_SHIFT } from '../src/shared/world/tileLayer';
-import { assetValue, runningCost } from '../src/shared/sim/economy/economy';
+import { type Company, type CompanyState, assetValue, runningCost } from '../src/shared/sim/economy/economy';
 import type { Accounts } from './accounts';
 import { FacilitySync } from './facilitySync';
 import { StructSync } from './structSync';
@@ -64,6 +64,14 @@ export interface Client {
   /** When the town list was last sent */
   townsAt: number;
   lastDiscover: number;
+  /** The company's last notice number this client was sent (-1: none sent yet) */
+  noticeSeq: number;
+}
+
+/** The company as the screen gets it every second (notices go in their own `notices` message) */
+function companyForScreen(co: Company): CompanyState {
+  const { notices: _n, noticeSeq: _s, ...rest } = co.toJSON();
+  return rest;
 }
 
 /** A facility without its business figures, for watchers */
@@ -115,7 +123,20 @@ export class Replicator {
       townCount: -1,
       townsAt: 0,
       lastDiscover: 0,
+      noticeSeq: -1,
     };
+  }
+
+  /**
+   * Send the company's unread notices when one was added since the last send (and at login, when there are any).
+   * A closed notice is not sent again: the screen has already removed it
+   */
+  sendNotices(c: Client): void {
+    if (c.watcher) return;
+    const co = this.sim.players.get(c.id);
+    if (!co || co.noticeSeq === c.noticeSeq) return;
+    c.noticeSeq = co.noticeSeq;
+    if (co.notices.length) this.send(c, { type: 'notices', list: co.notices });
   }
 
   setView(c: Client, x0: number, y0: number, x1: number, y1: number): void {
@@ -461,7 +482,7 @@ export class Replicator {
         resting: resting.get(c.id) ?? [],
         myVehicles: mine.get(c.id) ?? [],
         tick: sim.tick,
-        company: sim.playerCompany(c.id).toJSON(),
+        company: companyForScreen(sim.playerCompany(c.id)),
         rivals: sim.rivals,
         rating: sim.multi ? sim.ratingOf(c.id) : sim.rating,
         delivered: sim.transit.delivered,
@@ -476,6 +497,7 @@ export class Replicator {
         news: sim.news.slice(-20),
         ...(near ? { ind: near, cargoWait } : {}),
       });
+      this.sendNotices(c);
     }
   }
 

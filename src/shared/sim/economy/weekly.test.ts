@@ -49,3 +49,14 @@ describe('週間ランキング', () => {
     expect(q.last?.rows).toHaveLength(2);
   });
 });
+
+describe('Weekly.shiftBase(B1)', () => {
+  it('基準の純資産だけを動かし、今週の伸びを変えない。基準のない会社には何もしない', () => {
+    const w = new Weekly();
+    w.onDay(0, [1], () => ({ nw: 1000, pax: 5, profit: 7 }));
+    w.shiftBase(1, 300);
+    w.shiftBase(2, 300);
+    expect(w.toJSON().base).toEqual([[1, { nw: 1300, pax: 5, profit: 7 }]]);
+    expect(standings(w.toJSON(), [{ id: 1, name: 'a', netWorth: 1300, passengers: 5, profitTotal: 7 }])[0].d).toEqual({ nw: 0, pax: 0, profit: 0 });
+  });
+});

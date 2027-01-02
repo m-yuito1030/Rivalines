@@ -13,6 +13,7 @@ import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
 // ===== v3: 束ごとの区切り。各束は自分の区切りの中に型の読み込み(`src/shared/protocol/<名前>.ts`)を1行だけ足す(00-interfaces 7章) =====
 // --- 束 A ---
 // --- 束 B ---
+import type { NoticeAckMsg, NoticesMsg } from './protocol/notices';
 // --- 束 C ---
 // --- 束 D ---
 // --- 束 E ---
@@ -202,6 +203,7 @@ export type ClientMsg =
   // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
   // --- 束 A ---
   // --- 束 B ---
+  | NoticeAckMsg
   // --- 束 C ---
   // --- 束 D ---
   // --- 束 E ---
@@ -352,6 +354,7 @@ export type ServerMsg =
   // ===== v3: 束ごとの区切り。各束は自分の区切りの中に`| 型`を1行だけ足す(00-interfaces 7章) =====
   // --- 束 A ---
   // --- 束 B ---
+  | NoticesMsg
   // --- 束 C ---
   // --- 束 D ---
   // --- 束 E ---

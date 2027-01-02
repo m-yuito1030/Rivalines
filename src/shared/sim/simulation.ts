@@ -24,6 +24,7 @@ import { placePublicFacilities, placeTownHall } from './facility/publicFacilitie
 import { IND_EVERY, Industries, type IndustrySave, type IndustrySaveV1 } from './industry/industries';
 import { monthIndex } from './industry/economy';
 import { SimBus } from './events';
+import type { Upgrades } from './upgrade/v3Upgrade';
 import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
 
 export type { DayRouteFigures } from './records';
@@ -61,6 +62,8 @@ export interface SimState {
   nextNewsId?: number;
   /** Industry (only in worlds where it was turned on): industries, town demand, placed regions */
   industry?: IndustrySave | IndustrySaveV1;
+  /** The steps of the v3 update already done (the day each was done). See upgrade/v3Upgrade.ts */
+  upgrades?: Upgrades;
 }
 
 /** 30 real minutes = 1 in-game day (at speed x1). 1 tick = 0.1 real seconds (x1) */
@@ -119,6 +122,8 @@ export class Simulation {
   /** Industry state kept as it was in the save while industry is turned off (so turning it off for a while does not lose it) */
   private industryKept?: IndustrySave | IndustrySaveV1;
   multi = false;
+  /** The steps of the v3 update already done. Filled by applyV3Upgrade (server only), kept in the save */
+  upgrades: Upgrades = {};
   /** Cumulative number of people who moved to areas where service started */
   migrated = 0;
   /** The company (funds, sales, costs, loans) */
@@ -277,6 +282,7 @@ export class Simulation {
       this.gov.load(restore.gov);
       this.news = restore.news ?? [];
       this.nextNewsId = restore.nextNewsId ?? 1;
+      this.upgrades = { ...restore.upgrades };
       this.rivals = restore.rivals ?? createRivals(this.rivalRng, this.multi ? 20 : 4);
       if (restore.rivalRng !== undefined) this.rivalRng.setState(restore.rivalRng);
       if (restore.pubRng !== undefined) this.pubRng.setState(restore.pubRng);
@@ -425,6 +431,7 @@ export class Simulation {
       pubRng: this.pubRng.getState(),
       news: this.news,
       nextNewsId: this.nextNewsId,
+      upgrades: { ...this.upgrades },
       ...(this.industry ? { industry: this.industry.save() } : this.industryKept ? { industry: this.industryKept } : {}),
     };
   }
