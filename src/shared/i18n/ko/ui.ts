@@ -3,7 +3,7 @@ import type { Catalog } from '../locale';
 export const KO_UI: Catalog = {
   'ui.lang': '언어',
   'ui.rank.title': '시가총액 순위입니다. 클릭하면 전체 순위를 볼 수 있습니다.',
-  'ui.cash.title': '보유 현금입니다. 클릭하면 수입과 지출, 대출 및 인수 내역을 확인할 수 있습니다.',
+  'ui.cash.title': '보유 현금입니다. 클릭하면 수입과 지출, 대출, 시설 인수를 할 수 있습니다.',
   'ui.rating.title': '회사 평가가 최하 등급이면 시설을 짓거나 노선을 신설할 수 없습니다.',
   'ui.tool.pan.title': '이동 (V)',
   'ui.tool.pan': '✋ 이동',

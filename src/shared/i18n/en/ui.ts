@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const EN_UI: Catalog = {
   'ui.lang': 'Language',
   'ui.rank.title': 'Your rank by market value. Click to see the full rankings.',
-  'ui.cash.title': 'Cash on hand. Click to review revenue and expenses, take out loans or buy companies.',
+  'ui.cash.title': 'Cash on hand. Click to review revenue and expenses, take out loans or buy facilities.',
   'ui.rating.title': 'At the lowest company rating, you can’t build facilities or open new routes.',
   'ui.tool.pan.title': 'Pan (V)',
   'ui.tool.pan': '✋ Pan',

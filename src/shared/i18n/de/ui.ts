@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const DE_UI: Catalog = {
   'ui.lang': 'Sprache',
   'ui.rank.title': 'Dein Platz nach Börsenwert. Klicken, um die Rangliste zu öffnen.',
-  'ui.cash.title': 'Verfügbares Geld. Klicke hier, um Einnahmen und Ausgaben zu prüfen, Kredite aufzunehmen oder Firmen zu kaufen.',
+  'ui.cash.title': 'Verfügbares Geld. Klicke hier, um Einnahmen und Ausgaben zu prüfen, Kredite aufzunehmen oder Anlagen zu kaufen.',
   'ui.rating.title': 'Mit der niedrigsten Firmenbewertung kannst du keine Anlagen bauen oder neue Linien eröffnen.',
   'ui.tool.pan.title': 'Verschieben (V)',
   'ui.tool.pan': '✋ Verschieben',

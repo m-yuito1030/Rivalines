@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const JA_UI: Catalog = {
   'ui.lang': '言語',
   'ui.rank.title': '時価総額で見た自社の順位です。クリックするとランキングが開きます。',
-  'ui.cash.title': '手元の現金です。クリックすると経営画面で売上や費用を確認したり、融資や買収の手続きをしたりできます。',
+  'ui.cash.title': '手元の現金です。クリックすると経営画面で売上や費用を確認したり、融資や施設の買収の手続きをしたりできます。',
   'ui.rating.title': '会社の評価が最低ランクまで下がると、施設の建設や路線の新設ができなくなります。',
   'ui.tool.pan.title': '移動 (V)',
   'ui.tool.pan': '✋ 移動',

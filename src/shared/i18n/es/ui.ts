@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const ES_UI: Catalog = {
   'ui.lang': 'Idioma',
   'ui.rank.title': 'Tu puesto por capitalización bursátil. Haz clic para ver la clasificación.',
-  'ui.cash.title': 'Efectivo disponible. Haz clic para consultar ingresos y gastos, pedir préstamos o comprar empresas.',
+  'ui.cash.title': 'Efectivo disponible. Haz clic para consultar ingresos y gastos, pedir préstamos o comprar instalaciones.',
   'ui.rating.title': 'Si tu empresa recibe la calificación más baja, no podrás construir instalaciones ni abrir líneas.',
   'ui.tool.pan.title': 'Desplazar (V)',
   'ui.tool.pan': '✋ Desplazar',

@@ -3,7 +3,7 @@ import type { Catalog } from '../locale';
 export const ZHTW_UI: Catalog = {
   'ui.lang': '語言',
   'ui.rank.title': '依市值排名。點選查看排行榜。',
-  'ui.cash.title': '可用現金。點選查看收支、貸款和收購選項。',
+  'ui.cash.title': '可用現金。點選查看收支、貸款和收購設施。',
   'ui.rating.title': '公司評等降至最低時，就無法興建設施或開闢新路線。',
   'ui.tool.pan.title': '移動 (V)',
   'ui.tool.pan': '✋ 移動',

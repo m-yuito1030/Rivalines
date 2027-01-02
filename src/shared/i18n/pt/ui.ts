@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const PT_UI: Catalog = {
   'ui.lang': 'Idioma',
   'ui.rank.title': 'Sua posição por valor de mercado. Clique para ver a classificação.',
-  'ui.cash.title': 'Saldo em caixa. Clique para consultar receitas e despesas, pedir empréstimos ou comprar empresas.',
+  'ui.cash.title': 'Saldo em caixa. Clique para consultar receitas e despesas, pedir empréstimos ou comprar instalações.',
   'ui.rating.title': 'Se a empresa receber a nota mais baixa, você não poderá construir instalações nem abrir linhas.',
   'ui.tool.pan.title': 'Mover (V)',
   'ui.tool.pan': '✋ Mover',

@@ -4,7 +4,7 @@ import type { Catalog } from '../locale';
 export const FR_UI: Catalog = {
   'ui.lang': 'Langue',
   'ui.rank.title': 'Votre rang selon la capitalisation boursière. Cliquez pour voir le classement.',
-  'ui.cash.title': 'Trésorerie disponible. Cliquez pour consulter vos recettes et dépenses, emprunter ou racheter une entreprise.',
+  'ui.cash.title': 'Trésorerie disponible. Cliquez pour consulter vos recettes et dépenses, emprunter ou racheter des installations.',
   'ui.rating.title': 'Si votre entreprise tombe au dernier échelon, vous ne pouvez plus construire de bâtiments ni ouvrir de lignes.',
   'ui.tool.pan.title': 'Déplacer (V)',
   'ui.tool.pan': '✋ Déplacer',
