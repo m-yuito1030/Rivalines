@@ -30,7 +30,7 @@ describe('会社への知らせの表示(B1)', () => {
     const ack = vi.fn();
     const show = vi.fn();
     const cn = new CompanyNotices(ack, show);
-    const ev: CompanyNotice = { id: 7, kind: 'event', day: 2, ev: { kind: 'crossingAccident' } };
+    const ev: CompanyNotice = { id: 7, kind: 'event', day: 2, ev: { kind: 'crossingAccident' } as never };
     cn.receive([ev]);
     expect(show).not.toHaveBeenCalled();
     registerEventText('crossingAccident', () => ({ key: 'a', title: '踏切事故', body: '', level: 'warn' }));

@@ -94,4 +94,13 @@ export const DE_SOCIAL: Catalog = {
   'ja:{town}のオフィス街「{name}」が完成しました': 'Das Büroviertel „{name}“ in {town} ist fertig.',
   'ja:{town}の商店街「{name}」が完成しました': 'Die Einkaufsstraße „{name}“ in {town} ist fertig.',
   'ja:{town}の人口が{n}人を超えました': '{town} hat jetzt mehr als {n} Einwohner.',
+  'ja:踏切事故': 'Bahnübergangsunfall',
+  'ja:踏切で、自社の電車が{company}のバスと衝突しました。': 'Ihr Zug ist an einem Bahnübergang mit einem Bus von {company} zusammengestoßen.',
+  'ja:電車は約{h}時間、その場で止まります。': 'Der Zug bleibt etwa {h} Stunden stehen.',
+  'ja:踏切で、{company}の電車と自社のバスが衝突し、バスを{n}台失いました。':
+    'Ein Zug von {company} ist an einem Bahnübergang mit Ihrem Bus zusammengestoßen. Sie haben {n} Bus(se) verloren.',
+  'ja:乗っていた乗客{p}人の運賃は入りません。': 'Von den {p} Fahrgästen an Bord kommen keine Fahrgeldeinnahmen.',
+  'ja:積んでいた貨物{f}トンは届きません。': 'Die geladenen {f} t Fracht werden nicht zugestellt.',
+  'ja:{town}の近くの踏切で、{train}の電車と{bus}のバスが衝突しました': 'An einem Bahnübergang bei {town} sind ein Zug von {train} und ein Bus von {bus} zusammengestoßen.',
+  'ja:{town}の近くの踏切で、電車とバスが衝突しました': 'An einem Bahnübergang bei {town} sind ein Zug und ein Bus zusammengestoßen.',
 };

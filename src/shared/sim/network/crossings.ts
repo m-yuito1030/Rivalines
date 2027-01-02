@@ -3,6 +3,25 @@ import type { Vehicle } from './types';
 
 /** A train closes a level crossing this many ticks (at its full speed) before it gets there (I-crossing-passengers.md 3.3; 4 game minutes, 10 real seconds) */
 export const CROSSING_LEAD_TICKS = 50;
+/** A train that hits a bus stops this long (I-crossing-passengers.md 4.1; 2 game hours, about 5 real minutes) */
+export const ACCIDENT_HALT_TICKS = 1500;
+
+/** One crossing accident, for one bus company (the simulation turns it into the bus event, the money entry, the notices and the news) */
+export interface CrossingAccident {
+  tick: number;
+  x: number;
+  y: number;
+  trainId: number;
+  trainCompanyId: number;
+  trainRouteId: number;
+  busCompanyId: number;
+  busRouteIds: number[];
+  /** The buses lost (already taken out of service) */
+  buses: Vehicle[];
+  lostPassengers: number;
+  /** Freight lost with the buses (tons) */
+  lostFreight: number;
+}
 
 /** The crossings on a train's path: the path they were found on, their indexes into it (ascending), and the first one not closed yet */
 interface Plan {
@@ -145,6 +164,61 @@ export class Crossings {
     const had = this.byTrain.get(vid);
     if (had) for (const i of [...had]) this.open(vid, i);
     this.plans.delete(vid);
+  }
+
+  /**
+   * The head of a train came onto crossing tile `i` (stepRail, after pi++): every bus in a lane of that tile is hit,
+   * unless its company is logged out (4.1). The buses go with their passengers and freight (no fare), the train stops
+   * for ACCIDENT_HALT_TICKS. One accident is reported per bus company
+   */
+  collide(train: Vehicle, i: number, tick: number): void {
+    const t = this.t;
+    let byOwner: Map<number, Vehicle[]> | undefined;
+    for (let d = 0; d < 4; d++) {
+      const id = t.lane.get(i * 4 + d);
+      if (id === undefined) continue;
+      const bus = t.vehicles.find((x) => x.id === id);
+      if (!bus || bus.mode !== 'road' || bus.cap <= 0) continue;
+      const owner = t.routes.get(bus.routeId)?.owner ?? 0;
+      if (owner && t.frozen.has(owner)) continue;
+      byOwner ??= new Map();
+      const list = byOwner.get(owner) ?? [];
+      list.push(bus);
+      byOwner.set(owner, list);
+    }
+    if (!byOwner) return;
+    train.haltUntil = tick + ACCIDENT_HALT_TICKS;
+    const m = t.map;
+    const trainCompanyId = t.routes.get(train.routeId)?.owner ?? 0;
+    for (const [busCompanyId, buses] of byOwner) {
+      let lostPassengers = 0;
+      let lostFreight = 0;
+      const busRouteIds: number[] = [];
+      for (const bus of buses) {
+        if (bus.freight) for (const f of bus.freight) lostFreight += f[1];
+        else lostPassengers += bus.load;
+        if (!busRouteIds.includes(bus.routeId)) busRouteIds.push(bus.routeId);
+        bus.cargo.clear();
+        if (bus.freight) bus.freight = [];
+        bus.load = 0;
+        bus.cap = 0; // removed at the end of this step (stepInner), and not moved again before that
+        t.releaseAll(bus.id);
+      }
+      t.pendingRemoval = true;
+      t.onAccident?.({
+        tick,
+        x: m.xOf(i),
+        y: m.yOf(i),
+        trainId: train.id,
+        trainCompanyId,
+        trainRouteId: train.routeId,
+        busCompanyId,
+        busRouteIds,
+        buses,
+        lostPassengers,
+        lostFreight,
+      });
+    }
   }
 
   /** After loading: close the gates again from where every train is */

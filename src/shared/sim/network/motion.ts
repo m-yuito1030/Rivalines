@@ -109,6 +109,15 @@ export class Motion {
   stepRail(v: Vehicle, route: Route, tick: number): boolean {
     const m = this.t.map;
     const s = m.size;
+    if (v.haltUntil !== undefined) {
+      if (v.haltUntil > tick) {
+        // Stopped by a crossing accident: keeps its reservations, so trains behind stop at the signals. Not counted in the leg time
+        v.t = 0;
+        v.waited = (v.waited ?? 0) + 1;
+        return true;
+      }
+      v.haltUntil = undefined;
+    }
     // A diagonal leg is √2 times longer, so divide the per-tile progress by the distance
     if (v.pi < v.path.length - 1 && v.pi + 1 > v.resTo && !this.t.signalsSys.extendReservation(v)) {
       v.t = 0;
@@ -138,6 +147,13 @@ export class Motion {
       if (left)
         xs.leave(v); // the tail left a crossing: its gates go up (unless the train still needs them)
       else if (xs.tiles.size) xs.advance(v);
+      if (xs.tiles.has(cur)) {
+        xs.collide(v, cur, tick); // the head came onto a crossing: buses still on it are hit
+        if (v.haltUntil !== undefined) {
+          v.t = 0;
+          return true;
+        }
+      }
       if (v.pi < v.path.length - 1) {
         const nxt = v.path[v.pi + 1];
         const d = dirBetween(cur, nxt, s);

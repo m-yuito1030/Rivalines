@@ -3,12 +3,7 @@
  * They are saved with the company, so a company that is not connected still sees them at its next login.
  * The server sends the unread ones in a `notices` message; the screen sends `notice-ack` when the player closes one.
  */
-
-/**
- * An event of one company (踏切事故, a goal reached, ...). Bundle I makes the real union `CompanyEvent` in `protocol/events.ts`;
- * until then only its `kind` is known here. Replace this with `CompanyEvent` when that file exists
- */
-export type NoticeEvent = { kind: string } & Record<string, unknown>;
+import type { CompanyEvent } from './events';
 
 /** One refund of the v3 update (B2-B4 fill these) */
 export interface V3Refund {
@@ -41,7 +36,7 @@ export interface EventNotice {
   id: number;
   kind: 'event';
   day: number;
-  ev: NoticeEvent;
+  ev: CompanyEvent;
 }
 
 export type CompanyNotice = V3UpgradeNotice | EventNotice;

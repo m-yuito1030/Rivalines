@@ -105,6 +105,10 @@ export class Replicator {
     private sim: Simulation,
     private accounts: Accounts,
   ) {
+    sim.companyName = (id) => {
+      const a = accounts.byId(id);
+      return a ? a.company || a.name : (aiProfile(id)?.name ?? '');
+    };
     sim.map.onTouch = (x, y) => {
       if (x >= 0 && y >= 0 && x < sim.map.size && y < sim.map.size) this.dirty.add(sim.map.idx(x, y));
     };
@@ -141,6 +145,21 @@ export class Replicator {
     if (!co || co.noticeSeq === c.noticeSeq) return;
     c.noticeSeq = co.noticeSeq;
     if (co.notices.length) this.send(c, { type: 'notices', list: co.notices });
+  }
+
+  /**
+   * After the frames: the events still waiting belong to companies that are not connected (or got no frame).
+   * They are kept in the company's notices, wrapped as `'event'`, so each event goes to one place only (00-interfaces.md 1.5, 3).
+   * Computer companies have no one to read them: theirs are dropped
+   */
+  parkEvents(): void {
+    const sim = this.sim;
+    for (const id of sim.companyEvents.pendingIds()) {
+      const list = sim.companyEvents.take(id);
+      const co = sim.players.get(id);
+      if (!co || aiProfile(id)) continue;
+      for (const ev of list) co.addNotice({ kind: 'event', day: sim.day, ev });
+    }
   }
 
   setView(c: Client, x0: number, y0: number, x1: number, y1: number): void {
@@ -357,6 +376,8 @@ export class Replicator {
         veh.push(this.vehDelta(c, this.vehMsg(c, v), full));
       }
       const xc = this.crossingChanges(c, closed);
+      // The company's events (never to watchers). Those of a client that gets no frame are moved to its notices by parkEvents
+      const ev = c.watcher ? [] : sim.companyEvents.take(c.id);
       const gone: number[] = [];
       for (const id of c.paths.keys()) if (!present.has(id)) gone.push(id);
       for (const id of gone) {
@@ -375,7 +396,17 @@ export class Replicator {
         const f = sim.map.facilities.find((x) => x.id === fid);
         if (f && f.playerId === c.id && amt >= 1) facEarn.push([fid, Math.round(amt)]);
       }
-      this.send(c, { type: 'frame', tick: sim.tick, veh, gone, tiles, ...(xc.length ? { xc } : {}), ...(earn.length ? { earn } : {}), ...(facEarn.length ? { facEarn } : {}) });
+      this.send(c, {
+        type: 'frame',
+        tick: sim.tick,
+        veh,
+        gone,
+        tiles,
+        ...(xc.length ? { xc } : {}),
+        ...(ev.length ? { ev } : {}),
+        ...(earn.length ? { earn } : {}),
+        ...(facEarn.length ? { facEarn } : {}),
+      });
       // Ask for the towns around the view (made little by little in the server loop)
       const now = Date.now();
       if (!c.watcher && now - c.lastDiscover > 1000) {

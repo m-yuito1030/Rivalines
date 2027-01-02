@@ -47,3 +47,34 @@ describe('踏切の開閉の通信(frame.xc)', () => {
     expect(csim.transit.crossings.shown.has(X)).toBe(false);
   });
 });
+
+describe('会社ごとの出来事の振り分け(frame.ev と notices)', () => {
+  it('つないでいる会社には frame.ev、つないでいない会社には notices に入り、両方には入らない。観戦者には送らない', () => {
+    const size = 64;
+    const map = new GameMap(size, 1, new Uint8Array(size * size).fill(SEA_LEVEL + 20));
+    const sim = new Simulation(map, undefined, { multi: true });
+    const sent: ServerMsg[] = [];
+    const watched: ServerMsg[] = [];
+    const repl = new Replicator(sim, new Accounts(join(mkdtempSync(join(tmpdir(), 'acc-')), 'accounts.json')));
+    const client = repl.newClient({ readyState: 1, send: (s: string) => sent.push(JSON.parse(s)) } as never, 1, 'p1');
+    const watcher = { ...repl.newClient({ readyState: 1, send: (s: string) => watched.push(JSON.parse(s)) } as never, 1, 'w'), watcher: true };
+    repl.setView(client, 0, 0, 30, 30);
+    repl.setView(watcher, 0, 0, 30, 30);
+    sim.playerCompany(1);
+    sim.playerCompany(2);
+    const ev = { kind: 'majorRepairDue', tick: 5, target: { kind: 'stop', id: 1 }, due: 3, cost: 10 } as const;
+    sim.companyEvents.push(1, ev);
+    sim.companyEvents.push(2, ev);
+    repl.frame([watcher, client]);
+    repl.parkEvents();
+    const frames = sent.filter((m): m is Frame => m.type === 'frame');
+    expect(frames.at(-1)!.ev).toEqual([ev]);
+    expect(watched.some((m) => m.type === 'frame' && m.ev)).toBe(false);
+    expect(sim.players.get(1)!.notices).toEqual([]);
+    expect(sim.players.get(2)!.notices).toEqual([expect.objectContaining({ kind: 'event', ev })]);
+    expect(sim.companyEvents.pendingIds()).toEqual([]);
+    sent.length = 0;
+    repl.frame([client]);
+    expect(sent.find((m): m is Frame => m.type === 'frame')!.ev).toBeUndefined();
+  });
+});

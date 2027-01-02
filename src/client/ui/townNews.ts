@@ -23,6 +23,10 @@ export function newsText(n: TownNews): string {
         : n.d === 'office'
           ? tr('{town}のオフィス街「{name}」が完成しました', p)
           : tr('{town}の商店街「{name}」が完成しました', p);
+    case 'accident':
+      return n.train && n.bus
+        ? tr('{town}の近くの踏切で、{train}の電車と{bus}のバスが衝突しました', { town: n.town, train: n.train, bus: n.bus })
+        : tr('{town}の近くの踏切で、電車とバスが衝突しました', p);
     default:
       return tr('{town}の人口が{n}人を超えました', p);
   }

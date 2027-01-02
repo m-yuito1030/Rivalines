@@ -138,7 +138,7 @@ describe('v3 への更新(B1)', () => {
     expect(co.ackNotice(id)).toBe(false);
     const again = reload(sim).playerCompany(1);
     expect(again.notices).toEqual([]);
-    expect(again.addNotice({ kind: 'event', day: 1, ev: { kind: 'x' } }).id).toBeGreaterThan(id);
+    expect(again.addNotice({ kind: 'event', day: 1, ev: { kind: 'majorRepairDue', tick: 0, target: { kind: 'stop', id: 1 }, due: 1, cost: 1 } }).id).toBeGreaterThan(id);
   });
 });
 

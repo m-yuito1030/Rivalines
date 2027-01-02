@@ -8,13 +8,19 @@ import { POP_PER_LEVEL, TIERS, popMul, townTier, type District, type DistrictKin
 export interface TownNews {
   id: number;
   tick: number;
-  kind: 'plan' | 'start' | 'done' | 'pop';
+  kind: 'plan' | 'start' | 'done' | 'pop' | 'accident';
   town: string;
   /** plan / start / done: the district's name and kind */
   name?: string;
   d?: DistrictKind;
   /** pop: the population passed */
   n?: number;
+  /** The tile the news is about (accident: the crossing) */
+  x?: number;
+  y?: number;
+  /** accident: the names of the train's and the bus's companies */
+  train?: string;
+  bus?: string;
 }
 export type NewsSink = (e: Omit<TownNews, 'id' | 'tick'>) => void;
 

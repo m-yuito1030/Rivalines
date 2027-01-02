@@ -2,7 +2,7 @@ import type { StructDelta } from '../../protocol';
 import { CenterOps } from './centerOps';
 import { centerTile, centerTiles, removeCenterTiles } from '../../world/vehicleCenter';
 import { SignalSystem } from './signalSystem';
-import { Crossings } from './crossings';
+import { type CrossingAccident, Crossings } from './crossings';
 import { TrainOps } from './trainOps';
 import { OrderEditor } from './orderEditor';
 import { Schedule } from './schedule';
@@ -134,6 +134,10 @@ export class Transit {
   industriesNear?: (x0: number, y0: number, x1: number, y1: number) => number[];
   cargoLoad?: (v: Vehicle, route: Route, stop: Stop) => void;
   cargoUnload?: (v: Vehicle, route: Route, stop: Stop) => void;
+  /** A train hit buses on a level crossing (I-crossing-passengers.md 4.1). The simulation reports it */
+  onAccident?: (a: CrossingAccident) => void;
+  /** A vehicle was taken out during this step by another one (a crossing accident): remove it at the end of the step */
+  pendingRemoval = false;
   router = new Router(
     () => this.realRoutes(),
     (id, band) => ((this.stops.get(id)?.pop ?? 0) + (this.stops.get(id)?.fpop ?? 0) + 1) * this.stats.destMul(id, band),
@@ -1113,10 +1117,13 @@ export class Transit {
     if (tick % REST_EVERY === 0) this.service.step(tick);
 
     let removed = false;
+    this.pendingRemoval = false;
     for (const v of this.vehicles) {
+      if (v.cap <= 0) continue; // hit on a crossing earlier in this step
       const route = this.routes.get(v.routeId);
       if (!route) continue;
-      if (route.owner && this.frozen.has(route.owner)) continue; // the owner is disconnected: leave it frozen
+      // The owner is disconnected: leave it frozen. A bus on a crossing first gets off it (4.3)
+      if (route.owner && this.frozen.has(route.owner) && !(v.mode === 'road' && v.state === 'move' && this.crossings.tiles.has(v.path[v.pi]))) continue;
       try {
         if (this.stepVehicle(v, route, tick)) removed = true;
       } catch (e) {
@@ -1128,7 +1135,8 @@ export class Transit {
           console.error(`[transit] 車両 #${v.id}(路線 ${v.routeId})の処理に失敗したので取り除きます(${this.vehicleFailures}件目):`, (e as Error).message);
       }
     }
-    if (removed) {
+    if (removed || this.pendingRemoval) {
+      this.pendingRemoval = false;
       for (const v of this.vehicles) if (v.cap <= 0) this.releaseAll(v.id);
       this.vehicles = this.vehicles.filter((v) => v.cap > 0);
       this.version++;
