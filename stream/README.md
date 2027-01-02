@@ -34,6 +34,7 @@ docker start rivalines-stream
 
 サーバーを再起動しても、自分で止めていなければ配信は再開する。映す世界がメンテナンス中のときは、終わるまで待ってから再開する。
 画面が一色のまま2分、または止まったまま5分たつと、自動で起動し直す。
+メモリの上限(2GiB)に達してプロセスが終わらされたときは、5秒ごとに見ているコンテナの `memory.events` の `oom_kill` の数が増えるので、すぐ起動し直す。止まった理由は記録に「止まった理由: oom」(`flat` は一色、`still` は止まった画面)と出る。終わるときは、直接の子と、その子が作ったプロセス(`/proc/<pid>/status` の Name と PPid でたどる)に終わりの合図を送り、5秒待っても残るものは強制終了する。
 
 ## 調子が悪いとき
 ```sh
@@ -48,7 +49,7 @@ cd stream
 mkdir -p ~/rivalines-stream-test          # 録画の置き場所(コンテナの /out)
 export RENDER_GID="$(getent group render | cut -d: -f3)" VIDEO_GID="$(getent group video | cut -d: -f3)"
 ./test.sh build
-TEST_FILE=/out/$(date +%Y%m%d-%H%M).mp4 SITE=http://192.168.1.200:8092/next/ ./test.sh up -d
+TEST_FILE=/out/$(date +%Y%m%d-%H%M).mp4 SITE=http://192.168.1.200:8092/live/ ./test.sh up -d
 docker logs -f rivalines-stream-test      # 録画が終わるとコンテナも終わる(既定は20秒。TEST_SECONDS で変える)
 ./test.sh down                             # 必ず消す
 ```
