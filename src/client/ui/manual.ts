@@ -19,6 +19,12 @@ export function initManual(closeSettings: () => void) {
   const dialog = document.createElement('dialog');
   dialog.id = 'game-manual';
   dialog.innerHTML = '<header><button type="button" autofocus></button></header><div class="reader" tabindex="0"></div>';
+  // The short help on the controls comes first (it used to be at the end of the old menu)
+  const help = document.getElementById('help');
+  if (help) {
+    help.hidden = false;
+    dialog.querySelector('header')!.after(help);
+  }
   const button = dialog.querySelector('button')!;
   const reader = dialog.querySelector<HTMLElement>('.reader')!;
   // Isolate chapter IDs such as #start and the public page styles from the game HUD.

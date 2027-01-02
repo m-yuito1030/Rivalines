@@ -91,7 +91,6 @@ export const ZHTW_UI: Catalog = {
   'ui.tool.onsen': '♨ 大型溫泉',
   'ui.tool.bulldoze.title': '拆除 (X)',
   'ui.tool.bulldoze': '🧹 拆除',
-  'ui.dd.menu': '☰ 選單 ▾',
   'ui.menuBtn.title': '顯示、語言、公司資料與帳號',
   'ui.guideBtn': '❓ 新手教學',
   'ui.manualBtn': '📖 遊戲指南',
@@ -133,11 +132,6 @@ export const ZHTW_UI: Catalog = {
   'ui.set.company': '公司',
   'ui.set.account': '帳號',
   'ui.set.about': '關於遊戲',
-  'ui.ddg.biz': '經營與業績',
-  'ui.ddg.line': '路線與營運',
-  'ui.ddg.deal': '交易與諮詢',
-  'ui.ddg.social': '消息與社群',
-  'ui.ddg.misc': '說明與設定',
   'ui.mapBtn.title': '顯示或隱藏右下角的小地圖。 (M)',
   'ui.bulldozeOpts.t1.title': '關閉 (Esc)',
   'ui.bulldozeOpts.t3': '道路',
@@ -257,6 +251,13 @@ export const ZHTW_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'v3 更新通知',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': '建設',
+  'ui.bar.other': '更多',
+  'ui.bar.moreTools': '顯示工具清單',
+  'ui.bar.mapView': '地圖顯示',
+  'ui.bar.addHome': '加入主畫面',
+  'ui.bar.addHomeHow': '在瀏覽器選單中選擇「加入主畫面」，就能像 App 一樣開啟遊戲。',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

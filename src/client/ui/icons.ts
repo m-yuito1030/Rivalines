@@ -85,6 +85,7 @@ import iTreePalm from 'lucide-static/icons/tree-palm.svg?raw';
 import iBath from 'lucide-static/icons/bath.svg?raw';
 import iSignpost from 'lucide-static/icons/signpost.svg?raw';
 import iSkipForward from 'lucide-static/icons/skip-forward.svg?raw';
+import iSmartphone from 'lucide-static/icons/smartphone.svg?raw';
 import iSnowflake from 'lucide-static/icons/snowflake.svg?raw';
 import iSprout from 'lucide-static/icons/sprout.svg?raw';
 import iStore from 'lucide-static/icons/store.svg?raw';
@@ -210,6 +211,7 @@ export const ICONS: Readonly<Record<string, string>> = {
   '⚪': iCircle,
   '💼': iBriefcaseBusiness,
   '🌱': iSprout,
+  '📱': iSmartphone,
 };
 
 /** Characters that get their own colour (the drawing alone would not tell them apart) */

@@ -132,11 +132,6 @@ export const JA_UI: Catalog = {
   'ui.set.company': '会社',
   'ui.set.account': 'アカウント',
   'ui.set.about': 'このゲームについて',
-  'ui.ddg.biz': '経営・成績',
-  'ui.ddg.line': '路線・運行',
-  'ui.ddg.deal': '取引・相談',
-  'ui.ddg.social': '情報・交流',
-  'ui.ddg.misc': 'ヘルプ・設定',
   'ui.mapBtn.title': '右下のミニマップを表示したり隠したりします (M)。',
   'ui.bulldozeOpts.t1.title': '閉じる (Esc)',
   'ui.bulldozeOpts.t3': '道路',
@@ -242,7 +237,6 @@ export const JA_UI: Catalog = {
   'ui.dd.rail': '🛤 鉄道 ▾',
   'ui.dd.terrain': '⛰ 地形 ▾',
   'ui.dd.facility': '🏟 施設 ▾',
-  'ui.dd.menu': '☰ メニュー ▾',
   'ui.menu.t7': 'マニュアル',
   'ui.currency': '通貨',
   'ui.airport.size.H': 'ハブ',
@@ -275,6 +269,13 @@ export const JA_UI: Catalog = {
   // --- 束 B ---
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': '建設',
+  'ui.bar.other': 'その他',
+  'ui.bar.moreTools': '道具の一覧を開く',
+  'ui.bar.mapView': '地図の表示',
+  'ui.bar.addHome': 'ホーム画面に追加',
+  'ui.bar.addHomeHow': 'ブラウザのメニューから「ホーム画面に追加」を選ぶと、アプリのように開けます。',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

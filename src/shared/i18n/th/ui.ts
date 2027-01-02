@@ -91,7 +91,6 @@ export const TH_UI: Catalog = {
   'ui.tool.onsen': '♨ ออนเซ็นขนาดใหญ่',
   'ui.tool.bulldoze.title': 'รื้อถอน (X)',
   'ui.tool.bulldoze': '🧹 รื้อถอน',
-  'ui.dd.menu': '☰ เมนู ▾',
   'ui.menuBtn.title': 'การแสดงผล ภาษา ข้อมูลบริษัทและบัญชี',
   'ui.guideBtn': '❓ เริ่มเล่น',
   'ui.manualBtn': '📖 คู่มือการเล่น',
@@ -133,11 +132,6 @@ export const TH_UI: Catalog = {
   'ui.set.company': 'บริษัท',
   'ui.set.account': 'บัญชี',
   'ui.set.about': 'เกี่ยวกับเกม',
-  'ui.ddg.biz': 'ธุรกิจและผลประกอบการ',
-  'ui.ddg.line': 'เส้นทางและการเดินรถ',
-  'ui.ddg.deal': 'การซื้อขายและคำแนะนำ',
-  'ui.ddg.social': 'ข่าวสารและชุมชน',
-  'ui.ddg.misc': 'ช่วยเหลือและตั้งค่า',
   'ui.mapBtn.title': 'แสดงหรือซ่อนแผนที่ย่อด้านขวาล่าง (M)',
   'ui.bulldozeOpts.t1.title': 'ปิด (Esc)',
   'ui.bulldozeOpts.t3': 'ถนน',
@@ -257,6 +251,13 @@ export const TH_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'ประกาศการอัปเดตเป็น v3',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': 'ก่อสร้าง',
+  'ui.bar.other': 'เพิ่มเติม',
+  'ui.bar.moreTools': 'เปิดรายการเครื่องมือ',
+  'ui.bar.mapView': 'การแสดงแผนที่',
+  'ui.bar.addHome': 'เพิ่มไปยังหน้าจอโฮม',
+  'ui.bar.addHomeHow': 'เลือก “เพิ่มไปยังหน้าจอโฮม” ในเมนูของเบราว์เซอร์ เพื่อเปิดเกมได้เหมือนแอป',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

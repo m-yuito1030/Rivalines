@@ -96,7 +96,6 @@ export const EN_UI: Catalog = {
   'ui.tool.onsen': '♨ Super hot spring',
   'ui.tool.bulldoze.title': 'Demolish (X)',
   'ui.tool.bulldoze': '🧹 Demolish',
-  'ui.dd.menu': '☰ Menu ▾',
   'ui.menuBtn.title': 'Display, language, company profile and account',
   'ui.guideBtn': '❓ How to start',
   'ui.manualBtn': '📖 Manual',
@@ -138,11 +137,6 @@ export const EN_UI: Catalog = {
   'ui.set.company': 'Company',
   'ui.set.account': 'Account',
   'ui.set.about': 'About this game',
-  'ui.ddg.biz': 'Business & results',
-  'ui.ddg.line': 'Routes & operations',
-  'ui.ddg.deal': 'Deals & advice',
-  'ui.ddg.social': 'News & community',
-  'ui.ddg.misc': 'Help & settings',
   'ui.mapBtn.title': 'Show or hide the minimap in the bottom right (M).',
   'ui.bulldozeOpts.t1.title': 'Close (Esc)',
   'ui.bulldozeOpts.t3': 'Roads',
@@ -267,6 +261,13 @@ export const EN_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'Update to v3',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': 'Build',
+  'ui.bar.other': 'More',
+  'ui.bar.moreTools': 'Show the list of tools',
+  'ui.bar.mapView': 'Map view',
+  'ui.bar.addHome': 'Add to Home Screen',
+  'ui.bar.addHomeHow': 'Choose “Add to Home Screen” in your browser’s menu to open the game like an app.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---

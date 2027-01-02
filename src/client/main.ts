@@ -6,7 +6,7 @@ import './ui/icons.css';
 import { tintOf } from './render/dayTint';
 import { $, isTouch } from './app/dom';
 import { initAuth } from './app/auth';
-import { initI18n, locale, onLangChange, tr } from './i18n';
+import { initI18n, locale, tr } from './i18n';
 import { Toast } from './app/toast';
 import { StationPicker } from './app/stationPicker';
 import { CenterPicker } from './app/centerPicker';
@@ -18,7 +18,9 @@ import { confirmDialog } from './ui/confirm';
 import { FacilityPicker } from './app/facilityPicker';
 import { AirportPicker } from './app/airportPicker';
 import { BusStopPicker } from './app/busStopPicker';
-import { Toolbar } from './app/toolbar';
+import { BottomBar } from './app/bottomBar';
+import { openAddToHome } from './app/otherMenu';
+import { toolForKey } from './app/toolGroups';
 import { SettingsMenu } from './app/settingsMenu';
 import { PlayersWindow } from './app/playersWindow';
 import { Sheet } from './app/sheet';
@@ -26,7 +28,8 @@ import { Windows, type ShellWindow } from './ui/shell/windows';
 import { navigate, setNavigator } from './ui/shell/navigate';
 import { initNotices, notifyEvent } from './ui/shell/notice';
 import { CompanyNotices } from './ui/companyNotices';
-import { restoreMapToggles } from './ui/shell/registry';
+import { registerMapToggle, registerOtherItem, restoreMapToggles, switchMapToggle, type MapToggle, type OtherItem } from './ui/shell/registry';
+import { stripIcons } from './ui/icons';
 import { registerCrossingEventTexts } from './ui/crossingEvents';
 import './ui/shell/shell.css';
 import { Application, Container, Graphics, Text } from 'pixi.js';
@@ -84,7 +87,7 @@ import './ui/theme.css';
 
 await initI18n();
 startIcons(document.body);
-initMusic();
+const toggleMusic = initMusic();
 initAuth(startGame);
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -375,8 +378,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
 
   // Opening and closing the route panel (a bottom sheet on phones)
   const routesEl = $('routes');
-  // The route panel starts closed (open it with "Routes"). On a PC too, so the screen has more room
-  $('routesBtn').addEventListener('click', () => (routesWin.isOpen ? routesWin.close() : routesWin.open()));
+  // The route panel starts closed (open it with "Routes" on the bottom bar). On a PC too, so the screen has more room
   const routesWin = {
     get isOpen() {
       return routesEl.classList.contains('open');
@@ -386,9 +388,8 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   };
   panel.onClose = () => routesWin.close();
 
-  const toolbar = new Toolbar();
-  // When the language changes, also relabel the dropdown buttons
-  onLangChange(() => toolbar.highlight(tools.tool));
+  // The bottom bar is made once the windows it opens exist (further down)
+  let bar: BottomBar | undefined;
   const syncStopForm = () => {
     tools.stopForm = tools.tool === 'stop' ? { form: busStopPicker.form, onlyValid: busStopPicker.onlyValid } : null;
   };
@@ -414,7 +415,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     $('subwayOpts').hidden = !subwayTool || t === 'substation' || t === 'subcenter' || t === 'subwaydel';
     subwayToolOn = subwayTool;
     bulldozeOptions.setVisible(t === 'bulldoze' || t === 'subwaydel');
-    toolbar.highlight(t);
+    bar?.highlight(t);
     if (t !== 'route' && (panel.building || panel.inserting)) panel.cancelBuild();
   };
   setToolRef = setTool;
@@ -425,26 +426,38 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   $('optSubZ0').addEventListener('change', syncSubwayZ);
   $('optSubZ1').addEventListener('change', syncSubwayZ);
   document.querySelectorAll('.optx').forEach((b) => b.addEventListener('click', () => setTool('pan')));
-  document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
-    b.addEventListener('click', () => {
-      if (isTouch) routesWin.close(); // phone: selecting a tool closes the route sheet
-      if (b.dataset.under) setUnderground(true); // the signal tools in the subway menu work on the underground track
-      setTool(b.dataset.tool as Tool);
-    }),
-  );
-  // Underground view on / off: the button, and PageDown / PageUp
+  // A tool chosen on the bottom bar (its small windows, or the phone's sheet and strip)
+  const pickTool = (t: Tool, under?: boolean) => {
+    if (isTouch) routesWin.close(); // phone: selecting a tool closes the route sheet
+    if (under) setUnderground(true); // the signal tools in the subway group work on the underground track
+    setTool(t);
+  };
+  // Underground view on / off: the button first in the subway tools, and PageDown / PageUp
   const setUnderground = (on: boolean) => {
     manualUnderground = on;
-    $('ugBtn').classList.toggle('on', on);
+    document.querySelectorAll('.ug-btn').forEach((b) => b.classList.toggle('on', on));
   };
-  // See-through buildings on / off: the button, and C
-  const toggleSeeThrough = () => {
-    chunks.seeThrough = transitLayer.seeThrough = !chunks.seeThrough;
-    $('seeBtn').classList.toggle('on', chunks.seeThrough);
-    $('seeBtn').setAttribute('aria-pressed', String(chunks.seeThrough));
+  const undergroundButton = () => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ug-btn';
+    b.textContent = locale().t('ui.ugBtn');
+    b.title = locale().t('ui.ugBtn.title');
+    b.classList.toggle('on', manualUnderground);
+    b.addEventListener('click', () => setUnderground(!manualUnderground));
+    return b;
   };
-  $('seeBtn').addEventListener('click', toggleSeeThrough);
-  $('ugBtn').addEventListener('click', () => setUnderground(!manualUnderground));
+  // See-through buildings on / off: a map display switch in "More", and C
+  const seeThrough: MapToggle = {
+    id: 'seeThrough',
+    label: () => stripIcons(locale().t('ui.seeBtn')),
+    icon: '🏢',
+    order: 10,
+    get: () => chunks.seeThrough,
+    set: (on) => (chunks.seeThrough = transitLayer.seeThrough = on),
+  };
+  registerMapToggle(seeThrough);
+  const toggleSeeThrough = () => switchMapToggle(seeThrough, !chunks.seeThrough);
   // Back to the surface: the button shown only underground, and PageUp. A subway tool keeps the view underground, so it is put away too
   const toSurface = () => {
     setUnderground(false);
@@ -457,24 +470,19 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     else if (e.key === 'PageUp') toSurface();
     else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) toggleSeeThrough();
   });
+  // The tools' keys are listed in toolGroups.ts (TOOL_KEYS)
+  const OPTION_WINDOWS = ['stationOpts', 'facilityOpts', 'centerOpts', 'airportOpts', 'bulldozeOpts', 'signalOpts', 'subwayOpts'];
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'enter' && panel.building) panel.finishBuild();
-    else if (k === 'b') setTool('stop');
-    else if (k === 'l') setTool('rail');
-    else if (k === 'k') setTool('station');
-    else if (k === 'p') setTool('airport');
-    else if (k === 'u') setTool('raise');
-    else if (k === 'j') setTool('lower');
-    else if (k === 'g') setTool('level');
-    else if (k === 'v' || k === 'escape') setTool('pan');
-    else if (k === 'r') setTool('road');
-    else if (k === 'o') setTool('oneway');
-    else if (k === 't') setTool('twoway');
-    else if (k === 'x') setTool('bulldoze');
-    else if (k === 'y') setTool('roadspan');
-    else if (k === 'n') setTool('signal');
-    else if (k === 'h') setTool('railspan');
+    else if (k === 'escape') {
+      // A full-screen window closes by itself; otherwise the tool's options first, then the small windows from the top, then back to moving
+      if (document.querySelector('[id$="-modal"]:not([hidden])')) return;
+      if (OPTION_WINDOWS.some((id) => !$(id).hidden) || !bar?.closeTop()) setTool('pan');
+    } else {
+      const t = toolForKey(k);
+      if (t) setTool(t);
+    }
   });
 
   // Town name labels (screen coordinates)
@@ -561,7 +569,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => sim.rating,
     () => sim.migrated,
   );
-  $('statsBtn').addEventListener('click', () => statsPanel.toggle());
   const anaPanel = new AnalysisPanel(
     $('analysis-modal'),
     $('anaBody'),
@@ -570,7 +577,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  $('anaBtn').addEventListener('click', () => anaPanel.toggle());
   const salePanel = new ForSalePanel(
     $('sale-modal'),
     $('saleBody'),
@@ -580,7 +586,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  $('saleBtn').addEventListener('click', () => salePanel.toggle());
   const consultPanel = new ConsultPanel(
     $('consult-modal'),
     $('consultBody'),
@@ -592,7 +597,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  $('consultBtn').addEventListener('click', () => consultPanel.toggle());
   const aucPanel = new AuctionPanel(
     $('auction-modal'),
     $('aucBody'),
@@ -602,7 +606,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  $('aucBtn').addEventListener('click', () => aucPanel.toggle());
   const finPanel = new FinancePanel(
     $('fin-modal'),
     $('finBody'),
@@ -615,7 +618,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => mirror.pacts,
     () => mirror.players,
   );
-  $('finBtn').addEventListener('click', () => finPanel.toggle());
   sim.onFiscalClose = (r) => {
     tools.onMessage?.(
       tr('第{period}期決算({from}〜{to}): 当期純利益 {net}、法人税 {tax}、配当 {dividend}。経営画面(F)で決算書を確認できます', {
@@ -649,7 +651,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => mirror.weekly,
     () => mirror.players,
   );
-  $('rankBtn').addEventListener('click', () => rankPanel.toggle());
   const diaPanel = new DiagramPanel(
     $('dia-modal'),
     $('diaBody'),
@@ -657,7 +658,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     () => sim.tick,
     (m) => tools.onMessage?.(m),
   );
-  $('diaBtn').addEventListener('click', () => diaPanel.toggle());
   panel.onTimetable = (id) => diaPanel.openFor(id);
   panel.towns = () => map.towns;
   panel.onSee = (x, y) => {
@@ -674,7 +674,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     () => mirror.myVehicles,
   );
-  $('listBtn').addEventListener('click', () => listPanel.toggle());
   $('rank').addEventListener('click', () => rankPanel.toggle());
   $('cash').addEventListener('click', () => finPanel.toggle());
   // Only one window on screen at a time: opening another closes the previous one
@@ -694,9 +693,9 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     else panTimer = window.setTimeout(() => document.body.classList.remove('panning'), 250);
   };
   // Settings, the player list and the news are windows that open from the menu
-  const settingsSheet = new Sheet($('menu'), $('menuBtn'), $('menuX'));
-  const playersSheet = new Sheet($('players-modal'), $('playersBtn'), $('playersX'));
-  const newsSheet = new Sheet($('news-modal'), $('newsBtn'), $('newsX'));
+  const settingsSheet = new Sheet($('menu'), $('menuX'));
+  const playersSheet = new Sheet($('players-modal'), $('playersX'));
+  const newsSheet = new Sheet($('news-modal'), $('newsX'));
   const windows = new Windows();
   for (const w of [statsPanel, finPanel, rankPanel, diaPanel, settingsSheet, playersSheet, newsSheet]) windows.add(w);
   windows.add({
@@ -762,18 +761,54 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     depot: () => setTool('depot'),
     routes: () => routesWin.open(),
     manual: openManual,
-    state: () => ({ toolbar, tool: tools.tool, building: panel.building }),
+    state: () => ({ bar: bar!, tool: tools.tool, building: panel.building }),
   });
   window.setInterval(() => guide.update(), 1500);
   window.setInterval(() => guide.refreshCue(), 180);
-  $('guideBtn').addEventListener('click', () => guide.show());
-  $('manualBtn').addEventListener('click', openManual);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
-  const showDots = () => {
-    const news = newsPanel.hasUnread;
-    $('newsBtn').classList.toggle('unread', news);
-    document.querySelector('.ddbtn[data-fixed]')?.classList.toggle('unread', news || $('releaseBtn').classList.contains('unread'));
+  const newsUnread = () => newsPanel.hasUnread || $('releaseBtn').classList.contains('unread');
+  // "More" on the bottom bar. The analysis, statistics, properties, auctions and consultant stay here until the new management window (D4)
+  const item = (id: string, icon: string, key: string, order: number, open: () => void): OtherItem => {
+    const it: OtherItem = { id, icon, order, open, label: () => stripIcons(locale().t(key)).replace(/\s*\([A-Z]\)$/, '') };
+    return it;
   };
+  for (const it of [
+    item('players', '👥', 'ui.playersBtn', 10, () => playersSheet.open()),
+    item('guide', '❓', 'ui.guideBtn', 20, () => guide.show()),
+    item('manual', '📖', 'ui.manualBtn', 40, openManual),
+    item('music', '🎵', 'ui.musicBtn', 50, toggleMusic),
+    item('settings', '⚙', 'ui.menuBtn', 60, () => settingsSheet.open()),
+    item('home', '📱', 'ui.bar.addHome', 70, () => openAddToHome(() => tools.onMessage?.(locale().t('ui.bar.addHomeHow')))),
+    item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
+    item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
+    item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),
+    item('auction', '🏷', 'ui.aucBtn', 130, () => aucPanel.toggle()),
+    item('consult', '🧭', 'ui.consultBtn', 140, () => consultPanel.toggle()),
+  ])
+    registerOtherItem(it);
+  // On a phone the bar has room for five buttons only: these windows are in "More" too
+  const phoneItems = [
+    item('dia', '📈', 'ui.diaBtn', 1, () => diaPanel.toggle()),
+    item('list', '📍', 'ui.listBtn', 2, () => listPanel.toggle()),
+    item('rank', '🏆', 'ui.rankBtn', 3, () => rankPanel.toggle()),
+    { ...item('news', '📰', 'ui.newsBtn', 4, () => newsSheet.open()), badge: () => (newsUnread() ? 1 : 0) },
+  ];
+  const toggleWin = (w: { isOpen: boolean; open(): void; close(): void }) => () => (w.isOpen ? w.close() : w.open());
+  bar = new BottomBar({
+    onTool: (d) => pickTool(d.tool, d.under),
+    undergroundButton,
+    phoneItems: () => phoneItems,
+    windows: {
+      fin: { open: toggleWin(finPanel), isOpen: () => finPanel.isOpen },
+      routes: { open: toggleWin(routesWin), isOpen: () => routesWin.isOpen },
+      dia: { open: toggleWin(diaPanel), isOpen: () => diaPanel.isOpen },
+      list: { open: () => listPanel.toggle(), isOpen: () => listPanel.isOpen },
+      rank: { open: toggleWin(rankPanel), isOpen: () => rankPanel.isOpen },
+      news: { open: toggleWin(newsSheet), isOpen: () => newsSheet.isOpen },
+    },
+  });
+  bar.highlight(tools.tool);
+  const showDots = () => bar?.setNewsUnread(newsUnread());
   document.addEventListener('rivalines:unread', showDots);
   new SettingsMenu({ players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: settingsSheet });
   new PlayersWindow({ transit, players: () => mirror.players, notify: (m) => tools.onMessage?.(m), sheet: playersSheet });

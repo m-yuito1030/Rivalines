@@ -92,7 +92,6 @@ export const KO_UI: Catalog = {
   'ui.tool.onsen': '♨ 스파 온천',
   'ui.tool.bulldoze.title': '철거 (X)',
   'ui.tool.bulldoze': '🧹 철거',
-  'ui.dd.menu': '☰ 메뉴 ▾',
   'ui.menuBtn.title': '화면, 언어, 회사 정보 및 계정',
   'ui.guideBtn': '❓ 시작 가이드',
   'ui.manualBtn': '📖 게임 설명서',
@@ -134,11 +133,6 @@ export const KO_UI: Catalog = {
   'ui.set.company': '회사',
   'ui.set.account': '계정',
   'ui.set.about': '게임 정보',
-  'ui.ddg.biz': '경영 및 실적',
-  'ui.ddg.line': '노선 및 운행',
-  'ui.ddg.deal': '거래 및 상담',
-  'ui.ddg.social': '소식 및 커뮤니티',
-  'ui.ddg.misc': '도움말 및 설정',
   'ui.mapBtn.title': '오른쪽 아래 미니맵을 표시하거나 숨깁니다. (M)',
   'ui.bulldozeOpts.t1.title': '닫기 (Esc)',
   'ui.bulldozeOpts.t3': '도로',
@@ -258,6 +252,13 @@ export const KO_UI: Catalog = {
   'ja:v3 への更新のお知らせ': 'v3 업데이트 안내',
   // --- 束 C ---
   // --- 束 D ---
+  // The bottom bar (bottomBar.ts, otherMenu.ts)
+  'ui.bar.build': '건설',
+  'ui.bar.other': '더보기',
+  'ui.bar.moreTools': '도구 목록 열기',
+  'ui.bar.mapView': '지도 표시',
+  'ui.bar.addHome': '홈 화면에 추가',
+  'ui.bar.addHomeHow': '브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 열 수 있습니다.',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
