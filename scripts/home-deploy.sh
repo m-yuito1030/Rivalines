@@ -23,9 +23,16 @@ export LIVE_VERSION BUILD_COMMIT
 dc() { docker compose -p "$PROJECT" "$@"; }
 # Build first: the world only stops for the restart itself
 dc build
-# The first v3 run moves the data to a volume of its own (docs/design/v3/A-db.md 3.5). v2's volume is not touched: it stays as v2's backup
+# The first v3 run moves the data to a volume of its own (docs/design/v3/A-db.md 3.5). v2's volume is not touched: it stays as v2's backup.
+# The copy is finished only when its mark is there: a run stopped halfway (Ctrl-C, kill, a power cut) leaves a v3-data without it, and that one is made again
+V3="${PROJECT}_v3-data"
+MARK=.copied-from-v2
 NEW_VOLUME=
-if grep -q '^  v3-data:' docker-compose.yml && ! docker volume inspect "${PROJECT}_v3-data" >/dev/null 2>&1; then NEW_VOLUME=1; fi
+if grep -q '^  v3-data:' docker-compose.yml; then
+  if ! docker volume inspect "$V3" >/dev/null 2>&1; then NEW_VOLUME=1
+  elif ! docker run --rm --network none -v "$V3":/to:ro alpine test -e "/to/$MARK"; then NEW_VOLUME=1
+  fi
+fi
 # A backup of the world that runs now. Skipped when there is none yet, or when it is so new that it has never been saved
 if docker inspect "$PROJECT-server" >/dev/null 2>&1; then
   if [ "$(docker exec "$PROJECT-server" sh -c 'test -e /data/world.sav || echo none' 2>/dev/null)" = none ]; then
@@ -37,17 +44,25 @@ if docker inspect "$PROJECT-server" >/dev/null 2>&1; then
 fi
 if [ -n "$NEW_VOLUME" ]; then
   echo "v2-data を v3-data に写します(v2-data はそのまま残します)"
+  # On failure v2 is started again, so that it does not stay stopped
+  copy_failed() {
+    docker volume rm -f "$V3" >/dev/null 2>&1 || true
+    dc start server || true
+    echo "失敗: $1。v3-data は消し、v2 のサーバーを動かし直しました(v2-data はそのままです)" >&2
+    exit 1
+  }
   # Stopped first, so that the copy is not taken while the server writes
   dc stop server
-  # The labels make compose treat the volume as its own (otherwise it warns that the volume was made outside it)
-  docker volume create --label com.docker.compose.project="$PROJECT" --label com.docker.compose.volume=v3-data "${PROJECT}_v3-data" >/dev/null
-  if docker volume inspect "${PROJECT}_v2-data" >/dev/null 2>&1; then
-    docker run --rm --network none -v "${PROJECT}_v2-data":/from:ro -v "${PROJECT}_v3-data":/to alpine cp -a /from/. /to/ || {
-      docker volume rm "${PROJECT}_v3-data" >/dev/null
-      echo "失敗: v2-data を写せませんでした。v3-data は消しました(v2-data はそのままです)" >&2
-      exit 1
-    }
+  # What a run stopped halfway left behind
+  if docker volume inspect "$V3" >/dev/null 2>&1; then
+    echo "写し終わっていない v3-data があるので、消してから写し直します"
+    docker volume rm "$V3" >/dev/null || copy_failed "写し終わっていない v3-data を消せませんでした"
   fi
+  # The labels make compose treat the volume as its own (otherwise it warns that the volume was made outside it)
+  docker volume create --label com.docker.compose.project="$PROJECT" --label com.docker.compose.volume=v3-data "$V3" >/dev/null || copy_failed "v3-data を作れませんでした"
+  FROM="${PROJECT}_v2-data"
+  docker volume inspect "$FROM" >/dev/null 2>&1 || FROM=
+  docker run --rm --network none ${FROM:+-v "$FROM":/from:ro} -v "$V3":/to alpine sh -c "${FROM:+cp -a /from/. /to/ && }touch /to/$MARK" || copy_failed "v2-data を写せませんでした"
 fi
 # --remove-orphans: also removes containers that are no longer in the compose file (their data volumes stay)
 dc up -d --remove-orphans
