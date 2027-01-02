@@ -65,9 +65,7 @@ export class RankingPanel extends ModalPanel {
           (r, i) =>
             `<tr class="${r.isPlayer ? 'me' : ''}"><td>${this.medal(i)}</td><td>${esc(r.name)}</td><td>${yen(r.marketCap)}</td><td>${yen(r.price)}</td><td>${yen(r.netWorth)}</td><td>${yen(r.profit)}</td><td>${r.passengers}</td></tr>`,
         )
-        .join(
-          '',
-        )}</table><div class="muted">${tr('時価総額=株価×発行済み株式数。競合会社は経営画面(F)から買収できます(買収すると傘下に入り、この表から外れて自社の資産になります)。')}</div>`;
+        .join('')}</table><div class="muted">${tr('時価総額=株価×発行済み株式数。')}</div>`;
     } else if (this.tab === 'week') {
       const ws = this.weekly();
       const ps = this.players();

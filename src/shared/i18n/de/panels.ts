@@ -55,26 +55,13 @@ export const DE_PANELS: Catalog = {
   'ja:維持費/日': 'Unterhalt/Tag',
   'ja:来場(累計)': 'Besucher (gesamt)',
   'ja:自社の施設がありません': 'Du hast keine Anlagen.',
-  'ja:入札しました': 'Gebot abgegeben.',
   'ja:会社{id}': 'Firma {id}',
   'ja:街{id}': 'Stadt {id}',
   'ja:自社': 'Du',
-  'ja:入札なし': 'Keine Gebote',
   'ja:あと{left}日': 'noch {left} Tage',
-  'ja:最高額': 'Höchstgebot',
   'ja:万円': '(×¥10.000)',
-  'ja:入札': 'Bieten',
-  'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
-    'Alleinrechte werden je Stadt versteigert. Wer gewinnt, ist die einzige Firma, die diese Anlagenart im Bereich der Stadt (Radius nach Stadtgröße) bauen darf. Du zahlst bei Zuschlag; fehlt das Bargeld, platzt die Auktion.',
-  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Laufende Auktionen (Dauer: 3 Tage, neue Auktionen alle 2 Tage)',
-  'ja:独占権': 'Alleinrecht',
-  'ja:現在の最高額': 'Aktuelles Höchstgebot',
-  'ja:次の最低額': 'Nächstes Mindestgebot',
   'ja:残り': 'Verbleibend',
-  'ja:開催中の競売はありません': 'Keine Auktionen offen.',
-  'ja:独占権を持つ会社': 'Firmen mit Alleinrechten',
   'ja:持ち主': 'Eigentümer',
-  'ja:落札額': 'Zuschlagspreis',
   'ja:まだありません': 'Noch keine.',
   'ja:表示': 'Anzeige',
   'ja:2時間': '2 Std.',
@@ -184,12 +171,10 @@ export const DE_PANELS: Catalog = {
     'Erhöht das Können. Neue Mitarbeiter starten mit niedrigem Können, und es sinkt mit der Zeit langsam.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
     'Gutes Objekt: {name}. Preis {price}, Umsatz {income}/Tag: amortisiert sich in etwa {days} Tagen (Abriss in {left} Tagen).',
-  'ja:解約する': 'Vertrag kündigen',
   'ja:赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。':
     'Verlustlinie: {name} ({loss}/Tag Verlust, {load} % Auslastung). Kürze das Angebot oder überdenke Halte und Preise.',
   'ja:まだ路線がありません。まず、人の多い街に停留所を2つ作り、バスを走らせてみましょう。左のツールの「バス停」と「道路」を使い、路線を作って車両を買います。':
     'Du hast noch keine Linien. Baue zuerst zwei Haltestellen in belebten Städten und lass einen Bus dazwischen fahren: Nutze links die Werkzeuge Bushaltestelle und Straße, erstelle eine Linie und kaufe ein Fahrzeug.',
-  'ja:契約する(初回 {fee})': 'Abschließen (erste Gebühr {fee})',
   'ja:現金 {cash}': 'Bargeld {cash}',
   'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
     'Du schuldest noch {loan}. Nutze deine freien Mittel für eine Tilgung, um Zinsen zu sparen.',
@@ -200,7 +185,6 @@ export const DE_PANELS: Catalog = {
   'ja:沿線開発のおすすめ: {name}。開発費 {cost} で、不動産収入が {gain}/日 増え、約{days}日で元が取れます。':
     'Streckenerschließung: {name}. Für {cost} steigen die Immobilieneinnahmen um {gain}/Tag und amortisieren sich in etwa {days} Tagen.',
   'ja:場所へ': 'Hin',
-  'ja:契約中(次の支払いは {left}日後・{fee})': 'Vertrag aktiv (nächste Gebühr in {left} Tagen: {fee})',
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'Das Bargeld wird knapp ({cash}). Nimm einen Kredit auf (Finanzen) oder überprüfe Verlustlinien.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Linie ohne Fahrzeug: {name}. Kaufe ein Fahrzeug oder lösche sie, falls ungenutzt.',
@@ -208,10 +192,6 @@ export const DE_PANELS: Catalog = {
     'Zu wenig Personal (benötigt {need}, vorhanden {have}). Die Leistung ist auf {pct} % gefallen. Erhöhe in den Finanzen das Einstellungs- und Werbebudget.',
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。':
     'Überfüllte Haltestelle: {name} ({pct} % Wartende). Setze mehr Fahrzeuge ein oder füge eine Linie hinzu.',
-  'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
-    'Übernahmekandidat: {name}. Preis {price}, Gewinn {profit}/Tag: amortisiert sich in etwa {days} Tagen.',
-  'ja:{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。':
-    'Für {fee} alle {days} Tage sagt dir der Berater, was jetzt zu tun ist, das Wichtigste zuerst (gute Objekte, Firmen zum Kauf, Verlustlinien, Andrang, Städte ohne Anbindung, Streckenerschließung und mehr). Jederzeit kündbar.',
   'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
     'Du hast dein Personal noch nicht geschult. Schulung senkt die Betriebskosten und bringt mehr Fahrgäste.',
   'ja:コンサル料': 'Beratergebühren',
@@ -239,18 +219,11 @@ export const DE_PANELS: Catalog = {
   'ja:割引': 'Ermäßigung',
   'ja:申し込む': 'Anfragen',
   'ja:申し込める会社がありません': 'Keine Firmen für eine Anfrage.',
-  'ja:買収できる競合会社': 'Firmen zur Übernahme',
   'ja:会社': 'Firma',
   'ja:企業価値': 'Unternehmenswert',
   'ja:利益/日': 'Gewinn/Tag',
   'ja:買収額': 'Preis',
-  'ja:(傘下)': '(Tochterfirma)',
-  'ja: (他のプレイヤーの傘下)': ' (Tochter eines anderen Spielers)',
-  'ja:企業価値の80%で手放す': 'Für 80 % des Unternehmenswerts abstoßen',
-  'ja:手放す({divestPrice})': 'Abstoßen ({divestPrice})',
   'ja:買収': 'Übernehmen',
-  'ja:買収すると、その会社が持つ民間施設が自社のものになり、利益が毎日「子会社の利益」として入ります。企業価値は日々変動します。':
-    'Bei einer Übernahme werden die privaten Anlagen dieser Firma deine, und der Gewinn kommt täglich als „Gewinn der Tochterfirmen“. Der Unternehmenswert schwankt täglich.',
   'ja:自社の施設(経営資源)': 'Deine Anlagen (Betriebsmittel)',
   'ja:来場者': 'Besucher',
   'ja:評価額': 'Schätzwert',
@@ -440,8 +413,7 @@ export const DE_PANELS: Catalog = {
   'ja:🛤 路線': '🛤 Linien',
   'ja:順位': 'Rang',
   'ja:旅客数': 'Fahrgäste',
-  'ja:時価総額=株価×発行済み株式数。競合会社は経営画面(F)から買収できます(買収すると傘下に入り、この表から外れて自社の資産になります)。':
-    'Marktwert = Aktienkurs × ausgegebene Aktien. Konkurrenten kannst du in den Finanzen (F) übernehmen; eine übernommene Firma wird deine Tochter, verschwindet aus dieser Tabelle und zählt zu deinem Vermögen.',
+  'ja:時価総額=株価×発行済み株式数。': 'Marktwert = Aktienkurs × ausgegebene Aktien.',
   'ja:第{week}週(7日ごとに結果を残して数え直します)。週の初めからの増加分で競います。':
     'Woche {week} (die Ergebnisse werden gespeichert und die Zählung beginnt alle 7 Tage neu). Gewertet wird der Zuwachs seit Wochenbeginn.',
   'ja:純資産の増加': 'Zuwachs des Nettovermögens',

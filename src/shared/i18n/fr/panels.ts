@@ -55,26 +55,13 @@ export const FR_PANELS: Catalog = {
   'ja:維持費/日': 'Entretien/jour',
   'ja:来場(累計)': 'Visiteurs (total)',
   'ja:自社の施設がありません': "Vous n'avez aucune installation.",
-  'ja:入札しました': 'Enchère placée.',
   'ja:会社{id}': 'Entreprise {id}',
   'ja:街{id}': 'Ville {id}',
   'ja:自社': 'Vous',
-  'ja:入札なし': "Pas d'enchères",
   'ja:あと{left}日': '{left} jours restants',
-  'ja:最高額': 'Meilleure enchère',
   'ja:万円': '(×10 000 ¥)',
-  'ja:入札': 'Enchérir',
-  'ja:街ごとの独占権を競売にかけます。落札すると、その街の範囲(街の規模で決まる半径)に、その種類の施設を建てられるのは自社だけになります。入札額は落札した時点で支払います(現金が足りないと流札)。':
-    "Les droits exclusifs sont mis aux enchères par ville. Si vous gagnez, seule votre entreprise pourra construire ce type d'installation dans le périmètre de la ville (rayon selon sa taille). Vous payez à la victoire ; sans trésorerie suffisante, l'enchère échoue.",
-  'ja:開催中の競売（期間は3日間、2日ごとに新しい競売が始まります）': 'Enchères en cours (durée de 3 jours, nouvelles enchères tous les 2 jours)',
-  'ja:独占権': 'Droit exclusif',
-  'ja:現在の最高額': 'Meilleure enchère actuelle',
-  'ja:次の最低額': 'Prochaine mise minimale',
   'ja:残り': 'Restant',
-  'ja:開催中の競売はありません': 'Aucune enchère en cours.',
-  'ja:独占権を持つ会社': 'Entreprises détenant des droits exclusifs',
   'ja:持ち主': 'Propriétaire',
-  'ja:落札額': "Prix d'adjudication",
   'ja:まだありません': 'Aucun pour le moment.',
   'ja:表示': 'Affichage',
   'ja:2時間': '2 h',
@@ -184,12 +171,10 @@ export const FR_PANELS: Catalog = {
     'Augmente la compétence. Les nouvelles recrues ont une compétence faible, et elle baisse lentement avec le temps.',
   'ja:優良物件: {name}。価格 {price}、売上 {income}/日で、約{days}日で元が取れます(あと{left}日で取り壊し)。':
     'Bon bien : {name}. Prix {price}, ventes {income}/jour : rentabilisé en {days} jours environ (démolition dans {left} jours).',
-  'ja:解約する': 'Résilier le contrat',
   'ja:赤字の路線: {name}(1日 {loss} の赤字・乗車率 {load}%)。便を減らすか、行き先や運賃を見直しましょう。':
     'Ligne déficitaire : {name} (déficit de {loss}/jour, remplissage {load} %). Réduisez le service ou revoyez ses arrêts et ses tarifs.',
   'ja:まだ路線がありません。まず、人の多い街に停留所を2つ作り、バスを走らせてみましょう。左のツールの「バス停」と「道路」を使い、路線を作って車両を買います。':
     "Vous n'avez pas encore de ligne. Commencez par construire deux arrêts dans des villes animées et faites circuler un bus entre eux : utilisez les outils Arrêt de bus et Route à gauche, créez une ligne et achetez un véhicule.",
-  'ja:契約する(初回 {fee})': 'Souscrire (première facture {fee})',
   'ja:現金 {cash}': 'Trésorerie {cash}',
   'ja:借入残高は{loan}です。手元の資金に余裕があるので、今のうちに返済すると利息を減らせます。':
     'Il vous reste {loan} à rembourser. Utilisez une partie de votre trésorerie disponible pour réduire les intérêts.',
@@ -200,17 +185,12 @@ export const FR_PANELS: Catalog = {
   'ja:沿線開発のおすすめ: {name}。開発費 {cost} で、不動産収入が {gain}/日 増え、約{days}日で元が取れます。':
     'Aménagement de ligne : {name}. Pour {cost}, les revenus immobiliers augmentent de {gain}/jour et sont rentabilisés en {days} jours environ.',
   'ja:場所へ': 'Y aller',
-  'ja:契約中(次の支払いは {left}日後・{fee})': 'Contrat actif (prochains honoraires dans {left} jours : {fee})',
   'ja:現金が少なくなっています({cash})。借入(経営画面)を使うか、赤字の路線を見直しましょう。':
     'La trésorerie est basse ({cash}). Contractez un prêt (écran Finances) ou revoyez les lignes déficitaires.',
   'ja:車両のない路線: {name}。車両を買うか、使わないなら消しましょう。': 'Ligne sans véhicule : {name}. Achetez un véhicule, ou supprimez-la si elle est inutilisée.',
   'ja:従業員が足りません(必要 {need}人・いま {have}人)。業務効率が {pct}% に落ちています。経営画面で採用費と広告費の予算を上げましょう。':
     "Personnel insuffisant (besoin {need}, effectif {have}). La performance est tombée à {pct} %. Augmentez les budgets d'embauche et de publicité dans l'écran Finances.",
   'ja:混雑している停留所: {name}(待ち客 {pct}%)。車両を増やすか、路線を足しましょう。': 'Arrêt bondé : {name} ({pct} % en attente). Ajoutez des véhicules ou une autre ligne.',
-  'ja:買収の候補: {name}。買収額 {price}、利益 {profit}/日で、約{days}日で元が取れます。':
-    'Candidat au rachat : {name}. Prix {price}, bénéfice {profit}/jour : rentabilisé en {days} jours environ.',
-  'ja:{days}日ごとに {fee} を払うと、いま何をすればよいかを、重要な順に教えてくれます(優良物件・買収の候補・赤字の路線・混雑・交通のない街・沿線開発など)。いつでも解約できます。':
-    "Pour {fee} tous les {days} jours, le conseiller vous dit quoi faire maintenant, par ordre d'importance (bons biens, entreprises à racheter, lignes déficitaires, affluence, villes sans desserte, aménagement de ligne et plus). Résiliable à tout moment.",
   'ja:従業員の研修をまだしていません。研修すると、運行費が下がり、乗客が増えます。':
     "Vous n'avez pas encore formé votre personnel. La formation baisse les coûts d'exploitation et amène plus de voyageurs.",
   'ja:コンサル料': 'Honoraires du conseiller',
@@ -238,18 +218,11 @@ export const FR_PANELS: Catalog = {
   'ja:割引': 'Réduction',
   'ja:申し込む': 'Proposer',
   'ja:申し込める会社がありません': 'Aucune entreprise à qui proposer.',
-  'ja:買収できる競合会社': 'Entreprises concurrentes à racheter',
   'ja:会社': 'Entreprise',
   'ja:企業価値': "Valeur de l'entreprise",
   'ja:利益/日': 'Bénéfice/jour',
   'ja:買収額': 'Prix',
-  'ja:(傘下)': '(filiale)',
-  'ja: (他のプレイヤーの傘下)': " (filiale d'un autre joueur)",
-  'ja:企業価値の80%で手放す': "Céder à 80 % de la valeur de l'entreprise",
-  'ja:手放す({divestPrice})': 'Céder ({divestPrice})',
   'ja:買収': 'Racheter',
-  'ja:買収すると、その会社が持つ民間施設が自社のものになり、利益が毎日「子会社の利益」として入ります。企業価値は日々変動します。':
-    "En rachetant une entreprise, ses installations privées deviennent les vôtres et son bénéfice arrive chaque jour comme « bénéfice des filiales ». La valeur de l'entreprise varie chaque jour.",
   'ja:自社の施設(経営資源)': 'Vos installations (ressources)',
   'ja:来場者': 'Visiteurs',
   'ja:評価額': 'Valeur estimée',
@@ -440,8 +413,7 @@ export const FR_PANELS: Catalog = {
   'ja:🛤 路線': '🛤 Lignes',
   'ja:順位': 'Rang',
   'ja:旅客数': 'Voyageurs',
-  'ja:時価総額=株価×発行済み株式数。競合会社は経営画面(F)から買収できます(買収すると傘下に入り、この表から外れて自社の資産になります)。':
-    'Valeur boursière = cours × actions en circulation. Vous pouvez racheter des concurrents depuis les Finances (F) ; une entreprise rachetée devient votre filiale, quitte ce tableau et compte dans vos actifs.',
+  'ja:時価総額=株価×発行済み株式数。': 'Valeur boursière = cours × actions en circulation.',
   'ja:第{week}週(7日ごとに結果を残して数え直します)。週の初めからの増加分で競います。':
     'Semaine {week} (les résultats sont enregistrés et le décompte repart tous les 7 jours). Classement selon la progression depuis le début de la semaine.',
   'ja:純資産の増加': "Hausse de l'actif net",
