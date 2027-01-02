@@ -56,6 +56,7 @@ import { ForSalePanel } from './ui/forSalePanel';
 import { AdvicePanel } from './ui/advicePanel';
 import { ForSaleLabels } from './app/forSaleLabels';
 import { IndustryLabels } from './app/industryLabels';
+import { IndustrySites } from './render/industrySprites';
 import { FinancePanel } from './ui/financePanel';
 import { RankingPanel } from './ui/rankingPanel';
 import { DiagramPanel } from './ui/diagramPanel';
@@ -495,6 +496,10 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   );
   const forSaleLabels = new ForSaleLabels(labels, map, () => sim.day);
   const industryLabels = mirror.industryOn ? new IndustryLabels(labels, map, () => mirror.industries) : null;
+  // Industry sites are drawn into the chunks (the atlas is loaded when the first one comes into view)
+  const industrySites = mirror.industryOn ? new IndustrySites(map, (x, y) => chunks.markDirty(x, y)) : null;
+  chunks.industries = industrySites;
+  transitLayer.setIndustries(industrySites);
 
   (window as unknown as Record<string, unknown>).__mp = { map, sim, camera, net, mirror };
   if (import.meta.env.DEV)
@@ -837,6 +842,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     paxBadges.update();
     moneyFloat.tick();
     const view = camera.update(dt);
+    industrySites?.sync(mirror.industries);
     chunks.update(view);
     const tC = performance.now();
     tools.draw();

@@ -4,8 +4,10 @@ import type { GameMap } from '../../shared/world/gameMap';
 import { FACILITY_TILE, type Facility, isSpriteFacility } from '../../shared/world/facilities';
 import { allStationTiles } from '../../shared/world/stations';
 import { LEVEL_PX } from '../../shared/world/constants';
+import { IND_SIZE } from '../../shared/sim/industry/config';
 import { buildingSpriteRect, facilitySpriteFrame } from './buildingSprites';
 import { hash2 } from './terrainDraw';
+import { industryParts, type IndustrySite, type IndustrySites } from './industrySprites';
 import type { View } from './chunkRenderer';
 
 /** How far in front of a bus stop a building's front tile may be and still reach over the stop (tall buildings, wide facilities) */
@@ -50,6 +52,8 @@ export class FrontOverlay {
   readonly container = new Container();
   private sprites: Sprite[] = [];
   private frameTex = new Map<string, Texture>();
+  /** Industry sites (worlds with industry only): tall ones (chimneys, cranes) must cover the vehicles and stations behind them */
+  industries: IndustrySites | null = null;
 
   constructor(
     private readonly map: GameMap,
@@ -66,6 +70,7 @@ export class FrontOverlay {
     this.hideFrom(0);
     this.staticFront = [];
     this.staticFacs = [];
+    this.staticInds = [];
     this.stopCrops = [];
     this.vehTiles.length = 0;
   }
@@ -74,6 +79,11 @@ export class FrontOverlay {
   private staticFront: number[] = [];
   /** Likewise, sprite facilities in front of stations, depots, and large facilities (so station roofs and the like do not cover them) */
   private staticFacs: Facility[] = [];
+  /** Likewise, industry sites in front of stations and depots */
+  private staticInds: IndustrySite[] = [];
+  /** For each tile, the industry sites in front of it (for vehicles; cleared with nearCache or when the sites change) */
+  private nearInds = new Map<number, IndustrySite[]>();
+  private nearIndsVer = -1;
   /** The parts of buildings and facilities that hide a bus stop behind them */
   private stopCrops: Crop[] = [];
   /** Tiles where a vehicle was drawn in the current frame (with duplicates) */
@@ -93,6 +103,8 @@ export class FrontOverlay {
     const inView = (wx: number, wy: number) => wx > view.left - 160 && wx < view.right + 160 && wy > view.top - 320 && wy < view.bottom + 160;
     const out = new Set<number>();
     const outFacs = new Set<Facility>();
+    const outInds = new Set<IndustrySite>();
+    const indAt = this.industries?.byFront;
     const spriteAt = this.spriteFacilityIndex();
     const R = 7; // how many tiles to the front and around to check, to allow for building height
     const scan = (tiles: [number, number][]) => {
@@ -129,7 +141,8 @@ export class FrontOverlay {
       for (let ay = Math.max(0, y0 - 2); ay <= Math.min(m.size - 1, y1 + R); ay++) {
         for (let ax = Math.max(0, x0 - 2); ax <= Math.min(m.size - 1, x1 + R); ax++) {
           const f = spriteAt.get(m.idx(ax, ay));
-          if (!f) continue;
+          const ind = indAt?.get(m.idx(ax, ay));
+          if (!f && !ind) continue;
           let best = Infinity;
           let bsum = 0;
           for (const [x, y] of tiles) {
@@ -139,7 +152,9 @@ export class FrontOverlay {
               bsum = x + y;
             }
           }
-          if (ax + ay > bsum) outFacs.add(f);
+          if (ax + ay <= bsum) continue;
+          if (f) outFacs.add(f);
+          if (ind) outInds.add(ind);
         }
       }
     };
@@ -169,6 +184,7 @@ export class FrontOverlay {
     }
     this.staticFront = [...out];
     this.staticFacs = [...outFacs];
+    this.staticInds = [...outInds];
     this.stopCrops = crops;
   }
 
@@ -234,15 +250,41 @@ export class FrontOverlay {
     return l;
   }
 
+  /** Industry sites whose front tile is in front of a vehicle's tile and near enough for the site (up to 4x4, with tall parts) to reach over it */
+  private indsInFront(tx: number, ty: number): IndustrySite[] {
+    const sites = this.industries;
+    if (!sites || sites.byFront.size === 0) return [];
+    if (this.nearIndsVer !== sites.ver) {
+      this.nearInds.clear();
+      this.nearIndsVer = sites.ver;
+    }
+    const m = this.map;
+    const key = ty * m.size + tx;
+    let l = this.nearInds.get(key);
+    if (l) return l;
+    l = [];
+    for (let y = Math.max(0, ty - 1); y <= Math.min(m.size - 1, ty + 10); y++) {
+      for (let x = Math.max(0, tx - 1); x <= Math.min(m.size - 1, tx + 10); x++) {
+        if (x + y <= tx + ty) continue;
+        const s = sites.byFront.get(m.idx(x, y));
+        if (s) l.push(s);
+      }
+    }
+    this.nearInds.set(key, l);
+    return l;
+  }
+
   /** Update the sprites of buildings redrawn in front (every frame) */
   render(): void {
     const m = this.map;
     const now = performance.now();
     if (now - this.nearCacheAt > 3000 || this.nearCache.size > 20000) {
       this.nearCache.clear();
+      this.nearInds.clear();
       this.nearCacheAt = now;
     }
     const want = new Set<number>(this.staticFront);
+    const inds = new Set<IndustrySite>(this.staticInds);
     const doneTiles = new Set<number>();
     for (let i = 0; i < this.vehTiles.length; i += 2) {
       const tx = this.vehTiles[i];
@@ -252,6 +294,7 @@ export class FrontOverlay {
       if (doneTiles.has(k)) continue;
       doneTiles.add(k);
       for (const b of this.nearFront(tx, ty)) want.add(b);
+      for (const s of this.indsInFront(tx, ty)) inds.add(s);
     }
     this.vehTiles.length = 0;
     this.container.sortableChildren = true;
@@ -312,6 +355,33 @@ export class FrontOverlay {
       sp.scale.set(fr.sc);
       sp.position.set(Math.round((ax - ay) * 32 + fr.dx), Math.round((ax + ay) * 16 - lvl * LEVEL_PX + fr.dy));
       sp.zIndex = ax + ay;
+    }
+    // Industry sites: every part (base, stage equipment, work), all at the front tile's place in the order
+    for (const site of inds) {
+      const ax = site.x + IND_SIZE[site.kind] - 1;
+      const ay = site.y + IND_SIZE[site.kind] - 1;
+      const ox = (ax - ay) * 32;
+      const oy = (ax + ay) * 16 - m.levelAt(ax, ay) * LEVEL_PX;
+      for (const p of industryParts(site, m.seed)) {
+        const fk = `${p.img.src}|${p.sx}|${p.sy}|${p.w}|${p.h}`;
+        let tex = this.frameTex.get(fk);
+        if (!tex) {
+          tex = new Texture({ source: Texture.from(p.img).source, frame: new Rectangle(p.sx, p.sy, p.w, p.h) });
+          this.frameTex.set(fk, tex);
+        }
+        let sp = this.sprites[n];
+        if (!sp) {
+          sp = new Sprite();
+          this.container.addChild(sp);
+          this.sprites.push(sp);
+        }
+        n++;
+        sp.visible = true;
+        sp.texture = tex;
+        sp.scale.set(p.sc);
+        sp.position.set(Math.round(ox + p.dx), Math.round(oy + p.dy));
+        sp.zIndex = ax + ay;
+      }
     }
     for (const c of this.stopCrops) {
       if (c.tile !== null && (m.building.get(c.tile) !== c.b || m.construction.get(c.tile))) continue;

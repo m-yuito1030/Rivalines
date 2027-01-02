@@ -7,6 +7,8 @@ import { drawFacilitySprite } from './buildingSprites';
 import { drawAirTile, drawBridgeTile, drawBuilding, drawConstruction, drawRail, drawRamp, drawRoad, drawTunnelPortal } from './drawTile';
 import { chunkBudget } from './frameBudget';
 import { drawRail3d, drawRamp3d, drawRoad3d } from './groundSprites';
+import { drawIndustry, type IndustrySite, type IndustrySites } from './industrySprites';
+import { IND_SIZE } from '../../shared/sim/industry/config';
 import { PerfStat } from './perfStat';
 import { drawTerrainTile, hash2, lodCellColor } from './terrainDraw';
 
@@ -111,6 +113,8 @@ export class ChunkRenderer {
   private covered = false;
   private look = '';
   chunksVisible = 0;
+  /** Industry sites (worlds with industry only): drawn with the town buildings */
+  industries: IndustrySites | null = null;
   /** Buildings are drawn see-through, so that the roads and tracks behind them can be seen. Such chunks are kept apart in the cache (the key ends in g) */
   seeThrough = false;
   pendingCount = 0;
@@ -457,11 +461,27 @@ export class ChunkRenderer {
         if (f && isSpriteFacility(f) && facilityAnchor(map, f) === k) drawFacilitySprite(ctx, px, py, f);
       } else if (map.building.get(k) && map.construction.get(k)) drawConstruction(ctx, px, py, map.building.get(k) & 3, hash2(tx, ty, seed + 19));
       else if (map.building.get(k)) drawBuilding(ctx, px, py, map.building.get(k), hash2(tx, ty, seed + 17), detail);
+      const site = this.industries?.at(k);
+      if (site) this.drawSite(ctx, cx, cy, tx, ty, px, py, lvl, site);
       if (ghost) ctx.globalAlpha = 1;
     } else {
       const color = this.blockBuilt(tx, ty, step) ? '#9b9a96' : lodCellColor(map, sx, sy, lvl, h);
       drawTerrainTile(ctx, map, sx, sy, px, py, lvl, h, nb, false, 'full', color);
     }
+  }
+
+  /**
+   * An industry site is drawn once per chunk it touches, at its last tile inside the chunk (in drawing order), so the tiles in front of it
+   * are drawn over it and the part of it that reaches into a neighbouring chunk is drawn there too
+   */
+  private drawSite(ctx: CanvasRenderingContext2D, cx: number, cy: number, tx: number, ty: number, px: number, py: number, lvl: number, site: IndustrySite): void {
+    const n = IND_SIZE[site.kind];
+    const ax = site.x + n - 1;
+    const ay = site.y + n - 1;
+    if (tx !== Math.min(ax, (cx + 1) * CELLS - 1) || ty !== Math.min(ay, (cy + 1) * CELLS - 1)) return;
+    const du = ax - tx;
+    const dv = ay - ty;
+    drawIndustry(ctx, px + (du - dv) * (TILE_W / 2), py + (du + dv) * (TILE_H / 2) - (this.map.levelAt(ax, ay) - lvl) * LEVEL_PX, site, this.map.seed);
   }
 
   /** LOD>0: whether the block a cell covers has a road/building (coarse sampling) */
