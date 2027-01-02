@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ADMIN_ACTION_DAYS } from './auditLog';
+import { REPORT_DAYS } from './reports';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const terms = read('public/terms.html');
@@ -50,6 +52,17 @@ describe('利用規約・プライバシーポリシー', () => {
     expect(saved).not.toMatch(/\b(email|mail|ip)\??:/i);
     expect(privacy).toContain('暗号化して保存');
     expect(privacyEn).toContain('stored encrypted');
+  });
+
+  it('通報・運営者の操作の記録・遊んだ記録の保存期間が、実際の設定と同じ(A-db.md 3.3)', () => {
+    expect(REPORT_DAYS).toBe(365);
+    expect(ADMIN_ACTION_DAYS).toBe(365);
+    expect(privacy).toContain('通報の記録は、1年で消えます。');
+    expect(privacy).toContain('通報の記録と運営者の操作の記録は1年間です');
+    expect(privacy).toContain('通報に残っていたその人の名前も消えます');
+    expect(privacy).toContain('アカウントがある間は保存し');
+    expect(privacyEn).toContain('Reports are deleted after one year.');
+    expect(privacyEn).toContain("reports and the record of the Operator's actions: one year");
   });
 
   it('連絡先は公開の場所(GitHub Issues)で、個人情報を書かないよう注意している', () => {

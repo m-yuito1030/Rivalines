@@ -27,8 +27,8 @@ trap 'rm -f "$F.part"' EXIT
 docker run --rm -i --network none --entrypoint sh -v "$VOLUME":/data "$IMAGE" -c 'umask 077; node --input-type=module - >&2 && tar czf - -C /tmp/copy .' >"$F.part" <<'JS'
 import { cpSync, mkdirSync, readdirSync } from 'node:fs';
 mkdirSync('/tmp/copy');
-// What was put aside by the move to rivalines.db (*.before-merge, *.broken) stays out: it is deleted after 14 days anyway
-const skip = /\.db(-wal|-shm|-journal)?$|\.(before-merge|broken)(-wal|-shm|-journal)?$|^server\.lock|\.tmp$/;
+// What was put aside by the move to rivalines.db (*.before-merge, *.broken, *.moved) stays out: it is deleted after 14 days anyway
+const skip = /\.db(-wal|-shm|-journal)?$|\.(before-merge|broken)(-wal|-shm|-journal)?$|\.moved$|^server\.lock|\.tmp$/;
 const files = readdirSync('/data');
 for (const f of files) if (!skip.test(f)) cpSync(`/data/${f}`, `/tmp/copy/${f}`, { recursive: true, preserveTimestamps: true });
 const dbs = files.filter((f) => f.endsWith('.db'));

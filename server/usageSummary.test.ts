@@ -1,13 +1,10 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dashboard, morningText } from './usageSummary';
 import { Usage } from './usage';
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 29, 3, 0, 0); // Tuesday Dec 29, 12:00 in Japan
-const fresh = () => new Usage(join(mkdtempSync(join(tmpdir(), 'dash-')), 'usage.json'));
+const fresh = () => new Usage(null);
 const show = (u: Usage, now = NOW) => dashboard(u.daily(), u.signups(), now);
 
 describe('管理画面のダッシュボード', () => {

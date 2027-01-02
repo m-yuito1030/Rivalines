@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { Usage, dayKey, realDayOf } from './usage';
+import { SCHEMA } from './db/schema';
+import { openDatabase } from './sqlite';
+import { Usage, dayKey, parseUsageFile, realDayOf } from './usage';
 
-const file = () => join(mkdtempSync(join(tmpdir(), 'usage-')), 'usage.json');
+const file = () => openDatabase(':memory:', SCHEMA);
 const T = Date.UTC(2026, 11, 13, 3, 0, 0); // 12:00 on Dec 13 in Japan
 
 describe('利用の記録', () => {
@@ -48,9 +47,8 @@ describe('利用の記録', () => {
     const u = new Usage(f);
     u.login(7, T);
     u.flush(T + 120_000);
-    const saved = JSON.parse(readFileSync(f, 'utf8'));
-    expect(saved.players['7'].playSec).toBe(120);
-    expect(saved.days['2026-12-13'].playSec).toBe(120);
+    expect(f.prepare('SELECT PLAY_SEC AS s FROM ACCOUNT_USAGE WHERE ACCOUNT_ID = 7').get()).toEqual({ s: 120 });
+    expect(f.prepare("SELECT PLAY_SEC AS s FROM USAGE_DAY WHERE USAGE_DATE = '2026-12-13'").get()).toEqual({ s: 120 });
   });
 
   it('最初の駅は、1つのアカウントで1回だけ数える。前から持っていたアカウントは数えない', () => {
@@ -75,6 +73,7 @@ describe('利用の記録', () => {
     v.forget(3);
     expect(v.player(3)).toBeUndefined();
     expect(v.daily()[0].signups).toBe(1);
+    expect(new Usage(f).player(3)).toBeUndefined();
   });
 
   it('来た場所ごとに数える。形のおかしい目印や、増えすぎた目印は「other」にする', () => {
@@ -148,10 +147,9 @@ describe('利用の記録', () => {
     const again = new Usage(f);
     expect(again.daily()[0]).toMatchObject({ peakOnline: 3, peakWatch: 2, sources: { x: 1 }, firstRoutes: 0 + 1, signups: 1 });
     expect(again.hasFirstRoute(1)).toBe(true);
-    writeFileSync(f, JSON.stringify({ days: { '2026-12-01': { visits: 4, signups: 1 } }, players: {} }));
-    const old = new Usage(f);
-    expect(old.daily()[0]).toMatchObject({ visits: 4, firstRoutes: 0, peakOnline: 0, sources: {} });
-    expect(old.daily()[0].hourVisits).toHaveLength(24);
+    const old = parseUsageFile(JSON.stringify({ days: { '2026-12-01': { visits: 4, signups: 1 } }, players: {} })).days.get('2026-12-01');
+    expect(old).toMatchObject({ visits: 4, firstRoutes: 0, peakOnline: 0, sources: {} });
+    expect(old?.hourVisits).toHaveLength(24);
   });
 
   it('PT-A-31: lastDay は最後に接続した日時(lastAt)から日本時間の日の番号を返す。接続中は今日', () => {
@@ -163,5 +161,25 @@ describe('利用の記録', () => {
     expect(u.lastDay(1, T + 3 * 86_400_000)).toBe(realDayOf(T + 60_000));
     u.login(1, T + 5 * 86_400_000);
     expect(u.lastDay(1, T + 5 * 86_400_000 + 1000)).toBe(realDayOf(T) + 5);
+  });
+});
+
+describe('PT-A-18: 利用の集計の書き込み', () => {
+  it('30秒ごとの書き込みは、変わった行だけを1回のトランザクションで書く。何も変わらなければ書かない', () => {
+    const db = file();
+    const u = new Usage(db);
+    u.signup(1, T);
+    u.signup(2, T);
+    u.flush(T);
+    expect(u.writes).toBe(1);
+    u.flush(T + 30_000);
+    expect(u.writes).toBe(1);
+    const before = db.prepare('SELECT UPDATE_COUNT AS n FROM ACCOUNT_USAGE WHERE ACCOUNT_ID = 2').get();
+    u.firstStop(1, T + 60_000);
+    u.flush(T + 60_000);
+    expect(u.writes).toBe(2);
+    expect(db.prepare('SELECT UPDATE_COUNT AS n FROM ACCOUNT_USAGE WHERE ACCOUNT_ID = 1').get()).toEqual({ n: 1 });
+    expect(db.prepare('SELECT UPDATE_COUNT AS n FROM ACCOUNT_USAGE WHERE ACCOUNT_ID = 2').get()).toEqual(before);
+    u.close();
   });
 });

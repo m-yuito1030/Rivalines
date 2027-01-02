@@ -9,6 +9,10 @@ import { isForSale } from '../src/shared/sim/facility/listings';
 import { execute } from './commands/index';
 import { Accounts } from './accounts';
 import { Reports } from './reports';
+import { recordAdmin } from './auditLog';
+import { startCleanup } from './db/open';
+import { SCHEMA } from './db/schema';
+import { OPERATOR, openDatabase } from './sqlite';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'mod-'));
 
@@ -71,7 +75,7 @@ describe('通報', () => {
   const me = { id: 1, name: 'a' };
   const you = { id: 2, name: 'b' };
   it('理由が必要・自分は不可・同じ相手は1日1回・1日5件まで。保存され、対応済みにすると消える', () => {
-    const file = join(tmp(), 'r.json');
+    const file = openDatabase(':memory:', SCHEMA);
     const r = new Reports(file);
     expect(r.add(me, me, 'x')).toMatch(/自分/);
     expect(r.add(me, you, '  ')).toMatch(/理由/);
@@ -82,8 +86,58 @@ describe('通報', () => {
     expect(r.add(me, { id: 7, name: 'n7' }, '迷惑')).toMatch(/1日5件/);
     expect(r.add(me, { id: 8, name: 'n8' }, '迷惑', Date.now() + 25 * 3600 * 1000)).toBeNull(); // 翌日は、また出せる
     expect(new Reports(file).all()).toHaveLength(6);
-    expect(r.dismiss({ target: 2 })).toBe(1);
+    expect(r.handle({ target: 2 })).toBe(1);
     expect(new Reports(file).all().some((x) => x.target === 2)).toBe(false);
+  });
+
+  it('PT-A-21: 対応済み・利用停止で HANDLED_* が入り、一覧から消え、行は残る。1年で消える。退会した人の名前は消える', () => {
+    const db = openDatabase(':memory:', SCHEMA);
+    const r = new Reports(db);
+    const T = Date.UTC(2027, 0, 1);
+    expect(r.add(me, you, '暴言', T)).toBeNull();
+    expect(r.add(me, { id: 3, name: 'c' }, '迷惑', T)).toBeNull();
+    expect(r.add(you, { id: 3, name: 'c' }, '迷惑', T + 1)).toBeNull();
+    const id = r.all()[0].id;
+    expect(r.handle({ id }, 'dismiss', T + 5)).toBe(1);
+    expect(r.handle({ target: 3 }, 'ban', T + 6)).toBe(2);
+    expect(r.all()).toEqual([]);
+    const rows = () =>
+      db.prepare('SELECT REPORTER_ID AS f, REPORTER_NAME AS n, HANDLED_AT AS at, HANDLED_BY AS by, HANDLED_HOW AS how FROM PLAYER_REPORT ORDER BY REPORT_ID').all();
+    expect(rows()).toEqual([
+      { f: 1, n: 'a', at: T + 5, by: OPERATOR, how: 'dismiss' },
+      { f: 1, n: 'a', at: T + 6, by: OPERATOR, how: 'ban' },
+      { f: 2, n: 'b', at: T + 6, by: OPERATOR, how: 'ban' },
+    ]);
+    // a deleted account: reports about it go, its name leaves its own
+    r.forget(2, T + 7);
+    expect(rows()).toEqual([
+      { f: 1, n: 'a', at: T + 6, by: OPERATOR, how: 'ban' },
+      { f: 2, n: '', at: T + 6, by: OPERATOR, how: 'ban' },
+    ]);
+    expect(r.add(me, { id: 9, name: 'z' }, '迷惑', T + 366 * 86_400_000)).toBeNull();
+    const c = startCleanup(db, {});
+    c.run(T + 366 * 86_400_000);
+    c.stop();
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('PT-A-22: 運営の操作の記録は DB に入り、1年より古いものから消える。パスワード・鍵は書かない', () => {
+    const db = openDatabase(':memory:', SCHEMA);
+    const T = Date.UTC(2027, 0, 1);
+    const from = { via: 'ui' as const, ip: '100.64.0.1' };
+    recordAdmin(db, from, 'resetpw', 'alice', 'secret-password', 'ok', T);
+    recordAdmin(db, from, 'ban', 'bob', '暴言', 'ok', T + 86_400_000);
+    recordAdmin(db, from, 'overview', '', '', 'ok', T);
+    const all = () => db.prepare('SELECT ACTION_NAME AS a, TARGET_TEXT AS t, NOTE_TEXT AS n, CREATED_BY AS by FROM ADMIN_ACTION ORDER BY ACTION_ID').all();
+    expect(all()).toEqual([
+      { a: 'resetpw', t: 'alice', n: null, by: OPERATOR },
+      { a: 'ban', t: 'bob', n: '暴言', by: OPERATOR },
+    ]);
+    expect(JSON.stringify(all())).not.toContain('secret');
+    const c = startCleanup(db, {});
+    c.run(T + 365.5 * 86_400_000);
+    c.stop();
+    expect(all()).toEqual([{ a: 'ban', t: 'bob', n: '暴言', by: OPERATOR }]);
   });
 });
 

@@ -1,10 +1,11 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { Chat, CHAT_DAYS, CHAT_KEEP } from './chat';
 import { Announcements } from './announcements';
+import { startCleanup } from './db/open';
 import { SCHEMA } from './db/schema';
 import { openDatabase } from './sqlite';
 
@@ -170,7 +171,7 @@ describe('チャットの保存', () => {
 });
 
 describe('お知らせ', () => {
-  const file = () => join(mkdtempSync(join(tmpdir(), 'news-')), 'announcements.json');
+  const file = () => openDatabase(':memory:', SCHEMA);
 
   it('足す・新しい順に読む・消せる。再読み込みしても残る。長すぎるものは断る', () => {
     const f = file();
@@ -187,29 +188,39 @@ describe('お知らせ', () => {
     expect(n.remove(1)).toBe(true);
     expect(n.remove(99)).toBe(false);
     expect(new Announcements(f).list().map((x) => x.id)).toEqual([2]);
+    // the removed one keeps its row, marked as deleted
+    expect(f.prepare('SELECT DELETE_FLAG AS d FROM ANNOUNCEMENT WHERE ANNOUNCEMENT_ID = 1').get()).toEqual({ d: 1 });
+    // a new one never takes the number of a removed one
+    n.remove(2);
+    expect(n.add('三つ目', '本文', 3)).toMatchObject({ ok: true, item: { id: 3 } });
   });
 
-  it('壊れたファイルでも落ちない', () => {
+  it('DB がなくても落ちない', () => {
+    const n = new Announcements(null);
+    expect(n.add('題', '本文', 1)).toMatchObject({ ok: true });
+    expect(n.list()).toHaveLength(1);
+  });
+
+  it('強制表示・英語の本文を持てる', () => {
     const f = file();
-    writeFileSync(f, '壊れたデータ');
-    expect(new Announcements(f).list()).toEqual([]);
-  });
-
-  it('強制表示・英語の本文を持てる。古い記録の出す先(target)は読み捨てる', () => {
-    const n = new Announcements(file());
+    const n = new Announcements(f);
     expect(n.add('題', '本文', 1, { titleEn: 'x'.repeat(81) })).toMatchObject({ ok: false });
     const r = n.add('緊急メンテナンス', '本文', 2, { force: true, titleEn: 'Emergency maintenance', bodyEn: 'Body' });
     expect(r).toMatchObject({ ok: true, item: { force: true, titleEn: 'Emergency maintenance' } });
-    expect(r.ok && 'target' in r.item).toBe(false);
-    const f = file();
-    writeFileSync(f, JSON.stringify([{ id: 1, at: 0, title: 'a', body: 'b', target: 'next' }]));
-    expect(new Announcements(f).list()).toEqual([{ id: 1, at: 0, title: 'a', body: 'b' }]);
+    expect(new Announcements(f).list()).toEqual([{ id: 1, at: 2, title: '緊急メンテナンス', body: '本文', force: true, titleEn: 'Emergency maintenance', bodyEn: 'Body' }]);
   });
 
-  it('30件までしか残さない(古いものから消える)', () => {
-    const n = new Announcements(file());
+  it('見せるのは30件まで。DB からは消さず、180日で消える', () => {
+    const f = file();
+    const n = new Announcements(f);
     for (let i = 1; i <= 35; i++) n.add(`t${i}`, 'b', i);
     expect(n.list()).toHaveLength(30);
     expect(n.list()[0].title).toBe('t35');
+    expect(new Announcements(f).list()).toHaveLength(30);
+    expect(f.prepare('SELECT count(*) AS n FROM ANNOUNCEMENT').get()).toEqual({ n: 35 });
+    const c = startCleanup(f, {}, undefined, 0);
+    c.run(180 * 86_400_000 + 10.5);
+    c.stop();
+    expect(f.prepare('SELECT count(*) AS n FROM ANNOUNCEMENT').get()).toEqual({ n: 25 });
   });
 });

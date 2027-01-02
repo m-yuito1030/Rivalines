@@ -4,7 +4,8 @@
  * Only the daily totals leave the server (see Usage.daily): no account names, no per-account figures. The webhook address is a secret
  * (anyone who has it can post to the channel), so it comes from the environment and is never logged.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import type { DatabaseSync } from 'node:sqlite';
+import { getMeta, setMeta } from './sqlite';
 import { morningText } from './usageSummary';
 import type { Usage } from './usage';
 
@@ -89,12 +90,15 @@ const MAX_TRIES = 10;
 
 /**
  * Start sending once a day, from 8:00 Japan time. Does nothing without a valid address or when the record is off (the follower world).
- * `sentFile` keeps the last day sent, so that a restart during the day does not send the report again.
+ * META.USAGE_REPORT_SENT_DAY keeps the last day sent, so that a restart during the day does not send the report again.
  */
+/** The META key of the last day the report was sent (YYYY-MM-DD, Japan time) */
+export const SENT_DAY = 'USAGE_REPORT_SENT_DAY';
+
 export function startUsageReport(
   usage: Usage,
   url: string | undefined,
-  sentFile: string,
+  db: DatabaseSync | null,
   checkEveryMs = 60_000,
   now: () => Date = () => new Date(),
   post?: Post,
@@ -106,9 +110,9 @@ export function startUsageReport(
   }
   let sentDay = '';
   try {
-    sentDay = readFileSync(sentFile, 'utf8').trim();
-  } catch {
-    // never sent yet
+    sentDay = (db && getMeta(db, SENT_DAY)) || '';
+  } catch (e) {
+    console.warn('[usage] 送信した日を読めません:', (e as Error).message);
   }
   let sending = false;
   let tries = { day: '', n: 0 };
@@ -126,7 +130,7 @@ export function startUsageReport(
     if (!ok) return;
     sentDay = day;
     try {
-      writeFileSync(sentFile, day);
+      if (db) setMeta(db, SENT_DAY, day);
     } catch (e) {
       console.warn('[usage] 送信した日を保存できません:', (e as Error).message);
     }

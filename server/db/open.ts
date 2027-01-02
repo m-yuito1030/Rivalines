@@ -16,9 +16,13 @@ import { LEGACY as ACCOUNTS_LEGACY, isAccountsNote } from '../accountStore';
 import { LEGACY as CHAT_LEGACY } from '../chat';
 import { LEGACY as HISTORY_LEGACY } from '../history';
 import { SYSTEM, migrate, openDatabase, transaction, upsert } from '../sqlite';
+import { ADMIN_ACTION_DAYS } from '../auditLog';
+import { ANNOUNCEMENT_DAYS } from '../announcements';
+import { REPORT_DAYS } from '../reports';
+import { moveFiles } from './moveFiles';
 import { DB_FILE, SCHEMA } from './schema';
 
-/** Files put aside (*.before-merge, *.broken, accounts.json.before-db) are deleted after this many days */
+/** Files put aside (*.before-merge, *.broken, *.moved, accounts.json.before-db) are deleted after this many days */
 export const KEEP_OLD_DAYS = 14;
 /** The META key that says the v2 files were copied in */
 export const MERGED_V2_DB = 'MERGED_V2_DB';
@@ -36,7 +40,7 @@ interface Merged {
 }
 
 /** Put aside: names that the backup and the cleanup know (the -wal and -shm files keep their place after the name, so SQLite still pairs them) */
-const ASIDE = /\.(before-merge|broken)(-wal|-shm|-journal)?$|^accounts\.json\.before-db|\.db\.exported-/;
+const ASIDE = /\.(before-merge|broken)(-wal|-shm|-journal)?$|\.moved$|^accounts\.json\.before-db|\.db\.exported-/;
 
 /**
  * Open <dir>/rivalines.db (made when there is none), copy in the v2 files once, and delete what was put aside long ago. Call it after lockFolder(dir).
@@ -57,6 +61,7 @@ export function openDataDb(dir: string, notice: (msg: string) => void = () => {}
     // A first copy that failed leaves an empty file behind: until the copy is done (the mark), check the folder again as if there were none
     if (meta(db, MERGED_V2_DB) === undefined && count(db, 'ACCOUNT') === 0) mustHaveAccounts(dir);
     mergeV2(db, dir, notice, now);
+    moveFiles(db, dir, notice, now);
   } catch (e) {
     db.close();
     throw e;
@@ -195,4 +200,37 @@ export function dropOld(dir: string, now = Date.now()): void {
       console.warn(`[db] ${f} を消せませんでした:`, (e as Error).message);
     }
   }
+}
+
+/** How long the records from v2's files are kept (days). Written in the privacy policy: change both */
+const EXPIRE: [table: string, column: string, days: number][] = [
+  ['PLAYER_REPORT', 'REPORTED_AT', REPORT_DAYS],
+  ['ADMIN_ACTION', 'ACTED_AT', ADMIN_ACTION_DAYS],
+  ['ANNOUNCEMENT', 'POSTED_AT', ANNOUNCEMENT_DAYS],
+];
+
+/**
+ * The one cleanup of old records in the database: at start and then once a day. Chat past its time, the long-term records (HistoryDb deletes them
+ * a little at a time in the background) and the tables above. A failure is logged and tried again the next day
+ */
+export function startCleanup(
+  db: DatabaseSync,
+  parts: { chat?: { purge(now?: number): void }; history?: { sweep(): void } | null },
+  every = 86_400_000,
+  now = Date.now(),
+): { run(now?: number): void; stop(): void } {
+  const run = (now = Date.now()) => {
+    try {
+      parts.chat?.purge(now);
+      let gone = 0;
+      for (const [table, column, days] of EXPIRE) gone += Number(db.prepare(`DELETE FROM ${table} WHERE ${column} < ?`).run(now - days * 86_400_000).changes);
+      if (gone) db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); // empty the -wal file too, so that what was deleted is really gone
+    } catch (e) {
+      console.error('[db] 古い記録を消せませんでした(明日また試します):', (e as Error).message);
+    }
+    parts.history?.sweep();
+  };
+  run(now);
+  const timer = setInterval(() => run(), every).unref();
+  return { run, stop: () => clearInterval(timer) };
 }

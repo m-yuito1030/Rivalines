@@ -24,6 +24,15 @@ export function upsert(db: DatabaseSync, table: string, keys: readonly string[],
   return (values, by, at) => void st.run(...values, by, at, by, at);
 }
 
+/** A small value kept in META (the table every database of the server has), or undefined */
+export function getMeta(db: DatabaseSync, key: string): string | undefined {
+  return (db.prepare('SELECT META_VALUE AS v FROM META WHERE META_KEY = ? AND DELETE_FLAG = 0').get(key) as { v: string } | undefined)?.v;
+}
+
+export function setMeta(db: DatabaseSync, key: string, value: string, by = SYSTEM, at = Date.now()): void {
+  upsert(db, 'META', ['META_KEY'], ['META_VALUE'])([key, value], by, at);
+}
+
 let savepoints = 0;
 
 /** All of `fn` is written, or none of it. Inside another transaction on the same connection it becomes a SAVEPOINT: `fn` is undone alone when it throws,
