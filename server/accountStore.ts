@@ -74,6 +74,7 @@ const toRow = (a: Account): Row => {
     EMAIL_HASH: a.eh ?? null,
     EMAIL_ENCRYPTED: a.sealed ?? null,
     RECOVERY_CODE_HASH: a.rc ?? null,
+    INSTALL_GUIDE_SEEN: a.installGuideSeen ? 1 : null,
   };
 };
 
@@ -94,6 +95,7 @@ const fromRow = (r: Row): Account => {
   if (r.EMAIL_HASH !== null) a.eh = r.EMAIL_HASH as string;
   if (r.EMAIL_ENCRYPTED !== null) a.sealed = r.EMAIL_ENCRYPTED as string;
   if (r.RECOVERY_CODE_HASH !== null) a.rc = r.RECOVERY_CODE_HASH as string;
+  if (r.INSTALL_GUIDE_SEEN) a.installGuideSeen = true;
   return a;
 };
 
@@ -162,7 +164,8 @@ export class AccountStore {
 
   private import(mtime: string): void {
     const db = this.db;
-    const list = JSON.parse(readFileSync(this.jsonFile, 'utf8')) as Account[];
+    // Accounts from before the database are not new: they are not shown the steps of "Add to Home Screen" (db/schema.ts step 3)
+    const list = (JSON.parse(readFileSync(this.jsonFile, 'utf8')) as Account[]).map((a) => ({ ...a, installGuideSeen: true }));
     const saved = existsSync(this.idFile) ? Number(readFileSync(this.idFile, 'utf8').trim()) : 0;
     transaction(db, () => {
       const put = db.prepare(INSERT);

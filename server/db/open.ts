@@ -146,11 +146,18 @@ function mergeV2(db: DatabaseSync, dir: string, notice: (msg: string) => void, n
     transaction(db, () => {
       for (const { file, alias, tables } of attached)
         for (const t of tables) {
-          const columns = (db.prepare(`PRAGMA main.table_info(${t})`).all() as { name: string }[]).map((c) => c.name).join(', ');
+          // The columns both have: a column added by a later step (ACCOUNT.INSTALL_GUIDE_SEEN) takes its default
+          const names = (where: string) => (db.prepare(`PRAGMA ${where}.table_info(${t})`).all() as { name: string }[]).map((c) => c.name);
+          const theirs = new Set(names(alias));
+          const columns = names('main')
+            .filter((c) => theirs.has(c))
+            .join(', ');
           const before = count(db, `main.${t}`);
           db.exec(`INSERT INTO main.${t} (${columns}) SELECT ${columns} FROM ${alias}.${t}`);
           const copied = count(db, `main.${t}`) - before;
           if (copied !== found.files[file][t]) throw new Error(`${file} の ${t} を写せませんでした(元は${found.files[file][t]}行、写せたのは${copied}行)`);
+          // Players from v2 are not new: they are not shown the steps of "Add to Home Screen" (schema.ts step 3). Copied as they were, so the audit columns stay
+          if (t === 'ACCOUNT') db.exec('UPDATE main.ACCOUNT SET INSTALL_GUIDE_SEEN = 1 WHERE INSTALL_GUIDE_SEEN IS NULL');
           // The message numbers go on from the old file: a deleted message's number is never used again
           if (t === 'CHAT_MESSAGE')
             db.exec(`DELETE FROM main.sqlite_sequence WHERE name = '${t}';

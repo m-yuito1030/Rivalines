@@ -109,8 +109,3 @@ export class OtherMenu {
     return b;
   }
 }
-
-/** The window with the steps of "Add to Home Screen" (bundle K, R-52). Until it is there, the item shows a short message */
-let addToHomeWindow: (() => void) | null = null;
-export const setAddToHomeWindow = (open: () => void): void => void (addToHomeWindow = open);
-export const openAddToHome = (fallback: () => void): void => (addToHomeWindow ?? fallback)();

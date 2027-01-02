@@ -37,7 +37,7 @@ const shape = (db: DatabaseSync) =>
   }));
 
 /** The released steps of rivalines.db, as they were released: a step is never edited. A new step is added to SCHEMA and to this list */
-const RELEASED = [SCHEMA[0], SCHEMA[1]];
+const RELEASED = [SCHEMA[0], SCHEMA[1], SCHEMA[2]];
 
 describe('rivalines.db の手順', () => {
   it('出した手順は書き換えていない(足すだけ)', () => {
@@ -54,6 +54,44 @@ describe('rivalines.db の手順', () => {
     });
     expect(shape(one)).toEqual(v2.sort((a, b) => a.name.localeCompare(b.name)));
     one.close();
+  });
+});
+
+describe('ホーム画面に追加する手順の案内(K-2、R-52)', () => {
+  it('3番目の手順で、今あるアカウントはすべて「出した」になり、6列の更新の記録が1つ増える。手順は1度しか当たらない', () => {
+    const file = join(folder(), 'rivalines.db');
+    const db = openDatabase(file, SCHEMA.slice(0, 2));
+    db.exec(`INSERT INTO ACCOUNT (ACCOUNT_ID, ACCOUNT_NAME, NAME_KEY, PASSWORD_SALT, PASSWORD_HASH, COMPANY_COLOR, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, UPDATE_COUNT, DELETE_FLAG)
+      VALUES (1, 'taro', 'taro', 's', 'h', 0, 1, 100, 1, 200, 3, 0), (2, '', '', '', '', 0, 2, 100, 2, 300, 1, 1)`);
+    db.close();
+    const sql = 'SELECT ACCOUNT_ID, ACCOUNT_NAME, INSTALL_GUIDE_SEEN, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATE_COUNT, DELETE_FLAG FROM ACCOUNT ORDER BY ACCOUNT_ID';
+    const want = [
+      { ACCOUNT_ID: 1, ACCOUNT_NAME: 'taro', INSTALL_GUIDE_SEEN: 1, CREATED_BY: 1, CREATED_AT: 100, UPDATED_BY: 0, UPDATE_COUNT: 4, DELETE_FLAG: 0 },
+      { ACCOUNT_ID: 2, ACCOUNT_NAME: '', INSTALL_GUIDE_SEEN: 1, CREATED_BY: 2, CREATED_AT: 100, UPDATED_BY: 0, UPDATE_COUNT: 2, DELETE_FLAG: 1 },
+    ];
+    expect(read(file, SCHEMA, sql)).toEqual(want);
+    expect(read(file, SCHEMA, sql)).toEqual(want); // opened again: not applied twice
+    const at = read(file, SCHEMA, 'SELECT UPDATED_AT FROM ACCOUNT')[0].UPDATED_AT as number;
+    expect(Math.abs(at - Date.now())).toBeLessThan(60_000);
+    // The name is still unique among live accounts
+    const again = openDatabase(file, SCHEMA);
+    expect(() =>
+      again.exec(`INSERT INTO ACCOUNT (ACCOUNT_ID, ACCOUNT_NAME, NAME_KEY, PASSWORD_SALT, PASSWORD_HASH, COMPANY_COLOR, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT)
+      VALUES (3, 'taro', 'taro', 's', 'h', 0, 3, 1, 3, 1)`),
+    ).toThrow();
+    again.close();
+  });
+
+  it('新しいアカウントには出す。出したら、サーバーを起動し直しても出さない', async () => {
+    const json = join(folder(), 'accounts.json');
+    const a = new Accounts(json);
+    await a.register('taro', 'secret12');
+    expect(a.needsInstallGuide(1)).toBe(true);
+    expect(new Accounts(json).needsInstallGuide(1)).toBe(true);
+    a.markInstallGuideSeen(1);
+    expect(a.needsInstallGuide(1)).toBe(false);
+    expect(new Accounts(json).needsInstallGuide(1)).toBe(false);
+    expect(a.needsInstallGuide(99)).toBe(false); // no such account
   });
 });
 
@@ -99,8 +137,9 @@ describe('前の形のDBからの移行', () => {
           eh: 'eh',
           rc: 'rc',
           sealed: 'sealed',
+          installGuideSeen: true,
         },
-        { id: 4, name: 'jiro', salt: 's2', hash: 'h2', createdAt: 1800, color: 0 },
+        { id: 4, name: 'jiro', salt: 's2', hash: 'h2', createdAt: 1800, color: 0, installGuideSeen: true },
       ],
       nextId: 9,
     });

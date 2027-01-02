@@ -272,7 +272,6 @@ export const JA_UI: Catalog = {
   'ui.bar.moreTools': '道具の一覧を開く',
   'ui.bar.mapView': '地図の表示',
   'ui.bar.addHome': 'ホーム画面に追加',
-  'ui.bar.addHomeHow': 'ブラウザのメニューから「ホーム画面に追加」を選ぶと、アプリのように開けます。',
   // --- 束 E ---
   // --- 束 F ---
   // --- 束 G ---
