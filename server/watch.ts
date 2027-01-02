@@ -120,7 +120,7 @@ export class WatchHub {
   /** Tell watchers what they are looking at and who is in the world. About once a second */
   report(list: Iterable<Watcher> = this.watchers.values(), players = 0): void {
     const companies = this.companies();
-    const towns: WatchTown[] = this.biggest(SIGHTS).map((t) => ({ name: t.name, pop: t.pop }));
+    const towns: WatchTown[] = this.biggest(SIGHTS).map((t) => ({ name: t.name, pop: Math.round(t.pop) })); // the population can be fractional while a town rises a tier;
     for (const w of list) {
       const { since: _, ...shot } = this.shotFor(w.pick);
       const n = this.nextFor(w.pick);

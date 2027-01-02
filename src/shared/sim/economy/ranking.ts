@@ -26,7 +26,7 @@ export interface TownRow {
 }
 export function townRanking(map: GameMap, transit: Transit): TownRow[] {
   const by = new Map<number, TownRow>();
-  for (const t of map.towns) by.set(t.id, { name: t.name, pop: t.pop, stops: 0, waiting: 0 });
+  for (const t of map.towns) by.set(t.id, { name: t.name, pop: Math.round(t.pop), stops: 0, waiting: 0 });
   for (const s of transit.stops.values()) {
     const e = by.get(s.townId);
     if (!e || s.waypoint) continue;
