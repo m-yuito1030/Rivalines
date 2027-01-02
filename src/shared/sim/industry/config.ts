@@ -64,6 +64,9 @@ export const STOCK_MAX_DAYS = 20;
 export const GOODS_PER_POP_MONTH = 0.6;
 export const GOODS_MIN_POP = 300;
 export const GOODS_GROWTH = 0.5;
+/** Days of deliveries a town's supply is measured over (townSupply), and the lumber a town uses for one extra house (consumeWood. Provisional) */
+export const SUPPLY_DAYS = 30;
+export const WOOD_PER_HOUSE = 5;
 
 /** Fares for cargo are in network/fares.ts (CARGO_FARE), next to the passenger fares */
 

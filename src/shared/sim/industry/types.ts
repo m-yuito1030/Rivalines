@@ -42,7 +42,7 @@ export interface TownDemand {
   /** Town id */
   id: number;
   by: Partial<Record<TownCargo, TownCargoState>>;
-  /** Received per day over the last 30 days, per cargo (newest last) */
+  /** Received per day over the last 30 days, per cargo (newest last: today so far). Moved on a day by Industries.daily */
   got30: Record<TownCargo, number[]>;
 }
 
