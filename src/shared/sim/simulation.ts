@@ -11,9 +11,6 @@ import { Company, FIRST_OWNER, TAX_RATE, restFactor, runningCost, TOLL, type Com
 import { STAFF } from './economy/staff';
 import { Pacts, type PactState } from './economy/pacts';
 import { Weekly, type WeeklyState, playerMetrics, profitTotalOf } from './economy/weekly';
-import { AUCTION_TYPES, Auctions, OPEN_EVERY_DAYS, type AuctionState } from './economy/auctions';
-import { hash01 } from './world/events';
-import { FACILITY_SPECS } from '../world/facilities';
 import { processListings } from './facility/listings';
 import { dailyVisitors } from './facility/facilityVisitors';
 import { calendarOf, fiscalPeriodOf, quarterOf } from './world/calendar';
@@ -26,7 +23,7 @@ import { SimBus } from './events';
 import type { CompanyEvent } from '../protocol/events';
 import { ACCIDENT_HALT_TICKS, type CrossingAccident } from './network/crossings';
 import { modelOf } from '../data/models';
-import type { OldRival, Upgrades } from './upgrade/v3Upgrade';
+import type { OldAuctions, OldRival, Upgrades } from './upgrade/v3Upgrade';
 import { type DayClose, type DayCompanyFigures, type DayFiscal, type DayRouteFigures, Records } from './records';
 
 export type { DayRouteFigures } from './records';
@@ -41,9 +38,10 @@ export interface SimState {
   townRegions?: number[];
   /** Buildings under construction [tile index, tick when they finish] (if absent, everything is finished) */
   sites?: [number, number][];
-  /** Multiplayer: pacts (through-running agreements), auctions, and monopoly rights */
+  /** Multiplayer: pacts (through-running agreements) */
   pacts?: PactState;
-  auctions?: AuctionState;
+  /** Before v3 only: the auctions and monopoly rights (read once by the v3 update, then no longer saved) */
+  auctions?: OldAuctions;
   weekly?: WeeklyState;
   /** Multiplayer: the government's treasury */
   gov?: { treasury: number };
@@ -170,8 +168,6 @@ export class Simulation {
   readonly online = new Set<number>();
   /** Multiplayer: pacts (toll discounts) */
   readonly pacts = new Pacts();
-  /** Multiplayer: auctions and monopoly rights */
-  readonly auctions = new Auctions();
   /** Multiplayer: weekly ranking */
   readonly weekly = new Weekly();
   /** Multiplayer: the government (policies and the levy on large companies are derived from the date; only the treasury is state) */
@@ -243,8 +239,6 @@ export class Simulation {
     if (touched) this.map.facilityVer++;
     this.pacts.pacts = this.pacts.pacts.filter((p) => p.a !== id && p.b !== id);
     this.pacts.proposals = this.pacts.proposals.filter((p) => p.from !== id && p.to !== id);
-    for (const l of this.auctions.lots) if (l.bid?.who === id) l.bid = undefined;
-    this.auctions.rights = this.auctions.rights.filter((r) => r.owner !== id);
     this.weekly.forget(id);
     this.companyNews = this.companyNews.filter((n) => n.companyId !== id);
     this.players.delete(id);
@@ -325,7 +319,6 @@ export class Simulation {
         this.players.set(id, co);
       }
       if (restore.pacts) this.pacts.load(restore.pacts);
-      if (restore.auctions) this.auctions.load(restore.auctions);
       for (const [i, at] of restore.sites ?? []) {
         this.map.sites.set(i, at);
         this.map.construction.set(i, 1);
@@ -469,7 +462,6 @@ export class Simulation {
       speed: this.speed,
       rng: this.rng.getState(),
       pacts: this.pacts.toJSON(),
-      auctions: this.auctions.toJSON(),
       sites: [...this.map.sites],
       weekly: this.weekly.toJSON(),
       gov: this.gov.toJSON(),
@@ -666,10 +658,9 @@ export class Simulation {
     // 4. The government (month-end levy and payouts)
     step(4);
     if (this.multi) this.governmentDay(ended);
-    // 5. Listed properties: set listing dates and demolish those past their deadline, clearing the land. Then the auctions
+    // 5. Listed properties: set listing dates and demolish those past their deadline, clearing the land
     step(5);
     processListings(this.map, this.day);
-    if (this.multi) this.auctionDay(ended);
     // 6. Industries' day (G)
     step(6);
     this.industry?.daily();
@@ -804,17 +795,6 @@ export class Simulation {
     let changeDay = day + 1;
     while (changeDay - day < 40 && calendarOf(changeDay).month === d.month) changeDay++;
     return { policy, next: policyOfMonth(seed, nm.y, nm.m), stance, treasury: this.gov.treasury, size, levy, changeDay };
-  }
-
-  /** Multiplayer: settle auctions and open new ones (once per day close; starting from the most populous towns, decided by the date) */
-  private auctionDay(day: number): void {
-    this.auctions.settleDay((who, amount) => this.online.has(who) && this.playerCompany(who).spend('acquire', amount));
-    if (day % OPEN_EVERY_DAYS !== 0) return;
-    const towns = [...this.map.towns].sort((a, b) => b.pop - a.pop).slice(0, 30);
-    if (!towns.length) return;
-    const t = towns[Math.floor(hash01(this.map.seed, day, 11) * towns.length)];
-    const type = AUCTION_TYPES[Math.floor(hash01(this.map.seed, day, 12) * AUCTION_TYPES.length)];
-    this.auctions.open(t.id, type, Math.round((FACILITY_SPECS[type].cost * 0.5) / 100_000) * 100_000);
   }
 
   /** Called when a day has been closed, with that day's figures per route (the server keeps them as long-term records) */

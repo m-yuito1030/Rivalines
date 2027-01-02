@@ -4,7 +4,7 @@ import { keepScroll } from './keepScroll';
 const SCROLL_REST = 600;
 
 /**
- * The shared part of full-screen windows (management, ranking, list, timetable, statistics, analysis, auctions).
+ * The shared part of full-screen windows (management, ranking, list, timetable, statistics, analysis).
  * Handles opening and closing, and redrawing periodically while open. Each panel writes its own content drawing (render).
  */
 export abstract class ModalPanel {

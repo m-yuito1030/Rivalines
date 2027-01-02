@@ -6,7 +6,6 @@ import type { Band, LineLimits, Trip } from './sim/network/service';
 import type { StopForm } from './sim/network/stopForm';
 import type { NewFacilityType } from './world/facilities';
 import type { PactState } from './sim/economy/pacts';
-import type { AuctionState } from './sim/economy/auctions';
 import type { WeeklyState } from './sim/economy/weekly';
 import type { GovInfo } from './sim/economy/government';
 import type { AiKind, AiStyle } from './sim/economy/aiCompanies';
@@ -158,8 +157,6 @@ export type Cmd =
   | { t: 'bulldoze'; a: Pt; b: Pt; kinds: BulldozeKinds; under?: boolean }
   /** Line development: raise the development level of the company's own stop by one */
   | { t: 'develop'; stopId: number }
-  /** Bid: bid `amount` yen on auction lotId */
-  | { t: 'bid'; lotId: number; amount: number }
   /** Pacts (through-running agreements): propose, accept, refuse, dissolve (withdraw) */
   | { t: 'pact'; op: 'propose' | 'accept' | 'reject' | 'cancel'; to?: number; id?: number; discount?: number }
   /** Lay signals: on a straight track from start to end, place one-way signals in the drag direction every `interval` tiles */
@@ -421,7 +418,6 @@ export type ServerMsg =
       players: PlayerInfo[];
       online: string[];
       pacts: PactState;
-      auctions: AuctionState;
       weekly: WeeklyState;
       /** The government: the current and next national policy, the stance, the treasury, and this company's standing */
       gov?: GovInfo;

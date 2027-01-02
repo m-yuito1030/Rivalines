@@ -13,7 +13,7 @@ import { orderSet, orderShift, routeClone, routeCreate, routeRank, routeReplace,
 import { routeService, routeTrips, servicePlan } from './service';
 import { assignStock, buildCenter, buyStock, buyVehicle, centerTracks, toDepot, rename, vehOffset, vehPlan } from './fleet';
 import { companyAllow, stopAllow } from './access';
-import { ad, bid, develop, facPrice, facRedesign, facRenovate, facUpgrade, pact } from './business';
+import { ad, develop, facPrice, facRedesign, facRenovate, facUpgrade, pact } from './business';
 import { fin, gift } from './finance';
 
 type Handlers = { [K in Cmd['t']]: (cmd: Extract<Cmd, { t: K }>, ctx: CommandContext) => CmdResult };
@@ -51,7 +51,6 @@ const handlers: Handlers = {
   facUpgrade,
   facRenovate,
   facRedesign,
-  bid,
   pact,
   develop,
   gift,

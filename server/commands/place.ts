@@ -1,7 +1,6 @@
 import type { Cmd, CmdResult } from '../../src/shared/protocol';
 import type { CommandContext } from './context';
 import { fail } from './util';
-import { blockingRight } from '../../src/shared/sim/economy/auctions';
 import { airportAt, placeAirport } from '../../src/shared/world/airports';
 import { AIRPORT_DESIGNS, AIRPORT_NAMES, AIRPORT_SIZES, type AirportSize, airportFootprint } from '../../src/shared/world/airportLayout';
 import { planStation, subStationDigCost, validStationOptions } from '../../src/shared/world/stations';
@@ -46,7 +45,7 @@ export function ensureStop(cmd: Extract<Cmd, { t: 'ensureStop' }>, ctx: CommandC
 /** place */
 export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): CmdResult {
   const tr = ctx.tr;
-  const { sim, map, t, co, who, facOcc, charge } = ctx;
+  const { map, t, co, who, facOcc, charge } = ctx;
   const { tool, x, y } = cmd;
   if (!Number.isInteger(x) || !Number.isInteger(y)) return fail(tr('不正な操作です'));
   if (tool === 'stop') {
@@ -169,8 +168,6 @@ export function place(cmd: Extract<Cmd, { t: 'place' }>, ctx: CommandContext): C
     const type = tool as FacilityType;
     const spec = FACILITY_SPECS[type];
     const sprite = SPRITE_TYPES.includes(type);
-    if (blockingRight(sim.auctions, map.towns, who, type, x, y))
-      return fail(tr('この街の{name}の独占権は他社が持っています(別の街に建てるか、次の競売に参加してください)', { name: spec.name }));
     // The player may choose any design and size (if unspecified: the largest size, with the design determined by location)
     const nDesign = DESIGN_COUNT[type] ?? 20;
     const size: FacilitySize = cmd.fac?.size ?? 'L';

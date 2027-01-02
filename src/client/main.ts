@@ -52,7 +52,6 @@ import { loadAirportSprites } from './render/airportSprites';
 import { loadVehicleSprites } from './render/vehicleSprites';
 import { StatsPanel } from './ui/statsPanel';
 import { AnalysisPanel } from './ui/analysisPanel';
-import { AuctionPanel } from './ui/auctionPanel';
 import { ForSalePanel } from './ui/forSalePanel';
 import { ConsultPanel } from './ui/consultPanel';
 import { ForSaleLabels } from './app/forSaleLabels';
@@ -594,15 +593,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     (x, y) => camera.centerOnTile(x, y),
     (m) => tools.onMessage?.(m),
   );
-  const aucPanel = new AuctionPanel(
-    $('auction-modal'),
-    $('aucBody'),
-    () => mirror.auctions,
-    () => map.towns,
-    () => mirror.players,
-    (x, y) => camera.centerOnTile(x, y),
-    (m) => tools.onMessage?.(m),
-  );
   const finPanel = new FinancePanel(
     $('fin-modal'),
     $('finBody'),
@@ -764,7 +754,7 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
   window.setInterval(() => guide.refreshCue(), 180);
   const govPanel = new GovPanel((m) => tools.onMessage?.(m));
   const newsUnread = () => newsPanel.hasUnread || $('releaseBtn').classList.contains('unread');
-  // "More" on the bottom bar. The analysis, statistics, properties, auctions and consultant stay here until the new management window (D4)
+  // "More" on the bottom bar. The analysis, statistics, properties and consultant stay here until the new management window (D4)
   const item = (id: string, icon: string, key: string, order: number, open: () => void): OtherItem => {
     const it: OtherItem = { id, icon, order, open, label: () => stripIcons(locale().t(key)).replace(/\s*\([A-Z]\)$/, '') };
     return it;
@@ -779,7 +769,6 @@ async function startGame(map: GameMap, sim: Simulation, mirror: Mirror, startAt:
     item('analysis', '🧮', 'ui.anaBtn', 100, () => anaPanel.toggle()),
     item('stats', '📊', 'ui.statsBtn', 110, () => statsPanel.toggle()),
     item('forSale', '🏘', 'ui.saleBtn', 120, () => salePanel.toggle()),
-    item('auction', '🏷', 'ui.aucBtn', 130, () => aucPanel.toggle()),
     item('consult', '🧭', 'ui.consultBtn', 140, () => consultPanel.toggle()),
   ])
     registerOtherItem(it);

@@ -3,7 +3,7 @@ import { SEA_LEVEL } from '../../world/constants';
 import { GameMap } from '../../world/gameMap';
 import { Simulation, type SimState } from '../simulation';
 import { profitTotalOf, standings } from '../economy/weekly';
-import { type OldRival, UPGRADE_MARKS, type UpgradeStep, V3_STEPS, acquirePrice, applyV3Upgrade, rivalsStep } from './v3Upgrade';
+import { type OldAuctions, type OldRival, UPGRADE_MARKS, type UpgradeStep, V3_STEPS, acquirePrice, applyV3Upgrade, rightsStep, rivalsStep } from './v3Upgrade';
 import { playerMetrics } from '../economy/weekly';
 import { assetValue, facilityValue } from '../economy/economy';
 import { placeFacility, planFacility } from '../../world/facilities';
@@ -194,7 +194,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     sim.records.enabled = true;
     const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
     const r = applyV3Upgrade(sim, save);
-    expect(r.done).toEqual(['v3Rivals']);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights']);
     expect(V3_STEPS).toContain(rivalsStep);
     expect(acquirePrice({ value: 3_333_333 })).toBe(3_833_000);
     expect(sim.playerCompany(1).cash - cash[0]).toBe(11_500_000 + 3_833_000);
@@ -286,7 +286,7 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     const save = { ...v2WithRivals(), upgrades: { v3Rivals: 2 } };
     const sim = load(save);
     const cash = sim.playerCompany(1).cash;
-    expect(applyV3Upgrade(sim, save).done).toEqual([]);
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights']);
     expect(sim.playerCompany(1).cash).toBe(cash);
   });
 
@@ -298,5 +298,98 @@ describe('v3 への更新(B2: 競合会社と買収)', () => {
     expect(sim.players.has(2)).toBe(false);
     expect(r.noticed).toEqual([1]);
     expect(sim.companyNews.map((n) => n.companyId)).toEqual([1]);
+  });
+});
+
+/** A v2 save with an open auction and monopoly rights: company 1 holds two rights, company 2 one, company 3 none */
+function v2WithRights(): SimState {
+  const s = v2Save();
+  s.towns = [{ id: 1, name: 'みなと', x: 30, y: 30, pop: 5000, houses: 0, roads: [], nextGrowth: 1e12, pax: 0 }];
+  const auctions: OldAuctions = {
+    lots: [{ id: 9, townId: 1, type: 'zoo', minBid: 1_000_000, left: 2, bid: { who: 3, amount: 4_000_000 } }],
+    rights: [
+      { townId: 1, type: 'mall', owner: 1, paid: 2_500_000 },
+      { townId: 7, type: 'hotel', owner: 1, paid: 1_200_000 },
+      { townId: 1, type: 'stadium', owner: 2, paid: 3_000_000 },
+    ],
+    nextId: 10,
+  };
+  s.auctions = auctions;
+  return s;
+}
+
+describe('v3 への更新(B3: 競売と独占権)', () => {
+  it('PT2: 独占権を持つ会社に、払った額の合計を返す。受付中の競売は消え、入札した会社にも払わない', () => {
+    const save = v2WithRights();
+    const sim = load(save);
+    sim.records.enabled = true;
+    const cash = [1, 2, 3].map((id) => sim.playerCompany(id).cash);
+    const r = applyV3Upgrade(sim, save);
+    expect(r.done).toEqual(['v3Rivals', 'v3Rights']);
+    expect(V3_STEPS).toContain(rightsStep);
+    expect(sim.playerCompany(1).cash - cash[0]).toBe(3_700_000);
+    expect(sim.playerCompany(2).cash - cash[1]).toBe(3_000_000);
+    expect(sim.playerCompany(3).cash).toBe(cash[2]);
+    expect(sim.playerCompany(1).total.refund).toBe(3_700_000);
+    expect(r.log.some((m) => m.includes('1件'))).toBe(true);
+    expect(sim.records.drain().map((e) => (e.kind === 'money' ? [e.companyId, e.entryKind, e.amount, e.note] : null))).toEqual([
+      [1, 'refund_rights', 2_500_000, 'みなとのショッピングモール'],
+      [1, 'refund_rights', 1_200_000, 'ホテル'],
+      [2, 'refund_rights', 3_000_000, 'みなとのスタジアム'],
+    ]);
+    expect(sim.playerCompany(1).notices[0]).toMatchObject({ kind: 'v3-upgrade', refunds: [{ reason: 'right' }, { reason: 'right' }] });
+    expect(sim.playerCompany(3).notices).toEqual([]);
+    expect(r.noticed.sort()).toEqual([1, 2]);
+    const st = sim.state();
+    expect(st.auctions).toBeUndefined();
+  });
+
+  it('競合会社と独占権の返金は、自社のニュースで1件に合わさる', () => {
+    const save = { ...v2WithRights(), rivals: [{ id: 1, name: 'あおば', value: 10_000_000, profit: 0, acquired: true, acquiredBy: 1 }] };
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    expect(sim.companyNews.filter((n) => n.companyId === 1).map((n) => [n.kind, n.amount])).toEqual([['v3-refund', 11_500_000 + 3_700_000]]);
+    expect(sim.playerCompany(1).notices).toHaveLength(1);
+  });
+
+  it('PT4: 読み直して更新しても二重に払わない', () => {
+    const save = v2WithRights();
+    const sim = load(save);
+    applyV3Upgrade(sim, save);
+    const st = sim.state();
+    const again = load(st);
+    const cash = again.playerCompany(1).cash;
+    expect(applyV3Upgrade(again, st).done).toEqual([]);
+    expect(again.playerCompany(1).cash).toBe(cash);
+  });
+
+  it('PT5: v3Rivals だけが立っているセーブでは、独占権の分だけを払う', () => {
+    const save = { ...v2WithRights(), rivals: [{ id: 1, name: 'あおば', value: 10_000_000, profit: 0, acquired: true, acquiredBy: 1 }], upgrades: { v3Rivals: 2 } };
+    const sim = load(save);
+    const cash = sim.playerCompany(1).cash;
+    expect(applyV3Upgrade(sim, save).done).toEqual(['v3Rights']);
+    expect(sim.playerCompany(1).cash - cash).toBe(3_700_000);
+  });
+
+  it('PT6: 返金は週間ランキングの今週の伸びと利益に入らない', () => {
+    const save = v2WithRights();
+    const sim = load(save);
+    const gain = (id: number) => playerMetrics(sim, id).nw - new Map(sim.weekly.toJSON().base).get(id)!.nw;
+    const before = [1, 2, 3].map(gain);
+    const profit = [1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)));
+    const rows = () => [1, 2, 3].map((id) => ({ id, name: '', netWorth: playerMetrics(sim, id).nw, passengers: 0, profitTotal: profitTotalOf(sim.playerCompany(id)) }));
+    const order = standings(sim.weekly.toJSON(), rows());
+    applyV3Upgrade(sim, save);
+    expect([1, 2, 3].map(gain)).toEqual(before);
+    expect([1, 2, 3].map((id) => profitTotalOf(sim.playerCompany(id)))).toEqual(profit);
+    expect(standings(sim.weekly.toJSON(), rows())).toEqual(order);
+  });
+
+  it('PT8: 削除された会社の独占権の分は払わない', () => {
+    const save = v2WithRights();
+    save.players = save.players!.filter(([id]) => id !== 2);
+    const sim = load(save);
+    const r = applyV3Upgrade(sim, save);
+    expect(r.noticed).toEqual([1]);
   });
 });
