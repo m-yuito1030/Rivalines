@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { existsSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { SCHEMA } from './db/schema';
+import { getMeta, openDatabase } from './sqlite';
 import { Usage } from './usage';
-import { hoursCsv, isDiscordWebhook, sendUsageReport, sourcesCsv, startUsageReport, usageCsv, type Post } from './usageReport';
+import { SENT_DAY, hoursCsv, isDiscordWebhook, sendUsageReport, sourcesCsv, startUsageReport, usageCsv, type Post } from './usageReport';
 
 const T = Date.UTC(2026, 11, 13, 3, 0, 0);
 const usage = () => {
-  const u = new Usage(join(mkdtempSync(join(tmpdir(), 'ur-')), 'usage.json'));
+  const u = new Usage(null);
   u.visit('x', T);
   u.visit('x', T);
   u.signup(1, T);
@@ -16,7 +15,7 @@ const usage = () => {
   return u;
 };
 
-const sentFile = () => join(mkdtempSync(join(tmpdir(), 'ur-')), 'sent');
+const sentFile = () => openDatabase(':memory:', SCHEMA);
 
 describe('Discord への利用状況の送信', () => {
   it('Discord の Webhook の形だけを受け付ける', () => {
@@ -60,7 +59,7 @@ describe('Discord への利用状況の送信', () => {
     clearInterval(t!);
   });
 
-  it('1日に1回だけ、朝8時(日本時間)を過ぎてから送る。再起動しても送り直さない', async () => {
+  it('PT-A-24: 1日に1回だけ、朝8時(日本時間)を過ぎてから送る。送った日は META に残り、再起動しても送り直さない', async () => {
     vi.useFakeTimers();
     let accept = true;
     let posts = 0;
@@ -74,7 +73,7 @@ describe('Discord への利用状況の送信', () => {
     at += 3600_000; // 8:30
     await vi.advanceTimersByTimeAsync(3000);
     expect(posts).toBe(1);
-    expect(existsSync(file)).toBe(true);
+    expect(getMeta(file, SENT_DAY)).toBe('2026-12-14'); // PT-A-24
     clearInterval(t);
     t = begin();
     await vi.advanceTimersByTimeAsync(3000);

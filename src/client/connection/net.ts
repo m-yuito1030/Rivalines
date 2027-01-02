@@ -252,6 +252,19 @@ export class Net {
     });
   }
 
+  /** The company's fiscal reports older than period `before`, from the server's database (at most 10; protocol/history.ts) */
+  fiscalHistory(before: number): Promise<CmdResult> {
+    return new Promise((resolve) => {
+      if (this.ws?.readyState !== 1) return resolve({ ok: false, msg: tr('接続が切れています') });
+      const req = ++this.req;
+      this.pending.set(req, resolve);
+      this.send({ type: 'fiscalHistory', req, before });
+      setTimeout(() => {
+        if (this.pending.delete(req)) resolve({ ok: false, msg: tr('サーバーの応答がありません') });
+      }, 15000);
+    });
+  }
+
   /** While this screen is changing the password: resolves to whether it worked. The server cuts every connection then, this one included */
   changingPassword: Promise<boolean> | null = null;
 

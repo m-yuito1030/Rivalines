@@ -8,8 +8,8 @@ import { calendarOf } from '../src/shared/sim/world/calendar';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { applyLayers, decodeSave, encodeSave } from '../src/shared/save/serialize';
 import { Accounts, normalizeEmail, type Account } from './accounts';
-import { openDataDb } from './db/open';
-import { HistoryDb } from './history';
+import { openDataDb, startCleanup } from './db/open';
+import { HistoryDb, askFiscal } from './history';
 import { OPERATOR, SYSTEM, lockFolder } from './sqlite';
 import { AI_ID_BASE } from '../src/shared/sim/economy/aiCompanies';
 import { Usage } from './usage';
@@ -68,23 +68,24 @@ mkdirSync(DATA, { recursive: true });
 const folderLock = lockFolder(DATA);
 removeRetiredFiles(DATA);
 /** The operator's usage record (daily totals; per account the last time connected and time played) */
-const usage = new Usage(`${DATA}/usage.json`);
-/** Once a day, the totals go to the operator's Discord as CSV files (off unless USAGE_WEBHOOK_URL is set) */
-startUsageReport(usage, process.env.USAGE_WEBHOOK_URL, `${DATA}/usage-report-sent`);
-/** Problem notices to the same Discord channel */
+/** Problem notices to the operator's Discord channel */
 const alerts = Alerts.fromUrl(process.env.USAGE_WEBHOOK_URL);
 /** Encrypts the players' addresses. The key is kept out of the data folder (see emailVault.ts) */
 const vault = process.env.EMAIL_KEY ? new EmailVault(process.env.EMAIL_KEY) : undefined;
-/** The one database (accounts, chat, long-term records). Opened once, closed when the server stops. It stops the server when the accounts are not safe */
+/** The one database (accounts, chat, long-term records, reports, usage, ...). Opened once, closed when the server stops. It stops the server when the accounts are not safe */
 const db = openDataDb(DATA, (msg) => alerts.notice(msg));
+/** The operator's usage record (daily totals; per account the last time connected and time played) */
+const usage = new Usage(db);
+/** Once a day, the totals go to the same Discord channel as CSV files (off unless USAGE_WEBHOOK_URL is set) */
+startUsageReport(usage, process.env.USAGE_WEBHOOK_URL, db);
 const accounts = new Accounts(`${DATA}/accounts.json`, { vault, db });
-const reports = new Reports(`${DATA}/reports.json`);
+const reports = new Reports(db);
 /** Told to the operator as they happen (counts only: no names, no reasons) */
 const tellSignup = gathered((n) => alerts.notice(`新しい登録が${n > 1 ? `${n}人` : ''}ありました(今日の登録は${usage.daily().at(-1)?.signups ?? n}人)。`));
 const tellReport = gathered((n) => alerts.notice(`通報が${n > 1 ? `${n}件` : ''}届きました。未対応の通報は${reports.all().length}件です。管理画面で確認してください。`));
 const chat = new Chat(db);
 /** Announcements */
-const news = new Announcements(`${DATA}/announcements.json`);
+const news = new Announcements(db);
 /** Operator key (without it the admin API is disabled). The public nginx never forwards /api/admin */
 const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
 
@@ -126,7 +127,6 @@ startRecordsDrain(sim);
 /** Long-term records of companies, routes and rankings (null = the database cannot be used; the game runs without it) */
 const history = HistoryDb.open(db);
 history?.attach(sim, sim.tick === 0);
-history?.sweep();
 // Small worlds (e.g. the next version) generate every region's towns at startup instead of waiting for players to explore
 if (process.env.WORLD_PREGEN === '1') {
   const t0 = performance.now();
@@ -376,7 +376,7 @@ const server = createServer(async (req, res) => {
       const from: AdminSource = { via: 'api', ip: clientIp(req) };
       const limited = throttled(`admin:${from.ip}`);
       if (limited || !sameCode(String(req.headers['x-admin-key'] ?? ''), ADMIN_KEY)) {
-        if (!limited) recordAdmin(ADMIN_LOG, from, String(b.action ?? ''), '', '', 'wrong-key');
+        if (!limited) recordAdmin(db, from, String(b.action ?? ''), '', '', 'wrong-key');
         return json(res, 403, { ok: false, reason: '鍵が違います' });
       }
       return json(res, 200, await adminLogged(from, String(b.action ?? ''), String(b.who ?? ''), String(b.text ?? ''), noticeOpts(b)));
@@ -426,11 +426,11 @@ function removeAccount(id: number, by = id): void {
   accounts.remove(id, by); // first: if the server stops halfway, cleanGone() finishes the rest at the next start
   kick(id, 4005);
   forgetCompany(id, by);
-  reports.dismiss({ target: id });
 }
 /** Delete what this world keeps about an account that is gone */
 function forgetCompany(id: number, by = SYSTEM): void {
   usage.forget(id);
+  reports.forget(id);
   history?.forget(id, by);
   sim.removePlayer(id);
   chat.hide(id, by);
@@ -456,7 +456,6 @@ const ownsRoute = (id: number): boolean => {
   for (const r of sim.transit.routes.values()) if (r.owner === id) return true;
   return false;
 };
-const ADMIN_LOG = `${DATA}/admin.jsonl`;
 /** Run an operator action and put it on record */
 /** Options for an announcement, from the admin request body (anything unknown is ignored) */
 function noticeOpts(b: Record<string, unknown>): NoticeOptions {
@@ -477,9 +476,8 @@ function pushNotices(): void {
   for (const c of clients) if (c.ws.readyState === 1) c.ws.send(msg);
 }
 
-/** Every hour: delete chat that is past its time, and hide the messages of accounts that are gone or banned (the test world is not told when that happens on the live side) */
+/** Every hour: hide the messages of accounts that are gone or banned */
 function sweepChat(): void {
-  chat.purge();
   if (!accounts.count) return; // the account list could not be read: do not take everyone for gone
   for (const id of chat.authors()) {
     const a = accounts.byId(id);
@@ -488,10 +486,12 @@ function sweepChat(): void {
 }
 sweepChat();
 setInterval(sweepChat, 3_600_000).unref();
+/** Old records (chat, long-term records, reports, operator actions, announcements) go at start and once a day */
+const cleanup = startCleanup(db, { chat, history });
 
 async function adminLogged(from: AdminSource, action: string, who: string, text: string, opts: NoticeOptions = {}) {
   const r = await admin(action, who, text, opts);
-  recordAdmin(ADMIN_LOG, from, action, who, text, r.ok ? 'ok' : 'failed');
+  recordAdmin(db, from, action, who, text, r.ok ? 'ok' : 'failed');
   return r;
 }
 /** Every account with its play record and what its company has now */
@@ -546,7 +546,7 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
     const list = chat.search(id, Math.min(CHAT_DAYS, Math.max(1, Math.floor(Number(text)) || CHAT_DAYS)));
     return { ok: true, msg: `${list.length}件`, data: list };
   }
-  if (action === 'dismiss') return { ok: true, msg: `${reports.dismiss({ id: Number(who) })}件を対応済みにしました` };
+  if (action === 'dismiss') return { ok: true, msg: `${reports.handle({ id: Number(who) })}件を対応済みにしました` };
   if (action === 'history') {
     if (!history) return { ok: false, msg: '履歴のDBを使えません(サーバーのログを確認してください)' };
     if (!who) return { ok: true, msg: '記録の件数', data: history.counts() };
@@ -607,7 +607,7 @@ async function admin(action: string, who: string, text: string, opts: NoticeOpti
       accounts.setBan(a.id, text || '規約違反');
       chat.hide(a.id, OPERATOR);
       kick(a.id, 4005);
-      reports.dismiss({ target: a.id });
+      reports.handle({ target: a.id }, 'ban');
       return { ok: true, msg: `${label} を利用停止にしました` };
     case 'unban':
       accounts.setBan(a.id, null);
@@ -717,6 +717,8 @@ server.on('upgrade', (req, socket, head) => {
     let viewTimer: ReturnType<typeof setTimeout> | null = null;
     let pendingView: Extract<ClientMsg, { type: 'view' }> | null = null;
     let lastViewAt = 0;
+    /** When this connection last asked for each kind of record (protocol/history.ts) */
+    const asked = new Map<string, number>();
     const applyView = (m: Extract<ClientMsg, { type: 'view' }>) => {
       if (![m.x0, m.y0, m.x1, m.y1].every((n) => Number.isFinite(n))) return;
       repl.setView(c, m.x0, m.y0, m.x1, m.y1);
@@ -743,6 +745,7 @@ server.on('upgrade', (req, socket, head) => {
         if (m.id === latestRelease) accounts.markReleaseSeen(c.id, latestRelease);
         return;
       }
+      if (m.type === 'fiscalHistory') return void ws.send(JSON.stringify({ type: 'res', req: m.req, res: askFiscal(history, c.id, m.before, asked) }));
       if (m.type === 'notice-ack') {
         if (typeof m.id === 'number') sim.players.get(c.id)?.ackNotice(m.id);
         return;
@@ -941,7 +944,8 @@ setInterval(() => {
 }, 30000);
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, () => {
-    usage.flush();
+    usage.close();
+    cleanup.stop();
     chat.flush();
     void saveWorld()
       .catch((e) => console.error('[world] 保存に失敗:', (e as Error).message))
@@ -960,7 +964,7 @@ if (ADMIN_UI_PORT && ADMIN_KEY) {
   const ui = createAdminConsole(
     ADMIN_KEY,
     (action, who, text, ip = '') => adminLogged({ via: 'ui', ip }, action, who, text),
-    (ip) => recordAdmin(ADMIN_LOG, { via: 'ui', ip }, 'login', '', '', 'wrong-key'),
+    (ip) => recordAdmin(db, { via: 'ui', ip }, 'login', '', '', 'wrong-key'),
   );
   ui.on('error', (e) => console.error('[admin] 管理画面を開けません:', e.message));
   ui.listen(ADMIN_UI_PORT, process.env.ADMIN_UI_HOST ?? '127.0.0.1', () => console.log(`[admin] 管理画面 :${ADMIN_UI_PORT}`));

@@ -8,6 +8,10 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { playerMetrics } from '../src/shared/sim/economy/weekly';
+import type { CmdResult } from '../src/shared/protocol';
+import { HISTORY_ASK_SEC } from '../src/shared/protocol/history';
+import type { FiscalReport } from '../src/shared/sim/economy/economy';
+import type { DayFiscal } from '../src/shared/sim/records';
 import type { DayRouteFigures, Simulation } from '../src/shared/sim/simulation';
 import { AUDIT, SYSTEM, transaction, upsert } from './sqlite';
 
@@ -116,6 +120,30 @@ const COMPANY_DAY_COLUMNS = {
   MARKET_CAP_RANK: 'rank',
   COMPANY_COUNT: 'companies',
 };
+/** The columns of FINANCIAL_REPORT after its key, and their names in FiscalReport */
+const FISCAL_COLUMNS: Record<string, keyof FiscalReport> = {
+  PERIOD_FROM: 'from',
+  PERIOD_TO: 'to',
+  REVENUE: 'revenue',
+  RUNNING_COST: 'running',
+  UPKEEP_COST: 'upkeep',
+  DEPRECIATION: 'depreciation',
+  OPERATING_PROFIT: 'opProfit',
+  INTEREST: 'interest',
+  SPECIAL_GAIN: 'special',
+  PRE_TAX_PROFIT: 'preTax',
+  TAX: 'tax',
+  NET_INCOME: 'netIncome',
+  DIVIDEND: 'dividend',
+  CASH: 'cash',
+  ASSETS: 'assets',
+  INFRA_VALUE: 'infra',
+  LOAN: 'loan',
+  NET_WORTH: 'netWorth',
+  STOCK_PRICE: 'stock',
+};
+/** Most fiscal periods returned at once (fiscalHistory) */
+export const FISCAL_PAGE = 10;
 /** Names in counts(), for the operator */
 const COUNTED = { worlds: 'WORLD', company_day: 'COMPANY_DAY', routes: 'ROUTE', route_day: 'ROUTE_DAY', weekly: 'WEEKLY_RESULT' };
 
@@ -158,17 +186,52 @@ export class HistoryDb {
       this.world = (last?.id ?? 0) + 1;
       upsert(this.db, 'WORLD', ['WORLD_ID'], ['SEED', 'MAP_SIZE'])([this.world, seed, size], SYSTEM, Date.now());
     } else this.world = last.id;
+    this.keepFiscal(sim);
+    // The day's fiscal closes come in DayClose, just before onDayClosed (A4 moves the whole record to DayClose)
+    let fiscal: DayFiscal[] = [];
+    sim.onDayClose = (close) => void (fiscal = close.fiscal);
     sim.onDayClosed = (day, routes) => {
       try {
-        this.record(sim, day, routes);
+        this.record(sim, day, routes, fiscal);
       } catch (e) {
         console.error(`[history] ${day}日目を記録できませんでした:`, (e as Error).message);
       }
+      fiscal = [];
     };
   }
 
+  private putFiscal(rows: DayFiscal[], now: number): void {
+    const put = upsert(this.db, 'FINANCIAL_REPORT', ['WORLD_ID', 'COMPANY_ID', 'FISCAL_PERIOD'], Object.keys(FISCAL_COLUMNS));
+    for (const { companyId, report } of rows) put([this.world, companyId, report.period, ...Object.values(FISCAL_COLUMNS).map((k) => report[k])], SYSTEM, now);
+  }
+
+  /** Once: the fiscal reports world.sav keeps (the last 10 of each company) go in for the companies that have none in this world yet */
+  private keepFiscal(sim: Simulation): void {
+    try {
+      const has = this.db.prepare('SELECT 1 FROM FINANCIAL_REPORT WHERE WORLD_ID = ? AND COMPANY_ID = ? LIMIT 1');
+      const rows: DayFiscal[] = [];
+      for (const [id, c] of sim.players) if (c.reports.length && !has.get(this.world, id)) rows.push(...c.reports.map((report) => ({ companyId: id, report })));
+      if (rows.length) transaction(this.db, () => this.putFiscal(rows, Date.now()));
+    } catch (e) {
+      console.error('[history] セーブの決算を記録できませんでした:', (e as Error).message);
+    }
+  }
+
+  /** A company's fiscal reports older than period `before`, newest first (at most FISCAL_PAGE) */
+  fiscal(id: number, before: number, n = FISCAL_PAGE): FiscalReport[] {
+    const columns = Object.entries(FISCAL_COLUMNS).map(([column, name]) => `${column} AS "${name}"`);
+    return (
+      this.db
+        .prepare(
+          `SELECT FISCAL_PERIOD AS period, ${columns.join(', ')} FROM FINANCIAL_REPORT WHERE WORLD_ID = ? AND COMPANY_ID = ? AND FISCAL_PERIOD < ? AND DELETE_FLAG = 0
+           ORDER BY FISCAL_PERIOD DESC LIMIT ?`,
+        )
+        .all(this.world, id, before, Math.min(n, FISCAL_PAGE)) as unknown as FiscalReport[]
+    ).map((r) => ({ ...r }));
+  }
+
   /** One closed day. After a restart from an older save the same day may close again: the later figures replace the earlier ones */
-  private record(sim: Simulation, day: number, routes: DayRouteFigures[]): void {
+  private record(sim: Simulation, day: number, routes: DayRouteFigures[], fiscal: DayFiscal[] = []): void {
     const w = this.world;
     const order = [...sim.players].sort((a, b) => b[1].marketCap - a[1].marketCap).map(([id]) => id);
     const rank = new Map(order.map((id, i) => [id, i + 1]));
@@ -200,8 +263,8 @@ export class HistoryDb {
         );
         for (const r of week.rows) row.run(w, week.week, r.id, r.nw, r.pax, r.profit, day, SYSTEM, now, SYSTEM, now);
       }
+      this.putFiscal(fiscal, now);
     });
-    this.sweep();
   }
 
   /** The latest days of a company in this world, oldest first */
@@ -228,6 +291,7 @@ export class HistoryDb {
       transaction(this.db, () => {
         upsert(this.db, 'LEAVING_COMPANY', ['COMPANY_ID'], [])([id], by, Date.now());
         this.db.prepare('DELETE FROM WEEKLY_RESULT WHERE COMPANY_ID = ?').run(id);
+        this.db.prepare('DELETE FROM FINANCIAL_REPORT WHERE COMPANY_ID = ?').run(id); // one row per game year: few
       });
       this.sweep();
     } catch (e) {
@@ -238,7 +302,7 @@ export class HistoryDb {
   private timer: NodeJS.Timeout | null = null;
   private cursor: { company: number; todo: [world: number, day: number][] } | null = null;
 
-  /** Delete in the background, a little at a time: days past HISTORY_DAYS, and the days of companies that left. Runs at start and after each day */
+  /** Delete in the background, a little at a time: days past HISTORY_DAYS, and the days of companies that left. Started by the daily cleanup (db/open.ts) and when a company leaves */
   sweep(): void {
     this.timer ??= setInterval(() => {
       try {
@@ -306,4 +370,22 @@ export class HistoryDb {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
+}
+
+/**
+ * The answer to `fiscalHistory` (protocol/history.ts): the company's own fiscal reports older than `before`. `asked` is the connection's own:
+ * when each kind of question was last answered. One asked again within HISTORY_ASK_SEC gets 'limit' and no rows
+ */
+export function askFiscal(history: HistoryDb | null, id: number, before: unknown, asked: Map<string, number>, now = Date.now()): CmdResult {
+  const last = asked.get('fiscalHistory');
+  if (last !== undefined && now - last < HISTORY_ASK_SEC * 1000) return { ok: false, msg: 'limit', data: { rows: [] } };
+  asked.set('fiscalHistory', now);
+  let rows: FiscalReport[] = [];
+  if (history && typeof before === 'number' && Number.isFinite(before))
+    try {
+      rows = history.fiscal(id, before);
+    } catch (e) {
+      console.error('[history] 決算を読めませんでした:', (e as Error).message);
+    }
+  return { ok: true, data: { rows } };
 }

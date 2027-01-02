@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Simulation, TICKS_PER_DAY } from '../src/shared/sim/simulation';
 import { makeWorldMap } from '../src/shared/world/bigTerrain';
 import { openDataDb } from './db/open';
-import { HISTORY_DAYS, HistoryDb, LEGACY } from './history';
+import { HISTORY_DAYS, HistoryDb, LEGACY, askFiscal } from './history';
+import type { FiscalReport } from '../src/shared/sim/economy/economy';
 import { openDatabase } from './sqlite';
 
 let dir: string;
@@ -203,5 +204,58 @@ describe('長期の記録', () => {
     expect(existsSync(join(dir, 'history.db.broken'))).toBe(true);
     expect(HistoryDb.open(null)).toBeNull();
     err.mockRestore();
+  });
+});
+
+describe('PT-A-25: 決算の記録と古い決算の問い合わせ', () => {
+  const report = (period: number) =>
+    ({
+      period,
+      from: `${period}年4月`,
+      to: `${period + 1}年3月`,
+      revenue: period * 10,
+      running: 1,
+      upkeep: 2,
+      depreciation: 3,
+      opProfit: 4,
+      interest: 5,
+      special: 6,
+      preTax: 7,
+      tax: 8,
+      netIncome: 9,
+      dividend: 10,
+      cash: 11,
+      assets: 12,
+      infra: 13,
+      loan: 14,
+      netWorth: 15,
+      stock: 16,
+    }) as FiscalReport;
+
+  it('セーブの10期分を1度だけ入れ、決算のある日に1行増える。11期目より古い期が読め、10秒以内の2回目は limit', () => {
+    const sim = world();
+    sim.players.get(1)!.reports = Array.from({ length: 10 }, (_, i) => report(i + 3));
+    const h = open();
+    h.attach(sim, true);
+    const count = () => (data!.prepare('SELECT count(*) AS n FROM FINANCIAL_REPORT').get() as { n: number }).n;
+    expect(count()).toBe(10);
+    // periods 1 and 2 only in the database (older than what world.sav keeps)
+    for (const p of [1, 2]) {
+      sim.onDayClose!({ day: p, routes: [], companies: [], towns: [], fiscal: [{ companyId: 1, report: report(p) }] });
+      sim.onDayClosed!(p, []);
+    }
+    expect(count()).toBe(12);
+    h.attach(sim, false); // a restart: nothing is put in twice
+    expect(count()).toBe(12);
+    const asked = new Map<string, number>();
+    const T = 1_000_000;
+    const first = askFiscal(h, 1, 3, asked, T);
+    expect(first).toEqual({ ok: true, data: { rows: [report(2), report(1)] } });
+    expect(askFiscal(h, 1, 3, asked, T + 9_999)).toEqual({ ok: false, msg: 'limit', data: { rows: [] } });
+    expect(askFiscal(h, 2, 100, asked, T + 10_000)).toEqual({ ok: true, data: { rows: [] } }); // another company's are not given
+    expect((askFiscal(h, 1, 100, new Map(), T).data as { rows: FiscalReport[] }).rows.map((r) => r.period)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(askFiscal(null, 1, 3, new Map(), T)).toEqual({ ok: true, data: { rows: [] } });
+    h.forget(1);
+    expect(count()).toBe(0);
   });
 });

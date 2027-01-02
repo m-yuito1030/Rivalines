@@ -8,6 +8,7 @@ import { LEGACY as ACCOUNTS } from '../accountStore';
 import { Chat, LEGACY as CHAT } from '../chat';
 import { HistoryDb, LEGACY as HISTORY } from '../history';
 import { openDatabase, transaction } from '../sqlite';
+import { MOVED_FILES_V3 } from './moveFiles';
 import { MERGED_V2_DB, dropOld, openDataDb } from './open';
 import { SCHEMA } from './schema';
 
@@ -78,7 +79,7 @@ function before(at = dir): Record<string, unknown[]> {
   return out;
 }
 const after = (db: DatabaseSync, tables: string[]) =>
-  Object.fromEntries(tables.map((t) => [t, rows(db, `SELECT * FROM ${t}${t === 'META' ? ` WHERE META_KEY <> '${MERGED_V2_DB}'` : ''}`)]));
+  Object.fromEntries(tables.map((t) => [t, rows(db, `SELECT * FROM ${t}${t === 'META' ? ` WHERE META_KEY NOT IN ('${MERGED_V2_DB}', '${MOVED_FILES_V3}')` : ''}`)]));
 
 describe('3つのDBを rivalines.db にまとめる', () => {
   it('PT-A-03: 行の数と6列の値が元と同じ。-wal に残っていた行も写る。番号の続きも写る', () => {

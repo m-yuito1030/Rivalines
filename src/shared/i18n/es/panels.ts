@@ -158,6 +158,7 @@ export const ES_PANELS: Catalog = {
   'ja:株価': 'Precio de la acción',
   'ja:{from}〜{to} / 運行費{r} 維持費{r2} 償却{r3} 利息{r4}': '{from}–{to} / operación {r}, mantenimiento {r2}, amortización {r3}, intereses {r4}',
   'ja:第{period}期': 'Ejercicio {period}',
+  'ja:前の期': 'Ejercicios anteriores',
   'ja:行にカーソルを置くと内訳(運行費・維持費・償却・利息)が出ます。営業利益 = 売上高 − 運行費 − 維持費 − 減価償却費。':
     'Pasa el cursor por una fila para ver el desglose (operación, mantenimiento, amortización, intereses). Beneficio operativo = ingresos − coste de operación − mantenimiento − amortización.',
   'ja:最初の決算は 2027年3月31日です。': 'El primer cierre es el 31 de marzo de 2027.',

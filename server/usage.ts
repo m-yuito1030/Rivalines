@@ -5,10 +5,10 @@
  *   - Daily totals (Japan time): page opens, register-screen opens, sign-ups, first stations, accounts that played, seconds played.
  *     Nothing in them says who or from where. They are kept for good.
  *   - Per account: the last time it was connected, the total seconds played and when it first built a stop. These go away with the account.
- * Kept in <data>/usage.json (written through a temporary file). Only the live world records: a follower world (accounts read from another server)
- * would count the same people twice.
+ * Kept in USAGE_DAY and ACCOUNT_USAGE of the server's database, written every 30 seconds (only the rows that changed). A failure is logged and tried again.
  */
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import type { DatabaseSync } from 'node:sqlite';
+import { SYSTEM, transaction, upsert } from './sqlite';
 
 export type Counter = 'visits' | 'registerOpens' | 'signups' | 'firstStops' | 'firstRoutes' | 'returns';
 
@@ -90,60 +90,163 @@ const hours = (v: unknown): number[] => {
 };
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 
+/** Read the v2 file usage.json (anything that does not look right is left out) */
+export function parseUsageFile(text: string): { days: Map<string, Day>; players: Map<number, PlayerUse> } {
+  const d = JSON.parse(text) as { days?: Record<string, Partial<Day>>; players?: Record<string, Partial<PlayerUse>> };
+  const days = new Map<string, Day>();
+  const players = new Map<number, PlayerUse>();
+  for (const [k, v] of Object.entries(d.days ?? {})) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days.set(k, readDay(v));
+  for (const [k, v] of Object.entries(d.players ?? {})) {
+    const id = Number(k);
+    if (Number.isInteger(id)) players.set(id, readPlayer(v));
+  }
+  return { days, players };
+}
+
+const readDay = (v: Partial<Day>): Day => ({
+  visits: num(v.visits),
+  registerOpens: num(v.registerOpens),
+  signups: num(v.signups),
+  firstStops: num(v.firstStops),
+  players: num(v.players),
+  playSec: num(v.playSec),
+  firstRoutes: num(v.firstRoutes),
+  returns: num(v.returns),
+  peakOnline: num(v.peakOnline),
+  peakWatch: num(v.peakWatch),
+  sources: Object.fromEntries(
+    Object.entries(v.sources ?? {})
+      .filter(([t]) => SOURCE_TAG.test(t))
+      .map(([t, n]) => [t, num(n)]),
+  ),
+  hourVisits: hours(v.hourVisits),
+  hourPeak: hours(v.hourPeak),
+});
+const opt = (v: unknown): number | undefined => (v ? num(v) || undefined : undefined);
+const readPlayer = (v: Partial<PlayerUse>): PlayerUse => ({
+  lastAt: num(v.lastAt),
+  playSec: num(v.playSec),
+  firstStopAt: opt(v.firstStopAt),
+  signedAt: opt(v.signedAt),
+  firstRouteAt: opt(v.firstRouteAt),
+  returnedAt: opt(v.returnedAt),
+});
+
+const DAY_COLUMNS = [
+  'VISITS',
+  'REGISTER_OPENS',
+  'SIGNUPS',
+  'FIRST_STOPS',
+  'PLAYERS',
+  'PLAY_SEC',
+  'FIRST_ROUTES',
+  'RETURNS',
+  'PEAK_ONLINE',
+  'PEAK_WATCH',
+  'SOURCES_JSON',
+  'HOUR_VISITS_JSON',
+  'HOUR_PEAK_JSON',
+];
+const PLAYER_COLUMNS = ['LAST_CONNECTED_AT', 'PLAY_SEC', 'FIRST_STOP_AT', 'SIGNED_UP_AT', 'FIRST_ROUTE_AT', 'RETURNED_AT'];
+
+/** Write days and accounts (also used to move the v2 file usage.json in). `at`: the time of the change; a new row of an account counts as made when it signed up */
+export function putUsage(db: DatabaseSync, days: Iterable<[string, Day]>, players: Iterable<[number, PlayerUse]>, at: number): void {
+  const day = upsert(db, 'USAGE_DAY', ['USAGE_DATE'], DAY_COLUMNS);
+  for (const [k, d] of days)
+    day(
+      [
+        k,
+        d.visits,
+        d.registerOpens,
+        d.signups,
+        d.firstStops,
+        d.players,
+        d.playSec,
+        d.firstRoutes,
+        d.returns,
+        d.peakOnline,
+        d.peakWatch,
+        JSON.stringify(d.sources),
+        JSON.stringify(d.hourVisits),
+        JSON.stringify(d.hourPeak),
+      ],
+      SYSTEM,
+      at,
+    );
+  const player = db.prepare(
+    `INSERT INTO ACCOUNT_USAGE (ACCOUNT_ID, ${PLAYER_COLUMNS.join(', ')}, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT) VALUES (${new Array(PLAYER_COLUMNS.length + 5).fill('?').join(', ')})
+     ON CONFLICT (ACCOUNT_ID) DO UPDATE SET ${PLAYER_COLUMNS.map((c) => `${c} = excluded.${c}`).join(', ')}, UPDATED_BY = excluded.UPDATED_BY, UPDATED_AT = excluded.UPDATED_AT,
+     UPDATE_COUNT = UPDATE_COUNT + 1`,
+  );
+  for (const [id, p] of players)
+    player.run(id, p.lastAt, p.playSec, p.firstStopAt ?? null, p.signedAt ?? null, p.firstRouteAt ?? null, p.returnedAt ?? null, id, p.signedAt ?? at, id, at);
+}
+
 export class Usage {
   private days = new Map<string, Day>();
   private players = new Map<number, PlayerUse>();
   /** Accounts connected now: when this stretch started counting */
   private open = new Map<number, number>();
-  private dirty = false;
+  /** What changed since the last write */
+  private dirtyDays = new Set<string>();
+  private dirtyPlayers = new Set<number>();
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Times the rows were written (for the tests) */
+  writes = 0;
 
-  constructor(private readonly file: string) {
+  /** `db` is the server's database (shared: this class never closes it). Without it the record lives in memory only */
+  constructor(private readonly db: DatabaseSync | null) {
+    if (!db) return;
     try {
-      const d = JSON.parse(readFileSync(file, 'utf8')) as { days?: Record<string, Partial<Day>>; players?: Record<string, Partial<PlayerUse>> };
-      for (const [k, v] of Object.entries(d.days ?? {}))
-        this.days.set(k, {
-          visits: num(v.visits),
-          registerOpens: num(v.registerOpens),
-          signups: num(v.signups),
-          firstStops: num(v.firstStops),
-          players: num(v.players),
-          playSec: num(v.playSec),
-          firstRoutes: num(v.firstRoutes),
-          returns: num(v.returns),
-          peakOnline: num(v.peakOnline),
-          peakWatch: num(v.peakWatch),
-          sources: Object.fromEntries(
-            Object.entries(v.sources ?? {})
-              .filter(([t]) => SOURCE_TAG.test(t))
-              .map(([t, n]) => [t, num(n)]),
-          ),
-          hourVisits: hours(v.hourVisits),
-          hourPeak: hours(v.hourPeak),
-        });
-      for (const [k, v] of Object.entries(d.players ?? {})) {
-        const id = Number(k);
-        if (Number.isInteger(id))
-          this.players.set(id, {
-            lastAt: num(v.lastAt),
-            playSec: num(v.playSec),
-            firstStopAt: v.firstStopAt ? num(v.firstStopAt) : undefined,
-            signedAt: v.signedAt ? num(v.signedAt) : undefined,
-            firstRouteAt: v.firstRouteAt ? num(v.firstRouteAt) : undefined,
-            returnedAt: v.returnedAt ? num(v.returnedAt) : undefined,
-          });
-      }
-    } catch {
-      // no file yet, or unreadable: start empty
+      type Row = Record<string, number | string | null>;
+      for (const r of db.prepare(`SELECT USAGE_DATE, ${DAY_COLUMNS.join(', ')} FROM USAGE_DAY WHERE DELETE_FLAG = 0`).all() as Row[])
+        this.days.set(
+          String(r.USAGE_DATE),
+          readDay({
+            visits: r.VISITS as number,
+            registerOpens: r.REGISTER_OPENS as number,
+            signups: r.SIGNUPS as number,
+            firstStops: r.FIRST_STOPS as number,
+            players: r.PLAYERS as number,
+            playSec: r.PLAY_SEC as number,
+            firstRoutes: r.FIRST_ROUTES as number,
+            returns: r.RETURNS as number,
+            peakOnline: r.PEAK_ONLINE as number,
+            peakWatch: r.PEAK_WATCH as number,
+            sources: JSON.parse(String(r.SOURCES_JSON)) as Record<string, number>,
+            hourVisits: JSON.parse(String(r.HOUR_VISITS_JSON)) as number[],
+            hourPeak: JSON.parse(String(r.HOUR_PEAK_JSON)) as number[],
+          }),
+        );
+      for (const r of db.prepare(`SELECT ACCOUNT_ID, ${PLAYER_COLUMNS.join(', ')} FROM ACCOUNT_USAGE WHERE DELETE_FLAG = 0`).all() as Row[])
+        this.players.set(
+          Number(r.ACCOUNT_ID),
+          readPlayer({
+            lastAt: r.LAST_CONNECTED_AT as number,
+            playSec: r.PLAY_SEC as number,
+            firstStopAt: r.FIRST_STOP_AT as number,
+            signedAt: r.SIGNED_UP_AT as number,
+            firstRouteAt: r.FIRST_ROUTE_AT as number,
+            returnedAt: r.RETURNED_AT as number,
+          }),
+        );
+    } catch (e) {
+      console.error('[usage] 利用の記録を読めません:', (e as Error).message);
     }
     this.timer = setInterval(() => this.flush(), 30_000);
     this.timer.unref();
+  }
+
+  /** The account's row has changed */
+  private touch(id: number): void {
+    this.dirtyPlayers.add(id);
   }
 
   private day(now: number): Day {
     const k = dayKey(now);
     let d = this.days.get(k);
     if (!d) this.days.set(k, (d = blank()));
+    this.dirtyDays.add(k);
     return d;
   }
 
@@ -151,7 +254,6 @@ export class Usage {
     const d = this.day(now);
     d[kind]++;
     if (kind === 'visits') d.hourVisits[hourOf(now)]++;
-    this.dirty = true;
   }
 
   /** A page open, with where it came from. A tag that does not look right, or too many different ones in a day, is counted as "other" */
@@ -170,6 +272,7 @@ export class Usage {
     const p = this.players.get(id) ?? { lastAt: 0, playSec: 0 };
     p.signedAt = now;
     this.players.set(id, p);
+    this.touch(id);
   }
 
   /** How many are connected now (players) and watching now (watchers). Call every so often: the day and the hour keep the largest numbers */
@@ -179,7 +282,6 @@ export class Usage {
     if (online > d.peakOnline) d.peakOnline = online;
     if (watching > d.peakWatch) d.peakWatch = watching;
     if (online > d.hourPeak[h]) d.hourPeak[h] = online;
-    this.dirty = true;
   }
 
   /** The account has created a route. True only the first time. `silent`: it had one before the record began */
@@ -188,7 +290,7 @@ export class Usage {
     this.players.set(id, p);
     if (p.firstRouteAt) return false;
     p.firstRouteAt = now;
-    this.dirty = true;
+    this.touch(id);
     if (!silent) this.count('firstRoutes', now);
     return true;
   }
@@ -211,7 +313,7 @@ export class Usage {
     }
     this.players.set(id, p);
     this.open.set(id, now);
-    this.dirty = true;
+    this.touch(id);
   }
 
   /** An account disconnected */
@@ -231,7 +333,7 @@ export class Usage {
     p.lastAt = now;
     this.day(now).playSec += sec;
     this.open.set(id, now);
-    this.dirty = true;
+    this.touch(id);
   }
 
   /** The account has a stop now. True only the first time. `silent`: it had one before the record began, so it is not added to the day's total */
@@ -240,7 +342,7 @@ export class Usage {
     this.players.set(id, p);
     if (p.firstStopAt) return false;
     p.firstStopAt = now;
-    this.dirty = true;
+    this.touch(id);
     if (!silent) this.count('firstStops', now);
     return true;
   }
@@ -269,10 +371,17 @@ export class Usage {
     return [...this.players.values()].flatMap(({ signedAt, firstStopAt, firstRouteAt, returnedAt }) => (signedAt ? [{ signedAt, firstStopAt, firstRouteAt, returnedAt }] : []));
   }
 
-  /** An account was deleted */
+  /** An account was deleted: its row goes at once */
   forget(id: number): void {
-    if (this.players.delete(id)) this.dirty = true;
+    this.players.delete(id);
     this.open.delete(id);
+    this.dirtyPlayers.delete(id);
+    if (!this.db) return;
+    try {
+      this.db.prepare('DELETE FROM ACCOUNT_USAGE WHERE ACCOUNT_ID = ?').run(id);
+    } catch (e) {
+      console.error(`[usage] #${id} の利用の記録を消せませんでした:`, (e as Error).message);
+    }
   }
 
   /** The daily totals, oldest first */
@@ -280,18 +389,26 @@ export class Usage {
     return [...this.days.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, d]) => ({ date, ...d }));
   }
 
-  /** Write the file if anything changed (the time of accounts still connected is counted first) */
+  /** Write the rows that changed, in one transaction (the time of accounts still connected is counted first). Every 30 seconds and when the server stops */
   flush(now = Date.now()): void {
     for (const id of this.open.keys()) this.settle(id, now);
-    if (!this.dirty) return;
-    this.dirty = false;
+    if (!this.db || (!this.dirtyDays.size && !this.dirtyPlayers.size)) return;
+    const days = [...this.dirtyDays].flatMap((k): [string, Day][] => (this.days.has(k) ? [[k, this.days.get(k)!]] : []));
+    const players = [...this.dirtyPlayers].flatMap((id): [number, PlayerUse][] => (this.players.has(id) ? [[id, this.players.get(id)!]] : []));
     try {
-      const data = { days: Object.fromEntries(this.days), players: Object.fromEntries(this.players) };
-      writeFileSync(`${this.file}.tmp`, JSON.stringify(data), { mode: 0o600 });
-      renameSync(`${this.file}.tmp`, this.file);
+      transaction(this.db, () => putUsage(this.db!, days, players, now));
+      this.writes++;
+      this.dirtyDays.clear();
+      this.dirtyPlayers.clear();
     } catch (e) {
-      this.dirty = true;
       console.warn('[usage] 記録の保存に失敗:', (e as Error).message);
     }
+  }
+
+  /** Stop writing every 30 seconds (what is left is written first) */
+  close(): void {
+    this.flush();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
   }
 }

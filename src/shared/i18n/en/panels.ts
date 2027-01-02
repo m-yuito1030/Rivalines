@@ -157,6 +157,7 @@ export const EN_PANELS: Catalog = {
   'ja:株価': 'Share price',
   'ja:{from}〜{to} / 運行費{r} 維持費{r2} 償却{r3} 利息{r4}': '{from}–{to} / running {r}, upkeep {r2}, depreciation {r3}, interest {r4}',
   'ja:第{period}期': 'FY{period}',
+  'ja:前の期': 'Earlier years',
   'ja:行にカーソルを置くと内訳(運行費・維持費・償却・利息)が出ます。営業利益 = 売上高 − 運行費 − 維持費 − 減価償却費。':
     'Hover a row for the breakdown (running cost, upkeep, depreciation, interest). Operating profit = revenue − running cost − upkeep − depreciation.',
   'ja:最初の決算は 2027年3月31日です。': 'The first settlement is on March 31, 2027.',

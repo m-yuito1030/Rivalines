@@ -37,7 +37,7 @@ const shape = (db: DatabaseSync) =>
   }));
 
 /** The released steps of rivalines.db, as they were released: a step is never edited. A new step is added to SCHEMA and to this list */
-const RELEASED = [SCHEMA[0]];
+const RELEASED = [SCHEMA[0], SCHEMA[1]];
 
 describe('rivalines.db の手順', () => {
   it('出した手順は書き換えていない(足すだけ)', () => {

@@ -6,6 +6,7 @@ import {
   CAT_LABEL,
   COST_CATS,
   type Company,
+  type FiscalReport,
   LOAN_STEP,
   PAYOUT_OPTIONS,
   REVENUE_CATS,
@@ -20,6 +21,7 @@ import { STAFF, staffRatio } from '../../shared/sim/economy/staff';
 import { net } from '../connection/net';
 import { PACT_DISCOUNTS, type PactState } from '../../shared/sim/economy/pacts';
 import type { PlayerInfo } from '../../shared/protocol';
+import { HISTORY_ASK_SEC, type FiscalHistoryData } from '../../shared/protocol/history';
 import { FACILITY_SPECS, facilityUpkeep } from '../../shared/world/facilities';
 import type { GameMap } from '../../shared/world/gameMap';
 import { type RatingState, ratingName } from '../../shared/sim/economy/rating';
@@ -34,6 +36,12 @@ export class FinancePanel extends ModalPanel {
   /** The selection in the pact proposal form (kept across redraws) */
   private pactTo = 0;
   private pactDisc = 0.5;
+  /** Fiscal reports older than those world.sav keeps, read from the server with "前の期" (newest first) */
+  private older: FiscalReport[] = [];
+  /** The server has no older ones */
+  private olderDone = false;
+  /** "前の期" stays off until then (the server answers one question per HISTORY_ASK_SEC) */
+  private olderWait = 0;
   constructor(
     modal: HTMLElement,
     private body: HTMLElement,
@@ -60,6 +68,7 @@ export class FinancePanel extends ModalPanel {
       if (e.target === modal) return this.close();
       const pb = (e.target as HTMLElement).closest<HTMLElement>('[data-pact]');
       if (pb) return this.pact(pb);
+      if ((e.target as HTMLElement).closest('[data-fh]')) return this.askOlder();
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fa]');
       if (b) this.act(b);
     });
@@ -69,6 +78,23 @@ export class FinancePanel extends ModalPanel {
     const op = b.dataset.pact as 'propose' | 'accept' | 'reject' | 'cancel';
     const cmd = op === 'propose' ? { t: 'pact' as const, op, to: this.pactTo, discount: this.pactDisc } : { t: 'pact' as const, op, id: Number(b.dataset.id) };
     void net.cmd(cmd).then((r) => this.onMessage(r.msg ?? (r.ok ? tr('完了しました') : tr('処理に失敗しました。もう一度お試しください'))));
+  }
+
+  /** Ten more fiscal reports, older than the oldest shown. An answer with none, or no database, ends it; the 'limit' answer changes nothing */
+  private askOlder(): void {
+    const now = Date.now();
+    const shown = [...this.company().reports, ...this.older];
+    if (this.olderDone || now < this.olderWait || !shown.length) return;
+    this.olderWait = now + HISTORY_ASK_SEC * 1000;
+    setTimeout(() => this.render(), HISTORY_ASK_SEC * 1000 + 50);
+    void net.fiscalHistory(Math.min(...shown.map((r) => r.period))).then((r) => {
+      if (!r.ok) return;
+      const rows = (r.data as FiscalHistoryData | undefined)?.rows ?? [];
+      const have = new Set([...this.company().reports, ...this.older].map((x) => x.period));
+      this.older.push(...rows.filter((x) => !have.has(x.period)));
+      if (rows.length < 10) this.olderDone = true;
+      this.render();
+    });
   }
 
   private act(b: HTMLElement): void {
@@ -137,11 +163,16 @@ export class FinancePanel extends ModalPanel {
           ...c.reports,
         ]
           .reverse()
+          .concat(this.older.filter((o) => o.period < Math.min(...c.reports.map((x) => x.period))))
           .map(
             (r) =>
               `<tr title="${tr('{from}〜{to} / 運行費{r} 維持費{r2} 償却{r3} 利息{r4}', { from: r.from, to: r.to, r: yen(r.running), r2: yen(r.upkeep), r3: yen(r.depreciation), r4: yen(r.interest) })}"><td>${tr('第{period}期', { period: r.period })}</td><td>${yen(r.revenue)}</td><td class="${r.opProfit < 0 ? 'neg' : ''}">${yen(r.opProfit)}</td><td>${yen(r.preTax)}</td><td>${yen(r.tax)}</td><td class="${r.netIncome < 0 ? 'neg' : ''}"><b>${yen(r.netIncome)}</b></td><td>${yen(r.dividend)}</td><td>${yen(r.netWorth)}</td><td>${yen(r.stock)}</td></tr>`,
           )
-          .join('')}</table><div class="muted">${tr('行にカーソルを置くと内訳(運行費・維持費・償却・利息)が出ます。営業利益 = 売上高 − 運行費 − 維持費 − 減価償却費。')}</div>`
+          .join('')}</table>${
+          this.olderDone || c.reports[0].period <= 1
+            ? ''
+            : `<div class="frow"><button data-fh="older" ${Date.now() < this.olderWait ? 'disabled' : ''}>${tr('前の期')}</button></div>`
+        }<div class="muted">${tr('行にカーソルを置くと内訳(運行費・維持費・償却・利息)が出ます。営業利益 = 売上高 − 運行費 − 維持費 − 減価償却費。')}</div>`
       : `<div class="muted">${tr('最初の決算は 2027年3月31日です。')}</div>`;
     const lv = c.training;
     h += `<h3>${tr('従業員教育')}</h3><div class="fgrid"><div>${tr('研修レベル')}</div><div class="n"><b>${lv}</b> / ${TRAINING.max}</div><div>${tr('効果(現在)')}</div><div class="n">${tr('運行費 −{TRAINING}% / 乗客 +{TRAINING2}%', { TRAINING: Math.round(TRAINING.costCut * lv * 100), TRAINING2: Math.round(TRAINING.demandUp * lv * 100) })}</div><div>${tr('研修費(毎日)')}</div><div class="n">${yen(lv * TRAINING.dailyPerLevel)}</div></div>`;
